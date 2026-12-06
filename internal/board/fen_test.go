@@ -78,6 +78,7 @@ func TestParseFENRejects(t *testing.T) {
 		{"three knights with all eight pawns", "4k3/8/8/8/8/8/PPPPPPPP/NNN1K3 w - - 0 1", ErrIllegalPosition},
 		{"the side not to move in check", "4k3/8/8/8/8/8/8/4K2r b - - 0 1", ErrIllegalPosition},
 		{"three pieces giving check", "k3r3/8/5n2/8/4K3/8/8/1b6 w - - 0 1", ErrIllegalPosition},
+		{"adjacent kings", "8/8/8/8/8/8/8/3kK3 w - - 0 1", ErrIllegalPosition},
 	}
 	for _, c := range cases {
 		if _, err := ParseFEN(c.fen); !errors.Is(err, c.err) {
@@ -137,6 +138,10 @@ var normalisationCases = []struct {
 		"4r1k1/8/8/3pP3/8/8/8/4K3 w - d6 0 1", "4r1k1/8/8/3pP3/8/8/8/4K3 w - - 0 1",
 	},
 	{
+		"an en passant capture that leaves a discovered check unanswered is cleared",
+		"3bk3/8/8/3Pp3/7K/8/8/8 w - e6 0 1", "3bk3/8/8/3Pp3/7K/8/8/8 w - - 0 1",
+	},
+	{
 		"missing clocks become 0 and 1",
 		"4k3/8/8/8/8/8/8/4K3 w - -", "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
 	},
@@ -158,49 +163,60 @@ func TestParseFENNormalises(t *testing.T) {
 	}
 }
 
+var acceptanceCases = []struct {
+	name  string
+	fen   string
+	check func(Position) bool
+}{
+	{
+		"a halfmove clock above 100",
+		"4k3/8/8/8/8/8/8/4K3 w - - 150 80",
+		func(p Position) bool { return p.halfmove == 150 && p.fullmove == 80 },
+	},
+	{
+		"a double check",
+		"4r1k1/8/8/8/8/3n4/8/4K3 w - - 0 1",
+		func(p Position) bool { return p.checkers(chess.White).Count() == 2 },
+	},
+	{
+		"a double check no move could give",
+		"4r1k1/8/8/8/8/8/8/r3K3 w - - 0 1",
+		func(p Position) bool { return p.checkers(chess.White).Count() == 2 },
+	},
+	{
+		"an en passant square with a legal capture, kept and hashed",
+		"4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 1",
+		func(p Position) bool { return p.ep == chess.E6 && p.hash == p.computeHash() },
+	},
+	{
+		"an en passant capture that takes the checking pawn",
+		"4k3/8/8/3Pp3/5K2/8/8/8 w - e6 0 1",
+		func(p Position) bool { return p.ep == chess.E6 },
+	},
+	{
+		"an en passant square on rank 3 with Black to move",
+		"4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1",
+		func(p Position) bool { return p.ep == chess.E3 },
+	},
+	{
+		"an en passant square kept by the free capturer when the other is pinned",
+		"4r1k1/8/8/2PpP3/8/8/8/4K3 w - d6 0 1",
+		func(p Position) bool { return p.ep == chess.D6 },
+	},
+	{
+		"an en passant square kept when the first capturer tried is pinned",
+		"2r3k1/8/8/2PpP3/8/8/8/2K5 w - d6 0 1",
+		func(p Position) bool { return p.ep == chess.D6 },
+	},
+	{
+		"a halfmove clock beside an en passant square, both kept as given",
+		"4k3/8/8/3Pp3/8/8/8/4K3 w - e6 5 1",
+		func(p Position) bool { return p.ep == chess.E6 && p.halfmove == 5 },
+	},
+}
+
 func TestParseFENAccepts(t *testing.T) {
-	cases := []struct {
-		name  string
-		fen   string
-		check func(Position) bool
-	}{
-		{
-			"a halfmove clock above 100",
-			"4k3/8/8/8/8/8/8/4K3 w - - 150 80",
-			func(p Position) bool { return p.halfmove == 150 && p.fullmove == 80 },
-		},
-		{
-			"a double check",
-			"4r1k1/8/8/8/8/3n4/8/4K3 w - - 0 1",
-			func(p Position) bool { return p.checkers(chess.White).Count() == 2 },
-		},
-		{
-			"a double check no move could give",
-			"4r1k1/8/8/8/8/8/8/r3K3 w - - 0 1",
-			func(p Position) bool { return p.checkers(chess.White).Count() == 2 },
-		},
-		{
-			"an en passant square with a legal capture, kept and hashed",
-			"4k3/8/8/3Pp3/8/8/8/4K3 w - e6 0 1",
-			func(p Position) bool { return p.ep == chess.E6 && p.hash == p.computeHash() },
-		},
-		{
-			"an en passant capture that takes the checking pawn",
-			"4k3/8/8/3Pp3/5K2/8/8/8 w - e6 0 1",
-			func(p Position) bool { return p.ep == chess.E6 },
-		},
-		{
-			"an en passant square on rank 3 with Black to move",
-			"4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1",
-			func(p Position) bool { return p.ep == chess.E3 },
-		},
-		{
-			"a halfmove clock beside an en passant square, both kept as given",
-			"4k3/8/8/3Pp3/8/8/8/4K3 w - e6 5 1",
-			func(p Position) bool { return p.ep == chess.E6 && p.halfmove == 5 },
-		},
-	}
-	for _, c := range cases {
+	for _, c := range acceptanceCases {
 		if p := mustParse(t, c.fen); !c.check(p) {
 			t.Errorf("%s: ParseFEN(%q) = %+v", c.name, c.fen, p)
 		}

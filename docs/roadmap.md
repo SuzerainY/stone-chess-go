@@ -196,7 +196,7 @@ Three jobs need compute:
     - material that cannot arise in a game: more than 8 pawns, or more promoted pieces than missing pawns.
   - **Normalised:**
     - castling rights that don't match the king and rook placement are dropped;
-    - an en passant square is kept only if an opponent pawn stands on the square in front of it, the pawn's start square and the en passant square are both empty, and a legal en passant capture exists; otherwise it is cleared;
+    - an en passant square is kept only if the pawn that just made the double move stands beyond the en passant square (e5 for e6), the square it started from and the en passant square are both empty, and a legal en passant capture exists; otherwise it is cleared;
     - missing halfmove and fullmove fields default to 0 and 1.
 - **Perft suite:**
   - **The fast set runs in every `go test`:** start position, Kiwipete, the CPW positions 3–6, and known edge cases (en passant pins and checks, castling rights and checks, promotions and underpromotions, discovered and double check, stalemate).
