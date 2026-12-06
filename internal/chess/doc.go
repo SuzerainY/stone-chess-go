@@ -1,6 +1,6 @@
 // Package chess defines the values every other package builds on: squares,
 // files, ranks, colours, pieces, bitboards, the directions a bitboard can be
-// shifted in, and moves.
+// shifted in, moves, and the attack tables of pawns, knights and kings.
 //
 // Squares are numbered rank by rank from a1 = 0 to h8 = 63, so bit n of a
 // Bitboard is square n, the file is the low three bits and the rank the next
@@ -15,6 +15,11 @@
 //
 // Shift drops every bit that would leave the board. Nothing wraps from one
 // edge of the board to the other, so a shifted bitboard needs no edge mask.
+//
+// Attack tables indexed by square have one entry for every value a Square can
+// hold, not only the 64 squares, so a lookup needs no bounds check. The
+// entries past h8 are empty, and only the first 64 are ever read, so the
+// extra entries cost memory but not cache.
 //
 // A Move is 16 bits: the from square in bits 0-5, the to square in bits 6-11,
 // the kind in bits 12-13 and, for a promotion, the promoted piece in bits
