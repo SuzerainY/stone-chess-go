@@ -1,0 +1,2 @@
+- [Dev machine toolchain](dev-machine-toolchain.md) — local GOAMD64 is v1 (set v3 for NPS); Smart App Control needs GOTMPDIR
+- [Table loads not folded](go-compiler-table-loads.md) — var array lookups stay memory loads even with constant index (Shift)

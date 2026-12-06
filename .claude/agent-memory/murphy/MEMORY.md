@@ -1,0 +1,2 @@
+- [Perft edge positions](perft_edge_positions.md) — hand-derived double-check and ep-evasion perft(1) positions, verified by Stockfish 19
+- [Ep hashing rule](ep_hashing_rule.md) — final: legal-ep-only via one shared function; lesson: one rule on every path matters most
