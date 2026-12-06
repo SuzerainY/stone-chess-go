@@ -1,13 +1,8 @@
-// Package uci implements the Universal Chess Interface protocol loop.
-//
-// This is the Roadmap Phase 0 skeleton: it handles the handshake and the
-// command set, but has no board or search yet, so "go" answers with the
-// UCI null move "0000".
 package uci
 
 import (
 	"bufio"
-	"fmt"
+	"errors"
 	"io"
 	"strings"
 
@@ -15,73 +10,49 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/version"
 )
 
-// Engine reads UCI commands and writes responses.
-type Engine struct {
-	in  *bufio.Scanner
-	out *bufio.Writer
+const maxLineBytes = 1 << 20
 
-	// position holds the arguments of the last "position" command until
-	// the engine can parse them (Roadmap Phase 1).
+type Engine struct {
+	in       *bufio.Scanner
+	out      io.Writer
 	position string
+	quit     bool
+	err      error
 }
 
-// New returns an Engine that reads commands from r and writes to w.
 func New(r io.Reader, w io.Writer) *Engine {
 	in := bufio.NewScanner(r)
-	// "position startpos moves ..." grows with the game; allow long lines.
-	in.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-	return &Engine{in: in, out: bufio.NewWriter(w)}
+	in.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxLineBytes)
+	return &Engine{in: in, out: w}
 }
 
-// Run processes commands until "quit" or end of input.
 func (e *Engine) Run() error {
-	for e.in.Scan() {
-		if !e.handle(e.in.Text()) {
-			break
-		}
+	for !e.quit && e.err == nil && e.in.Scan() {
+		e.handle(e.in.Text())
 	}
-	return e.in.Err()
+	return errors.Join(e.err, e.in.Err())
 }
 
-// handle processes one command line and reports whether to keep running.
-// Unknown commands are ignored, as the UCI specification requires.
-func (e *Engine) handle(line string) bool {
-	fields := strings.Fields(line)
-	if len(fields) == 0 {
-		return true
-	}
-	cmd, args := fields[0], fields[1:]
-
-	switch cmd {
+func (e *Engine) handle(line string) {
+	name, args, _ := strings.Cut(strings.TrimSpace(line), " ")
+	switch name {
 	case "uci":
-		e.send("id name " + version.Full())
-		e.send("id author " + version.Author)
-		e.send("uciok")
+		e.send("id name "+version.Full(), "id author "+version.Author, "uciok")
 	case "isready":
 		e.send("readyok")
 	case "ucinewgame":
 		e.position = ""
 	case "position":
-		e.position = strings.Join(args, " ")
+		e.position = strings.Join(strings.Fields(args), " ")
 	case "go":
 		e.send("bestmove 0000")
-	case "stop", "setoption", "ponderhit":
-		// Nothing to stop or configure yet.
 	case "bench":
-		bench.Write(e.out, bench.Run())
-		e.flush()
+		e.send(bench.Run().String())
 	case "quit":
-		return false
+		e.quit = true
 	}
-	return true
 }
 
-func (e *Engine) send(s string) {
-	fmt.Fprintln(e.out, s)
-	e.flush()
-}
-
-func (e *Engine) flush() {
-	// A failed write means the GUI has gone; the read loop will end too.
-	_ = e.out.Flush()
+func (e *Engine) send(lines ...string) {
+	_, e.err = io.WriteString(e.out, strings.Join(lines, "\n")+"\n")
 }

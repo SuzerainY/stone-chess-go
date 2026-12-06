@@ -101,7 +101,7 @@ In rough order of when to add each technique:
 
 ### P6. Measurement: every Elo claim is tested
 - **SPRT testing** with [fastchess](https://github.com/Disservin/fastchess) or cutechess-cli, using a standard opening book. Short time control (STC, about 8+0.08 s) for most changes. **Search and pruning changes must also pass a long time control (LTC, about 40+0.4 s),** because blitz and rapid reach depths STC never sees.
-- **Rule:** no change that claims to add strength is merged without passing SPRT against `main`. Code cleanups must show the same `bench` node count. A release happens only after it beats the previous release in testing. The exact bounds, commit trailers and release gate are in [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Rule:** no change that claims to add strength is merged without passing SPRT against `main`. Code cleanups must show the same `bench` node count. A release happens only after it beats the previous release in testing. The exact bounds, commit trailers and release gate are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 - **Gauntlet:** a fixed set of reference engines with known CCRL ratings, run at each milestone to update our CCRL estimate.
 - **Later:** [OpenBench](https://github.com/AndyGrant/OpenBench) for distributed testing and SPSA parameter tuning. One author reported +30 Elo from OpenBench's SPSA tuner alone.
 
@@ -168,9 +168,9 @@ Three jobs need compute:
 
 ### Phase 0: Project foundation
 - **Set up:** install Go 1.27 on the 5800X. Create the Go module with `go 1.27` and the pinned `toolchain go1.27.x` line (P8). Set `GOAMD64=v3` in release builds.
-- **Build:** project layout; CI (build, `go vet`, tests, and a check that each commit's `Bench:` trailer matches the code); a `bench` command; release builds for linux/amd64 and windows/amd64 with the version taken from `git describe`.
-- **Ground rules:** the README states the MIT licence and the ideas-not-code rule (P10). [CONTRIBUTING.md](CONTRIBUTING.md) defines branch names, commit messages, evidence rules, versions and the release gate.
-- **Set up on GitHub:** squash-only merging, a ruleset protecting `main`, and required status checks ([CONTRIBUTING.md](CONTRIBUTING.md) section 9).
+- **Build:** the project layout and code rules in [AGENTS.md](../AGENTS.md), enforced by golangci-lint and the `internal/conventions` tests; CI (lint, tests, and a check that each commit's `Bench:` line matches the code); a `bench` command; release builds for linux/amd64 and windows/amd64, stamped with their version from git.
+- **Ground rules:** the README states the MIT licence and the ideas-not-code rule (P10). [CONTRIBUTING.md](../CONTRIBUTING.md) defines branch names, commit messages, evidence rules, versions and the release gate.
+- **Set up on GitHub:** squash-only merging, a ruleset protecting `main`, and required status checks ([CONTRIBUTING.md](../CONTRIBUTING.md) section 9).
 - **Exit criteria:** CI is green on a skeleton binary that answers `uci` and prints `bench` output; `main` is protected.
 
 ### Phase 1: Chess core

@@ -1,24 +1,25 @@
-// Command stone is the Stone chess engine.
-//
-// Run without arguments it speaks UCI on stdin and stdout.
-// "stone bench" runs the fixed benchmark and exits.
 package main
 
 import (
-	"fmt"
+	"io"
+	"log"
 	"os"
+	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/bench"
 	"github.com/SuzerainY/stone-chess-go/internal/uci"
 )
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "bench" {
-		bench.Write(os.Stdout, bench.Run())
-		return
+	log.SetFlags(0)
+	log.SetPrefix("stone: ")
+	if err := uci.New(input(os.Args[1:]), os.Stdout).Run(); err != nil {
+		log.Fatal(err)
 	}
-	if err := uci.New(os.Stdin, os.Stdout).Run(); err != nil {
-		fmt.Fprintln(os.Stderr, "stone:", err)
-		os.Exit(1)
+}
+
+func input(args []string) io.Reader {
+	if len(args) == 0 {
+		return os.Stdin
 	}
+	return strings.NewReader(strings.Join(args, " ") + "\nquit\n")
 }

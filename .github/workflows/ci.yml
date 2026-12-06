@@ -1,8 +1,6 @@
-name: ci
+# Lint, test, build and check the PR's Bench line (CONTRIBUTING.md, sections 4 and 9).
 
-# Build, vet, test and check the Bench line (CONTRIBUTING.md, sections 4 and 9).
-# On a pull request the description becomes the squash commit's message, so
-# editing the description re-runs this check.
+name: ci
 
 on:
   pull_request:
@@ -24,17 +22,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+          cache-dependency-path: tools/go.sum
 
-      - name: Check formatting
-        run: make fmt-check
-
-      - name: Vet
-        run: make vet
+      - name: Lint
+        run: make lint
 
       - name: Test
         run: make test
 
-      - name: Build (linux and windows release targets)
+      - name: Build release targets
         run: make release
 
       - name: Bench

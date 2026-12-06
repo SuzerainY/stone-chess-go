@@ -1,22 +1,20 @@
 package bench
 
 import (
-	"bytes"
 	"testing"
 	"time"
 )
 
-func TestWriteFormat(t *testing.T) {
-	var out bytes.Buffer
-	Write(&out, Result{Nodes: 1500, Elapsed: 500 * time.Millisecond})
-	if got, want := out.String(), "1500 nodes 3000 nps\n"; got != want {
-		t.Fatalf("Write = %q, want %q", got, want)
+func TestString(t *testing.T) {
+	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
+	if got, want := r.String(), "1500 nodes 3000 nps"; got != want {
+		t.Fatalf("String() = %q, want %q", got, want)
 	}
 }
 
-func TestNPSZeroElapsed(t *testing.T) {
-	if got := (Result{Nodes: 10}).NPS(); got != 0 {
-		t.Fatalf("NPS with zero elapsed = %d, want 0", got)
+func TestNPSWithZeroElapsedIsFinite(t *testing.T) {
+	if got, want := (Result{Nodes: 10}).NPS(), uint64(10_000_000_000); got != want {
+		t.Fatalf("NPS() = %d, want %d", got, want)
 	}
 }
 
