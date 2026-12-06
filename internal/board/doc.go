@@ -7,6 +7,16 @@
 // when there is none) and the two clocks. It holds no slices, so two
 // positions compare with ==. The clocks are not part of the hash.
 //
+// ParseFEN is the boundary where a position enters the engine. It rejects
+// anything malformed and any position that cannot arise in a game, wrapping
+// one of the Err sentinels so callers can test with errors.Is. It normalises
+// what it can repair: castling rights the placement does not allow are
+// dropped, and the en passant square is kept only when epCaptureLegal says a
+// legal en passant capture exists. epCaptureLegal is the one rule for the en
+// passant square, so a position hashes the same however it was reached. The
+// piece letters are mapped through a table built from the twelve pieces
+// only, so the "." that NoPiece prints is not a piece.
+//
 // attackersTo takes the occupancy as a parameter rather than reading it from
 // the position. A caller can then lift a piece off the board, for example
 // the king when finding the squares it may not move to, or a pawn captured en
