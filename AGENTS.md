@@ -31,6 +31,7 @@ internal/
 docs/              roadmap and long-form documents
 scripts/           shell scripts for CI and testing
 tools/             a separate Go module that pins development tools
+.claude/           Claude Code team agents (agents/), project settings, agent memory (agent-memory/)
 nets/              (Phase 5) NNUE network files
 train/             (Phase 5) bullet training configuration
 ```
@@ -100,6 +101,18 @@ No TODOs, no commented-out code, no `//nolint`. Non-Go files (YAML, shell, Makef
 - Make/unmake must restore the position and hash exactly; property tests check this.
 - Boundary parsers (UCI, FEN) get fuzz tests.
 - Use table-driven tests when cases share a shape.
+
+## Team
+
+Work is done by three roles. In Claude Code they are agents in `.claude/agents/`, and every session starts as Angela.
+
+| Role | Brings | Engaged on |
+|---|---|---|
+| **Angela**, product lead | Organisation, research, open collaboration; decides what is built and when | Every session; frames each problem and makes the decisions |
+| **Murphy**, grandmaster consultant | Chess truth; "will this help Stone Chess achieve world-class performance?" | Every decision |
+| **Chad**, lead developer | Code quality, low-level performance, measurement | Every design, implementation and review |
+
+Every decision considers both the chess view and the engineering view. Disagreements are passed between the two openly before a decision is made. The user owns the project and can overrule any decision.
 
 ## Workflow
 

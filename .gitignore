@@ -36,3 +36,8 @@ go.work.sum
 # Stone build outputs
 /stone
 /dist/
+
+# Personal Claude Code files
+.claude/settings.local.json
+.claude/agent-memory-local/
+CLAUDE.local.md
