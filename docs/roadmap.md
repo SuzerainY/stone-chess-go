@@ -176,11 +176,11 @@ Three jobs need compute:
 ### Phase 1: Chess core
 - **Build:** bitboards, magic bitboards, legal move generation, Zobrist hashing, FEN parsing and output.
 - **Design:**
-  - **Standard chess only.** Chess960 is out of scope; lichess-bot declines variant challenges.
+  - **Standard chess only.** Chess960 is out of scope; lichess-bot is configured to accept only standard chess.
   - **Moves** are 16 bits: from, to, a kind (normal, promotion, en passant, castling) and the promotion piece. Castling is encoded as the king's move to g1, c1, g8 or c8, which is also its UCI form.
   - **Sliding attacks** use fancy magic bitboards. The magics are found when the tables are built, from a fixed-seed generator, and every lookup is tested against a ray walk.
   - **Move generation is fully legal**, using check and pin masks. A pseudo-legal generator with a legality filter exists only in tests, as an oracle.
-  - **The move list holds 512 moves.** 218 is the maximum only for reachable positions. FEN input with legal material can reach 323, and a test derives that bound.
+  - **The move list holds 512 moves.** 218 is the maximum only for reachable positions. With legal FEN material, no position can have more than 323 legal moves, and a test derives that bound.
   - **Make and unmake** update the position and its hash incrementally. A test checks every perft node: unmake restores the position exactly, and the incremental hash equals one computed from scratch.
   - **The en passant square is set and hashed only when a legal en passant capture exists** (FIDE article 9.2). One function decides this for both FEN loading and make, so a position has the same key however it was reached.
   - **The position stores state that later phases need:** the halfmove clock, and the hash of every position since the last irreversible move, for repetition detection. Testing for draws is Phase 2.
@@ -200,14 +200,14 @@ Three jobs need compute:
 - **Perft suite:**
   - **The fast set runs in every `go test`:** start position, Kiwipete, the CPW positions 3–6, and known edge cases (en passant pins and checks, castling rights and checks, promotions and underpromotions, discovered and double check, stalemate).
   - **The deep set runs in CI when `STONE_PERFT_DEEP=1`:** start position depth 6, Kiwipete depth 5, CPW 3 depth 7, CPW 4 depth 6, CPW 5 and 6 depth 5.
-  - Every node count is confirmed by two independent published sources before it is committed.
+  - Every node count is confirmed by two independent sources (published tables, or a reference engine's `go perft`), and our oracle must match, before it is committed.
 - **Bench** stays at 0 nodes through Phase 1. It fingerprints the search, and perft counts are fixed by the rules of chess.
 - **Exit criteria:** **the full perft suite passes**; perft speed is recorded as the first performance baseline. The baseline is the median of 5 runs of a `GOAMD64=v3` build: start position depth 6 and Kiwipete depth 5, both with bulk counting and with every leaf made.
 
 ### Phase 2: First playable engine, live on Lichess
 - **Build:** UCI; alpha-beta, iterative deepening, quiescence search, MVV-LVA ordering; material and PST evaluation; basic time management (P5).
 - **Set up:** a new Lichess account upgraded to BOT, and lichess-bot on the 5800X accepting **casual blitz and rapid** challenges only, at concurrency 1 (P7). The bot plays in set time slots, with Windows sleep and automatic restarts turned off while it plays.
-- **Draws:** threefold repetition, the 50-move rule and insufficient material are detected before `v0.1.0`. Repetition counts twofold inside the search tree and threefold against the game history. A checkmate on the 100th halfmove beats the 50-move draw. Only KvK, KNvK, KBvK and KB vs KB with bishops on the same colour are dead positions.
+- **Draws:** threefold repetition, the 50-move rule and insufficient material are detected before `v0.1.0`. Repetition counts twofold inside the search tree and threefold against the game history. If the move that brings the halfmove clock to 100 gives checkmate, the checkmate stands. Insufficient material covers only KvK, KNvK, KBvK, and positions with nothing but kings and bishops where every bishop stands on the same colour. KNNvK and KNvKN are not draws by rule: mate is still possible.
 - **The first search's evidence:** the first engine has no earlier engine to SPRT against, so CI waives the `STC:` requirement only when the base branch's bench count is exactly 0. Instead it must:
   - score at least 99% in 200 fastchess games against a random mover at 10+0.1, and play 100 more at 3+0, all with no crashes, illegal moves or time losses;
   - solve a mate-in-1 to mate-in-3 suite of our own positions at fixed depth.
