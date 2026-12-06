@@ -146,7 +146,8 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 - **PR description = the commit body plus trailers.** When the PR is squash-merged, the description becomes the commit message on `main`.
 - **Squash merge only.** Each PR becomes exactly one commit on `main`, so `main`'s history is a list of tested changes.
 - **Before merging, rebase on `main`** if `main` has moved. An SPRT result is only valid against the `main` it was tested against. If `main` gained a strength change in the meantime, rerun the test.
-- **Docs-only and tooling PRs** also go through a PR. CI passes them quickly because the bench count is unchanged.
+- **Docs-only and tooling PRs** also go through a PR, and also need a `Bench:` line. CI passes them quickly because the bench count is unchanged. If the line is missing, CI's error message gives the number to add.
+- **Don't add `Co-authored-by:` lines to the description.** GitHub adds them itself from the branch commits when it squash-merges.
 
 ---
 
@@ -219,13 +220,13 @@ Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes unde
 |---|---|---|
 | **Local hook** `.githooks/commit-msg` | Commit first line: type, scope, format, length | Once per clone: `git config core.hooksPath .githooks` |
 | **CI** `.github/workflows/pr-title.yml` | PR title, using the same script as the hook | Automatic |
-| **CI** (added in Roadmap Phase 0) | Build, vet, tests, and that the `Bench:` trailer matches the bench count the code produces | Automatic once the engine exists |
+| **CI** `.github/workflows/ci.yml` | Formatting, vet, tests, linux and windows builds. Checks that the `Bench:` line matches the code's bench count, and requires an `STC:` line when the count differs from the base branch (`scripts/ci/check-bench.sh`). | Automatic |
 | **GitHub settings** (owner sets these once) | See the list below | GitHub repository settings |
 
 GitHub settings for `main`:
 - **Settings → General → Pull Requests:** allow **squash merging only**. Set the default commit message to **"Pull request title and description"**. Turn on **"Automatically delete head branches."**
 - **Settings → Rules → Rulesets** (or Branches → branch protection) for `main`:
   - Require a pull request before merging.
-  - Require status checks to pass, including `pr-title` and, later, the CI build.
+  - Require status checks to pass: `pr-title` and `ci`.
   - Require linear history.
   - Block force pushes and deletions.
