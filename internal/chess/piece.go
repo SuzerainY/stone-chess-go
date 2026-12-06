@@ -32,11 +32,12 @@ const (
 	BlackQueen
 	WhiteKing
 	BlackKing
+	NoPiece
 )
 
 const (
 	pieceTypeLetters = "pnbrqk"
-	pieceLetters     = "PpNnBbRrQqKk"
+	pieceLetters     = "PpNnBbRrQqKk."
 	pieceTypeShift   = 1
 )
 

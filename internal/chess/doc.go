@@ -1,6 +1,7 @@
 // Package chess defines the values every other package builds on: squares,
 // files, ranks, colours, pieces, bitboards, the directions a bitboard can be
-// shifted in, moves, and the attack tables of every piece.
+// shifted in, moves, the attack tables of every piece, and SplitMix, the
+// splitmix64 generator behind every table built from a fixed seed.
 //
 // Squares are numbered rank by rank from a1 = 0 to h8 = 63, so bit n of a
 // Bitboard is square n, the file is the low three bits and the rank the next
@@ -12,6 +13,11 @@
 // Values are made only from the declared constants and the constructors. A
 // value outside its declared range is never produced, so methods do not check
 // for one.
+//
+// NoSquare (64) and NoPiece (12) are sentinels one past the last real value. A
+// table indexed by square or piece has an entry for its sentinel, usually
+// zero or empty, so a lookup with a sentinel needs no guard. The sentinels
+// print as "-" and "." and have no file, rank, colour or type.
 //
 // Shift drops every bit that would leave the board. Nothing wraps from one
 // edge of the board to the other, so a shifted bitboard needs no edge mask.
