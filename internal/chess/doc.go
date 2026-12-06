@@ -23,10 +23,11 @@
 //
 // Rook and bishop attacks use fancy magic bitboards: one shared table, with
 // a slice per square sized to the subsets of its blocker mask. The magic
-// factors are not written in the source. They are searched for when the
-// tables are built, by a splitmix64 generator with a fixed seed, so every
-// build finds the same factors. The table size is a power of two, and the
-// lookup index is masked to it so the lookup needs no bounds check.
+// factors are stored as data, because searching for them at startup costs
+// about 180 ms on every engine start. A test reruns the search from a fixed
+// splitmix64 seed and requires it to find exactly the stored factors. The
+// table size is a power of two, and the lookup index is masked to it so the
+// lookup needs no bounds check.
 //
 // A Move is 16 bits: the from square in bits 0-5, the to square in bits 6-11,
 // the kind in bits 12-13 and, for a promotion, the promoted piece in bits

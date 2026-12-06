@@ -103,12 +103,6 @@ func TestSliderTablesUseOneEntryPerBlockerSubset(t *testing.T) {
 	}
 }
 
-func TestMagicSearchIsDeterministic(t *testing.T) {
-	if again := newSliderTables(); *again != *sliders {
-		t.Fatal("a second build of the slider tables differs from the first")
-	}
-}
-
 func BenchmarkNewSliderTables(b *testing.B) {
 	for b.Loop() {
 		newSliderTables()
