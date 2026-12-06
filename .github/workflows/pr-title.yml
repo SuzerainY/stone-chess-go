@@ -1,7 +1,6 @@
-name: pr-title
+# Checks the PR title, which becomes the squash commit's first line, with the commit-msg hook.
 
-# Checks that the PR title, which becomes the squash-merge commit's first line,
-# follows CONTRIBUTING.md section 3. Uses the same script as the local commit-msg hook.
+name: pr-title
 
 on:
   pull_request:

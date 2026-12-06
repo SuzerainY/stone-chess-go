@@ -1,0 +1,108 @@
+# AGENTS.md
+
+Stone is a UCI chess engine in Go, aiming for 2700 human-equivalent strength on Lichess. The plan is in [docs/roadmap.md](docs/roadmap.md); branches, commits, testing evidence and releases are in [CONTRIBUTING.md](CONTRIBUTING.md). These rules apply to every change, by people and agents alike, and the parts that can be checked are enforced by tests and lint.
+
+## Commands
+
+| Task | Command |
+|---|---|
+| Test, including the repository rules | `go test ./...` |
+| Lint, including the format check | `go tool -modfile=tools/go.mod golangci-lint run ./...` |
+| Format | `go tool -modfile=tools/go.mod golangci-lint fmt ./...` |
+| Build | `go build -o stone ./cmd/stone` (`stone.exe` on Windows) |
+| Bench | `./stone bench` |
+| Everything CI runs (Linux, macOS) | `make check` |
+
+A change is finished when tests and lint pass with zero findings. CI runs the same commands.
+
+## Layout
+
+```
+cmd/stone/         entry point only: connects stdin and stdout to uci
+internal/
+  chess/           (Phase 1) squares, pieces, colours, bitboards, moves, attack tables
+  board/           (Phase 1) position, FEN, Zobrist keys, make/unmake, legal move generation, perft
+  eval/            (Phase 2) static evaluation; eval/nnue/ from Phase 5
+  search/          (Phase 2) search, transposition table, move ordering, time management
+  bench/           the fixed benchmark whose node count is the Bench fingerprint
+  uci/             the UCI loop: the only place input is parsed
+  version/         engine name and the version Go stamps from git
+  conventions/     tests that enforce this file
+docs/              roadmap and long-form documents
+scripts/           shell scripts for CI and testing
+tools/             a separate Go module that pins development tools
+nets/              (Phase 5) NNUE network files
+train/             (Phase 5) bullet training configuration
+```
+
+Packages marked with a phase are created in that phase, not before. Go code lives only under `cmd/` and `internal/`.
+
+## Architecture
+
+Packages form layers. A package imports only packages below it, and the standard library. There are no third-party Go dependencies.
+
+```
+cmd/stone → uci → bench → search → eval → board → chess
+                └→ version
+```
+
+The exact table is `layers` in [internal/conventions/conventions_test.go](internal/conventions/conventions_test.go). A new package is added to that table in the same change, listing what it may import.
+
+## Finding related code
+
+- A package's purpose and invariants are in its `doc.go`. Read it first.
+- One concept per file, named after the concept: `fen.go`, `zobrist.go`, `tt.go`.
+- Tests sit beside the code they test: `fen.go` and `fen_test.go`. Benchmarks go in the same test file. Test data goes in the package's `testdata/`.
+- No catch-all names for packages or files: `util`, `utils`, `common`, `helper`, `helpers`, `misc`, `shared`, `base`, `lib`.
+
+## Comments
+
+Go code has no comments except:
+- the package doc comment, in `doc.go`: what the package owns, its invariants, and any non-obvious constraint with its reason;
+- `//go:` directives.
+
+Everything else is said with names, types and tests:
+- a named constant instead of a magic number;
+- a named function instead of a comment explaining a block;
+- a test instead of "do not change this".
+
+No TODOs, no commented-out code, no `//nolint`. Non-Go files (YAML, shell, Makefile) have at most a one-line purpose comment.
+
+## Code standards
+
+**Design the edge cases away; don't branch on them.**
+- Validate once, at the boundary (UCI commands, FEN strings). Inside the engine, types guarantee validity: no defensive checks, no "can't happen" branches.
+- Make invalid states unrepresentable: typed `Square`, `Piece`, `Color` and `Move`, with packed values behind accessors.
+- Use tables and masks instead of `if` and `switch` chains. For example: size tables so a "no square" sentinel has a valid entry and lookups need no guard; update castling rights with a mask per square; index by colour instead of writing code twice, once per side.
+- Write each search heuristic or pruning rule as a small named function, so the search reads as a list of them.
+
+**Errors**
+- Return errors and wrap them with context, such as `fmt.Errorf("parse fen %q: %w", s, err)`. Handle them at the boundary.
+- Never ignore an error. Never use `panic` or `recover`. Only `main` logs or exits.
+
+**Structure**
+- No package-level mutable state. Precomputed tables are package-level values built by functions, never in `init()`.
+- No interface until a second implementation exists. No speculative options, parameters or abstractions.
+- Every `switch` on an enum lists every case.
+
+**Limits** (set in [.golangci.yml](.golangci.yml)): cyclomatic complexity 10, cognitive complexity 15, `if` nesting 3, functions at most 50 lines and 30 statements, lines at most 120 characters.
+- If code doesn't fit within a limit, restructure the code.
+- Never suppress a finding or loosen a rule to land a change. Changing a rule is a separate PR that explains why.
+
+**Performance**
+- The search allocates nothing on the heap. Tests check this with `testing.AllocsPerRun`.
+- Back speed claims with bench NPS figures ([CONTRIBUTING.md](CONTRIBUTING.md), section 4).
+
+## Tests
+
+- Tests are the specification. Every behaviour has a test, and each test's name states the behaviour, for example `TestQuitStopsReading`.
+- Move generation is specified by the perft suite.
+- Make/unmake must restore the position and hash exactly; property tests check this.
+- Boundary parsers (UCI, FEN) get fuzz tests.
+- Use table-driven tests when cases share a shape.
+
+## Workflow
+
+- Branches, commit messages and PRs follow [CONTRIBUTING.md](CONTRIBUTING.md) sections 2–5. Turn on the commit-msg hook once per clone: `git config core.hooksPath .githooks`.
+- Every PR description ends with `Bench: <nodes>` from `stone bench`. A change that alters the count needs SPRT evidence.
+- Keep a change to one idea. Leave no stray files, debug output or dead code.

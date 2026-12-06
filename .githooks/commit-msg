@@ -1,11 +1,8 @@
 #!/bin/sh
-# Checks a commit message's first line against CONTRIBUTING.md, section 3.
-# Used as the git commit-msg hook and by CI to check PR titles.
-# Usage: commit-msg <file containing the message>
-# Enable locally once per clone: git config core.hooksPath .githooks
+# Commit-msg hook and PR title check: enforces CONTRIBUTING.md section 3. Usage: commit-msg <message-file>
 
 TYPES='feat|fix|tune|net|perf|refactor|test|tools|build|ci|docs|chore|revert'
-SCOPES='board|movegen|search|eval|nnue|tt|time|uci|bench|datagen|train|bot|release|deps'
+SCOPES='chess|board|movegen|search|eval|nnue|tt|time|uci|bench|datagen|train|bot|lint|release|deps'
 MAX_LEN=72
 
 msg_file="$1"
@@ -14,10 +11,8 @@ if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
     exit 2
 fi
 
-# First line that is not a comment (git adds '#' comment lines in the editor).
 header=$(grep -v '^#' "$msg_file" | head -n 1 | tr -d '\r')
 
-# Messages git writes itself, and autosquash helpers used on branches.
 case "$header" in
     "Merge "*|"Revert \""*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
 esac

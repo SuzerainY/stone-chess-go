@@ -1,0 +1,93 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    - errorlint
+    - exhaustive
+    - forbidigo
+    - forcetypeassert
+    - funlen
+    - gochecknoinits
+    - gocognit
+    - gocritic
+    - gocyclo
+    - intrange
+    - lll
+    - misspell
+    - modernize
+    - nakedret
+    - nestif
+    - nilerr
+    - nonamedreturns
+    - perfsprint
+    - predeclared
+    - revive
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - wastedassign
+  settings:
+    funlen:
+      lines: 50
+      statements: 30
+    gocognit:
+      min-complexity: 15
+    gocyclo:
+      min-complexity: 10
+    nestif:
+      min-complexity: 3
+    lll:
+      line-length: 120
+      tab-width: 4
+    exhaustive:
+      default-signifies-exhaustive: false
+    gocritic:
+      enabled-tags:
+        - diagnostic
+        - style
+        - performance
+      disabled-checks:
+        - unnamedResult
+        - whyNoLint
+    revive:
+      enable-default-rules: true
+      rules:
+        - name: exported
+          disabled: true
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^panic$
+          msg: return an error at the boundary, or make the state unrepresentable
+        - pattern: ^recover$
+          msg: do not recover; fix the cause
+        - pattern: ^print(ln)?$
+          msg: write to an io.Writer passed in
+        - pattern: ^fmt\.Print(f|ln)?$
+          msg: write to an io.Writer passed in
+        - pattern: ^os\.Exit$
+          msg: only main exits, through log.Fatal
+        - pattern: ^log\.
+          msg: only main logs; return errors instead
+  exclusions:
+    generated: strict
+    warn-unused: true
+    rules:
+      - path: ^cmd/stone/main\.go$
+        linters:
+          - forbidigo
+        text: log\.
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      module-path: github.com/SuzerainY/stone-chess-go
+      extra:
+        group-params: true
+    goimports:
+      local-prefixes:
+        - github.com/SuzerainY/stone-chess-go

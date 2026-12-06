@@ -1,32 +1,30 @@
-# Build targets for CI, releases and OpenBench.
-# OpenBench builds engines with `make EXE=<output path>`; keep that working.
-# On Windows without make, use: go build -o stone.exe ./cmd/stone
+# Targets for CI, releases and OpenBench, which builds with `make EXE=<path>`.
 
 EXE     ?= stone
 GOAMD64 ?= v3
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-PKG     := github.com/SuzerainY/stone-chess-go
-LDFLAGS := -s -w -X $(PKG)/internal/version.version=$(VERSION)
-BUILD   := go build -trimpath -ldflags "$(LDFLAGS)"
+LINT    := go tool -modfile=tools/go.mod golangci-lint
+BUILD   := go build -trimpath
 
-.PHONY: build test vet fmt-check bench release clean
+.PHONY: build check lint fmt test bench release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
 
+check: lint test
+
+lint:
+	$(LINT) run ./...
+
+fmt:
+	$(LINT) fmt ./...
+
 test:
-	go test ./...
-
-vet:
-	go vet ./...
-
-fmt-check:
-	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
+	go test -race ./...
 
 bench: build
 	./$(EXE) bench
 
-# Release binaries (CONTRIBUTING.md, section 7).
 release:
 	mkdir -p dist
 	GOOS=linux   GOARCH=amd64 GOAMD64=v3 $(BUILD) -o dist/stone-$(VERSION)-linux-amd64-v3       ./cmd/stone

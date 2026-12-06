@@ -71,13 +71,13 @@ We follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1
 | `chore` | Housekeeping that fits nowhere else | **Must not** |
 | `revert` | Undoing an earlier commit | Matches the reverted change |
 
-Note: a `build` change that upgrades the Go compiler can change speed, so it needs the NPS check and SPRT described for compiler upgrades in the [roadmap](RoadMap.md) (P8).
+Note: a `build` change that upgrades the Go compiler can change speed, so it needs the NPS check and SPRT described for compiler upgrades in the [roadmap](docs/roadmap.md) (P8).
 
 ### 3.2 Scopes
 
 The scope is optional but recommended. Use one of:
 
-`board` · `movegen` · `search` · `eval` · `nnue` · `tt` · `time` · `uci` · `bench` · `datagen` · `train` · `bot` · `release` · `deps`
+`chess` · `board` · `movegen` · `search` · `eval` · `nnue` · `tt` · `time` · `uci` · `bench` · `datagen` · `train` · `bot` · `lint` · `release` · `deps`
 
 To add a scope, add it here and in `.githooks/commit-msg` in the same PR.
 
@@ -162,7 +162,10 @@ Versions take the form **`vMAJOR.MINOR.PATCH`**, following [SemVer](https://semv
 | **PATCH** | A fix-only release that makes no strength claim, such as a crash, UCI or time-loss fix. It must pass a non-regression test against the previous release. |
 
 - **Release candidates:** `vX.Y.Z-rc.N`, tagged on `main` while the release gate runs.
-- **Development builds** report `git describe` output, for example `0.4.0-12-gabc1234`. It is embedded at build time with `-ldflags "-X main.version=…"`, and the engine shows it in its UCI `id name`.
+- **Version stamping:** the Go toolchain stamps the version into every build from git, and the engine reports it in its UCI `id name`:
+  - `0.4.0` on a tagged commit;
+  - a pseudo-version such as `0.4.1-0.20270102150405-abcdef123456` between tags;
+  - a `+dirty` suffix when there are uncommitted changes.
 - **The first release, `v0.1.0`,** is cut when the engine first plays complete games on Lichess (Roadmap Phase 2).
 
 ---
@@ -220,7 +223,9 @@ Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes unde
 |---|---|---|
 | **Local hook** `.githooks/commit-msg` | Commit first line: type, scope, format, length | Once per clone: `git config core.hooksPath .githooks` |
 | **CI** `.github/workflows/pr-title.yml` | PR title, using the same script as the hook | Automatic |
-| **CI** `.github/workflows/ci.yml` | Formatting, vet, tests, linux and windows builds. Checks that the `Bench:` line matches the code's bench count, and requires an `STC:` line when the count differs from the base branch (`scripts/ci/check-bench.sh`). | Automatic |
+| **Repository rules** `internal/conventions` | Where Go code lives, the comment rule, `doc.go` in every package, the package layers, banned catch-all names ([AGENTS.md](AGENTS.md)) | Runs with `go test ./...` |
+| **Lint** [.golangci.yml](.golangci.yml) | golangci-lint, pinned in `tools/go.mod`: formatting, complexity limits, errors, exhaustive switches, forbidden calls | `go tool -modfile=tools/go.mod golangci-lint run ./...` |
+| **CI** `.github/workflows/ci.yml` | Lint, tests with the race detector, linux and windows builds. Checks that the `Bench:` line matches the code's bench count, and requires an `STC:` line when the count differs from the base branch (`scripts/ci/check-bench.sh`). | Automatic |
 | **GitHub settings** (owner sets these once) | See the list below | GitHub repository settings |
 
 GitHub settings for `main`:
