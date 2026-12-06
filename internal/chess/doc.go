@@ -1,6 +1,6 @@
 // Package chess defines the values every other package builds on: squares,
 // files, ranks, colours, pieces, bitboards, the directions a bitboard can be
-// shifted in, moves, and the attack tables of pawns, knights and kings.
+// shifted in, moves, and the attack tables of every piece.
 //
 // Squares are numbered rank by rank from a1 = 0 to h8 = 63, so bit n of a
 // Bitboard is square n, the file is the low three bits and the rank the next
@@ -20,6 +20,13 @@
 // hold, not only the 64 squares, so a lookup needs no bounds check. The
 // entries past h8 are empty, and only the first 64 are ever read, so the
 // extra entries cost memory but not cache.
+//
+// Rook and bishop attacks use fancy magic bitboards: one shared table, with
+// a slice per square sized to the subsets of its blocker mask. The magic
+// factors are not written in the source. They are searched for when the
+// tables are built, by a splitmix64 generator with a fixed seed, so every
+// build finds the same factors. The table size is a power of two, and the
+// lookup index is masked to it so the lookup needs no bounds check.
 //
 // A Move is 16 bits: the from square in bits 0-5, the to square in bits 6-11,
 // the kind in bits 12-13 and, for a promotion, the promoted piece in bits
