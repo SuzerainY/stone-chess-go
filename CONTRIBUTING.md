@@ -1,0 +1,231 @@
+# Contributing to Stone Chess
+
+This document sets out how changes get into Stone Chess: how to name branches and write commit messages, the evidence each change needs, and how releases are versioned and cut. The rules are enforced by a git hook, by CI and by GitHub branch settings (section 9).
+
+The idea behind it all: **`main` only ever moves forward through tested changes, and a release exists only when testing shows it beats the previous one.**
+
+---
+
+## 1. Workflow
+
+```
+branch  →  commits  →  pull request  →  CI + SPRT evidence  →  squash merge to main
+                                                                       │
+            release tag  ←  release gate passed  ←  release candidate  ←┘
+                 │
+                 └→  deployed to the Lichess bot
+```
+
+- **One idea per branch.** An SPRT test measures one change against `main`. Two ideas in one branch make it impossible to tell which one helped.
+- `main` is protected. Every change reaches it through a pull request (PR) and a squash merge.
+- The Lichess bot only ever runs **tagged releases**, never the tip of `main`.
+
+---
+
+## 2. Branch names
+
+Format: **`<type>/<short-kebab-description>`**, using the commit types in section 3.
+
+```
+feat/null-move-pruning
+fix/castling-rights-after-rook-capture
+tune/lmr-table
+net/kingbuckets-hl512
+perf/incremental-accumulator
+docs/roadmap-phase-5
+```
+
+- Lower case, words separated by hyphens, no more than about 40 characters.
+- Delete the branch after it is merged. GitHub does this automatically (section 9).
+- Branches for SPRT tests that fail are deleted, not merged. Note the result in the PR before closing it, so the idea isn't retested blindly later.
+
+---
+
+## 3. Commit messages
+
+We follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), with types and trailers suited to an engine.
+
+```
+<type>(<scope>): <subject>
+
+<body: what changed and why>
+
+<trailers: test evidence and bench>
+```
+
+### 3.1 Types
+
+| Type | Use for | Changes the bench count? |
+|---|---|---|
+| `feat` | New engine behaviour: a search technique, evaluation term, UCI option | Usually |
+| `fix` | Fixing a bug | Sometimes |
+| `tune` | Changing parameter values only (by hand or from SPSA) | Yes |
+| `net` | Switching the embedded NNUE network | Yes |
+| `perf` | Making it faster without changing what it computes | **Must not** |
+| `refactor` | Restructuring code without changing behaviour | **Must not** |
+| `test` | Adding or changing tests, perft positions | **Must not** |
+| `tools` | Scripts for testing, data generation, training, the bot | **Must not** |
+| `build` | Build system, Go version, dependencies, PGO profile | **Must not** (see note) |
+| `ci` | CI workflows | **Must not** |
+| `docs` | Documentation | **Must not** |
+| `chore` | Housekeeping that fits nowhere else | **Must not** |
+| `revert` | Undoing an earlier commit | Matches the reverted change |
+
+Note: a `build` change that upgrades the Go compiler can change speed, so it needs the NPS check and SPRT described for compiler upgrades in the [roadmap](RoadMap.md) (P8).
+
+### 3.2 Scopes
+
+The scope is optional but recommended. Use one of:
+
+`board` · `movegen` · `search` · `eval` · `nnue` · `tt` · `time` · `uci` · `bench` · `datagen` · `train` · `bot` · `release` · `deps`
+
+To add a scope, add it here and in `.githooks/commit-msg` in the same PR.
+
+### 3.3 Subject line rules
+- Imperative mood: "add null move pruning", not "added" or "adds".
+- Starts with a lower-case letter, no full stop at the end.
+- **The whole first line is at most 72 characters.**
+- A `!` after the type or scope (`feat(uci)!: …`) marks a change that breaks something users rely on, such as removing a UCI option. Explain the break in the body.
+
+### 3.4 Body
+Explain **what changed and why**, not how; the diff shows how. Include parameter values, conditions and anything a reviewer would otherwise have to work out from the code.
+
+### 3.5 Trailers: the evidence
+Trailers go at the end of the message, one per line, in `Key: value` form.
+
+| Trailer | Required when | Example |
+|---|---|---|
+| `Bench:` | **Every commit on `main`**, once the `bench` command exists (Roadmap Phase 0) | `Bench: 4372855` |
+| `STC:` | The bench count changed | `STC: +12.4 ± 6.1, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 8+0.08` |
+| `LTC:` | Search, pruning, time-management and `net` changes; any change that claims a gain at depth | `LTC: +9.8 ± 5.0, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 7012 games, 40+0.4` |
+| `NPS:` | `perf` commits | `NPS: 1.21M → 1.34M (+10.7%), median of 5 bench runs` |
+| `Net:` | `net` commits | `Net: stone-3f9a1c0e2b7d.nnue` |
+| `Data:` | `net` commits | `Data: lichess-2026-10 positions rescored at 5k nodes, 1.2B; self-play v0.7, 400M` |
+| `Fixes:` | Fixes for a GitHub issue | `Fixes: #42` |
+
+### 3.6 Example
+
+```
+feat(search): add null move pruning
+
+Skip a move when the side to move can pass and still fail high.
+Reduction R = 3 + depth / 4. Disabled when in check, when the side
+to move has only pawns, and right after another null move.
+
+STC: +32.1 ± 9.8, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 2468 games, 8+0.08
+LTC: +28.4 ± 8.1, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 3104 games, 40+0.4
+Bench: 4372855
+```
+
+### 3.7 Commits on branches
+Branch commits are squashed away on merge, so they only need a valid first line (the hook checks it). `fixup!` and `squash!` commits are allowed on branches. **The PR title and description become the commit on `main`, and that commit has to meet every rule above.**
+
+---
+
+## 4. Evidence: what each change has to prove
+
+**The bench count decides what testing a change needs.** The commit type doesn't.
+
+| What the change does | Testing it needs |
+|---|---|
+| **Bench count unchanged** | None beyond CI. CI checks that the bench count matches `main`. |
+| **Bench count changed, claims a gain** (most `feat`, `tune`, `net`) | **Gainer SPRT at STC**, bounds `[0, 5]` Elo. Search, pruning, time and `net` changes also need a **gainer SPRT at LTC** with the same bounds. |
+| **Bench count changed, no gain claimed** (bug fixes, simplifications that remove code) | **Non-regression SPRT at STC**, bounds `[-5, 0]`. |
+| **`perf`** | Bench count unchanged, plus an `NPS:` trailer showing the speed-up over at least 5 bench runs. |
+
+- **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), with the project's standard opening book. Time controls: STC 8+0.08, LTC 40+0.4.
+- While the engine is below about 2500 CCRL (up to Roadmap Phase 4), gainer bounds of `[0, 10]` are acceptable, because early gains are large and wider bounds give results faster.
+- Copy the result lines from fastchess or OpenBench exactly into the trailers. Don't round them or retype them.
+- An SPRT that fails can't be rerun until it passes. Change the idea, then test again.
+
+---
+
+## 5. Pull requests and merging
+
+- **PR title = the commit's first line.** It follows section 3, and CI checks it.
+- **PR description = the commit body plus trailers.** When the PR is squash-merged, the description becomes the commit message on `main`.
+- **Squash merge only.** Each PR becomes exactly one commit on `main`, so `main`'s history is a list of tested changes.
+- **Before merging, rebase on `main`** if `main` has moved. An SPRT result is only valid against the `main` it was tested against. If `main` gained a strength change in the meantime, rerun the test.
+- **Docs-only and tooling PRs** also go through a PR. CI passes them quickly because the bench count is unchanged.
+
+---
+
+## 6. Versions
+
+Versions take the form **`vMAJOR.MINOR.PATCH`**, following [SemVer](https://semver.org/) but with meanings suited to a chess engine:
+
+| Part | Goes up when |
+|---|---|
+| **MAJOR** | `0` until the engine reaches the human-2700 line (≥ 2900 estimated CCRL Blitz, Roadmap Phase 6). **`v1.0.0` marks that milestone.** After 1.0, MAJOR goes up when the network architecture changes so that older nets no longer load. |
+| **MINOR** | A release that **beats the previous release in testing** (section 7). |
+| **PATCH** | A fix-only release that makes no strength claim, such as a crash, UCI or time-loss fix. It must pass a non-regression test against the previous release. |
+
+- **Release candidates:** `vX.Y.Z-rc.N`, tagged on `main` while the release gate runs.
+- **Development builds** report `git describe` output, for example `0.4.0-12-gabc1234`. It is embedded at build time with `-ldflags "-X main.version=…"`, and the engine shows it in its UCI `id name`.
+- **The first release, `v0.1.0`,** is cut when the engine first plays complete games on Lichess (Roadmap Phase 2).
+
+---
+
+## 7. Releases: the gate
+
+A release happens only after these steps pass, in this order:
+
+1. **Tag a candidate:** `vX.Y.Z-rc.1` on the tip of `main`.
+2. **Strength test against the previous release:**
+   - **MINOR:** gainer SPRT at **LTC**, bounds `[0, 5]`, against the previous release's tag.
+   - **PATCH:** non-regression SPRT at STC, bounds `[-5, 0]`.
+3. **Gauntlet:** run against the reference engines to update the estimated CCRL Blitz rating (Roadmap P6).
+4. **Stress test:** at least 500 games at a short time control with no increment (such as 10+0), with **zero** crashes, illegal moves or time losses. The games from steps 2 and 3 must also have none.
+5. **Changelog:** add a section to `CHANGELOG.md` (format below).
+6. **Tag the release:** an annotated tag `vX.Y.Z` on the same commit as the candidate, whose message is the changelog section. Then a GitHub Release with the binaries (linux/amd64 and windows/amd64, built with `GOAMD64=v3` and PGO) and the embedded net's file name.
+7. **Deploy:** update the Lichess bot to the new binary. Then watch the first games for errors.
+
+If any step fails, fix the problem on `main` and tag the next candidate, `-rc.2`.
+
+### Changelog format
+`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with a strength section first:
+
+```markdown
+## [0.5.0] - 2027-03-14
+
+### Strength
+- vs v0.4.0: +48.2 ± 7.3 Elo at LTC (SPRT passed, 3120 games)
+- Estimated CCRL Blitz: ~2480 (gauntlet, 4000 games)
+- Net: stone-3f9a1c0e2b7d.nnue
+
+### Added
+- Null move pruning (#31)
+- Late move reductions (#33)
+
+### Fixed
+- Castling rights not cleared when a rook is captured (#35)
+```
+
+Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes under Added; `tune`, `net` and `perf` under Changed; `fix` under Fixed. Leave out `docs`, `ci`, `chore`, `test` and `tools` unless users would notice the change.
+
+---
+
+## 8. Network files
+
+- **Name:** `stone-<first 12 hex digits of SHA-256>.nnue`. The name identifies the exact file.
+- **Location:** `nets/`, embedded into the binary with `go:embed`. Nets under 10 MB are committed normally. Once nets grow past 10 MB, they are stored with Git LFS.
+- Every `net` commit carries `Net:` and `Data:` trailers, so the training data behind any release can be traced (Roadmap P4).
+
+---
+
+## 9. How the rules are enforced
+
+| Layer | What it checks | Setup |
+|---|---|---|
+| **Local hook** `.githooks/commit-msg` | Commit first line: type, scope, format, length | Once per clone: `git config core.hooksPath .githooks` |
+| **CI** `.github/workflows/pr-title.yml` | PR title, using the same script as the hook | Automatic |
+| **CI** (added in Roadmap Phase 0) | Build, vet, tests, and that the `Bench:` trailer matches the bench count the code produces | Automatic once the engine exists |
+| **GitHub settings** (owner sets these once) | See the list below | GitHub repository settings |
+
+GitHub settings for `main`:
+- **Settings → General → Pull Requests:** allow **squash merging only**. Set the default commit message to **"Pull request title and description"**. Turn on **"Automatically delete head branches."**
+- **Settings → Rules → Rulesets** (or Branches → branch protection) for `main`:
+  - Require a pull request before merging.
+  - Require status checks to pass, including `pr-title` and, later, the CI build.
+  - Require linear history.
+  - Block force pushes and deletions.

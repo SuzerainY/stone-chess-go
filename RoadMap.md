@@ -1,0 +1,240 @@
+# Stone Chess Roadmap
+
+Stone Chess is a UCI chess engine written in Go. It will play blitz and rapid on Lichess as a BOT account. The goal is **2700+ human-equivalent (FIDE) strength**, which is stronger than all but a handful of human grandmasters.
+
+This document lists what has to be true for the engine to reach that goal, in the order we should build it. Section 2 describes the pillars the engine rests on. Section 3 lists the phases, each with what to build, what to set up and exit criteria. A phase is done only when its exit criteria are met. Elo numbers are rough guides, not promises.
+
+---
+
+## 1. Defining and measuring the goal
+
+### 1.1 What "2700+" means
+
+- **Headline target:** playing strength equal to a **2700 FIDE** human. This target is about real strength. A number on the Lichess site is not the goal.
+- **We have three rating scales, and they don't line up:**
+  1. **Human FIDE:** the target.
+  2. **Engine rating lists (CCRL Blitz):** what we measure ourselves against.
+  3. **Lichess BOT rating:** what the public sees.
+- **Lichess bot ratings bunch together at the top.** The [Computer Chess Index](https://computer-chess-index.github.io/cci/Lichess-CCI-Bots.html) ran the same engines both in controlled engine matches and on Lichess, rated in 2026. Its scale sets a random-move engine at 0, and it is not tied to CCRL, so only the gaps between engines carry over:
+  - A Stockfish 18 bot rated 3521 on CCI plays about **2965–2995** on Lichess. The same engine weakened to 3031 CCI plays about **2590–2677**.
+  - A Reckless 0.9 bot rated 3237–3460 CCI plays about **2718–2864** on Lichess.
+  - The site's rough fit is `Lichess ≈ CCI / 1.82 + 1000`. **An engine gap of about 180 points shrinks to about 100 on Lichess.** The maintainer notes that this fit puts top engines near 3000 while top humans are near 2800, and that this doesn't add up ([discussion](https://github.com/computer-chess-index/cci/discussions/2)).
+  - **So bots playing at 2700–2900 on Lichess are modern NNUE engines far stronger than any human.** Their Lichess numbers greatly understate their human-equivalent strength. Most of their games are against other engines, so the human-scale gap never shows up in their ratings.
+- **Converting human ratings to engine ratings (rough):** published estimates disagree, and none is well tested.
+  - An engine at 2800–2900 CCRL scored about **2850 FIDE** against titled players, but in few games ([talkchess](https://talkchess.com/viewtopic.php?p=915806)).
+  - Larry Kaufman, a grandmaster and engine developer, considers CCRL conservative by FIDE standards, meaning CCRL ratings understate human-equivalent strength. One proposed fit puts **2800 FIDE ≈ 2800 CCRL** ([talkchess](https://talkchess.com/viewtopic.php?p=802475)).
+  - Engines also tend to score better against humans than against other engines.
+  - **Taken together: 2700 FIDE ≈ 2650–2850 CCRL Blitz.**
+- **Our targets:**
+  - **Main measure:** estimated CCRL Blitz rating, from our own gauntlets against reference engines with published CCRL ratings.
+  - **"Human 2700 reached":** **≥ 2900 CCRL Blitz**, the top of the range above plus some margin.
+  - **Stretch goal:** **≥ 3000 CCRL Blitz**, the level Zahak reached in Go (below).
+  - **Lichess bot rating is for monitoring only.** At human-2700 strength, expect it to sit below the 2700–2900 band of the top bots, probably somewhere in the 2400s–2600s. That is an extrapolation, not a measurement. Use the rating to catch regressions and deployment problems, not to judge whether we met the goal.
+  - **Direct human evidence:** if titled human players challenge the bot, our record against them is the closest test of human-equivalent strength. Record and report it, but expect too few games to prove much.
+- **Lichess leaderboard rules** (if we want to appear on it): at least 30 rated games, a rated game in the last week, and rating deviation under 75 ([source](https://lichess.org/team/leaderboards-of-bots-and-engines)).
+
+### 1.2 Reference point: a Go engine has done this
+
+[Zahak](https://github.com/amanjpro/zahak) is a Go engine, archived in April 2026. Its CCRL Blitz history shows what is possible in Go and how fast strength grew:
+
+| Version | CCRL Blitz (1 CPU) | What changed |
+|---|---|---|
+| 0.2.1 | 1824 | Basic alpha-beta engine |
+| 1.0.0 | 2011 | |
+| 3.0 | 2407 | Mature search, hand-written evaluation (HCE) |
+| 5.0 | 2730 | Strong HCE and search |
+| 7.x | 2964 | **First NNUE replaces HCE** (small 769→128→1 net, ~58M self-play positions) |
+| 9.x | 3278 | NNUE and search refined (3406 on 8 CPUs) |
+
+Takeaways:
+1. Go can reach our target. Zahak passed both our 2900 human-2700 line and our 3000 stretch goal on one core.
+2. A strong hand-written evaluation tops out around 2700–2800. The jump to 3000+ came with NNUE.
+3. Most of the gain came from many small changes, each tested in engine-vs-engine matches.
+
+[chess-3](https://github.com/paulsonkoly/chess-3), another Go engine, reports 2793 CCRL at v2.0.
+
+---
+
+## 2. What must be true: the pillars
+
+These pillars all have to hold at once. A weakness in one of them costs more Elo than strength in another gains.
+
+### P1. Correctness, before speed or strength
+- Move generation passes the full standard perft suite: start position, Kiwipete, the CPW positions, and edge cases for en passant, castling and promotion.
+- The engine never plays an illegal move, never crashes, and never loses on time. One lost game costs more rating than most search improvements gain.
+- UCI is implemented fully and robustly: `position`, `go` with all time controls, `stop`, `ponderhit`, `setoption`, `isready`. It also handles bad input safely.
+- Draw rules are handled: threefold repetition, the 50-move rule and insufficient material.
+
+### P2. A fast core
+- Board representation uses bitboards with magic lookups for sliding pieces. Make and unmake are incremental, and Zobrist hashes are updated incrementally.
+- **No heap allocation in the search hot path.** Move lists, search stacks and NNUE buffers are preallocated, and Go's garbage collector never runs mid-search.
+- We track speed as numbers over time: perft nodes per second (bulk counting) and search NPS on a fixed benchmark. Every build runs a `bench` command, which also gives a node count to tell versions apart.
+
+### P3. A strong search
+In rough order of when to add each technique:
+- **Basics:** iterative deepening, alpha-beta with negamax, quiescence search, transposition table.
+- **Move ordering:** TT move, MVV-LVA and SEE for captures, killer moves, history, counter-move and continuation history.
+- **Search refinements:** PVS, aspiration windows, null-move pruning, late move reductions (LMR), reverse futility pruning, futility pruning, late move pruning, SEE pruning, check extensions, internal iterative reductions, razoring.
+- **Advanced:** singular extensions with multi-cut, correction history, improving heuristics, tuned LMR tables.
+- **Multi-threading:** Lazy SMP using goroutines and a shared lockless TT. Rapid games give enough time for several threads to pay off.
+
+### P4. A strong evaluation: NNUE
+- **Stage A:** a simple, tuned HCE: material, piece-square tables, mobility, pawn structure and king safety. Weights are tuned with Texel tuning. This gives us a working engine and produces the first training data.
+- **Stage B:** the first NNUE, a perspective net `(768 → N)×2 → 1` with an incrementally updated accumulator and quantized integer inference.
+- **Stage C:** scale the net: a larger hidden layer, king input buckets, output buckets and more data. For example, one hobby-engine author reported king buckets as their biggest single gain, about +80 Elo.
+- **Training:** with [bullet](https://github.com/jw1912/bullet), a Rust/CUDA trainer used by many top engines, on the RTX 3070. The trainer's language does not matter because the engine embeds the finished net with `go:embed`.
+- **Training data: public data that is public domain (CC0), plus our own engine's output.** That keeps the nets free of attribution duties (P10). Sources, roughly from best to worst fit:
+  1. **Positions from public games, scored by our own engine.** Take positions from the [Lichess open database](https://database.lichess.org/) (billions of rated games, CC0) and score them with our engine at a fixed node count or depth. This gives a wide variety of positions while the evaluation labels still come from our engine.
+  2. **Lichess's published evaluations** (Stockfish via fishnet, CC0), for a fast start.
+  3. **Our own self-play.** This grows in importance as the engine gets stronger: each net helps produce better data for the next.
+- **Not used:** any dataset whose licence requires attribution or share-alike, such as [Leela Chess Zero training data](https://lczero.org/blog/2021/06/the-importance-of-open-data) (Open Database License).
+- **Data quality matters more than volume.** Filter out positions in check, positions where the best move is a capture, and positions with lopsided scores. Every new dataset or mix has to beat the current net by SPRT. Keep an internal log of which data each net was trained on.
+
+### P5. Time management for blitz and rapid
+- Allocate time from the remaining clock, the increment and moves to go, with soft and hard limits.
+- Stop early when the best move is stable or clearly winning, and think longer when the best move keeps changing or the score drops.
+- Use a move-overhead setting to cover Lichess network latency. The servers appear to be in France, and from a US home connection that adds about 100 ms per move.
+- **Blitz with no increment (3+0, 5+0)** carries the most risk of time losses, so stress-test it.
+- **Rapid** gives deep searches. That raises the value of the long-time-control SPRT gate (P6), larger hash tables (512 MB–2 GB), Lazy SMP and good use of the extra thinking time.
+- We don't play or tune for bullet.
+- Pondering: thinking on the opponent's time (supported by lichess-bot) is a cheap gain. It is worth more at rapid time controls.
+
+### P6. Measurement: every Elo claim is tested
+- **SPRT testing** with [fastchess](https://github.com/Disservin/fastchess) or cutechess-cli, using a standard opening book. Short time control (STC, about 8+0.08 s) for most changes. **Search and pruning changes must also pass a long time control (LTC, about 40+0.4 s),** because blitz and rapid reach depths STC never sees.
+- **Rule:** no change that claims to add strength is merged without passing SPRT against `main`. Code cleanups must show the same `bench` node count. A release happens only after it beats the previous release in testing. The exact bounds, commit trailers and release gate are in [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Gauntlet:** a fixed set of reference engines with known CCRL ratings, run at each milestone to update our CCRL estimate.
+- **Later:** [OpenBench](https://github.com/AndyGrant/OpenBench) for distributed testing and SPSA parameter tuning. One author reported +30 Elo from OpenBench's SPSA tuner alone.
+
+### P7. Lichess deployment and operations
+- **Bridge:** the official [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot) (Python 3.11+) runs our UCI binary. Later we can write a native Go Bot API client if we need tighter control.
+- **Account:** a **new** Lichess account, upgraded to BOT. The upgrade cannot be undone, and an account that has played games cannot be upgraded. Its OAuth token needs the `bot:play` scope.
+- **Challenge settings:** accept blitz and rapid only. Use concurrency 1 so a game never shares cores. Rapid games are long, so the rating will settle slowly; seek out opponents with matchmaking.
+- **Extras:** Syzygy tablebases (local 5-piece, or Lichess's online tablebase through lichess-bot), an optional opening book for variety, and resign/draw rules set conservatively.
+- **Rules:** bots cannot play UltraBullet. Keep to one API request at a time ([API tips](https://lichess.org/page/api-tips)). The bot's profile must say it is an engine.
+- **Monitoring:** save every game's PGN. Track time losses, crashes, illegal moves and rating over time. Lichess games are also a source of test positions.
+
+### P8. Go toolchain and performance
+- **Toolchain: Go 1.27, pinned exactly.** `go.mod` declares `go 1.27` and an exact `toolchain go1.27.x` line, so every machine builds with the same compiler. Go 1.27 (released 2026-08-19) changed the amd64 `archsimd` API from 1.26 ([release post](https://go.googlesource.com/website/+/refs/heads/master/_content/blog/go1.27.md)), so our SIMD code is written against 1.27.
+- **Compiler upgrades are engine changes.** A new Go version can change speed. An upgrade (Go 1.28 is expected around February 2027) needs the same `bench` node count, an NPS check and a no-regression SPRT before it is merged.
+- **Target instruction set: x86-64-v3 (AVX2, BMI2, FMA).** Releases build with `GOAMD64=v3`. The Ryzen 7 5800X (Zen 3) supports AVX2 but not AVX-512, so AVX2 is the SIMD target. Any machine we run on must support v3.
+- **SIMD for NNUE inference.** Stable Go has no portable SIMD. `simd/archsimd` is experimental and enabled with `GOEXPERIMENT=simd` ([Go blog](https://go.dev/blog/simd-experiment)). Options, in order of preference:
+  1. A well-written scalar accumulator, which is enough for small nets.
+  2. `archsimd` in a build-tagged file, with a scalar fallback that is always tested.
+  3. Hand-written Go assembly for the dot product.
+  
+  **Avoid cgo** because its per-call overhead is too high.
+- **Bounds checks:** write hot loops so the compiler can remove bounds checks. Check with `-gcflags=-d=ssa/check_bce`.
+- **Intrinsics:** `math/bits` (`OnesCount64`, `TrailingZeros64`) compiles to native instructions. There is no PEXT intrinsic, so use magic bitboards.
+- **PGO:** build releases with profile-guided optimization from a `bench` CPU profile (`default.pgo`).
+- **GC:** zero allocations during search (P2). Use `GOGC`/`debug.SetGCPercent` if needed. Check memory with `-benchmem` and `pprof`.
+
+### P9. Compute and hosting
+Three jobs need compute:
+
+| Job | Needs | Notes |
+|---|---|---|
+| **Playing on Lichess** | Always on; **dedicated cores that no other job uses during a game**; stable network | Sharing cores with testing causes weaker play and time losses. It needs few cores: our goal is measured on 1 CPU, and extra threads are bonus strength. |
+| **SPRT testing and gauntlets** | As many CPU threads as possible for many hours | This limits how fast we improve. More games per hour means more changes tested per week. |
+| **Training data and training** | CPU for generating and scoring positions; GPU for training | The RTX 3070 (8 GB, CUDA) can train the nets we need with bullet. Generating the data is the slow part, and it uses the CPU. |
+
+**What must be true:** the bot has dedicated cores and runs 24/7, and testing has enough CPU to run SPRT continuously. Cloud hosting is not required.
+
+**Hardware over time:**
+- **Phases 0–4: the personal PC does everything.** Ryzen 7 5800X (8 cores, 16 threads, AVX2) and RTX 3070. Testing and data generation run when the bot is offline. The bot plays casual games in time slots set aside for it.
+- **Phase 5: a dedicated bot host, a home mini PC.** An 8-core Zen 4 mini PC, such as one with a Ryzen 7 8845HS/8745HS, costs about $600–900 once at late-2026 prices. It gives 8 physical cores and draws about 15 W at idle. The bot gets the mini PC to itself, and the 5800X runs testing and data generation full time.
+  - Cloud was considered and rejected on cost. After Hetzner's June 2026 price rises, 4 dedicated vCPUs (about 2 physical cores) cost about €86/month ([webhosting.today](https://webhosting.today/2026/06/18/hetzners-price-increases-reached-209-the-30-headline-applied-to-a-different-tier/), [wz-it](https://wz-it.com/en/blog/hetzner-cloud-vs-dedicated-server/)). The mini PC pays for itself within a year.
+  - **Fallback:** if home internet or power causes time losses or disconnects, move the bot to an EU VPS with dedicated cores. Shared or burstable vCPUs are never acceptable.
+- **Phase 6 onward: add testing capacity when it limits progress.** Rent bare-metal multi-core servers or add local machines, joined to the 5800X through OpenBench. Rent hourly cloud CPU for large one-off data-generation runs. A second GPU is not needed.
+
+### P10. Ownership: our code, our licence
+- **The engine is MIT-licensed and written from scratch.** We borrow ideas and techniques from other engines and the literature, **never code**. That keeps the project free of attribution duties and of GPL obligations (Stockfish and most top engines are GPL).
+- Tools used only during development, such as bullet, fastchess, OpenBench and lichess-bot, are not part of our binary, so their licences don't affect ours.
+- Embedded nets are trained only on data allowed under P4.
+
+---
+
+## 3. Phased plan
+
+| Phase | Theme | Expected CCRL Blitz |
+|---|---|---|
+| 0 | Project foundation | — |
+| 1 | Chess core | — |
+| 2 | First playable engine, live on Lichess | ~1600–1900 |
+| 3 | Test infrastructure | (method) |
+| 4 | Search core | ~2300–2500 |
+| 5 | Evaluation, first NNUE, dedicated bot host | ~2600–2850 (around human 2600–2700) |
+| 6 | Strength scaling | **≥ 2900 = human-2700 line; 3000+ stretch** |
+| 7 | Production on Lichess | Lichess rating stable and free of time losses |
+
+### Phase 0: Project foundation
+- **Set up:** install Go 1.27 on the 5800X. Create the Go module with `go 1.27` and the pinned `toolchain go1.27.x` line (P8). Set `GOAMD64=v3` in release builds.
+- **Build:** project layout; CI (build, `go vet`, tests, and a check that each commit's `Bench:` trailer matches the code); a `bench` command; release builds for linux/amd64 and windows/amd64 with the version taken from `git describe`.
+- **Ground rules:** the README states the MIT licence and the ideas-not-code rule (P10). [CONTRIBUTING.md](CONTRIBUTING.md) defines branch names, commit messages, evidence rules, versions and the release gate.
+- **Set up on GitHub:** squash-only merging, a ruleset protecting `main`, and required status checks ([CONTRIBUTING.md](CONTRIBUTING.md) section 9).
+- **Exit criteria:** CI is green on a skeleton binary that answers `uci` and prints `bench` output; `main` is protected.
+
+### Phase 1: Chess core
+- **Build:** bitboards, magic bitboards, legal move generation, Zobrist hashing, FEN parsing and output.
+- **Exit criteria:** **the full perft suite passes**; perft speed is recorded as the first performance baseline.
+
+### Phase 2: First playable engine, live on Lichess
+- **Build:** UCI; alpha-beta, iterative deepening, quiescence search, MVV-LVA ordering; material and PST evaluation; basic time management (P5).
+- **Set up:** a new Lichess account upgraded to BOT, and lichess-bot on the 5800X accepting **casual blitz and rapid** challenges only, at concurrency 1 (P7). The bot plays in set time slots, with Windows sleep and automatic restarts turned off while it plays.
+- **Exit criteria:** passes fastchess runs with no crashes, illegal moves or time losses; plays casual games on Lichess without errors; the first release, **`v0.1.0`**, is tagged.
+
+Playing on Lichess starts here, not at the end. Real games find time-control, latency and protocol bugs that local testing misses.
+
+### Phase 3: Test infrastructure
+- **Build:** a fastchess SPRT script (STC and LTC), an opening book, the reference-engine gauntlet, and game-log analysis (P6).
+- **Exit criteria:** an SPRT run and a gauntlet can each be started with one command. From here on, every change that claims to add strength goes through SPRT.
+
+### Phase 4: Search core
+- **Build:** TT, full move ordering, PVS, null-move pruning, LMR, RFP, futility pruning, LMP, SEE pruning, aspiration windows, better time management (P3, P5).
+- **Exit criteria:** every feature passed SPRT, and search changes also passed LTC; the gauntlet estimate is about 2300–2500 CCRL.
+
+### Phase 5: Evaluation, first NNUE, dedicated bot host
+- **Build:**
+  - A tuned HCE using Texel tuning.
+  - The training-data pipeline: Lichess open-database positions scored by our engine, with Lichess's CC0 evaluations for the first net (P4). Confirm the CC0 terms on the official Lichess database site before the first download.
+  - The first `(768→N)×2→1` net, trained with bullet on the 3070 and embedded with `go:embed`.
+- **Set up:** buy the mini PC, then move lichess-bot and the bot to it (P9). Switch on rated blitz and rapid. The 5800X now runs testing and data generation full time.
+- **Exit criteria:** the NNUE beats the tuned HCE by SPRT; the bot plays rated games on the mini PC with no time losses; the gauntlet estimate is about 2600–2850 CCRL.
+
+### Phase 6: Strength scaling
+- **Build:** bigger nets, king and output buckets, more and better data (adding self-play), AVX2 inference (P8), singular extensions, correction histories, SPSA tuning through OpenBench, Lazy SMP.
+- **Set up:** OpenBench; add testing capacity when testing limits progress (P9).
+- **Exit criteria:** gauntlet estimate **≥ 2900 CCRL Blitz** (the human-2700 line), released as **`v1.0.0`**. The stretch goal is 3000+.
+
+### Phase 7: Production on Lichess
+- **Build and set up:** Syzygy tablebases, pondering, an opening book, move overhead tuned per time control, and monitoring (P7).
+- **Exit criteria:** the bot plays rated blitz and rapid until its rating deviation qualifies for the leaderboard, with no time losses. Results against titled human players are recorded as supporting evidence of human-equivalent strength.
+
+---
+
+## 4. Main risks
+
+| Risk | Mitigation |
+|---|---|
+| NNUE inference in Go is slower than in C++/Rust | Keep nets small at first; profile early; use archsimd or assembly behind build tags; PGO |
+| Changes merged without testing make the engine weaker | Strict SPRT rule (P6); `bench` node count on every commit |
+| Time losses and disconnects on Lichess | Move overhead tuned per time control, stress tests at blitz with no increment, game-log monitoring, a dedicated bot host from Phase 5 |
+| Home internet or power is unreliable for the bot | Watch for disconnects in the game logs; fall back to an EU VPS with dedicated cores (P9) |
+| One PC shared by the bot, testing and data generation (Phases 0–4) | Schedule the jobs; the bot plays in set time slots |
+| Lichess bot rating understates human-equivalent strength (bot ratings bunch together at the top) | Use the CCRL gauntlet as the measure; use the Lichess rating only to catch problems; use results against titled humans as supporting evidence |
+| Estimates of how CCRL maps to human ratings disagree | Aim for the top of the 2650–2850 range (≥ 2900), and update the line if better human-vs-engine data appears |
+| Not enough compute for data generation and testing | Bootstrap with public data; generate at fixed nodes; rent bare-metal or hourly CPU only when testing throughput limits progress |
+| Poor-quality training data | Filter positions; SPRT every dataset; log each net's data sources |
+| Experimental Go SIMD API changes | Keep it behind build tags, with a scalar fallback that is always tested; Go upgrades go through the same tests as engine changes |
+
+---
+
+## 5. Key resources
+
+- [Chess Programming Wiki](https://www.chessprogramming.org/): reference for every technique above
+- [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot) and the [Lichess API](https://lichess.org/api)
+- [Lichess open database](https://database.lichess.org/): games and evaluations for training data
+- [bullet](https://github.com/jw1912/bullet): NNUE trainer
+- [fastchess](https://github.com/Disservin/fastchess) and [OpenBench](https://github.com/AndyGrant/OpenBench): testing
+- [Zahak](https://github.com/amanjpro/zahak): an archived Go engine at 3278 CCRL, useful for ideas
+- [Go SIMD experiment](https://go.dev/blog/simd-experiment): `simd/archsimd`
+- Stockfish Discord `#engines-dev`: where most current engine-development discussion happens
