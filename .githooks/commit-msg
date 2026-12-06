@@ -1,0 +1,58 @@
+#!/bin/sh
+# Checks a commit message's first line against CONTRIBUTING.md, section 3.
+# Used as the git commit-msg hook and by CI to check PR titles.
+# Usage: commit-msg <file containing the message>
+# Enable locally once per clone: git config core.hooksPath .githooks
+
+TYPES='feat|fix|tune|net|perf|refactor|test|tools|build|ci|docs|chore|revert'
+SCOPES='board|movegen|search|eval|nnue|tt|time|uci|bench|datagen|train|bot|release|deps'
+MAX_LEN=72
+
+msg_file="$1"
+if [ -z "$msg_file" ] || [ ! -f "$msg_file" ]; then
+    echo "commit-msg: message file not found: $msg_file" >&2
+    exit 2
+fi
+
+# First line that is not a comment (git adds '#' comment lines in the editor).
+header=$(grep -v '^#' "$msg_file" | head -n 1 | tr -d '\r')
+
+# Messages git writes itself, and autosquash helpers used on branches.
+case "$header" in
+    "Merge "*|"Revert \""*|"fixup! "*|"squash! "*|"amend! "*) exit 0 ;;
+esac
+
+fail() {
+    echo "" >&2
+    echo "  Commit message rejected: $1" >&2
+    echo "    > $header" >&2
+    echo "" >&2
+    echo "  Expected: <type>(<scope>): <subject>   (at most $MAX_LEN characters)" >&2
+    echo "  Types:    $(echo "$TYPES" | tr '|' ' ')" >&2
+    echo "  Scopes:   $(echo "$SCOPES" | tr '|' ' ')  (optional)" >&2
+    echo "  Example:  feat(search): add null move pruning" >&2
+    echo "  See CONTRIBUTING.md, section 3." >&2
+    echo "" >&2
+    exit 1
+}
+
+[ -n "$header" ] || fail "the first line is empty"
+
+len=$(printf '%s' "$header" | wc -m | tr -d ' ')
+[ "$len" -le "$MAX_LEN" ] || fail "the first line is $len characters; the limit is $MAX_LEN"
+
+printf '%s' "$header" | grep -Eq "^($TYPES)(\([a-z0-9-]+\))?!?: " \
+    || fail "it does not start with '<type>: ' or '<type>(<scope>): ' using a known type"
+
+scope=$(printf '%s' "$header" | sed -n -E "s/^[a-z]+\(([a-z0-9-]+)\).*/\1/p")
+if [ -n "$scope" ]; then
+    printf '%s' "$scope" | grep -Eqx "$SCOPES" || fail "unknown scope '$scope'"
+fi
+
+subject=$(printf '%s' "$header" | sed -E 's/^[^:]*: //')
+[ -n "$subject" ] || fail "the subject is empty"
+printf '%s' "$subject" | grep -Eq '^[a-z0-9]' \
+    || fail "the subject must start with a lower-case letter or a digit"
+printf '%s' "$subject" | grep -Eq '\.$' && fail "the subject must not end with a full stop"
+
+exit 0

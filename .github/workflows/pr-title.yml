@@ -1,0 +1,26 @@
+name: pr-title
+
+# Checks that the PR title, which becomes the squash-merge commit's first line,
+# follows CONTRIBUTING.md section 3. Uses the same script as the local commit-msg hook.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .githooks
+
+      - name: Check PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/title.txt"
+          sh .githooks/commit-msg "$RUNNER_TEMP/title.txt"
