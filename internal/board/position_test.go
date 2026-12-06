@@ -1,0 +1,70 @@
+package board
+
+import (
+	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
+)
+
+type placement struct {
+	pc chess.Piece
+	sq chess.Square
+}
+
+func positionWith(pieces ...placement) Position {
+	p := emptyPosition()
+	for _, x := range pieces {
+		p.put(x.pc, x.sq)
+	}
+	return p
+}
+
+func checkInvariants(t *testing.T, p *Position) {
+	t.Helper()
+	var pieces [chess.NumPieces]chess.Bitboard
+	var colors [chess.NumColors]chess.Bitboard
+	for sq := range chess.NoSquare {
+		if pc := p.board[sq]; pc != chess.NoPiece {
+			pieces[pc] |= sq.Bitboard()
+			colors[pc.Color()] |= sq.Bitboard()
+		}
+	}
+	if pieces != p.pieces || colors != p.colors {
+		t.Fatalf("bitboards disagree with the mailbox: pieces %v colours %v, mailbox gives %v %v",
+			p.pieces, p.colors, pieces, colors)
+	}
+}
+
+func TestEmptyPositionHasNoPiecesAndNoEnPassantSquare(t *testing.T) {
+	p := emptyPosition()
+	checkInvariants(t, &p)
+	if p.occupied() != 0 || p.ep != chess.NoSquare || p.side != chess.White || p.castling != 0 ||
+		p.halfmove != 0 || p.fullmove != 1 {
+		t.Fatalf("empty position = %+v", p)
+	}
+}
+
+func TestPutKeepsTheMailboxAndBitboardsInAgreement(t *testing.T) {
+	p := positionWith(
+		placement{chess.WhiteKing, chess.E1},
+		placement{chess.BlackKing, chess.E8},
+		placement{chess.WhiteKnight, chess.G1},
+		placement{chess.BlackPawn, chess.D5},
+	)
+	checkInvariants(t, &p)
+	if p.board[chess.G1] != chess.WhiteKnight || p.board[chess.D5] != chess.BlackPawn ||
+		p.board[chess.E4] != chess.NoPiece {
+		t.Fatalf("mailbox g1 %v d5 %v e4 %v", p.board[chess.G1], p.board[chess.D5], p.board[chess.E4])
+	}
+	if p.occupied().Count() != 4 {
+		t.Fatalf("%d squares occupied, want 4", p.occupied().Count())
+	}
+}
+
+func TestPositionsBuiltInAnyOrderAreEqual(t *testing.T) {
+	a := positionWith(placement{chess.WhiteRook, chess.A1}, placement{chess.BlackQueen, chess.D8})
+	b := positionWith(placement{chess.BlackQueen, chess.D8}, placement{chess.WhiteRook, chess.A1})
+	if a != b {
+		t.Fatal("the same pieces placed in a different order give unequal positions")
+	}
+}

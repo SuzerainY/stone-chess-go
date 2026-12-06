@@ -59,3 +59,43 @@ func TestZobristNoneEntriesAreZero(t *testing.T) {
 		t.Errorf("no en passant square has key %#016x, want 0", keys.enPassant[chess.NoSquare])
 	}
 }
+
+func TestHashOfAnEmptyBoardWithWhiteToMoveIsZero(t *testing.T) {
+	p := emptyPosition()
+	if h := p.computeHash(); h != 0 {
+		t.Fatalf("hash = %#016x, want 0", h)
+	}
+}
+
+func TestHashIsTheXorOfTheKeysOfEveryPart(t *testing.T) {
+	p := positionWith(placement{chess.WhiteKnight, chess.G1}, placement{chess.BlackKing, chess.E8})
+	p.side, p.castling, p.ep = chess.Black, 0b0011, chess.E3
+	want := keys.pieces[chess.WhiteKnight][chess.G1] ^ keys.pieces[chess.BlackKing][chess.E8] ^
+		keys.side ^ keys.castling[0b0011] ^ keys.enPassant[chess.E3]
+	if got := p.computeHash(); got != want {
+		t.Fatalf("hash = %#016x, want %#016x", got, want)
+	}
+}
+
+func TestHashChangesWithEveryPartButNotWithTheClocks(t *testing.T) {
+	base := positionWith(placement{chess.WhiteKing, chess.E1}, placement{chess.BlackKing, chess.E8})
+	changes := map[string]func(*Position){
+		"a piece added":            func(p *Position) { p.put(chess.WhitePawn, chess.E4) },
+		"black to move":            func(p *Position) { p.side = chess.Black },
+		"castling rights":          func(p *Position) { p.castling = 0b1000 },
+		"an en passant square":     func(p *Position) { p.ep = chess.D6 },
+		"the same piece elsewhere": func(p *Position) { p.pieces[chess.WhiteKing] = chess.D1.Bitboard() },
+	}
+	for name, change := range changes {
+		p := base
+		change(&p)
+		if p.computeHash() == base.computeHash() {
+			t.Errorf("%s leaves the hash unchanged", name)
+		}
+	}
+	clocks := base
+	clocks.halfmove, clocks.fullmove = 57, 30
+	if clocks.computeHash() != base.computeHash() {
+		t.Error("the clocks change the hash")
+	}
+}

@@ -33,3 +33,17 @@ func newZobristKeys() zobristKeys {
 	k.side = rng.Next()
 	return k
 }
+
+func (p *Position) computeHash() uint64 {
+	h := keys.castling[p.castling] ^ keys.enPassant[p.ep] ^ sideKey(p.side)
+	for pc := range chess.NoPiece {
+		for b := p.pieces[pc]; b != 0; {
+			h ^= keys.pieces[pc][b.PopLSB()]
+		}
+	}
+	return h
+}
+
+func sideKey(c chess.Color) uint64 {
+	return keys.side * uint64(c)
+}
