@@ -17,6 +17,11 @@
 // piece letters are mapped through a table built from the twelve pieces
 // only, so the "." that NoPiece prints is not a piece.
 //
+// FEN writes a position in the form ParseFEN produces: castling letters in
+// KQkq order, "-" for an empty field, and both clocks. Parsing what FEN
+// writes gives an equal position, and a normalised FEN is written back
+// unchanged.
+//
 // attackersTo takes the occupancy as a parameter rather than reading it from
 // the position. A caller can then lift a piece off the board, for example
 // the king when finding the squares it may not move to, or a pawn captured en

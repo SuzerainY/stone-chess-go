@@ -45,42 +45,43 @@ func TestParseFENReadsEveryFieldOfTheStartPosition(t *testing.T) {
 	}
 }
 
+var rejectionCases = []struct {
+	name string
+	fen  string
+	err  error
+}{
+	{"three fields", "4k3/8/8/8/8/8/8/4K3 w -", ErrFieldCount},
+	{"seven fields", "4k3/8/8/8/8/8/8/4K3 w - - 0 1 x", ErrFieldCount},
+	{"seven ranks", "4k3/8/8/8/8/8/4K3 w - - 0 1", ErrPlacement},
+	{"a rank of nine squares", "4k4/8/8/8/8/8/8/4K3 w - - 0 1", ErrPlacement},
+	{"a rank of seven squares", "4k2/8/8/8/8/8/8/4K3 w - - 0 1", ErrPlacement},
+	{"a piece past the h file", "4k3/8/8/8/8/8/8/4K3P w - - 0 1", ErrPlacement},
+	{"an unknown piece letter", "4k3/8/8/8/8/8/8/4K2X w - - 0 1", ErrPlacement},
+	{"a dot instead of a piece", "4k3/8/8/8/8/8/8/4K2. w - - 0 1", ErrPlacement},
+	{"a zero count of empty squares", "4k3/08/8/8/8/8/8/4K3 w - - 0 1", ErrPlacement},
+	{"a side to move other than w or b", "4k3/8/8/8/8/8/8/4K3 W - - 0 1", ErrSideToMove},
+	{"a repeated castling right", "r3k2r/8/8/8/8/8/8/R3K2R w KQkqK - 0 1", ErrCastling},
+	{"an unknown castling letter", "r3k2r/8/8/8/8/8/8/R3K2R w KX - 0 1", ErrCastling},
+	{"an en passant square on rank 3 with White to move", "4k3/8/8/8/4P3/8/8/4K3 w - e3 0 1", ErrEnPassant},
+	{"an en passant square on rank 5", "4k3/8/8/4p3/8/8/8/4K3 w - e5 0 1", ErrEnPassant},
+	{"an en passant square off the board", "4k3/8/8/8/8/8/8/4K3 w - i6 0 1", ErrEnPassant},
+	{"a negative halfmove clock", "4k3/8/8/8/8/8/8/4K3 w - - -1 1", ErrClock},
+	{"a halfmove clock above 65535", "4k3/8/8/8/8/8/8/4K3 w - - 65536 1", ErrClock},
+	{"a fullmove number that is not a number", "4k3/8/8/8/8/8/8/4K3 w - - 0 x", ErrClock},
+	{"no white king", "4k3/8/8/8/8/8/8/8 w - - 0 1", ErrIllegalPosition},
+	{"two black kings", "3kk3/8/8/8/8/8/8/4K3 w - - 0 1", ErrIllegalPosition},
+	{"a white pawn on rank 8", "P3k3/8/8/8/8/8/8/4K3 w - - 0 1", ErrIllegalPosition},
+	{"a black pawn on rank 1", "4k3/8/8/8/8/8/8/p3K3 w - - 0 1", ErrIllegalPosition},
+	{"nine white pawns", "4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1", ErrIllegalPosition},
+	{"a second queen with all eight pawns", "4k3/8/8/8/8/8/PPPPPPPP/QQ2K3 w - - 0 1", ErrIllegalPosition},
+	{"three knights with all eight pawns", "4k3/8/8/8/8/8/PPPPPPPP/NNN1K3 w - - 0 1", ErrIllegalPosition},
+	{"the side not to move in check", "4k3/8/8/8/8/8/8/4K2r b - - 0 1", ErrIllegalPosition},
+	{"three pieces giving check", "k3r3/8/5n2/8/4K3/8/8/1b6 w - - 0 1", ErrIllegalPosition},
+	{"adjacent kings", "8/8/8/8/8/8/8/3kK3 w - - 0 1", ErrIllegalPosition},
+}
+
 func TestParseFENRejects(t *testing.T) {
-	cases := []struct {
-		name string
-		fen  string
-		err  error
-	}{
-		{"three fields", "4k3/8/8/8/8/8/8/4K3 w -", ErrFieldCount},
-		{"seven fields", "4k3/8/8/8/8/8/8/4K3 w - - 0 1 x", ErrFieldCount},
-		{"seven ranks", "4k3/8/8/8/8/8/4K3 w - - 0 1", ErrPlacement},
-		{"a rank of nine squares", "4k4/8/8/8/8/8/8/4K3 w - - 0 1", ErrPlacement},
-		{"a rank of seven squares", "4k2/8/8/8/8/8/8/4K3 w - - 0 1", ErrPlacement},
-		{"a piece past the h file", "4k3/8/8/8/8/8/8/4K3P w - - 0 1", ErrPlacement},
-		{"an unknown piece letter", "4k3/8/8/8/8/8/8/4K2X w - - 0 1", ErrPlacement},
-		{"a dot instead of a piece", "4k3/8/8/8/8/8/8/4K2. w - - 0 1", ErrPlacement},
-		{"a zero count of empty squares", "4k3/08/8/8/8/8/8/4K3 w - - 0 1", ErrPlacement},
-		{"a side to move other than w or b", "4k3/8/8/8/8/8/8/4K3 W - - 0 1", ErrSideToMove},
-		{"a repeated castling right", "r3k2r/8/8/8/8/8/8/R3K2R w KQkqK - 0 1", ErrCastling},
-		{"an unknown castling letter", "r3k2r/8/8/8/8/8/8/R3K2R w KX - 0 1", ErrCastling},
-		{"an en passant square on rank 3 with White to move", "4k3/8/8/8/4P3/8/8/4K3 w - e3 0 1", ErrEnPassant},
-		{"an en passant square on rank 5", "4k3/8/8/4p3/8/8/8/4K3 w - e5 0 1", ErrEnPassant},
-		{"an en passant square off the board", "4k3/8/8/8/8/8/8/4K3 w - i6 0 1", ErrEnPassant},
-		{"a negative halfmove clock", "4k3/8/8/8/8/8/8/4K3 w - - -1 1", ErrClock},
-		{"a halfmove clock above 65535", "4k3/8/8/8/8/8/8/4K3 w - - 65536 1", ErrClock},
-		{"a fullmove number that is not a number", "4k3/8/8/8/8/8/8/4K3 w - - 0 x", ErrClock},
-		{"no white king", "4k3/8/8/8/8/8/8/8 w - - 0 1", ErrIllegalPosition},
-		{"two black kings", "3kk3/8/8/8/8/8/8/4K3 w - - 0 1", ErrIllegalPosition},
-		{"a white pawn on rank 8", "P3k3/8/8/8/8/8/8/4K3 w - - 0 1", ErrIllegalPosition},
-		{"a black pawn on rank 1", "4k3/8/8/8/8/8/8/p3K3 w - - 0 1", ErrIllegalPosition},
-		{"nine white pawns", "4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1", ErrIllegalPosition},
-		{"a second queen with all eight pawns", "4k3/8/8/8/8/8/PPPPPPPP/QQ2K3 w - - 0 1", ErrIllegalPosition},
-		{"three knights with all eight pawns", "4k3/8/8/8/8/8/PPPPPPPP/NNN1K3 w - - 0 1", ErrIllegalPosition},
-		{"the side not to move in check", "4k3/8/8/8/8/8/8/4K2r b - - 0 1", ErrIllegalPosition},
-		{"three pieces giving check", "k3r3/8/5n2/8/4K3/8/8/1b6 w - - 0 1", ErrIllegalPosition},
-		{"adjacent kings", "8/8/8/8/8/8/8/3kK3 w - - 0 1", ErrIllegalPosition},
-	}
-	for _, c := range cases {
+	for _, c := range rejectionCases {
 		if _, err := ParseFEN(c.fen); !errors.Is(err, c.err) {
 			t.Errorf("%s: ParseFEN(%q) = %v, want %v", c.name, c.fen, err, c.err)
 		}
@@ -279,4 +280,107 @@ var perftFENs = []string{
 	"8/8/2k5/5q2/5n2/8/5K2/8 b - - 0 1",
 	"k7/8/8/8/8/3n4/8/r3K2R w K - 0 1",
 	"8/8/8/2k5/3Pp3/8/8/4K3 b - d3 0 1",
+}
+
+var sentinels = []error{
+	ErrFieldCount, ErrPlacement, ErrSideToMove, ErrCastling, ErrEnPassant, ErrClock, ErrIllegalPosition,
+}
+
+func canonicalFENs() []string {
+	fens := append([]string(nil), perftFENs...)
+	for _, c := range normalisationCases {
+		fens = append(fens, c.want)
+	}
+	for _, c := range acceptanceCases {
+		fens = append(fens, c.fen)
+	}
+	return fens
+}
+
+func fuzzSeeds() []string {
+	seeds := canonicalFENs()
+	for _, c := range normalisationCases {
+		seeds = append(seeds, c.fen)
+	}
+	for _, c := range rejectionCases {
+		seeds = append(seeds, c.fen)
+	}
+	return seeds
+}
+
+func checkRoundTrip(t *testing.T, p *Position) {
+	t.Helper()
+	s := p.FEN()
+	q, err := ParseFEN(s)
+	if err != nil {
+		t.Fatalf("the written FEN %q does not parse: %v", s, err)
+	}
+	if q != *p {
+		t.Fatalf("the written FEN %q parses to %+v, want %+v", s, q, *p)
+	}
+	if again := q.FEN(); again != s {
+		t.Fatalf("the written FEN %q is written again as %q", s, again)
+	}
+}
+
+func checkWrapsASentinel(t *testing.T, s string, err error) {
+	t.Helper()
+	for _, sentinel := range sentinels {
+		if errors.Is(err, sentinel) {
+			return
+		}
+	}
+	t.Fatalf("ParseFEN(%q) = %v, which wraps no sentinel", s, err)
+}
+
+func TestFENWritesACanonicalFENBackUnchanged(t *testing.T) {
+	for _, fen := range canonicalFENs() {
+		if p := mustParse(t, fen); p.FEN() != fen {
+			t.Errorf("ParseFEN(%q).FEN() = %q", fen, p.FEN())
+		}
+	}
+}
+
+func TestFENWritesTheNormalisedForm(t *testing.T) {
+	for _, c := range normalisationCases {
+		if p := mustParse(t, c.fen); p.FEN() != c.want {
+			t.Errorf("%s: ParseFEN(%q).FEN() = %q, want %q", c.name, c.fen, p.FEN(), c.want)
+		}
+	}
+}
+
+func TestFENRoundTripsEveryAcceptedFEN(t *testing.T) {
+	for _, fen := range canonicalFENs() {
+		p := mustParse(t, fen)
+		checkRoundTrip(t, &p)
+	}
+	for _, c := range normalisationCases {
+		p := mustParse(t, c.fen)
+		checkRoundTrip(t, &p)
+	}
+}
+
+func TestEveryRejectionWrapsASentinel(t *testing.T) {
+	for _, c := range rejectionCases {
+		_, err := ParseFEN(c.fen)
+		checkWrapsASentinel(t, c.fen, err)
+	}
+}
+
+func FuzzParseFEN(f *testing.F) {
+	for _, s := range fuzzSeeds() {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		p, err := ParseFEN(s)
+		if err != nil {
+			checkWrapsASentinel(t, s, err)
+			return
+		}
+		checkInvariants(t, &p)
+		if p.hash != p.computeHash() {
+			t.Fatalf("ParseFEN(%q): hash %#016x, from scratch %#016x", s, p.hash, p.computeHash())
+		}
+		checkRoundTrip(t, &p)
+	})
 }
