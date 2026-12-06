@@ -14,10 +14,13 @@
 // value outside its declared range is never produced, so methods do not check
 // for one.
 //
-// NoSquare (64) and NoPiece (12) are sentinels one past the last real value. A
-// table indexed by square or piece has an entry for its sentinel, usually
-// zero or empty, so a lookup with a sentinel needs no guard. The sentinels
-// print as "-" and "." and have no file, rank, colour or type.
+// NoSquare (64), NoPieceType (6) and NoPiece (12) are sentinels one past the
+// last real value. A table indexed by square or piece has an entry for its
+// sentinel, usually zero or empty, so a lookup with a sentinel needs no guard.
+// NoSquare prints as "-", and the piece sentinels print as ".". NoPiece packs
+// NoPieceType above a zero colour bit, so its Type is NoPieceType and every
+// accessor of every Piece returns a printable value. The colour bit of
+// NoPiece has no meaning.
 //
 // Shift drops every bit that would leave the board. Nothing wraps from one
 // edge of the board to the other, so a shifted bitboard needs no edge mask.
