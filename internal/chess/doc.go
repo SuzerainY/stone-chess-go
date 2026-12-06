@@ -1,6 +1,6 @@
 // Package chess defines the values every other package builds on: squares,
-// files, ranks, colours, pieces, bitboards and the directions a bitboard can
-// be shifted in.
+// files, ranks, colours, pieces, bitboards, the directions a bitboard can be
+// shifted in, and moves.
 //
 // Squares are numbered rank by rank from a1 = 0 to h8 = 63, so bit n of a
 // Bitboard is square n, the file is the low three bits and the rank the next
@@ -15,4 +15,11 @@
 //
 // Shift drops every bit that would leave the board. Nothing wraps from one
 // edge of the board to the other, so a shifted bitboard needs no edge mask.
+//
+// A Move is 16 bits: the from square in bits 0-5, the to square in bits 6-11,
+// the kind in bits 12-13 and, for a promotion, the promoted piece in bits
+// 14-15, counted from the knight. The promoted piece is always a knight,
+// bishop, rook or queen, and the promotion bits are zero for every other
+// kind. A castling move is the king's move to g1, c1, g8 or c8, which is also
+// its UCI form.
 package chess
