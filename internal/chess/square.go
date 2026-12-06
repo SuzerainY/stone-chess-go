@@ -101,7 +101,12 @@ const (
 	H8
 )
 
-const fileBits = 3
+const (
+	fileBits        = 3
+	squareNameBytes = 2
+	squareNames     = "a1b1c1d1e1f1g1h1" + "a2b2c2d2e2f2g2h2" + "a3b3c3d3e3f3g3h3" + "a4b4c4d4e4f4g4h4" +
+		"a5b5c5d5e5f5g5h5" + "a6b6c6d6e6f6g6h6" + "a7b7c7d7e7f7g7h7" + "a8b8c8d8e8f8g8h8"
+)
 
 func NewSquare(f File, r Rank) Square {
 	return Square(r)<<fileBits | Square(f)
@@ -116,5 +121,6 @@ func (sq Square) Rank() Rank {
 }
 
 func (sq Square) String() string {
-	return string([]byte{'a' + byte(sq.File()), '1' + byte(sq.Rank())})
+	i := int(sq) * squareNameBytes
+	return squareNames[i : i+squareNameBytes]
 }

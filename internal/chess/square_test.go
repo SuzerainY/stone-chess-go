@@ -49,13 +49,18 @@ func TestSquareStringIsAlgebraic(t *testing.T) {
 	}
 }
 
-func TestSquareStringsAreDistinct(t *testing.T) {
-	seen := map[string]Square{}
+func TestSquareStringIsTheFileLetterThenTheRankDigit(t *testing.T) {
 	for sq := range Square(NumSquares) {
-		s := sq.String()
-		if prev, ok := seen[s]; ok {
-			t.Errorf("squares %d and %d both print as %q", prev, sq, s)
+		want := string([]byte{'a' + byte(sq.File()), '1' + byte(sq.Rank())})
+		if got := sq.String(); got != want {
+			t.Errorf("Square(%d).String() = %q, want %q", sq, got, want)
 		}
-		seen[s] = sq
+	}
+}
+
+func TestSquareStringDoesNotAllocate(t *testing.T) {
+	sq := E4
+	if allocs := testing.AllocsPerRun(100, func() { _ = sq.String() }); allocs != 0 {
+		t.Fatalf("Square.String allocates %v times per call", allocs)
 	}
 }
