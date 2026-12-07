@@ -18,14 +18,15 @@ A change is finished when tests and lint pass with zero findings. CI runs the sa
 ## Layout
 
 ```
-cmd/stone/         entry point only: connects stdin and stdout to uci
+cmd/stone/         the engine's entry point only: connects stdin and stdout to uci
+cmd/<tool>/        testing and data tools, one binary each; logic beyond a small main goes in internal/<tool>/
 internal/
   chess/           (Phase 1) squares, pieces, colours, bitboards, moves, attack tables
   board/           (Phase 1) position, FEN, Zobrist keys, make/unmake, legal move generation, perft
   eval/            (Phase 2) static evaluation; eval/nnue/ from Phase 5
   search/          (Phase 2) search, transposition table, move ordering, time management
   bench/           the fixed benchmark whose node count is the Bench fingerprint
-  uci/             the UCI loop: the only place input is parsed
+  uci/             the UCI loop: the only place the engine's input is parsed; tools reuse its position parser
   version/         engine name and the version Go stamps from git
   conventions/     tests that enforce this file
 docs/              roadmap and long-form documents
@@ -36,7 +37,7 @@ nets/              (Phase 5) NNUE network files
 train/             (Phase 5) bullet training configuration
 ```
 
-Packages marked with a phase are created in that phase, not before. Go code lives only under `cmd/` and `internal/`.
+Packages marked with a phase are created in that phase, not before. Go code lives only under `cmd/` and `internal/`. Tools are not part of the engine: the engine never imports them, and they never change the bench count.
 
 ## Architecture
 
@@ -48,6 +49,8 @@ cmd/stone → uci → bench → search → eval → board → chess
 ```
 
 The exact table is `layers` in [internal/conventions/conventions_test.go](internal/conventions/conventions_test.go). A new package is added to that table in the same change, listing what it may import.
+
+A tool under `cmd/` sits above the engine, beside `cmd/stone`, and imports only the packages its row in the table lists.
 
 ## Finding related code
 
