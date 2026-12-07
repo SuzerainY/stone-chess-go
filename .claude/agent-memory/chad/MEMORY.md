@@ -1,0 +1,15 @@
+- [Dev machine toolchain](dev-machine-toolchain.md) — GOAMD64 is v1 locally (set v3 for NPS); SAC off since 2026-12-06, report if it returns
+- [Stacked branches after squash](stacked-branch-squash-merges.md) — add/add conflicts on merging main; verify superset, take ours
+- [Magic search cost](magic-search-cost.md) — search 183 ms at startup vs 1.2 ms from stored factors; value-typed table lookup 2.3–2.4 ns
+- [Table loads not folded](go-compiler-table-loads.md) — var array lookups stay memory loads even with constant index (Shift)
+- [Test loops in PopLSB order](test-loops-in-poplsb-order.md) — early-return bitboard loops need the deciding piece at LSB and above
+- [Make/unmake cost](make-unmake-cost.md) — 17.2 ns/move, 18.5 with saturating clocks (Undo field 0.8, adds 0.6); copy-make lost; padding rejected
+- [History ring Phase 2 constraints](history-ring-phase2-constraints.md) — ring covers 100+max ply; 50-move before rep scan; plies = ring count (free)
+- [Movegen cost](movegen-cost.md) — Between table 0.46 vs 2.52 ns; GenerateLegal 104 ns; trial perft Mnps; MoveList zeroing candidate
+- [Go test pitfalls](go-test-pitfalls.md) — -run no-match exits 0; t.Helper in hot recursion; non-compiling mutants; edge fuzz seeds; sum-not-XOR fingerprints
+- [Shell measurement pitfalls](shell-measurement-pitfalls.md) — awk printf > is redirection; here-doc subst; winpid pinning; hook scopes; dash in Git Bash; PATH /c/
+- [Eval cost](eval-cost.md) — Evaluate 54 ns from scratch; phase fused into sum saved 4.9 ns; incremental rejected; MG/EG taper mutant pitfall
+- [Search testing pitfalls](search-testing-pitfalls.md) — stop tests need node caps; equivalent alpha-beta mutants; PV zero value; core 11.0 Mnps
+- [Quiescence cost](quiescence-cost.md) — qsearch profile shares; IsDraw in qsearch ~1%; slice param cost GenerateLegal 2.5%; multi-queen depth 1 is 252k nodes
+- [fastchess local](fastchess-local.md) — 1.8.3 path; tc in seconds (3+0 = 1 ms floor); absolute engine cmd; PGN shows +dirty stamp
+- [lichess-bot local](lichess-bot-local.md) — a31b965 venv; move_overhead stacks; offline validation; infisical shim; log-review method and first-session lag
