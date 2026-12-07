@@ -213,6 +213,7 @@ Three jobs need compute:
   - **Tapered** between a middlegame and an endgame score by a game phase computed from material: knight and bishop 1, rook 2, queen 4, capped at 24.
   - **Our own values.** Material and piece-square tables are built by functions from simple rules: centralise the pieces, advance the pawns, shelter the king in the middlegame and centralise it in the endgame. Published tables such as PeSTO's are not copied (P10). Phase 5 replaces the values with Texel-tuned ones.
   - **A mop-up term**, used only against a bare king, rewards driving that king to the edge and bringing the kings together, so won endings are converted.
+  - **Three extras** go beyond material and piece-square tables: a bishop pair bonus, a tempo bonus for the side to move, and a drawish scale that quarters the score when the leading side has no pawns and leads by at most a bishop in pieces.
   - **Scores** are centipawns from the side to move's view. A draw scores 0, with no contempt. Mate scores count from the root, so the engine plays the shortest mate.
 - **Search:**
   - **Negamax alpha-beta with iterative deepening,** to at most 128 plies. 100 plies of game history plus 128 fit in the position's 256-key history, and a test checks the sum.

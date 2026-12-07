@@ -64,3 +64,12 @@ func TestPopLSBVisitsEverySquareInAscendingOrder(t *testing.T) {
 		t.Fatalf("PopLSB order = %v, want %v", got, want)
 	}
 }
+
+func TestDarkSquaresAreThoseWithAnEvenFileAndRankSum(t *testing.T) {
+	for sq := range NoSquare {
+		dark := (int(sq.File())+int(sq.Rank()))%2 == 0
+		if DarkSquares.Has(sq) != dark {
+			t.Fatalf("%v: dark = %v, want %v", sq, DarkSquares.Has(sq), dark)
+		}
+	}
+}

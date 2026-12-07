@@ -108,3 +108,13 @@ func TestPiecesAndSideReportThePosition(t *testing.T) {
 		t.Fatalf("Side() = %v, want Black", got)
 	}
 }
+
+func TestOccupancyIsTheSquaresOfEachColour(t *testing.T) {
+	p := mustParse(t, "4k3/8/8/8/8/8/3PP3/4K3 b - - 0 1")
+	if got, want := p.Occupancy(chess.White), chess.D2.Bitboard()|chess.E2.Bitboard()|chess.E1.Bitboard(); got != want {
+		t.Fatalf("Occupancy(White) = %v, want %v", got, want)
+	}
+	if got, want := p.Occupancy(chess.Black), chess.E8.Bitboard(); got != want {
+		t.Fatalf("Occupancy(Black) = %v, want %v", got, want)
+	}
+}

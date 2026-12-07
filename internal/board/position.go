@@ -67,3 +67,7 @@ func (p *Position) Pieces(pc chess.Piece) chess.Bitboard {
 func (p *Position) Side() chess.Color {
 	return p.side
 }
+
+func (p *Position) Occupancy(c chess.Color) chess.Bitboard {
+	return p.colors[c]
+}

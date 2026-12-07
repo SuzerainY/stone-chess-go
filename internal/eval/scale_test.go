@@ -1,0 +1,31 @@
+package eval
+
+import "testing"
+
+func TestDrawishScaleQuartersOnlyAPawnlessSmallLead(t *testing.T) {
+	tests := []struct {
+		name  string
+		fen   string
+		white int
+		want  int
+	}{
+		{"rook against bishop", "4k3/8/8/2b5/8/8/8/R3K3 w - - 0 1", 200, 50},
+		{"rook against bishop, favouring Black", "4k3/8/8/2b5/8/8/8/R3K3 w - - 0 1", -200, -50},
+		{"a negative score truncates toward zero", "4k3/8/8/2b5/8/8/8/R3K3 w - - 0 1", -7, -1},
+		{"rook and pawn against bishop", "4k3/8/8/2b5/8/8/4P3/R3K3 w - - 0 1", 200, 200},
+		{"queen against rook", "4k3/8/8/2r5/8/8/8/Q3K3 w - - 0 1", 200, 200},
+		{"a lead for the side with the rook's opponent", "4k3/8/8/2b5/8/8/8/R3K3 w - - 0 1", -10, -2},
+		{"bishop against pawns", "4k3/pp6/8/8/8/8/8/2B1K3 w - - 0 1", 400, 100},
+		{"rook against pawns", "4k3/pp6/8/8/8/8/8/R3K3 w - - 0 1", 400, 400},
+		{"a pawn for the stronger side", "4k3/8/8/8/8/8/P7/4K3 w - - 0 1", 100, 100},
+		{"bare kings", "4k3/8/8/8/8/8/8/4K3 w - - 0 1", 0, 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := mustParse(t, tt.fen)
+			if got := scaleDrawish(&p, tt.white); got != tt.want {
+				t.Fatalf("scaleDrawish(%d) = %d, want %d", tt.white, got, tt.want)
+			}
+		})
+	}
+}

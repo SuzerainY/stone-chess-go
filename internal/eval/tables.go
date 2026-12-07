@@ -10,35 +10,44 @@ const mirrorRanks chess.Square = 56
 var (
 	whiteView = [chess.NumColors]chess.Square{chess.White: 0, chess.Black: mirrorRanks}
 	whiteSign = [chess.NumColors]int{chess.White: 1, chess.Black: -1}
+	tables    = newPieceSquareTables(pieceSquare)
 )
 
-type squareValue func(chess.PieceType, chess.Square) int
+type squareValue func(chess.PieceType, chess.Square) (int, int)
 
 type pieceSquareTables struct {
 	mg, eg [chess.NumPieces][chess.NumSquares]int32
+	phase  [chess.NumPieces]int
 }
 
-func newPieceSquareTables(mg, eg squareValue) pieceSquareTables {
+type sums struct {
+	mg, eg, phase int
+}
+
+func newPieceSquareTables(value squareValue) pieceSquareTables {
 	var t pieceSquareTables
 	for pc := range chess.NoPiece {
-		c, pt := pc.Color(), pc.Type()
+		c := pc.Color()
+		t.phase[pc] = phaseWeights[pc.Type()]
 		for sq := range chess.NoSquare {
-			own := sq ^ whiteView[c]
-			t.mg[pc][sq] = int32(whiteSign[c] * mg(pt, own))
-			t.eg[pc][sq] = int32(whiteSign[c] * eg(pt, own))
+			mg, eg := value(pc.Type(), sq^whiteView[c])
+			t.mg[pc][sq] = int32(whiteSign[c] * mg)
+			t.eg[pc][sq] = int32(whiteSign[c] * eg)
 		}
 	}
 	return t
 }
 
-func (t *pieceSquareTables) sum(p *board.Position) (int, int) {
-	mg, eg := 0, 0
-	for pc := range chess.NoPiece {
-		for b := p.Pieces(pc); b != 0; {
+func (t *pieceSquareTables) sum(p *board.Position, from, to chess.Piece) sums {
+	var s sums
+	for pc := from; pc < to; pc++ {
+		b := p.Pieces(pc)
+		s.phase += t.phase[pc] * b.Count()
+		for b != 0 {
 			sq := b.PopLSB()
-			mg += int(t.mg[pc][sq])
-			eg += int(t.eg[pc][sq])
+			s.mg += int(t.mg[pc][sq])
+			s.eg += int(t.eg[pc][sq])
 		}
 	}
-	return mg, eg
+	return s
 }

@@ -1,6 +1,15 @@
 package eval
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
+)
+
+func phaseOf(p *board.Position) int {
+	return gamePhase(tables.sum(p, chess.WhitePawn, chess.NoPiece))
+}
 
 func TestTaperBlendsMiddlegameAndEndgameByPhase(t *testing.T) {
 	tests := []struct {
@@ -41,9 +50,18 @@ func TestPhaseCountsMinorsRooksAndQueensUpToTheCap(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := mustParse(t, tt.fen)
-			if got := phase(&p); got != tt.want {
+			if got := phaseOf(&p); got != tt.want {
 				t.Fatalf("phase = %d, want %d", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestTempoIsTaperedAndTruncated(t *testing.T) {
+	tests := []struct{ phase, want int }{{maxPhase, tempoMG}, {0, 0}, {4, 1}, {12, tempoMG / 2}}
+	for _, tt := range tests {
+		if got := tempo(tt.phase); got != tt.want {
+			t.Fatalf("tempo(%d) = %d, want %d", tt.phase, got, tt.want)
+		}
 	}
 }
