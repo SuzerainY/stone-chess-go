@@ -156,7 +156,7 @@ var makeCases = []struct {
 	},
 }
 
-func findMove(t *testing.T, p *Position, uci string) chess.Move {
+func findMove(t testing.TB, p *Position, uci string) chess.Move {
 	t.Helper()
 	for _, m := range legalMoves(p) {
 		if m.String() == uci {
