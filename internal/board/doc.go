@@ -46,6 +46,13 @@
 // any position ParseFEN accepts can have, from the attack tables and the
 // material rule, so a count masked to the capacity never wraps.
 //
+// Perft counts the leaf nodes of the legal move tree to a depth. At depth 1
+// it counts the generated moves without making them, and Perft(0) is 1. The
+// perft tests specify move generation. The fast set runs in every go test, and
+// a second walk of it makes every interior move with the hash and the unmake
+// checked. The deep set runs only when STONE_PERFT_DEEP=1, because it takes
+// seconds rather than milliseconds.
+//
 // Make plays a legal move and returns an Undo, a 16-byte record the caller
 // keeps on its own stack. Unmake with the same move and Undo restores the
 // position exactly, so the two positions compare equal with ==. Make updates
