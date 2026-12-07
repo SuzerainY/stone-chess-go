@@ -22,6 +22,30 @@
 // writes gives an equal position, and a normalised FEN is written back
 // unchanged.
 //
+// GenerateLegal fills a caller-owned MoveList with exactly the legal moves. It
+// never generates an illegal move to filter out afterwards. A kingSafety value
+// holds the side's checkers, pinned pieces and check mask, so later callers
+// can reuse it:
+//   - the check mask is every square when not in check, the checker and the
+//     squares between it and the king in single check, and empty in double
+//     check, which leaves only king moves. Every non-king move must land in
+//     it;
+//   - a piece is pinned when an enemy slider, found by x-raying from the king
+//     through our own pieces only, has exactly one piece between it and the
+//     king. That piece is then ours. A pinned piece moves only along the line
+//     through its king;
+//   - a king move is legal if the target is not attacked with the king lifted
+//     off the board, so it cannot step back along a checking line;
+//   - a double push is built from the single push before the check mask is
+//     applied, so a double push can block a check that a single push cannot;
+//   - en passant skips both masks. Each capturer is tested by
+//     epCaptureKeepsKingSafe with both pawns moved, the same test that decides
+//     whether the en passant square exists.
+//
+// The MoveList holds 512 moves. A test derives 323 as the most legal moves
+// any position ParseFEN accepts can have, from the attack tables and the
+// material rule, so a count masked to the capacity never wraps.
+//
 // Make plays a legal move and returns an Undo, a 16-byte record the caller
 // keeps on its own stack. Unmake with the same move and Undo restores the
 // position exactly, so the two positions compare equal with ==. Make updates

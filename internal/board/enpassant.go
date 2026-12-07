@@ -16,18 +16,23 @@ func (p *Position) epCaptureLegal(ep chess.Square) bool {
 	if p.pieces[chess.NewPiece(them, chess.Pawn)]&pushed == 0 || p.occupied()&(target|start) != 0 {
 		return false
 	}
-	return p.anyEPCaptureKeepsKingSafe(target, pushed)
-}
-
-func (p *Position) anyEPCaptureKeepsKingSafe(target, pushed chess.Bitboard) bool {
-	us, them := p.side, p.side.Other()
-	king := p.pieces[chess.NewPiece(us, chess.King)].LSB()
-	for capturers := chess.PawnAttacks(them, target.LSB()) & p.pieces[chess.NewPiece(us, chess.Pawn)]; capturers != 0; {
-		from := capturers.PopLSB().Bitboard()
-		occ := p.occupied() ^ from ^ pushed | target
-		if p.attackersTo(king, occ)&p.colors[them]&^pushed == 0 {
+	for capturers := p.epCapturers(ep); capturers != 0; {
+		if p.epCaptureKeepsKingSafe(capturers.PopLSB(), ep) {
 			return true
 		}
 	}
 	return false
+}
+
+func (p *Position) epCapturers(ep chess.Square) chess.Bitboard {
+	return chess.PawnAttacks(p.side.Other(), ep) & p.pieces[chess.NewPiece(p.side, chess.Pawn)]
+}
+
+func (p *Position) epCaptureKeepsKingSafe(from, ep chess.Square) bool {
+	us, them := p.side, p.side.Other()
+	target := ep.Bitboard()
+	pushed := target.Shift(backward[us])
+	king := p.pieces[chess.NewPiece(us, chess.King)].LSB()
+	occ := p.occupied() ^ from.Bitboard() ^ pushed | target
+	return p.attackersTo(king, occ)&p.colors[them]&^pushed == 0
 }
