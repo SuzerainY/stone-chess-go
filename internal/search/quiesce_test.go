@@ -2,6 +2,7 @@ package search
 
 import (
 	"testing"
+	"time"
 
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
@@ -9,7 +10,7 @@ import (
 func quiesceAt(t *testing.T, fen string, ply int) (int, int) {
 	t.Helper()
 	p := positionAfter(t, fen, "")
-	return NewSearcher(ignoreInfo).quiesce(&p, ply, -Infinity, Infinity), eval.Evaluate(&p)
+	return NewSearcher(ignoreInfo, time.Now).quiesce(&p, ply, -Infinity, Infinity), eval.Evaluate(&p)
 }
 
 func TestQuiescenceStandsPatWhenNoCaptureHelps(t *testing.T) {

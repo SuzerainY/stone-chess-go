@@ -2,9 +2,11 @@ package search
 
 import (
 	"sync/atomic"
+	"time"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 const (
@@ -28,8 +30,11 @@ type Result struct {
 
 type Searcher struct {
 	report    func(Info)
+	now       func() time.Time
 	stop      atomic.Bool
 	limits    Limits
+	budget    budget
+	rootMoves int
 	nodes     uint64
 	polling   bool
 	aborted   bool
@@ -39,24 +44,30 @@ type Searcher struct {
 	previous  previousPV
 }
 
-func NewSearcher(report func(Info)) *Searcher {
-	return &Searcher{report: report}
+func NewSearcher(report func(Info), now func() time.Time) *Searcher {
+	return &Searcher{report: report, now: now}
 }
 
 func (s *Searcher) Stop() {
 	s.stop.Store(true)
 }
 
-func (s *Searcher) Search(p *board.Position, limits Limits) Result {
-	s.limits, s.nodes, s.aborted, s.previous.length = limits, 0, false, 0
+func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
+	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
+	s.budget = s.limits.Time.budget(eval.Phase(p))
+	p.GenerateLegal(&s.generated)
+	s.rootMoves = s.generated.Len()
 	var result Result
-	for depth := 1; depth <= limits.Depth; depth++ {
+	for depth := 1; depth <= min(s.limits.Depth, MaxPly); depth++ {
 		s.polling = depth >= firstPolledPly
 		score := s.root(p, depth)
 		if s.aborted {
 			break
 		}
 		result = s.complete(depth, score)
+		if s.settled(score) || s.overdue(s.budget.soft/2) {
+			break
+		}
 	}
 	result.Nodes = s.nodes
 	s.stop.Store(false)
@@ -81,8 +92,21 @@ func (s *Searcher) complete(depth, score int) Result {
 }
 
 func (s *Searcher) aborting() bool {
-	if s.polling && (s.nodes >= s.limits.Nodes || s.nodes&pollMask == 0 && s.stop.Load()) {
+	if s.polling && (s.nodes >= s.limits.Nodes || s.nodes&pollMask == 0 && s.interrupted()) {
 		s.aborted = true
 	}
 	return s.aborted
+}
+
+func (s *Searcher) interrupted() bool {
+	return s.stop.Load() || s.overdue(s.budget.hard)
+}
+
+func (s *Searcher) overdue(limit time.Duration) bool {
+	return s.budget.timed && s.now().Sub(s.limits.Time.Start) >= limit
+}
+
+func (s *Searcher) settled(score int) bool {
+	_, mate := MateIn(score)
+	return s.budget.timed && (s.rootMoves <= 1 || mate)
 }

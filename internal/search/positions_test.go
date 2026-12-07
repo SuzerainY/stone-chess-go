@@ -3,6 +3,7 @@ package search
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
@@ -47,5 +48,5 @@ func ignoreInfo(Info) {}
 func searchTo(t testing.TB, fen, moves string, depth int) Result {
 	t.Helper()
 	p := positionAfter(t, fen, moves)
-	return NewSearcher(ignoreInfo).Search(&p, Limits{Depth: depth, Nodes: NoNodeLimit})
+	return NewSearcher(ignoreInfo, time.Now).Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
 }

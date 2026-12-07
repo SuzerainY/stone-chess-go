@@ -72,9 +72,9 @@ func TestRootAtTheFiftyMoveLimitIsSearchedAndScoresADraw(t *testing.T) {
 
 func TestSearchReportsEachCompletedDepthInOrder(t *testing.T) {
 	var depths []int
-	s := NewSearcher(func(info Info) { depths = append(depths, info.Depth) })
+	s := NewSearcher(func(info Info) { depths = append(depths, info.Depth) }, time.Now)
 	p := positionAfter(t, suiteFENs[1], "")
-	got := s.Search(&p, Limits{Depth: 4, Nodes: NoNodeLimit})
+	got := s.Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
 	if len(depths) != 4 || depths[0] != 1 || depths[3] != 4 || got.Depth != 4 {
 		t.Fatalf("reported depths %v and result depth %d, want 1 to 4", depths, got.Depth)
 	}
@@ -83,9 +83,9 @@ func TestSearchReportsEachCompletedDepthInOrder(t *testing.T) {
 func TestPrincipalVariationIsLegalAndStartsWithTheBestMove(t *testing.T) {
 	for _, fen := range suiteFENs {
 		var line []chess.Move
-		s := NewSearcher(func(info Info) { line = append(line[:0], info.PV...) })
+		s := NewSearcher(func(info Info) { line = append(line[:0], info.PV...) }, time.Now)
 		p := positionAfter(t, fen, "")
-		got := s.Search(&p, Limits{Depth: 4, Nodes: NoNodeLimit})
+		got := s.Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
 		if len(line) == 0 || len(line) > got.Depth || line[0] != got.Best {
 			t.Fatalf("%q: PV %v for best %v at depth %d", fen, line, got.Best, got.Depth)
 		}
@@ -100,8 +100,8 @@ func TestSearchIsDeterministicAndLeavesThePositionUnchanged(t *testing.T) {
 	for _, fen := range suiteFENs {
 		p := positionAfter(t, fen, "")
 		before := p
-		first := NewSearcher(ignoreInfo).Search(&p, Limits{Depth: 4, Nodes: NoNodeLimit})
-		second := NewSearcher(ignoreInfo).Search(&p, Limits{Depth: 4, Nodes: NoNodeLimit})
+		first := NewSearcher(ignoreInfo, time.Now).Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
+		second := NewSearcher(ignoreInfo, time.Now).Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
 		if first != second {
 			t.Fatalf("%q: two searches give %+v and %+v", fen, first, second)
 		}
@@ -113,7 +113,7 @@ func TestSearchIsDeterministicAndLeavesThePositionUnchanged(t *testing.T) {
 
 func TestDepthOneCompletesWhateverTheNodeLimit(t *testing.T) {
 	p := positionAfter(t, suiteFENs[1], "")
-	got := NewSearcher(ignoreInfo).Search(&p, Limits{Depth: 5, Nodes: 1})
+	got := NewSearcher(ignoreInfo, time.Now).Search(&p, &Limits{Depth: 5, Nodes: 1})
 	if got.Depth != 1 || got.Best == 0 {
 		t.Fatalf("a one-node limit gives depth %d and best %v, want depth 1 with a move", got.Depth, got.Best)
 	}
@@ -122,22 +122,22 @@ func TestDepthOneCompletesWhateverTheNodeLimit(t *testing.T) {
 func TestNodeLimitIsExactFromDepthTwo(t *testing.T) {
 	const limit = 5000
 	p := positionAfter(t, suiteFENs[1], "")
-	if got := NewSearcher(ignoreInfo).Search(&p, Limits{Depth: MaxPly, Nodes: limit}); got.Nodes != limit {
+	if got := NewSearcher(ignoreInfo, time.Now).Search(&p, &Limits{Depth: MaxPly, Nodes: limit}); got.Nodes != limit {
 		t.Fatalf("searched %d nodes, want exactly %d", got.Nodes, limit)
 	}
 }
 
 func TestStopRequestedBeforeTheSearchEndsItAtTheFirstPoll(t *testing.T) {
-	s := NewSearcher(ignoreInfo)
+	s := NewSearcher(ignoreInfo, time.Now)
 	p := positionAfter(t, suiteFENs[1], "")
-	depthOne := s.Search(&p, Limits{Depth: 1, Nodes: NoNodeLimit}).Nodes
+	depthOne := s.Search(&p, &Limits{Depth: 1, Nodes: NoNodeLimit}).Nodes
 	s.Stop()
-	got := s.Search(&p, Limits{Depth: 5, Nodes: NoNodeLimit})
+	got := s.Search(&p, &Limits{Depth: 5, Nodes: NoNodeLimit})
 	if firstPoll := depthOne + pollMask + 1; got.Depth != 1 || got.Best == 0 || got.Nodes > firstPoll {
 		t.Fatalf("stopped search gives depth %d, best %v after %d nodes, want depth 1 by node %d",
 			got.Depth, got.Best, got.Nodes, firstPoll)
 	}
-	if got := s.Search(&p, Limits{Depth: 3, Nodes: NoNodeLimit}); got.Depth != 3 {
+	if got := s.Search(&p, &Limits{Depth: 3, Nodes: NoNodeLimit}); got.Depth != 3 {
 		t.Fatalf("the next search reaches depth %d, want 3: the stop request was not cleared", got.Depth)
 	}
 }
@@ -150,18 +150,18 @@ func TestStopDuringASearchKeepsTheLastCompletedDepth(t *testing.T) {
 		if info.Depth == 2 {
 			s.Stop()
 		}
-	})
+	}, time.Now)
 	p := positionAfter(t, suiteFENs[1], "")
-	if got := s.Search(&p, Limits{Depth: MaxPly, Nodes: runawayNodes}); got.Depth != 2 {
+	if got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: runawayNodes}); got.Depth != 2 {
 		t.Fatalf("stopped after depth 2, the result is depth %d", got.Depth)
 	}
 }
 
 func TestStopFromAnotherGoroutineEndsTheSearchBeforeItsLimits(t *testing.T) {
-	s := NewSearcher(ignoreInfo)
+	s := NewSearcher(ignoreInfo, time.Now)
 	p := positionAfter(t, suiteFENs[1], "")
 	done := make(chan Result)
-	go func() { done <- s.Search(&p, Limits{Depth: MaxPly, Nodes: runawayNodes}) }()
+	go func() { done <- s.Search(&p, &Limits{Depth: MaxPly, Nodes: runawayNodes}) }()
 	time.Sleep(50 * time.Millisecond)
 	s.Stop()
 	got := <-done
@@ -172,16 +172,19 @@ func TestStopFromAnotherGoroutineEndsTheSearchBeforeItsLimits(t *testing.T) {
 }
 
 func TestSearchAllocatesNothing(t *testing.T) {
-	s := NewSearcher(ignoreInfo)
+	s := NewSearcher(ignoreInfo, time.Now)
 	p := positionAfter(t, suiteFENs[1], "")
-	if allocs := testing.AllocsPerRun(5, func() { s.Search(&p, Limits{Depth: 3, Nodes: NoNodeLimit}) }); allocs != 0 {
-		t.Fatalf("a depth-3 search allocates %v times", allocs)
+	timed := TimeControl{Mode: MoveTime, MoveTime: time.Hour, Start: time.Now()}
+	for _, limits := range []Limits{{Depth: 3, Nodes: NoNodeLimit}, {Depth: 3, Nodes: NoNodeLimit, Time: timed}} {
+		if allocs := testing.AllocsPerRun(5, func() { s.Search(&p, &limits) }); allocs != 0 {
+			t.Fatalf("a depth-3 search with time control %+v allocates %v times", limits.Time, allocs)
+		}
 	}
 }
 
 func BenchmarkSearch(b *testing.B) {
 	const depth = 4
-	s := NewSearcher(ignoreInfo)
+	s := NewSearcher(ignoreInfo, time.Now)
 	positions := make([]board.Position, len(suiteFENs))
 	for i, fen := range suiteFENs {
 		positions[i] = positionAfter(b, fen, "")
@@ -189,7 +192,7 @@ func BenchmarkSearch(b *testing.B) {
 	var nodes uint64
 	for b.Loop() {
 		for i := range positions {
-			nodes += s.Search(&positions[i], Limits{Depth: depth, Nodes: NoNodeLimit}).Nodes
+			nodes += s.Search(&positions[i], &Limits{Depth: depth, Nodes: NoNodeLimit}).Nodes
 		}
 	}
 	b.ReportMetric(float64(nodes)/b.Elapsed().Seconds(), "nodes/s")
@@ -275,5 +278,104 @@ func TestDepthOneStaysWithinItsNodeBound(t *testing.T) {
 		if got := searchTo(t, tt.fen, "", 1); got.Depth != 1 || got.Nodes > tt.bound {
 			t.Fatalf("%s: depth 1 searched %d nodes, want at most %d", tt.name, got.Nodes, tt.bound)
 		}
+	}
+}
+
+const nodeTime = time.Microsecond
+
+var clockBase = time.Unix(0, 0)
+
+func searchOnNodeClock(t *testing.T, fen string, limits *Limits) Result {
+	t.Helper()
+	var s *Searcher
+	s = NewSearcher(ignoreInfo, func() time.Time { return clockBase.Add(time.Duration(s.nodes) * nodeTime) })
+	p := positionAfter(t, fen, "")
+	return s.Search(&p, limits)
+}
+
+func moveTimeLimits(moveTime time.Duration, start time.Time) *Limits {
+	timeControl := TimeControl{Mode: MoveTime, MoveTime: moveTime, Start: start}
+	return &Limits{Depth: MaxPly, Nodes: runawayNodes, Time: timeControl}
+}
+
+func nodesPerDepth(t *testing.T, fen string, depth int) []uint64 {
+	t.Helper()
+	var nodes []uint64
+	s := NewSearcher(func(info Info) { nodes = append(nodes, info.Nodes) }, time.Now)
+	p := positionAfter(t, fen, "")
+	s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
+	return nodes
+}
+
+func TestNoNewDepthStartsOnceHalfTheSoftLimitHasPassed(t *testing.T) {
+	afterTwo := nodesPerDepth(t, suiteFENs[1], 2)[1]
+	got := searchOnNodeClock(t, suiteFENs[1], moveTimeLimits(2*time.Duration(afterTwo)*nodeTime, clockBase))
+	if got.Depth != 2 || got.Nodes != afterTwo {
+		t.Fatalf("depth %d after %d nodes, want to stop after depth 2 at %d nodes", got.Depth, got.Nodes, afterTwo)
+	}
+}
+
+func TestHardLimitInterruptsADepthAtItsFirstPoll(t *testing.T) {
+	nodes := nodesPerDepth(t, suiteFENs[1], 3)
+	hard := 2 * (nodes[1] + 1)
+	if nodes[2] <= hard {
+		t.Fatalf("depth 3 ends at %d nodes, before the hard limit at %d: the test needs a larger tree", nodes[2], hard)
+	}
+	got := searchOnNodeClock(t, suiteFENs[1], moveTimeLimits(time.Duration(hard)*nodeTime, clockBase))
+	if firstPoll := (hard + pollMask) &^ pollMask; got.Depth != 2 || got.Nodes != firstPoll {
+		t.Fatalf("depth %d after %d nodes, want depth 2 kept and depth 3 stopped at node %d",
+			got.Depth, got.Nodes, firstPoll)
+	}
+}
+
+func TestDepthOneCompletesWhateverTheTimeLimit(t *testing.T) {
+	depthOne := nodesPerDepth(t, suiteFENs[1], 1)[0]
+	got := searchOnNodeClock(t, suiteFENs[1], moveTimeLimits(nodeTime, clockBase))
+	if got.Depth != 1 || got.Best == 0 || got.Nodes != depthOne {
+		t.Fatalf("depth %d with %v after %d nodes, want depth 1 complete at %d nodes",
+			got.Depth, got.Best, got.Nodes, depthOne)
+	}
+}
+
+func TestElapsedTimeCountsFromTheStartOfGo(t *testing.T) {
+	got := searchOnNodeClock(t, suiteFENs[1], moveTimeLimits(time.Second, clockBase.Add(-time.Second)))
+	if got.Depth != 1 {
+		t.Fatalf("a search whose movetime passed before it started reached depth %d, want 1", got.Depth)
+	}
+}
+
+func TestTimedSearchesMoveAtOnceWhenTheMoveIsDecided(t *testing.T) {
+	tests := []struct {
+		name, fen string
+		decided   int
+	}{
+		{"one legal move", "k7/8/1K6/8/8/8/8/7R b - - 0 1", 1},
+		{"a proven mate", "3k4/8/4K3/8/8/8/8/7R w - - 0 1", 3},
+		{"being mated", "5rk1/5p1p/5PpQ/8/8/8/6PP/6K1 b - - 0 1", 2},
+	}
+	const untimedDepth = 5
+	for _, tt := range tests {
+		timed := searchOnNodeClock(t, tt.fen, moveTimeLimits(time.Hour, clockBase))
+		untimed := searchTo(t, tt.fen, "", untimedDepth)
+		if timed.Depth != tt.decided || untimed.Depth != untimedDepth {
+			t.Fatalf("%s: timed search stops at depth %d and untimed at %d, want %d and %d",
+				tt.name, timed.Depth, untimed.Depth, tt.decided, untimedDepth)
+		}
+	}
+}
+
+func TestUntimedSearchesNeverReadTheClock(t *testing.T) {
+	reads := 0
+	s := NewSearcher(ignoreInfo, func() time.Time { reads++; return clockBase })
+	p := positionAfter(t, suiteFENs[1], "")
+	s.Search(&p, &Limits{Depth: 3, Nodes: NoNodeLimit})
+	if reads != 0 {
+		t.Fatalf("an untimed search read the clock %d times", reads)
+	}
+}
+
+func TestSearchDepthStopsAtMaxPly(t *testing.T) {
+	if got := searchTo(t, "k7/8/8/8/8/8/8/K7 w - - 0 1", "", MaxPly+10); got.Depth != MaxPly {
+		t.Fatalf("searched to depth %d, want at most %d", got.Depth, MaxPly)
 	}
 }

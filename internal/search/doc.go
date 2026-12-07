@@ -47,12 +47,34 @@
 // the child's line is copied up behind it. Quiescence nodes add nothing to
 // it.
 //
+// Search deepens one ply at a time up to Limits.Depth, at most MaxPly.
 // Depth 1 always completes. From depth 2 on, a node limit is checked at
-// every node, so a node limit is exact, and the stop request every 1024
-// nodes. An interrupted iteration is discarded, and the result is the last
-// completed depth. Stop may be called from another goroutine; it ends the
-// running search, or the next one if none is running, and Search clears the
-// request when it returns.
+// every node, so a node limit is exact, and the stop request and the hard
+// time limit every 1024 nodes. An interrupted iteration is discarded, and
+// the result is the last completed depth. Stop may be called from another
+// goroutine; it ends the running search, or the next one if none is
+// running, and Search clears the request when it returns.
+//
+// Limits.Time is a TimeControl. Its zero value is Untimed, for go depth,
+// nodes and infinite: such a search never reads the clock. Clock and
+// MoveTime searches get a soft and a hard limit, set once per search by the
+// formulas of docs/roadmap.md, Phase 2:
+//   - Move Overhead is subtracted from the clock or the movetime, leaving at
+//     least 1 ms, so even a non-positive clock gets a move;
+//   - for a clock, soft = left / moves left + 3/4 of the increment, where the
+//     moves left are movestogo capped at 50, or 20 to 40 from eval.Phase;
+//     hard = min(3 soft, 2/5 left), and soft is capped at hard;
+//   - for a movetime, both limits are the movetime less the overhead.
+//
+// The arithmetic saturates instead of overflowing, so a huge clock or
+// increment still ends at two fifths of the clock. The increment, movestogo
+// and Move Overhead are never negative: uci validates them. Elapsed time is
+// counted from TimeControl.Start, the arrival of go, read through the clock
+// function given to NewSearcher, so tests drive time without sleeping. A
+// timed search starts a new depth only before half the soft limit has
+// passed, and moves at once after a completed depth when the root has one
+// legal move or the score proves a mate for either side. Without pruning a
+// proven mate score is exact, so more search cannot change the move.
 //
 // MaxPly is 128 so that 100 plies of game history plus the deepest search
 // fit in board's history ring; a test checks the sum.
