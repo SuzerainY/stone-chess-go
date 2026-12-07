@@ -30,7 +30,7 @@ Any arguments are run as a single UCI command, after which the engine exits.
 ## Playing on Lichess
 
 Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot) ([roadmap](docs/roadmap.md), Phase 2 and P7). The settings are in [scripts/bot-config.yml](scripts/bot-config.yml), and a test pins them:
-- **Challenges accepted:** standard chess, casual only, blitz and rapid with a base of 3 to 15 minutes and an increment of 0 to 10 seconds, from humans and bots, one game at a time.
+- **Challenges accepted:** standard chess, casual only, blitz and rapid with a base of 3 to 15 minutes and an increment of 0 to 10 seconds, from humans and bots, one game at a time. At most 3 challenges an hour are accepted from the same bot, so that one bot cannot hold the only game slot by rematching.
 - **Off:** resigning, pondering, the lichess-bot opening book and every online book or tablebase, so every move is Stone's own. Draw offers are never made or accepted.
 - **Time:** Stone's `Move Overhead` is 200 ms, and lichess-bot adds no overhead of its own (`move_overhead: 0`).
 - **Matchmaking:** off.
@@ -90,7 +90,14 @@ Everything a session writes is in `<lichess-bot-dir>/stone-chess/`, outside this
 Before playing more, check:
 - **Results:** no game was lost on time, by disconnection or by an illegal move. No engine crashed, and Stone never answered `bestmove 0000` in a position with a legal move.
 - **The log:** `lichess-bot.log` has no `ERROR` or `Traceback` lines, and the detailed logs show no `setoption rejected`.
-- **The clock:** how much time Stone had left at the end of its games. `Move Overhead` comes down from 200 ms only once the logs show that a lower value is safe.
+- **The charged lag per move,** at the median, the 99th percentile and the maximum. It is how far Stone's clock dropped over its move, after adding back the increment, minus the `info time` of Stone's last info line for that move.
+  - The clocks are in the `Searching for wtime ... btime ...` lines of `lichess-bot.log`.
+  - The info lines are in the detailed logs.
+- **Long games:** any time loss in a game of more than 80 moves.
+- **The end reserve:** the 3+0 games in which Stone's clock fell below 6 seconds.
+- **The first move:** games that a human opponent aborted while Stone spent its fixed 10 seconds on its first move.
+
+**Retuning `Move Overhead`:** it stays at 200 ms until the lag is measured. If the 99th percentile is about 100 ms or less, lower it to about that percentile plus 50 ms. Do it in its own pull request, with a 3+0 stress run.
 
 ### Turning on matchmaking
 

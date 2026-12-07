@@ -52,6 +52,8 @@ challenge:
   preference: "none"
   accept_bot: true
   only_bot: false
+  recent_bot_challenge_age: 3600
+  max_recent_bot_challenges: 3
   min_base: 180
   max_base: 900
   min_increment: 0
