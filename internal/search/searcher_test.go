@@ -1,0 +1,208 @@
+package search
+
+import (
+	"testing"
+	"time"
+
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
+)
+
+func TestSearchTakesAHangingQueen(t *testing.T) {
+	if got := searchTo(t, "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", "", 2); got.Best.String() != "d1d5" {
+		t.Fatalf("best move %v, want d1d5", got.Best)
+	}
+}
+
+func TestSearchSeesThePawnRecaptureOnlyFromDepthTwo(t *testing.T) {
+	const fen = "4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1"
+	if got := searchTo(t, fen, "", 1); got.Best.String() != "d1d5" {
+		t.Fatalf("at depth 1 the best move is %v, want the greedy d1d5", got.Best)
+	}
+	if got := searchTo(t, fen, "", 2); got.Best.String() == "d1d5" {
+		t.Fatal("at depth 2 the queen still takes the defended pawn")
+	}
+}
+
+func TestSearchFindsMateInOneAtDepthTwo(t *testing.T) {
+	got := searchTo(t, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "", 2)
+	if got.Best.String() != "a1a8" || got.Score != Mate-1 {
+		t.Fatalf("best %v scoring %d, want a1a8 scoring %d", got.Best, got.Score, Mate-1)
+	}
+	if moves, mate := MateIn(got.Score); moves != 1 || !mate {
+		t.Fatalf("MateIn = %d, %v, want 1, true", moves, mate)
+	}
+}
+
+func TestSearchScoresBeingMatedInOne(t *testing.T) {
+	got := searchTo(t, "k7/8/1K6/8/8/8/8/7R b - - 0 1", "", 3)
+	if got.Best.String() != "a8b8" || got.Score != -Mate+2 {
+		t.Fatalf("best %v scoring %d, want a8b8 scoring %d", got.Best, got.Score, -Mate+2)
+	}
+}
+
+func TestRootWithoutLegalMovesHasNoBestMove(t *testing.T) {
+	tests := []struct {
+		name, fen string
+		score     int
+	}{
+		{"checkmated", "k6R/8/1K6/8/8/8/8/8 b - - 0 1", -Mate},
+		{"stalemated", "k7/8/1Q6/8/8/8/8/K7 b - - 0 1", Draw},
+	}
+	for _, tt := range tests {
+		if got := searchTo(t, tt.fen, "", 3); got.Best != 0 || got.Score != tt.score {
+			t.Fatalf("%s: best %v scoring %d, want no move scoring %d", tt.name, got.Best, got.Score, tt.score)
+		}
+	}
+}
+
+func TestSearchTakesAThreefoldRepetitionWhenLosing(t *testing.T) {
+	got := searchTo(t, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1", "d1d2 e8f8 d2d1 f8e8 d1d2 e8f8 d2d1", 2)
+	if got.Best.String() != "f8e8" || got.Score != Draw {
+		t.Fatalf("best %v scoring %d, want the repeating f8e8 scoring %d", got.Best, got.Score, Draw)
+	}
+}
+
+func TestRootIsSearchedEvenWhenTheFiftyMoveRuleIsReached(t *testing.T) {
+	got := searchTo(t, "4k3/8/8/8/8/8/8/R3K3 w - - 100 80", "", 2)
+	if got.Best == 0 || got.Depth != 2 {
+		t.Fatalf("best %v at depth %d, want a move at depth 2", got.Best, got.Depth)
+	}
+}
+
+func TestSearchReportsEachCompletedDepthInOrder(t *testing.T) {
+	var depths []int
+	s := NewSearcher(func(info Info) { depths = append(depths, info.Depth) })
+	p := positionAfter(t, suiteFENs[1], "")
+	got := s.Search(&p, Limits{Depth: 4, Nodes: NoNodeLimit})
+	if len(depths) != 4 || depths[0] != 1 || depths[3] != 4 || got.Depth != 4 {
+		t.Fatalf("reported depths %v and result depth %d, want 1 to 4", depths, got.Depth)
+	}
+}
+
+func TestPrincipalVariationIsLegalAndStartsWithTheBestMove(t *testing.T) {
+	for _, fen := range suiteFENs {
+		var line []chess.Move
+		s := NewSearcher(func(info Info) { line = append(line[:0], info.PV...) })
+		p := positionAfter(t, fen, "")
+		got := s.Search(&p, Limits{Depth: 4, Nodes: NoNodeLimit})
+		if len(line) == 0 || len(line) > got.Depth || line[0] != got.Best {
+			t.Fatalf("%q: PV %v for best %v at depth %d", fen, line, got.Best, got.Depth)
+		}
+		replay := positionAfter(t, fen, "")
+		for _, m := range line {
+			replay.Make(legalMove(t, &replay, m.String()))
+		}
+	}
+}
+
+func TestSearchIsDeterministicAndLeavesThePositionUnchanged(t *testing.T) {
+	for _, fen := range suiteFENs {
+		p := positionAfter(t, fen, "")
+		before := p
+		first := NewSearcher(ignoreInfo).Search(&p, Limits{Depth: 4, Nodes: NoNodeLimit})
+		second := NewSearcher(ignoreInfo).Search(&p, Limits{Depth: 4, Nodes: NoNodeLimit})
+		if first != second {
+			t.Fatalf("%q: two searches give %+v and %+v", fen, first, second)
+		}
+		if p != before {
+			t.Fatalf("%q: the search changed the position", fen)
+		}
+	}
+}
+
+func TestDepthOneCompletesWhateverTheNodeLimit(t *testing.T) {
+	p := positionAfter(t, suiteFENs[1], "")
+	got := NewSearcher(ignoreInfo).Search(&p, Limits{Depth: 5, Nodes: 1})
+	if got.Depth != 1 || got.Best == 0 {
+		t.Fatalf("a one-node limit gives depth %d and best %v, want depth 1 with a move", got.Depth, got.Best)
+	}
+}
+
+func TestNodeLimitIsExactFromDepthTwo(t *testing.T) {
+	const limit = 5000
+	p := positionAfter(t, suiteFENs[1], "")
+	if got := NewSearcher(ignoreInfo).Search(&p, Limits{Depth: MaxPly, Nodes: limit}); got.Nodes != limit {
+		t.Fatalf("searched %d nodes, want exactly %d", got.Nodes, limit)
+	}
+}
+
+func TestStopRequestedBeforeTheSearchEndsItAtTheFirstPoll(t *testing.T) {
+	s := NewSearcher(ignoreInfo)
+	p := positionAfter(t, suiteFENs[1], "")
+	s.Stop()
+	got := s.Search(&p, Limits{Depth: 5, Nodes: NoNodeLimit})
+	if got.Depth < 1 || got.Best == 0 || got.Nodes > pollMask+1 {
+		t.Fatalf("stopped search gives depth %d, best %v after %d nodes, want a move by node %d",
+			got.Depth, got.Best, got.Nodes, pollMask+1)
+	}
+	if got := s.Search(&p, Limits{Depth: 3, Nodes: NoNodeLimit}); got.Depth != 3 {
+		t.Fatalf("the next search reaches depth %d, want 3: the stop request was not cleared", got.Depth)
+	}
+}
+
+const runawayNodes = 20_000_000
+
+func TestStopDuringASearchKeepsTheLastCompletedDepth(t *testing.T) {
+	var s *Searcher
+	s = NewSearcher(func(info Info) {
+		if info.Depth == 2 {
+			s.Stop()
+		}
+	})
+	p := positionAfter(t, suiteFENs[1], "")
+	if got := s.Search(&p, Limits{Depth: MaxPly, Nodes: runawayNodes}); got.Depth != 2 {
+		t.Fatalf("stopped after depth 2, the result is depth %d", got.Depth)
+	}
+}
+
+func TestStopFromAnotherGoroutineEndsTheSearchBeforeItsLimits(t *testing.T) {
+	s := NewSearcher(ignoreInfo)
+	p := positionAfter(t, suiteFENs[1], "")
+	done := make(chan Result)
+	go func() { done <- s.Search(&p, Limits{Depth: MaxPly, Nodes: runawayNodes}) }()
+	time.Sleep(50 * time.Millisecond)
+	s.Stop()
+	got := <-done
+	if got.Best == 0 || got.Nodes >= runawayNodes {
+		t.Fatalf("the stopped search gives best %v after %d nodes, want a move before node %d",
+			got.Best, got.Nodes, runawayNodes)
+	}
+}
+
+func TestSearchAllocatesNothing(t *testing.T) {
+	s := NewSearcher(ignoreInfo)
+	p := positionAfter(t, suiteFENs[1], "")
+	if allocs := testing.AllocsPerRun(5, func() { s.Search(&p, Limits{Depth: 3, Nodes: NoNodeLimit}) }); allocs != 0 {
+		t.Fatalf("a depth-3 search allocates %v times", allocs)
+	}
+}
+
+func BenchmarkSearch(b *testing.B) {
+	const depth = 4
+	s := NewSearcher(ignoreInfo)
+	positions := make([]board.Position, len(suiteFENs))
+	for i, fen := range suiteFENs {
+		positions[i] = positionAfter(b, fen, "")
+	}
+	var nodes uint64
+	for b.Loop() {
+		for i := range positions {
+			nodes += s.Search(&positions[i], Limits{Depth: depth, Nodes: NoNodeLimit}).Nodes
+		}
+	}
+	b.ReportMetric(float64(nodes)/b.Elapsed().Seconds(), "nodes/s")
+}
+
+func TestPerpetualCheckScoresADrawOnceTheRepetitionIsInTheTree(t *testing.T) {
+	const fen = "5r1k/8/6Q1/8/8/3K4/1p6/q7 w - - 0 1"
+	if got := searchTo(t, fen, "", 4); got.Score >= Draw {
+		t.Fatalf("at depth 4, before the repetition is visible, White scores %d, want below a draw", got.Score)
+	}
+	for _, depth := range []int{5, 6} {
+		if got := searchTo(t, fen, "", depth); got.Best.String() != "g6h6" || got.Score != Draw {
+			t.Fatalf("at depth %d the best move is %v scoring %d, want the checking g6h6 scoring a draw",
+				depth, got.Best, got.Score)
+		}
+	}
+}
