@@ -1,10 +1,11 @@
 #!/bin/sh
 # Runs evidence.sh against a fake fastchess and checks its arguments, outputs and verdicts. Usage: evidence_test.sh
 
-script="$(dirname "$0")/evidence.sh"
+script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/evidence.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
+dir=.
 FAKE_LOG="$tmp/fastchess-args"
 export FAKE_LOG
 
@@ -56,7 +57,7 @@ run() {
     shift 3
     : > "$FAKE_LOG"
     rm -rf "$tmp/out"
-    sh "$script" "$@" > "$tmp/output" 2>&1
+    (cd "$dir" && sh "$script" "$@") > "$tmp/output" 2>&1
     got=$?
     if [ "$got" -eq "$want" ] && grep -Eq -- "$pattern" "$tmp/output"; then
         echo "ok   $name"
@@ -129,6 +130,13 @@ argument "the random mover is the opponent" "cmd=$tmp/randommover"
 option "the default concurrency is 7" -concurrency 7
 argument "every game is saved" "file=$tmp/out/first-search-10+0.1.pgn"
 lines "both first-search event streams are written" "$tmp/out/first-search-3+0.ndjson" 201
+
+dir=$tmp
+passed "relative paths are accepted" "evidence first-search: PASS" first-search fastchess stone randommover out
+argument "a relative engine path is made absolute" "cmd=$tmp/stone"
+argument "a relative opponent path is made absolute" "cmd=$tmp/randommover"
+argument "a relative output directory is made absolute" "file=$tmp/out/first-search-3+0.pgn"
+dir=.
 
 export FAKE_RESULT=1/2-1/2 FAKE_REASON="Draw by 3-fold repetition"
 failed "first search fails when Stone draws every game" "FAIL Stone scored below 99%" $(suite first-search)

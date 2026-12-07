@@ -14,6 +14,10 @@ usage() {
     exit 2
 }
 
+absolute() {
+    dir=$(CDPATH= cd -- "$(dirname -- "$1")" && pwd) && echo "$dir/$(basename -- "$1")"
+}
+
 [ $# -eq 5 ] || [ $# -eq 6 ] || usage
 suite=$1
 fastchess=$2
@@ -27,6 +31,8 @@ case $concurrency in
 esac
 [ -x "$fastchess" ] && [ -x "$stone" ] && [ -f "$input" ] || usage
 mkdir -p "$out" || exit 2
+fastchess=$(absolute "$fastchess") && stone=$(absolute "$stone") && input=$(absolute "$input") &&
+    out=$(CDPATH= cd -- "$out" && pwd) || exit 2
 
 play() {
     name=$1
