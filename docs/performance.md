@@ -26,7 +26,9 @@ sh scripts/perft-baseline.sh ./stone
 The script does the following:
 - It refuses a binary built from a modified tree. It reads the commit, Go version, `GOAMD64`, `-trimpath` and PGO setting from the binary itself (`go version -m`), so the record can't disagree with what was measured.
 - It pins itself, and every run it starts, to one logical CPU other than CPU 0: CPU 2 by default, or `PERFT_CORE` if set. It uses `taskset` on Linux and `ProcessorAffinity` on Windows. Where it can't pin, it records "not pinned".
-- For each case it does one untimed warm-up run, then 5 timed runs, each in a new process with a one-second pause before it. It checks every node count against the known value, so a broken build can't record a speed.
+- It runs one untimed warm-up round, then 5 timed rounds. Each round runs the four cases in turn, so drift in clock speed and temperature spreads across all of them instead of landing on whichever case runs last. Every run is a new process, started after a 3-second pause.
+- A bulk-counting run is 2 consecutive perfts in one process; an every-leaf run is 1. A single bulk perft takes under a second on the reference machine, and runs that short spread by 2 to 4% while runs of several seconds stay under 1%. The run's NPS is its total nodes over its total time. The record shows the perfts per run.
+- It checks every perft's node count against the known value, so a broken build can't record a speed.
 - It reports all 5 times, the median NPS and the spread, which is (max − min) / median. If any case spreads by more than 2%, it prints no record. Find the source of the noise, such as other programs, power settings or thermal limits, rather than adding runs.
 - It prints the machine details: the CPU, OS build and power plan.
 

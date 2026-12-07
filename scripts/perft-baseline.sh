@@ -11,10 +11,17 @@ fi
 exe=$1
 runs=5
 core=${PERFT_CORE:-2}
-pause_seconds=1
+pause_seconds=3
 max_spread_permille=20
 noisy_status=3
 kiwipete='r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1'
+cases="Kiwipete d5, every leaf made|position fen $kiwipete|go perft 5 leaves|193690690|1
+Kiwipete d5, bulk counting|position fen $kiwipete|go perft 5|193690690|2
+Start position d6, every leaf made|position startpos|go perft 6 leaves|119060324|1
+Start position d6, bulk counting|position startpos|go perft 6|119060324|2"
+
+samples=$(mktemp -d)
+trap 'rm -rf "$samples"' EXIT
 
 case $(uname -s) in
     Linux) platform=linux ;;
@@ -73,50 +80,68 @@ power_plan() {
 }
 
 run_once() {
-    printf '%s\n%s\nquit\n' "$1" "$2" | "$exe" |
-        awk '/^Nodes searched:/ { n = $3 } /^Time:/ { t = $2 } /^NPS:/ { s = $2 } END { print n, t, s }'
+    commands=$1
+    i=0
+    while [ $i -lt "$3" ]; do
+        commands="$commands
+$2"
+        i=$((i + 1))
+    done
+    printf '%s\nquit\n' "$commands" | "$exe" |
+        awk -v want="$4" '/^Nodes searched:/ { n++; bad += ($3 != want); nodes += $3 } /^Time:/ { ms += $2 }
+            END { print n + 0, bad + 0, nodes + 0, ms + 0 }'
+}
+
+run_round() {
+    keep=$1
+    index=0
+    echo "$cases" | while IFS='|' read -r name position command nodes perfts; do
+        index=$((index + 1))
+        sleep $pause_seconds
+        set -- $(run_once "$position" "$command" "$perfts" "$nodes")
+        [ "$1" = "$perfts" ] && [ "$2" = 0 ] || fail "$name: $1 of $perfts perfts reported, $2 with a count other than $nodes"
+        [ "$keep" = 0 ] || echo "$4 $3" >> "$samples/$index"
+    done
 }
 
 summarise() {
-    tr ' ' '\n' | sed '/^$/d' | sort -n |
-        awk -v limit="$max_spread_permille" '{ v[NR] = $1 } END {
-            m = v[int((NR + 1) / 2)]
-            spread = (v[NR] - v[1]) * 1000 / m
-            printf "%.1f %.1f%% %d\n", m / 1e6, spread / 10, (spread > limit)
-        }'
+    sort -n | awk -v limit="$max_spread_permille" '{ v[NR] = $1 } END {
+        m = v[int((NR + 1) / 2)]
+        spread = (v[NR] - v[1]) * 1000 / m
+        printf "%.1f %.1f%% %d\n", m / 1e6, spread / 10, (spread > limit)
+    }'
 }
 
-measure() {
-    run_once "$2" "$3" > /dev/null
-    times=
-    rates=
-    i=0
-    while [ $i -lt $runs ]; do
-        sleep $pause_seconds
-        set -- "$1" "$2" "$3" "$4" $(run_once "$2" "$3")
-        [ "$5" = "$4" ] || fail "$1: $5 nodes, want $4"
-        times="$times $6"
-        rates="$rates $7"
-        i=$((i + 1))
-    done
-    set -- "$1" "$4" "$times" $(echo "$rates" | summarise)
-    echo "$1: times (ms)$3, median $4 Mnps, spread $5" >&2
-    echo "| $1 | $2 |$3 | $4 | $5 |"
-    return "$6"
+report() {
+    times=$(cut -d ' ' -f 1 "$samples/$1" | paste -s -d ' ' -)
+    set -- "$2" "$3" "$4" "$times" $(awk '{ printf "%.0f\n", $2 * 1000 / $1 }' "$samples/$1" | summarise)
+    echo "$1: $3 perft(s) per run, times (ms) $4, median $5 Mnps, spread $6" >&2
+    echo "| $1 | $2 | $3 | $4 | $5 | $6 |"
+    return "$7"
 }
 
 [ "$(build_setting vcs.modified)" = false ] || fail "$exe was not built from a clean, committed tree"
 [ -n "$(build_setting GOAMD64)" ] || fail "$exe is not an amd64 build"
 
 pinned=$(pin_to_core)
+run_round 0
+round=0
+while [ $round -lt $runs ]; do
+    run_round 1
+    round=$((round + 1))
+done
+
 result=0
 rows=$(
-    status=0
-    measure "Kiwipete d5, every leaf made" "position fen $kiwipete" "go perft 5 leaves" 193690690 || status=$noisy_status
-    measure "Kiwipete d5, bulk counting" "position fen $kiwipete" "go perft 5" 193690690 || status=$noisy_status
-    measure "Start position d6, every leaf made" "position startpos" "go perft 6 leaves" 119060324 || status=$noisy_status
-    measure "Start position d6, bulk counting" "position startpos" "go perft 6" 119060324 || status=$noisy_status
-    exit $status
+    echo "$cases" | {
+        status=0
+        index=0
+        while IFS='|' read -r name position command nodes perfts; do
+            index=$((index + 1))
+            report "$index" "$name" "$nodes" "$perfts" || status=$noisy_status
+        done
+        exit $status
+    }
 ) || result=$?
 
 case $result in
@@ -133,8 +158,9 @@ cat << EOF
 
 - Build: commit $revision, $(go version "$exe" | awk '{ print $2 }'), GOAMD64=$(build_setting GOAMD64), -trimpath=$(build_setting -trimpath), PGO ${pgo:-off}
 - Machine: $cpu, $(os_build), power plan $(power_plan), pinned to $pinned
+- Method: one warm-up round, then $runs rounds running the cases in turn, each run in a new process after a ${pause_seconds} s pause
 
-| Case | Nodes | Times (ms) | Median Mnps | Spread |
-|---|---|---|---|---|
+| Case | Nodes per perft | Perfts per run | Times per run (ms) | Median Mnps | Spread |
+|---|---|---|---|---|---|
 $rows
 EOF
