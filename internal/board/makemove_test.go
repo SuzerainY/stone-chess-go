@@ -33,6 +33,18 @@ var makeCases = []struct {
 		"8/8/8/8/k2p3R/8/4P3/4K3 w - - 0 1", "e2e4", "8/8/8/8/k2pP2R/8/8/4K3 b - - 0 1",
 	},
 	{
+		"a double push that gives check keeps the en passant capture that removes the checker",
+		"8/8/8/4k3/2p5/8/3P4/4K3 w - - 0 1", "d2d4", "8/8/8/4k3/2pP4/8/8/4K3 b - d3 0 1",
+	},
+	{
+		"a double push that discovers check sets no en passant square",
+		"8/8/8/8/3p4/8/R3P2k/4K3 w - - 0 1", "e2e4", "8/8/8/8/3pP3/8/R6k/4K3 b - - 0 1",
+	},
+	{
+		"a double push sets the en passant square when the first capturer tried is pinned",
+		"8/8/5B2/8/3p1p2/2k5/4P3/7K w - - 0 1", "e2e4", "8/8/5B2/8/3pPp2/2k5/8/7K b - e3 0 1",
+	},
+	{
 		"a pawn push resets the halfmove clock",
 		"4k3/8/8/8/8/8/4P3/4K3 w - - 7 30", "e2e3", "4k3/8/8/8/8/4P3/8/4K3 b - - 0 30",
 	},
@@ -159,6 +171,28 @@ func TestMakeWritesTheExpectedPosition(t *testing.T) {
 		if want := mustParse(t, c.after).hash; p.hash != want {
 			t.Errorf("%s: hash %#016x, parsing the result gives %#016x", c.name, p.hash, want)
 		}
+	}
+}
+
+func TestRookOffItsCornerAndBackKeepsTheRightLost(t *testing.T) {
+	start := mustParse(t, castlingFEN)
+	p := start
+	var made []madeMove
+	for _, uci := range []string{"a1a2", "a8a7", "a2a1", "a7a8"} {
+		m := findMove(t, &p, uci)
+		made = append(made, madeMove{m, p.Make(m)})
+	}
+	if got, want := p.FEN(), "r3k2r/8/8/8/8/8/8/R3K2R w Kk - 4 3"; got != want {
+		t.Fatalf("a1a2 a8a7 a2a1 a7a8 gives %q, want %q", got, want)
+	}
+	if p.hash == start.hash {
+		t.Fatal("the rights lost by the rooks do not change the hash")
+	}
+	for _, mm := range slices.Backward(made) {
+		p.Unmake(mm.move, mm.undo)
+	}
+	if p != start {
+		t.Fatalf("unmaking all four moves gives %q", p.FEN())
 	}
 }
 
