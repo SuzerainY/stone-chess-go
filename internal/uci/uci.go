@@ -7,23 +7,24 @@ import (
 	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/bench"
+	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/version"
 )
 
 const maxLineBytes = 1 << 20
 
 type Engine struct {
-	in       *bufio.Scanner
-	out      io.Writer
-	position string
-	quit     bool
-	err      error
+	in   *bufio.Scanner
+	out  io.Writer
+	pos  board.Position
+	quit bool
+	err  error
 }
 
 func New(r io.Reader, w io.Writer) *Engine {
 	in := bufio.NewScanner(r)
 	in.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxLineBytes)
-	return &Engine{in: in, out: w}
+	return &Engine{in: in, out: w, pos: board.StartPosition()}
 }
 
 func (e *Engine) Run() error {
@@ -34,16 +35,23 @@ func (e *Engine) Run() error {
 }
 
 func (e *Engine) handle(line string) {
-	name, args, _ := strings.Cut(strings.TrimSpace(line), " ")
+	tokens := strings.Fields(line)
+	if len(tokens) == 0 {
+		return
+	}
+	e.dispatch(tokens[0], tokens[1:])
+}
+
+func (e *Engine) dispatch(name string, args []string) {
 	switch name {
 	case "uci":
 		e.send("id name "+version.Full(), "id author "+version.Author, "uciok")
 	case "isready":
 		e.send("readyok")
 	case "ucinewgame":
-		e.position = ""
+		e.pos = board.StartPosition()
 	case "position":
-		e.position = strings.Join(strings.Fields(args), " ")
+		e.setPosition(args)
 	case "go":
 		e.send("bestmove 0000")
 	case "bench":

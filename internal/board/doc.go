@@ -22,6 +22,10 @@
 // writes gives an equal position, and a normalised FEN is written back
 // unchanged.
 //
+// StartPosition builds the initial position from tables instead of parsing
+// a FEN, so a caller gets it with no error to handle. A test pins it equal
+// to the parsed start FEN.
+//
 // GenerateLegal fills a caller-owned MoveList with exactly the legal moves. It
 // never generates an illegal move to filter out afterwards. A kingSafety value
 // holds the side's checkers, pinned pieces and check mask, so later callers

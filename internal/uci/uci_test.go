@@ -56,21 +56,16 @@ func TestIgnoresUnknownAndBlankLines(t *testing.T) {
 	}
 }
 
-func TestQuitStopsReading(t *testing.T) {
-	if got := run(t, "quit\nisready\n"); len(got) != 1 || got[0] != "" {
-		t.Fatalf("got %q, want no output after quit", got)
+func TestCommandsAcceptTabsAndRepeatedSpaces(t *testing.T) {
+	got := run(t, "\tisready\n  isready \t \nposition\tstartpos  moves\t\te2e4\n\tquit  \nisready\n")
+	if len(got) != 2 || got[0] != "readyok" || got[1] != "readyok" {
+		t.Fatalf("got %q, want two readyok lines and nothing after quit", got)
 	}
 }
 
-func TestPositionIsStoredNormalizedAndClearedByNewGame(t *testing.T) {
-	e := New(strings.NewReader(""), &strings.Builder{})
-	e.handle("position  startpos   moves e2e4 e7e5 ")
-	if want := "startpos moves e2e4 e7e5"; e.position != want {
-		t.Fatalf("position = %q, want %q", e.position, want)
-	}
-	e.handle("ucinewgame")
-	if e.position != "" {
-		t.Fatalf("position after ucinewgame = %q, want empty", e.position)
+func TestQuitStopsReading(t *testing.T) {
+	if got := run(t, "quit\nisready\n"); len(got) != 1 || got[0] != "" {
+		t.Fatalf("got %q, want no output after quit", got)
 	}
 }
 
