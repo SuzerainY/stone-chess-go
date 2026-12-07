@@ -22,12 +22,13 @@ if [ "$claimed" != "$head_nodes" ]; then
     exit 1
 fi
 
-if [ -n "$base_nodes" ] && [ "$base_nodes" != "$head_nodes" ]; then
-    if ! tr -d '\r' < "$msg_file" | grep -Eq '^STC: '; then
-        echo "::error::The bench count changed ($base_nodes -> $head_nodes), so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4."
-        exit 1
-    fi
+if [ -z "$base_nodes" ] || [ "$base_nodes" = "$head_nodes" ]; then
+    echo "Bench $head_nodes matches the message${base_nodes:+ and is unchanged from the base branch}."
+elif [ "$base_nodes" = 0 ]; then
+    echo "Bench changed: 0 -> $head_nodes. The base branch has no search to test against, so no STC result is required; the description must carry the first search's evidence (docs/roadmap.md, Phase 2)."
+elif tr -d '\r' < "$msg_file" | grep -Eq '^STC: '; then
     echo "Bench changed: $base_nodes -> $head_nodes, with an STC result recorded."
 else
-    echo "Bench $head_nodes matches the message${base_nodes:+ and is unchanged from the base branch}."
+    echo "::error::The bench count changed ($base_nodes -> $head_nodes), so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4."
+    exit 1
 fi
