@@ -32,8 +32,23 @@ The script does the following:
 - It reports all 5 times, the median NPS and the spread, which is (max − min) / median. If any case spreads by more than 2%, it prints no record. Find the source of the noise, such as other programs, power settings or thermal limits, rather than adding runs.
 - It prints the machine details: the CPU, OS build and power plan.
 
+Run the script from a plain terminal, with IDEs, coding agents and game launchers closed. Started from a coding agent's tool call inside VS Code, the same build failed the 2% check three times, each time because of one slow bulk run near the end. Started from Git Bash with the agent idle, every case stayed within 0.9%.
+
 To compare two builds, interleave their runs on the same pinned CPU (A, B, A, B, ...) rather than measuring one build and then the other. Drift in clock speed and temperature then affects both equally.
 
 ## Results
 
-The first baseline will be recorded from the `main` commit that adds this file.
+### 2026-12-07, 8fdaec7
+
+The Phase 1 baseline.
+
+- Build: commit 8fdaec7718ed80869726f30ac04688eed86ebd21, go1.27.4, GOAMD64=v3, -trimpath=true, PGO off
+- Machine: AMD Ryzen 7 5800X 8-Core Processor, Microsoft Windows [Version 10.0.26300.9974], power plan High performance, pinned to logical CPU 2 (ProcessorAffinity)
+- Method: one warm-up round, then 5 rounds running the cases in turn, each run in a new process after a 3 s pause
+
+| Case | Nodes per perft | Perfts per run | Times per run (ms) | Median Mnps | Spread |
+|---|---|---|---|---|---|
+| Kiwipete d5, every leaf made | 193690690 | 1 | 5950 5951 5954 5943 5944 | 32.6 | 0.2% |
+| Kiwipete d5, bulk counting | 193690690 | 2 | 1781 1780 1779 1768 1779 | 217.8 | 0.7% |
+| Start position d6, every leaf made | 119060324 | 1 | 3605 3610 3603 3611 3603 | 33.0 | 0.2% |
+| Start position d6, bulk counting | 119060324 | 2 | 1599 1599 1613 1599 1612 | 148.9 | 0.9% |
