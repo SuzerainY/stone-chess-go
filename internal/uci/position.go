@@ -22,7 +22,7 @@ var (
 )
 
 func (e *Engine) setPosition(args []string) {
-	p, err := parsePosition(args)
+	p, err := ParsePosition(args)
 	if err != nil {
 		e.send("info string position rejected: " + err.Error())
 		return
@@ -30,7 +30,7 @@ func (e *Engine) setPosition(args []string) {
 	e.pos = p
 }
 
-func parsePosition(args []string) (board.Position, error) {
+func ParsePosition(args []string) (board.Position, error) {
 	setup, moves := cutMoves(args)
 	p, err := parseSetup(setup)
 	if err != nil {

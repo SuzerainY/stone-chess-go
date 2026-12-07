@@ -18,6 +18,7 @@ const module = "github.com/SuzerainY/stone-chess-go"
 
 var layers = map[string][]string{
 	"cmd/stone":              {"internal/uci"},
+	"cmd/randommover":        {"internal/uci", "internal/board", "internal/chess", "internal/version"},
 	"cmd/endgamestarts":      {"internal/endgamestarts", "internal/chess"},
 	"internal/endgamestarts": {"internal/board", "internal/chess"},
 	"internal/uci":           {"internal/bench", "internal/board", "internal/chess", "internal/version"},
