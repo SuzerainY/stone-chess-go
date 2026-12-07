@@ -1,0 +1,70 @@
+# lichess-bot configuration for Stone on Lichess (docs/roadmap.md, Phase 2 and P7), copied by bot-start.sh.
+token: ""
+url: "https://lichess.org/"
+
+engine:
+  dir: "engine"
+  name: "stone.exe"
+  working_dir: ""
+  protocol: "uci"
+  ponder: false
+  polyglot:
+    enabled: false
+  draw_or_resign:
+    resign_enabled: false
+    resign_for_egtb_minus_two: false
+    offer_draw_enabled: false
+    offer_draw_for_egtb_zero: false
+  online_moves:
+    chessdb_book:
+      enabled: false
+    lichess_cloud_analysis:
+      enabled: false
+    lichess_opening_explorer:
+      enabled: false
+    online_egtb:
+      enabled: false
+  lichess_bot_tbs:
+    syzygy:
+      enabled: false
+    gaviota:
+      enabled: false
+  uci_options:
+    Move Overhead: 200
+  silence_stderr: false
+
+abort_time: 30
+fake_think_time: false
+rate_limiting_delay: 0
+move_overhead: 0
+max_takebacks_accepted: 0
+quit_after_all_games_finish: true
+pgn_directory: "games"
+pgn_file_grouping: "game"
+
+correspondence:
+  ponder: false
+
+challenge:
+  concurrency: 1
+  games_reserved_for_humans: 0
+  sort_by: "best"
+  preference: "none"
+  accept_bot: true
+  only_bot: false
+  recent_bot_challenge_age: 3600
+  max_recent_bot_challenges: 3
+  min_base: 180
+  max_base: 900
+  min_increment: 0
+  max_increment: 10
+  variants:
+    - standard
+  time_controls:
+    - blitz
+    - rapid
+  modes:
+    - casual
+
+matchmaking:
+  allow_matchmaking: false
