@@ -22,6 +22,9 @@ fmt:
 test:
 	go test -race ./...
 	sh scripts/ci/check-bench_test.sh
+	sh scripts/check-games_test.sh
+	sh scripts/evidence_test.sh
+	sh scripts/fetch-book_test.sh
 
 perft-deep:
 	go test -list '^TestPerftDeepSet$$' ./internal/board | grep -qx TestPerftDeepSet
