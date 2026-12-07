@@ -4,10 +4,32 @@ import (
 	"errors"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 )
 
 var errClosed = errors.New("closed")
+
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf strings.Builder
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+func (b *syncBuffer) Len() int {
+	return len(b.String())
+}
 
 type closedWriter struct{}
 
@@ -29,6 +51,7 @@ func TestHandshake(t *testing.T) {
 	want := []*regexp.Regexp{
 		regexp.MustCompile(`^id name Stone \S+$`),
 		regexp.MustCompile(`^id author .+$`),
+		regexp.MustCompile(`^option name Move Overhead type spin default 100 min 0 max 5000$`),
 		regexp.MustCompile(`^uciok$`),
 		regexp.MustCompile(`^readyok$`),
 	}
@@ -42,10 +65,11 @@ func TestHandshake(t *testing.T) {
 	}
 }
 
-func TestGoAnswersBestmove(t *testing.T) {
+func TestGoAnswersBestmoveAfterItsInfoLines(t *testing.T) {
 	got := run(t, "position startpos moves e2e4\ngo wtime 1000 btime 1000\n")
-	if len(got) != 1 || !strings.HasPrefix(got[0], "bestmove ") {
-		t.Fatalf("got %q, want a single bestmove line", got)
+	last := len(got) - 1
+	if last < 1 || !strings.HasPrefix(got[last], "bestmove ") || !infoLine.MatchString(got[last-1]) {
+		t.Fatalf("got %q, want info lines then one bestmove", got)
 	}
 }
 

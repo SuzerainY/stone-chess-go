@@ -19,11 +19,11 @@ const (
 type engineOutput struct {
 	*Engine
 
-	out *strings.Builder
+	out *syncBuffer
 }
 
 func newEngine() engineOutput {
-	var out strings.Builder
+	var out syncBuffer
 	return engineOutput{New(strings.NewReader(""), &out), &out}
 }
 

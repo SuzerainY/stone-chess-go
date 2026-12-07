@@ -2,8 +2,7 @@
 //
 // This is the boundary of the engine: input is parsed and validated here and
 // nowhere deeper. A line is split into tokens on any run of whitespace.
-// Unknown commands are ignored, as the protocol requires. Until the engine
-// can search (roadmap Phase 2), "go" answers the null move.
+// Unknown commands are ignored, as the protocol requires.
 //
 // The engine holds the current position, starting at the start position, and
 // "ucinewgame" resets it there. "position" builds a new position from
@@ -19,6 +18,42 @@
 // exported for the random mover in cmd/randommover, so the test opponent
 // accepts exactly the positions Stone accepts.
 //
+// "go" searches a copy of the position on its own goroutine while the loop
+// keeps reading, so "isready" is answered at once and "stop" ends the search.
+// One search runs at a time. Its arguments are wtime, btime, winc, binc,
+// movestogo, movetime, depth and nodes, each followed by an integer, and
+// infinite; anything else rejects the command with one "info string go
+// rejected: <reason>" line and starts no search. Values are clamped rather
+// than rejected: a negative increment, movestogo, movetime or node count is 0,
+// the depth is 1 to search.MaxPly, and times saturate. A negative clock is
+// kept, and search gives it its 1 ms. movetime takes precedence over a clock,
+// a clock is used when either side's time is given, and otherwise the search
+// is untimed. The time counts from the arrival of "go", read before anything
+// else is done, and Move Overhead is taken from it as search describes.
+//
+// One "info depth <d> score cp <x>|mate <n> nodes <n> nps <n> time <ms> pv
+// <moves>" line is sent per completed depth; nps counts whole milliseconds,
+// and the pv is left out when the root has no legal move. When the search
+// ends, "bestmove <move>" follows, "bestmove 0000" only when the root has no
+// legal move. "go infinite" sends its bestmove only after "stop", even when
+// the search reaches its depth limit first. "stop" without a search does
+// nothing.
+//
+// "ucinewgame", "setoption", "position", "go", "bench" and "quit" first stop
+// any running search and wait for its bestmove, so a command never changes
+// the position or the options under a search and the output never
+// interleaves. The end of the input does the same, so Run returns only after
+// the last bestmove. Stopping is race-free: the stop request is cleared before
+// each search starts, so a "stop" right after "go" ends that search, and a
+// "stop" after a search ended never reaches the next one.
+//
+// "setoption name Move Overhead value <ms>" sets the Move Overhead, 0 to 5000
+// ms and 100 by default, advertised in the reply to "uci". The name matches
+// without regard to case. Anything else is rejected with one "info string
+// setoption rejected: <reason>" line and changes nothing.
+//
+// "bench" runs bench.Run and prints its "<nodes> nodes <nps> nps" line.
+//
 // "go perft <depth> [leaves]" prints Stockfish's divide format for the current
 // position: one "<move>: <nodes>" line per legal root move, sorted by move
 // text so the output does not depend on the generator's order, then a blank
@@ -28,5 +63,5 @@
 // so depth 0 counts 1 and lists no moves. The depth is 0 to 255; anything else
 // is rejected with one info string. It sends no bestmove and blocks the loop
 // until it finishes: it is a debugging and measuring command that GUIs do not
-// send, and the engine has no search thread before Phase 2.
+// send.
 package uci
