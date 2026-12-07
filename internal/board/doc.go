@@ -5,7 +5,8 @@
 // on empty squares. Both always agree. It also holds the side to move, the
 // castling rights as a 4-bit mask, the en passant square (chess.NoSquare
 // when there is none) and the two clocks. It holds no slices, so two
-// positions compare with ==. The clocks are not part of the hash.
+// positions compare with ==. The clocks are not part of the hash. Pieces
+// and Side give the evaluation the piece bitboards and the side to move.
 //
 // ParseFEN is the boundary where a position enters the engine. It rejects
 // anything malformed and any position that cannot arise in a game, wrapping

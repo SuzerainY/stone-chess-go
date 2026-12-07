@@ -59,3 +59,11 @@ func (p *Position) move(pc chess.Piece, from, to chess.Square) {
 func (p *Position) occupied() chess.Bitboard {
 	return p.colors[chess.White] | p.colors[chess.Black]
 }
+
+func (p *Position) Pieces(pc chess.Piece) chess.Bitboard {
+	return p.pieces[pc]
+}
+
+func (p *Position) Side() chess.Color {
+	return p.side
+}
