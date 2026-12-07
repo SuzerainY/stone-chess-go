@@ -50,6 +50,15 @@ var positionCases = []struct {
 		"rnbqkbnr/1pp1pppp/p2P4/8/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 3",
 	},
 	{"underpromotion", "position fen 4k3/P7/8/8/8/8/8/4K3 w - - 0 1 moves a7a8n", "N3k3/8/8/8/8/8/8/4K3 b - - 0 1"},
+	{"queen promotion", "position fen 4k3/P7/8/8/8/8/8/4K3 w - - 0 1 moves a7a8q", "Q3k3/8/8/8/8/8/8/4K3 b - - 0 1"},
+	{
+		"en passant square in the fen then the capture", "position fen 4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1 moves d4e3",
+		"4k3/8/8/8/8/4p3/8/4K3 w - - 0 2",
+	},
+	{
+		"trailing carriage return", "position startpos moves e2e4\r",
+		"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
+	},
 	{
 		"tabs and repeated spaces", "position\tstartpos  moves \t e2e4  ",
 		"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
