@@ -188,3 +188,52 @@ func (p *Position) parseFullmove(s string) error {
 	p.fullmove = max(n, firstFullmove)
 	return err
 }
+
+var (
+	emptyRuns     = [chess.NumFiles + 1]string{"", "1", "2", "3", "4", "5", "6", "7", "8"}
+	castlingTexts = newCastlingTexts()
+)
+
+func (p *Position) FEN() string {
+	return fmt.Sprintf("%s %v %s %v %d %d",
+		p.placementFEN(), p.side, castlingTexts[p.castling], p.ep, p.halfmove, p.fullmove)
+}
+
+func (p *Position) placementFEN() string {
+	var rows [chess.NumRanks]string
+	for i := range rows {
+		rows[i] = p.rankFEN(chess.Rank(chess.NumRanks - 1 - i))
+	}
+	return strings.Join(rows[:], "/")
+}
+
+func (p *Position) rankFEN(r chess.Rank) string {
+	var b []byte
+	empty := 0
+	for f := range chess.File(chess.NumFiles) {
+		pc := p.board[chess.NewSquare(f, r)]
+		if pc == chess.NoPiece {
+			empty++
+			continue
+		}
+		b = append(b, emptyRuns[empty]...)
+		b = append(b, pc.String()...)
+		empty = 0
+	}
+	return string(append(b, emptyRuns[empty]...))
+}
+
+func newCastlingTexts() [castlingCombinations]string {
+	var texts [castlingCombinations]string
+	for rights := range CastlingRights(castlingCombinations) {
+		var b []byte
+		for _, c := range castlingRightsInFENOrder {
+			if rights&c.right != 0 {
+				b = append(b, c.letter)
+			}
+		}
+		texts[rights] = string(b)
+	}
+	texts[NoCastling] = noneField
+	return texts
+}
