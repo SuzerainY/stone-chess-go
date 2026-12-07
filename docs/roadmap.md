@@ -191,11 +191,12 @@ Three jobs need compute:
     - anything other than exactly one king per side;
     - pawns on the first or eighth rank;
     - the side not to move being in check;
+    - three or more pieces giving check;
     - an en passant square on the wrong rank;
     - material that cannot arise in a game: more than 8 pawns, or more promoted pieces than missing pawns.
   - **Normalised:**
     - castling rights that don't match the king and rook placement are dropped;
-    - an en passant square with no legal capture is cleared;
+    - an en passant square is kept only if the pawn that just made the double move stands beyond the en passant square (e5 for e6), the square it started from and the en passant square are both empty, and a legal en passant capture exists; otherwise it is cleared;
     - missing halfmove and fullmove fields default to 0 and 1.
 - **Perft suite:**
   - **The fast set runs in every `go test`:** start position, Kiwipete, the CPW positions 3–6, and known edge cases (en passant pins and checks, castling rights and checks, promotions and underpromotions, discovered and double check, stalemate).
@@ -207,7 +208,7 @@ Three jobs need compute:
 ### Phase 2: First playable engine, live on Lichess
 - **Build:** UCI; alpha-beta, iterative deepening, quiescence search, MVV-LVA ordering; material and PST evaluation; basic time management (P5).
 - **Set up:** a new Lichess account upgraded to BOT, and lichess-bot on the 5800X accepting **casual blitz and rapid** challenges only, at concurrency 1 (P7). The bot plays in set time slots, with Windows sleep and automatic restarts turned off while it plays.
-- **Draws:** threefold repetition, the 50-move rule and insufficient material are detected before `v0.1.0`. Repetition counts twofold inside the search tree and threefold against the game history. If the move that brings the halfmove clock to 100 gives checkmate, the checkmate stands. Insufficient material covers only KvK, KNvK, KBvK, and positions with nothing but kings and bishops where every bishop stands on the same colour. KNNvK and KNvKN are not draws by rule: mate is still possible.
+- **Draws:** threefold repetition, the 50-move rule and insufficient material are detected before `v0.1.0`. Repetition counts twofold inside the search tree and threefold against the game history. If the move that brings the halfmove clock to 100 gives checkmate, the checkmate stands. A halfmove clock of 100 or more counts as the 50-move rule reached. Insufficient material covers only KvK, KNvK, KBvK, and positions with nothing but kings and bishops where every bishop stands on the same colour. KNNvK and KNvKN are not draws by rule: mate is still possible.
 - **The first search's evidence:** the first engine has no earlier engine to SPRT against, so CI waives the `STC:` requirement only when the base branch's bench count is exactly 0. Instead it must:
   - score at least 99% in 200 fastchess games against a random mover at 10+0.1, and play 100 more at 3+0, all with no crashes, illegal moves or time losses;
   - solve a mate-in-1 to mate-in-3 suite of our own positions at fixed depth.

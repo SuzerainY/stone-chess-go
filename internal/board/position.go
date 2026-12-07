@@ -2,12 +2,11 @@ package board
 
 import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
-type CastlingRights uint8
-
 type Position struct {
 	pieces   [chess.NumPieces]chess.Bitboard
 	colors   [chess.NumColors]chess.Bitboard
 	board    [chess.NumSquares]chess.Piece
+	hash     uint64
 	side     chess.Color
 	castling CastlingRights
 	ep       chess.Square
