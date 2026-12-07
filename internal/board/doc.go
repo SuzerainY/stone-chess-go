@@ -1,5 +1,17 @@
 // Package board owns the chess position and its Zobrist hash.
 //
+// A Position keeps the same pieces twice: a bitboard per piece and per
+// colour, and a mailbox giving the piece on each square, with chess.NoPiece
+// on empty squares. Both always agree. It also holds the side to move, the
+// castling rights as a 4-bit mask, the en passant square (chess.NoSquare
+// when there is none) and the two clocks. It holds no slices, so two
+// positions compare with ==. The clocks are not part of the hash.
+//
+// attackersTo takes the occupancy as a parameter rather than reading it from
+// the position. A caller can then lift a piece off the board, for example
+// the king when finding the squares it may not move to, or a pawn captured en
+// passant, and see the attacks through it.
+//
 // The Zobrist keys come from chess.SplitMix with a fixed seed, so every build
 // hashes a position to the same key. Each table has an entry for its "none"
 // case, and that entry is zero:
