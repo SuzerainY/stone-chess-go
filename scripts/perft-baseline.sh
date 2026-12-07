@@ -82,7 +82,7 @@ summarise() {
         awk -v limit="$max_spread_permille" '{ v[NR] = $1 } END {
             m = v[int((NR + 1) / 2)]
             spread = (v[NR] - v[1]) * 1000 / m
-            printf "%.1f %.1f%% %d\n", m / 1e6, spread / 10, spread > limit
+            printf "%.1f %.1f%% %d\n", m / 1e6, spread / 10, (spread > limit)
         }'
 }
 
@@ -127,11 +127,12 @@ esac
 
 revision=$(build_setting vcs.revision)
 pgo=$(build_setting -pgo)
+cpu=$(cpu_name | sed 's/[[:space:]]*$//')
 cat << EOF
 ### $(date -u +%Y-%m-%d), $(echo "$revision" | cut -c 1-7)
 
 - Build: commit $revision, $(go version "$exe" | awk '{ print $2 }'), GOAMD64=$(build_setting GOAMD64), -trimpath=$(build_setting -trimpath), PGO ${pgo:-off}
-- Machine: $(cpu_name), $(os_build), power plan $(power_plan), pinned to $pinned
+- Machine: $cpu, $(os_build), power plan $(power_plan), pinned to $pinned
 
 | Case | Nodes | Times (ms) | Median Mnps | Spread |
 |---|---|---|---|---|
