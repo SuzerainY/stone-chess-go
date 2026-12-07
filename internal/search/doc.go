@@ -52,8 +52,12 @@
 // every node, so a node limit is exact, and the stop request and the hard
 // time limit every 1024 nodes. An interrupted iteration is discarded, and
 // the result is the last completed depth. Stop may be called from another
-// goroutine; it ends the running search, or the next one if none is
-// running, and Search clears the request when it returns.
+// goroutine at any time. The request stays until ClearStop, so it ends the
+// running search and every later one. The caller clears it before starting a
+// search, while none runs: a stop sent just after the search is started is
+// then never lost, and one sent just after a search ends never reaches the
+// next. Search itself never clears it, because only the caller knows when a
+// search has begun.
 //
 // Limits.Time is a TimeControl. Its zero value is Untimed, for go depth,
 // nodes and infinite: such a search never reads the clock. Clock and

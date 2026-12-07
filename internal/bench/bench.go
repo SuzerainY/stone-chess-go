@@ -3,16 +3,45 @@ package bench
 import (
 	"fmt"
 	"time"
+
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
+
+const Depth = 5
 
 type Result struct {
 	Nodes   uint64
 	Elapsed time.Duration
 }
 
-func Run() Result {
+func Run() (Result, error) {
+	boards, err := parsePositions()
+	if err != nil {
+		return Result{}, err
+	}
+	s := search.NewSearcher(ignoreInfo, time.Now)
+	limits := search.Limits{Depth: Depth, Nodes: search.NoNodeLimit}
 	start := time.Now()
-	return Result{Elapsed: time.Since(start)}
+	var nodes uint64
+	for i := range boards {
+		nodes += s.Search(&boards[i], &limits).Nodes
+	}
+	return Result{Nodes: nodes, Elapsed: time.Since(start)}, nil
+}
+
+func ignoreInfo(search.Info) {}
+
+func parsePositions() ([]board.Position, error) {
+	boards := make([]board.Position, len(positions))
+	for i, pos := range &positions {
+		p, err := board.ParseFEN(pos.fen)
+		if err != nil {
+			return nil, fmt.Errorf("bench position %s: %w", pos.label, err)
+		}
+		boards[i] = p
+	}
+	return boards, nil
 }
 
 func (r Result) NPS() uint64 {

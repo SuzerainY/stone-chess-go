@@ -127,7 +127,7 @@ func TestNodeLimitIsExactFromDepthTwo(t *testing.T) {
 	}
 }
 
-func TestStopRequestedBeforeTheSearchEndsItAtTheFirstPoll(t *testing.T) {
+func TestStopEndsSearchesAtTheFirstPollUntilCleared(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now)
 	p := positionAfter(t, suiteFENs[1], "")
 	depthOne := s.Search(&p, &Limits{Depth: 1, Nodes: NoNodeLimit}).Nodes
@@ -137,8 +137,12 @@ func TestStopRequestedBeforeTheSearchEndsItAtTheFirstPoll(t *testing.T) {
 		t.Fatalf("stopped search gives depth %d, best %v after %d nodes, want depth 1 by node %d",
 			got.Depth, got.Best, got.Nodes, firstPoll)
 	}
+	if got := s.Search(&p, &Limits{Depth: 3, Nodes: NoNodeLimit}); got.Depth != 1 {
+		t.Fatalf("the next search reaches depth %d, want 1: the stop request must stay until ClearStop", got.Depth)
+	}
+	s.ClearStop()
 	if got := s.Search(&p, &Limits{Depth: 3, Nodes: NoNodeLimit}); got.Depth != 3 {
-		t.Fatalf("the next search reaches depth %d, want 3: the stop request was not cleared", got.Depth)
+		t.Fatalf("after ClearStop the search reaches depth %d, want 3", got.Depth)
 	}
 }
 

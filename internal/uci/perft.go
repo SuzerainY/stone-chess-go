@@ -28,14 +28,6 @@ type rootCount struct {
 	nodes uint64
 }
 
-func (e *Engine) goCommand(args []string) {
-	if len(args) > 0 && args[0] == perftToken {
-		e.perft(args[1:])
-		return
-	}
-	e.send("bestmove 0000")
-}
-
 func (e *Engine) perft(args []string) {
 	depth, count, err := parsePerftArgs(args)
 	if err != nil {

@@ -48,6 +48,10 @@ func NewSearcher(report func(Info), now func() time.Time) *Searcher {
 	return &Searcher{report: report, now: now}
 }
 
+func (s *Searcher) ClearStop() {
+	s.stop.Store(false)
+}
+
 func (s *Searcher) Stop() {
 	s.stop.Store(true)
 }
@@ -70,7 +74,6 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 		}
 	}
 	result.Nodes = s.nodes
-	s.stop.Store(false)
 	return result
 }
 
