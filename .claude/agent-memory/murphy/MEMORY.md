@@ -1,0 +1,16 @@
+- [Perft edge positions](perft_edge_positions.md) — SF-verified perft edge FENs: double check, ep evasion/pins, push-blocks-check, 218-move, castling past attacked b1
+- [Make edge positions](make_edge_positions.md) — PR 7 extra make cases (SF-verified), key-ring/null-move/Polyglot ep concerns for Phase 2
+- [Ep hashing rule](ep_hashing_rule.md) — final: legal-ep-only via one shared function; lesson: one rule on every path matters most
+- [Clock counters](clock_counters.md) — saturate halfmove/fullmove at 65535; Phase 2 draw-check ordering to verify
+- [Perft speed judgment](perft_speed_judgment.md) — PR 12: movegen not the bottleneck; baseline caveats; revisit once Phase 2 profiles exist
+- [UCI input facts](uci_input_facts.md) — Stockfish/lichess-bot position+perft behaviour; my PR 10/11 advice on bad input and notation
+- [Mate suite positions](mate_suite_positions.md) — FINAL PR 6 suite: 13 M1, 14 M2, 8 M3, SF-verified move sets, mutation results
+- [Draw test positions](draw_test_positions.md) — PR 3 draw rows (SF-verified), root-repetition convention call and why
+- [Phase 2 design judgments](phase2_design_judgments.md) — no PeSTO copy, Elo estimate, clock-stress gate, depth-1 timing call (keep it complete)
+- [Phase 2 eval spec](eval_spec_phase2.md) — PR 4 HCE: material, formula PSTs, mop-up, pair, tempo, drawish scale, 39 verified FENs
+- [Search core positions](search_core_positions.md) — PR 5 no-qsearch rows: verdicts, 8 extra verified rows, depth rules (mate N at 2N)
+- [Time management judgments](time_management_judgments.md) — PR 7: 1.38x soft usage measured, 0-inc flag horizon, fix 30-50 minus overhead, early-exit FENs
+- [Bench positions](bench_positions.md) — PR 11 bench: 48 own SF+Stone-verified FENs, depth 5 = 13.3M nodes / 2.5 s, Phase 4 notes
+- [lichess-bot config review](lichess_bot_config_review.md) — PR 12: lichess-bot timing facts, 10 s first move, Stone's 6 s depth-1 zone, what to log
+- [Lichess first games](lichess_first_games.md) — 3 wins at 3+2: blunders punished, 6...Ng4 error, depth 7-8, deterministic, error bars
+- [First-search evidence review](first_search_evidence_review.md) — PR 11 evidence: gate PASS, bug sweep clean, no-progress/KPK/low-clock weaknesses with game numbers
