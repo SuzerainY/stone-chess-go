@@ -53,7 +53,7 @@ func (e *Engine) dispatch(name string, args []string) {
 	case "position":
 		e.setPosition(args)
 	case "go":
-		e.send("bestmove 0000")
+		e.goCommand(args)
 	case "bench":
 		e.send(bench.Run().String())
 	case "quit":
