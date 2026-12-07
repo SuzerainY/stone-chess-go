@@ -12,4 +12,5 @@
 - [Time management judgments](time_management_judgments.md) — PR 7: 1.38x soft usage measured, 0-inc flag horizon, fix 30-50 minus overhead, early-exit FENs
 - [Bench positions](bench_positions.md) — PR 11 bench: 48 own SF+Stone-verified FENs, depth 5 = 13.3M nodes / 2.5 s, Phase 4 notes
 - [lichess-bot config review](lichess_bot_config_review.md) — PR 12: lichess-bot timing facts, 10 s first move, Stone's 6 s depth-1 zone, what to log
+- [Lichess first games](lichess_first_games.md) — 3 wins at 3+2: blunders punished, 6...Ng4 error, depth 7-8, deterministic, error bars
 - [First-search evidence review](first_search_evidence_review.md) — PR 11 evidence: gate PASS, bug sweep clean, no-progress/KPK/low-clock weaknesses with game numbers

@@ -31,6 +31,13 @@ move 62. Mean usage 1.30-1.37x soft. The model held.
 - `3k4/8/4K3/8/8/8/8/7R w - - 0 1`: unique mate in 2, Rc1 Ke8 Rc8#; next best is mate in 3 (Kd6).
 - `5rk1/5p1p/5PpQ/8/8/8/6PP/6K1 b - - 0 1`: 7 legal moves, every one mate -1 (Qg7# or Qxf8#).
 
+**Real Lichess lag (2026-12-07, 72 moves, Chad):** charged lag bimodal, 75% ~150 ms, 25% ~380 ms (move POST),
+mean 205, max 391. Re-ran the spiral (hard limit every move, 3+0): Move Overhead 200 -> flag min 85 / median 94
+(fails the 90 bar), 400 every move -> 69. Overhead 300 -> 103 / 112 (400 every move -> 79). At 1.38x soft the
+mix lasts 123+ moves at 200; depth-1 floor starts ~move 95 (56 at hard every move). I recommended 300 ms and
+a test modelling the measured mix; deferred the "don't start an unfinishable depth" fix to Phase 4 (TT changes
+the EBF from ~10 to ~2-3, so constants tuned now would be thrown away).
+
 **Why:** the per-move latency is the cost that kills sudden-death clocks; Lichess humans keep drawn endings
 going to flag bots. **How to apply:** check Lichess logs for real charged latency per move (time charged minus
 engine time) and time losses in games over 80 moves; re-tune k and the overhead from that, and re-measure the
