@@ -24,12 +24,15 @@ func TestSearchSeesThePawnRecaptureOnlyFromDepthTwo(t *testing.T) {
 	}
 }
 
-func TestSearchFindsMateInOneAtDepthTwo(t *testing.T) {
-	got := searchTo(t, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "", 2)
-	if got.Best.String() != "a1a8" || got.Score != Mate-1 {
-		t.Fatalf("best %v scoring %d, want a1a8 scoring %d", got.Best, got.Score, Mate-1)
+func TestSearchFindsMateInOneFromDepthTwo(t *testing.T) {
+	const deepest = 5
+	for depth := 2; depth <= deepest; depth++ {
+		got := searchTo(t, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "", depth)
+		if got.Best.String() != "a1a8" || got.Score != Mate-1 {
+			t.Fatalf("depth %d: best %v scoring %d, want a1a8 scoring %d", depth, got.Best, got.Score, Mate-1)
+		}
 	}
-	if moves, mate := MateIn(got.Score); moves != 1 || !mate {
+	if moves, mate := MateIn(Mate - 1); moves != 1 || !mate {
 		t.Fatalf("MateIn = %d, %v, want 1, true", moves, mate)
 	}
 }
@@ -63,10 +66,11 @@ func TestSearchTakesAThreefoldRepetitionWhenLosing(t *testing.T) {
 	}
 }
 
-func TestRootIsSearchedEvenWhenTheFiftyMoveRuleIsReached(t *testing.T) {
+func TestRootAtTheFiftyMoveLimitIsSearchedAndScoresADraw(t *testing.T) {
 	got := searchTo(t, "4k3/8/8/8/8/8/8/R3K3 w - - 100 80", "", 2)
-	if got.Best == 0 || got.Depth != 2 {
-		t.Fatalf("best %v at depth %d, want a move at depth 2", got.Best, got.Depth)
+	if got.Best == 0 || got.Depth != 2 || got.Score != Draw {
+		t.Fatalf("best %v at depth %d scoring %d, want a move at depth 2 scoring %d",
+			got.Best, got.Depth, got.Score, Draw)
 	}
 }
 
@@ -204,5 +208,59 @@ func TestPerpetualCheckScoresADrawOnceTheRepetitionIsInTheTree(t *testing.T) {
 			t.Fatalf("at depth %d the best move is %v scoring %d, want the checking g6h6 scoring a draw",
 				depth, got.Best, got.Score)
 		}
+	}
+}
+
+func TestRepeatingAPositionOnceIsNotADraw(t *testing.T) {
+	got := searchTo(t, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1", "d1d2 e8f8 d2d1", 2)
+	if got.Best.String() == "f8e8" || got.Score >= Draw {
+		t.Fatalf("best %v scoring %d, want a losing move other than the twofold f8e8", got.Best, got.Score)
+	}
+}
+
+func TestWinningSideAvoidsTheThreefoldRepetition(t *testing.T) {
+	const fen = "4k3/8/8/8/3Q4/8/8/4K3 b - - 0 1"
+	if got := searchTo(t, fen, "e8f8 d4d2 f8e8", 1); got.Best.String() != "d2d4" {
+		t.Fatalf("before any repetition the best move is %v, want d2d4", got.Best)
+	}
+	got := searchTo(t, fen, "e8f8 d4d2 f8e8 d2d4 e8f8 d4d2 f8e8", 1)
+	if got.Best.String() == "d2d4" || got.Score <= Draw {
+		t.Fatalf("best %v scoring %d, want a winning move other than the threefold d2d4", got.Best, got.Score)
+	}
+}
+
+func TestSearchAvoidsAllowingMateInOneFromDepthThree(t *testing.T) {
+	const fen = "1r4k1/5ppp/8/8/8/8/1N3PPP/4R1K1 b - - 0 1"
+	for _, depth := range []int{1, 2} {
+		if got := searchTo(t, fen, "", depth); got.Best.String() != "b8b2" {
+			t.Fatalf("at depth %d the best move is %v, want the greedy b8b2", depth, got.Best)
+		}
+	}
+	if got := searchTo(t, fen, "", 3); got.Best.String() == "b8b2" {
+		t.Fatal("at depth 3 the rook still takes b2 and allows e1e8 mate")
+	}
+}
+
+func TestPawnMoveOnTheHundredthPlyResetsTheFiftyMoveClock(t *testing.T) {
+	got := searchTo(t, "4k3/8/8/8/8/8/4P3/R3K3 w - - 99 80", "", 2)
+	if best := got.Best.String(); best != "e2e3" && best != "e2e4" || got.Score <= Draw {
+		t.Fatalf("best %v scoring %d, want a winning pawn move", got.Best, got.Score)
+	}
+}
+
+func TestMateOnTheHundredthPlyBeatsTheFiftyMoveRule(t *testing.T) {
+	got := searchTo(t, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 99 80", "", 2)
+	if got.Best.String() != "a1a8" || got.Score != Mate-1 {
+		t.Fatalf("best %v scoring %d, want a1a8 scoring %d", got.Best, got.Score, Mate-1)
+	}
+}
+
+func TestSearchAvoidsStalematingWhenWinningFromDepthTwo(t *testing.T) {
+	const fen = "7k/7p/7P/6r1/8/8/2K5/6Q1 w - - 0 1"
+	if got := searchTo(t, fen, "", 1); got.Best.String() != "g1g5" {
+		t.Fatalf("at depth 1 the best move is %v, want the greedy, stalemating g1g5", got.Best)
+	}
+	if got := searchTo(t, fen, "", 2); got.Best.String() == "g1g5" || got.Score <= Draw {
+		t.Fatalf("at depth 2 the best move is %v scoring %d, want a winning move other than g1g5", got.Best, got.Score)
 	}
 }
