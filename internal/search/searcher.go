@@ -27,15 +27,16 @@ type Result struct {
 }
 
 type Searcher struct {
-	report   func(Info)
-	stop     atomic.Bool
-	limits   Limits
-	nodes    uint64
-	polling  bool
-	aborted  bool
-	lists    [MaxPly]board.MoveList
-	pv       pvTable
-	previous previousPV
+	report    func(Info)
+	stop      atomic.Bool
+	limits    Limits
+	nodes     uint64
+	polling   bool
+	aborted   bool
+	generated board.MoveList
+	order     [MaxPly]moveOrder
+	pv        pvTable
+	previous  previousPV
 }
 
 func NewSearcher(report func(Info)) *Searcher {

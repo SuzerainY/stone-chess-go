@@ -68,8 +68,9 @@ const (
 )
 
 type crossCheckStats struct {
-	positions int
-	kinds     [chess.NumMoveKinds]int
+	positions  int
+	kinds      [chess.NumMoveKinds]int
+	noisyKinds [chess.NumMoveKinds]int
 }
 
 func crossCheckPlayout(t *testing.T, p *Position, rng *chess.SplitMix, stats *crossCheckStats) {
@@ -79,6 +80,7 @@ func crossCheckPlayout(t *testing.T, p *Position, rng *chess.SplitMix, stats *cr
 		if !slices.Equal(got, want) {
 			t.Fatalf("%q: generated %v, oracle %v", p.FEN(), got, want)
 		}
+		crossCheckNoisy(t, p, got, stats)
 		if len(got) == 0 {
 			return
 		}
@@ -106,6 +108,9 @@ func TestGenerateLegalMatchesTheOracleOnRandomPlayouts(t *testing.T) {
 			p := mustParse(t, fen)
 			crossCheckPlayout(t, &p, &rng, &stats)
 		}
+	}
+	if noisy := stats.noisyKinds; noisy[chess.Normal]*noisy[chess.Promotion]*noisy[chess.EnPassant] == 0 {
+		t.Fatalf("cross-check missed a noisy move kind: %v", noisy)
 	}
 	if slices.Contains(stats.kinds[:], 0) {
 		t.Fatalf("cross-check over %d positions missed a move kind: %v", stats.positions, stats.kinds)
@@ -135,4 +140,75 @@ func BenchmarkGenerateLegal(b *testing.B) {
 		}
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N*len(positions)), "ns/position")
+}
+
+func isNoisy(p *Position, m chess.Move) bool {
+	if m.Kind() == chess.Promotion {
+		return m.Promotion() == chess.Queen
+	}
+	return p.PieceOn(m.To()) != chess.NoPiece || m.Kind() == chess.EnPassant
+}
+
+func crossCheckNoisy(t *testing.T, p *Position, legal []chess.Move, stats *crossCheckStats) {
+	t.Helper()
+	var list MoveList
+	p.GenerateNoisy(&list)
+	got := slices.Sorted(slices.Values(list.Moves()))
+	want := slices.DeleteFunc(slices.Clone(legal), func(m chess.Move) bool { return !isNoisy(p, m) })
+	if !slices.Equal(got, want) {
+		t.Fatalf("%q: noisy moves %v, want the legal captures and queen promotions %v", p.FEN(), got, want)
+	}
+	for _, m := range got {
+		stats.noisyKinds[m.Kind()]++
+	}
+}
+
+func TestGenerateNoisyKeepsOnlyCapturesAndQueenPromotions(t *testing.T) {
+	tests := []struct {
+		name, fen string
+		want      []string
+	}{
+		{"a quiet push promotes to a queen only", "8/4P3/8/8/8/8/k7/4K3 w - - 0 1", []string{"e7e8q"}},
+		{"a capture promotes to a queen only", "3r4/4P3/8/8/8/8/k7/4K3 w - - 0 1", []string{"e7d8q", "e7e8q"}},
+		{"castling and quiet moves are left out", "4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", nil},
+		{"en passant is a capture", "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1", []string{"e5d6"}},
+		{"in check only captures that evade", "4k3/8/8/p7/8/3n4/8/R3K3 w - - 0 1", nil},
+		{"the king captures an unguarded checker", "4k3/8/8/8/8/8/3q4/4K3 w - - 0 1", []string{"e1d2"}},
+	}
+	for _, tt := range tests {
+		p := mustParse(t, tt.fen)
+		var list MoveList
+		p.GenerateNoisy(&list)
+		got := make([]string, 0, list.Len())
+		for _, m := range list.Moves() {
+			got = append(got, m.String())
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: noisy moves %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestGenerateNoisyDoesNotAllocate(t *testing.T) {
+	positions, _ := everyPerftMove(t)
+	var list MoveList
+	allocs := testing.AllocsPerRun(100, func() {
+		for i := range positions {
+			positions[i].GenerateNoisy(&list)
+		}
+	})
+	if allocs != 0 {
+		t.Fatalf("GenerateNoisy allocates %v times per run", allocs)
+	}
+}
+
+func BenchmarkGenerateNoisy(b *testing.B) {
+	positions, _ := everyPerftMove(b)
+	var list MoveList
+	for b.Loop() {
+		for i := range positions {
+			positions[i].GenerateNoisy(&list)
+		}
+	}
 }

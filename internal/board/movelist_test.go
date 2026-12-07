@@ -79,8 +79,8 @@ func TestNoLegalFENPositionHasMoreMovesThanTheDerivedBound(t *testing.T) {
 	for pieceType, n := range initialCounts {
 		bound += n * most[pieceType]
 	}
-	if bound != derivedMoveBound || bound > maxMoves {
+	if bound != derivedMoveBound || bound > MaxMoves {
 		t.Fatalf("derived bound %d from %v, want %d and at most the list capacity %d",
-			bound, most, derivedMoveBound, maxMoves)
+			bound, most, derivedMoveBound, MaxMoves)
 	}
 }

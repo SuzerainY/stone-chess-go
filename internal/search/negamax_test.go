@@ -4,32 +4,77 @@ import (
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
-func minimax(p *board.Position, depth, ply int) int {
-	if ply > 0 {
-		if score, ok := leaf(p, depth, ply); ok {
-			return score
-		}
+func isQuiescenceMove(p *board.Position, m chess.Move) bool {
+	if m.Kind() == chess.Promotion {
+		return m.Promotion() == chess.Queen
 	}
+	return p.PieceOn(m.To()) != chess.NoPiece || m.Kind() == chess.EnPassant
+}
+
+func legalMoves(p *board.Position) []chess.Move {
 	var list board.MoveList
 	p.GenerateLegal(&list)
-	if list.Len() == 0 {
-		return noMoveScore(p, ply)
+	return append([]chess.Move(nil), list.Moves()...)
+}
+
+func childScore(p *board.Position, m chess.Move, depth, ply int) int {
+	u := p.Make(m)
+	defer p.Unmake(m, u)
+	if score, ok := terminal(p, ply+1); ok {
+		return -score
 	}
-	best := -Infinity
-	for _, m := range list.Moves() {
-		u := p.Make(m)
-		best = max(best, -minimax(p, depth-1, ply+1))
-		p.Unmake(m, u)
+	if depth == 1 {
+		return -quiescenceOracle(p, ply+1)
+	}
+	return -minimax(p, depth-1, ply+1)
+}
+
+func quiescenceOracle(p *board.Position, ply int) int {
+	moves := legalMoves(p)
+	if p.InCheck() {
+		best := mated(ply)
+		for _, m := range moves {
+			best = max(best, childScore(p, m, 1, ply))
+		}
+		return best
+	}
+	best := eval.Evaluate(p)
+	for _, m := range moves {
+		if isQuiescenceMove(p, m) {
+			best = max(best, childScore(p, m, 1, ply))
+		}
 	}
 	return best
 }
 
+func minimax(p *board.Position, depth, ply int) int {
+	moves := legalMoves(p)
+	if len(moves) == 0 {
+		return noMoveScore(p, ply)
+	}
+	best := -Infinity
+	for _, m := range moves {
+		best = max(best, childScore(p, m, depth, ply))
+	}
+	return best
+}
+
+var oracleFENs = []string{
+	"8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+	"4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1",
+	"r3k3/1P6/8/8/3n4/8/6p1/4K2R w K - 0 1",
+	"1r4k1/5ppp/8/8/8/8/1N3PPP/4R1K1 b - - 0 1",
+	"8/8/3k4/8/2pP4/8/8/4K3 b - d3 0 1",
+	"4k3/8/8/2b5/8/2N5/1q6/R3K3 w Q - 0 1",
+}
+
 func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 	const deepest = 3
-	for _, fen := range suiteFENs {
+	for _, fen := range oracleFENs {
 		for depth := 1; depth <= deepest; depth++ {
 			p := positionAfter(t, fen, "")
 			want := minimax(&p, depth, 0)
@@ -40,17 +85,26 @@ func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 	}
 }
 
-func TestLeafRulesRunInTheRoadmapOrder(t *testing.T) {
+func TestTerminalRulesRunInTheRoadmapOrder(t *testing.T) {
 	drawnAtTheLimit := positionAfter(t, "8/8/8/4k3/8/8/8/4K3 w - - 0 1", "")
-	if score, ok := leaf(&drawnAtTheLimit, 3, MaxPly); !ok || score != eval.Evaluate(&drawnAtTheLimit) {
+	if score, ok := terminal(&drawnAtTheLimit, MaxPly); !ok || score != eval.Evaluate(&drawnAtTheLimit) {
 		t.Fatalf("at the ply limit a drawn position scores %d, %v, want its evaluation", score, ok)
 	}
-	if score, ok := leaf(&drawnAtTheLimit, 0, 1); !ok || score != Draw {
-		t.Fatalf("a drawn leaf scores %d, %v, want a draw before the evaluation", score, ok)
+	if score, ok := terminal(&drawnAtTheLimit, 1); !ok || score != Draw {
+		t.Fatalf("a drawn node scores %d, %v, want a draw", score, ok)
 	}
 	open := positionAfter(t, suiteFENs[0], "")
-	if _, ok := leaf(&open, 1, 1); ok {
-		t.Fatal("a node with depth left is treated as a leaf")
+	if _, ok := terminal(&open, 1); ok {
+		t.Fatal("an undecided node is treated as terminal")
+	}
+}
+
+func TestDepthZeroEntersQuiescence(t *testing.T) {
+	p := positionAfter(t, "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", "")
+	got := NewSearcher(ignoreInfo).negamax(&p, 0, 1, -Infinity, Infinity, false)
+	if want := quiescenceOracle(&p, 1); got != want || got <= eval.Evaluate(&p) {
+		t.Fatalf("depth 0 scores %d, want the quiescence score %d above the evaluation %d",
+			got, want, eval.Evaluate(&p))
 	}
 }
 
@@ -67,11 +121,7 @@ func TestNoLegalMoveScoresMateOrStalemate(t *testing.T) {
 
 func depthOneScore(t *testing.T, p *board.Position, uci string) int {
 	t.Helper()
-	m := legalMove(t, p, uci)
-	u := p.Make(m)
-	score := -minimax(p, 0, 1)
-	p.Unmake(m, u)
-	return score
+	return childScore(p, legalMove(t, p, uci), 1, 0)
 }
 
 func TestTiedBestMovesKeepTheFirstSearched(t *testing.T) {

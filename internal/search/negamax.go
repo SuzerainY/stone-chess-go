@@ -6,42 +6,47 @@ import (
 )
 
 func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPV bool) int {
-	s.nodes++
-	s.pv.clear(ply)
-	if s.aborting() {
-		return Draw
+	if depth == 0 {
+		return s.quiesce(p, ply, alpha, beta)
 	}
-	if score, ok := leaf(p, depth, ply); ok {
+	if score, done := s.enter(p, ply); done {
 		return score
 	}
 	return s.moves(p, depth, ply, alpha, beta, onPV)
 }
 
-func leaf(p *board.Position, depth, ply int) (int, bool) {
+func (s *Searcher) enter(p *board.Position, ply int) (int, bool) {
+	s.nodes++
+	s.pv.clear(ply)
+	if s.aborting() {
+		return Draw, true
+	}
+	return terminal(p, ply)
+}
+
+func terminal(p *board.Position, ply int) (int, bool) {
 	if ply == MaxPly {
 		return eval.Evaluate(p), true
 	}
 	if p.IsDraw(ply) {
 		return Draw, true
 	}
-	if depth == 0 {
-		return eval.Evaluate(p), true
-	}
 	return 0, false
 }
 
 func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bool) int {
-	list := &s.lists[ply]
-	p.GenerateLegal(list)
-	moves := list.Moves()
-	if len(moves) == 0 {
+	p.GenerateLegal(&s.generated)
+	if s.generated.Len() == 0 {
 		return noMoveScore(p, ply)
 	}
-	followsPV := onPV && s.previous.putFirst(moves, ply)
+	pv := s.previous.moveAt(ply, onPV)
+	order := &s.order[ply]
+	order.fill(p, s.generated.Moves(), pv)
 	best := -Infinity
-	for i, m := range moves {
+	for i := range order.count {
+		m := order.next(i)
 		u := p.Make(m)
-		score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, followsPV && i == 0)
+		score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, m == pv)
 		p.Unmake(m, u)
 		if s.aborted {
 			return Draw
@@ -64,7 +69,11 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 
 func noMoveScore(p *board.Position, ply int) int {
 	if p.InCheck() {
-		return -Mate + ply
+		return mated(ply)
 	}
 	return Draw
+}
+
+func mated(ply int) int {
+	return -Mate + ply
 }
