@@ -15,6 +15,9 @@
 // or any move is rejected, the previous position is kept and one "info string
 // position rejected: <reason>" line is sent. Applying the moves up to the bad
 // one, as some engines do, would search a position the GUI never meant.
+// ParsePosition is that parser, taking the tokens after "position". It is
+// exported for the random mover in cmd/randommover, so the test opponent
+// accepts exactly the positions Stone accepts.
 //
 // "go perft <depth> [leaves]" prints Stockfish's divide format for the current
 // position: one "<move>: <nodes>" line per legal root move, sorted by move
