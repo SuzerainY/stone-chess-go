@@ -20,6 +20,7 @@ var layers = map[string][]string{
 	"cmd/stone":            {"internal/uci"},
 	"internal/uci":         {"internal/bench", "internal/board", "internal/chess", "internal/version"},
 	"internal/bench":       {},
+	"internal/search":      {"internal/eval", "internal/board", "internal/chess"},
 	"internal/eval":        {"internal/board", "internal/chess"},
 	"internal/board":       {"internal/chess"},
 	"internal/chess":       {},

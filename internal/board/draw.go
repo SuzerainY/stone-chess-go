@@ -2,8 +2,6 @@ package board
 
 import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
-const darkSquares chess.Bitboard = 0xaa55aa55aa55aa55
-
 const (
 	pliesToRepeat       = 4
 	sameSideStride      = 2
@@ -33,7 +31,7 @@ func (p *Position) insufficientMaterial() bool {
 }
 
 func onlyBishopsOnOneColour(others, bishops chess.Bitboard) bool {
-	return others == bishops && (bishops&darkSquares == 0 || bishops&^darkSquares == 0)
+	return others == bishops && (bishops&chess.DarkSquares == 0 || bishops&^chess.DarkSquares == 0)
 }
 
 func loneKnight(others, knights chess.Bitboard) bool {
