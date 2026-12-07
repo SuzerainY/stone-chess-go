@@ -33,6 +33,10 @@
 // piece bitboards sums White's view and the phase with no branch on colour.
 // The kings are summed separately so the mop-up can leave them out.
 //
+// Phase gives the same game phase, 0 to MaxPhase, for time management to
+// estimate the moves left. It reuses the table sum, which costs about as
+// much as an evaluation, so it is meant for once per search, not per node.
+//
 // The sums are not kept incrementally in board: the values would have to
 // live below eval, and Phase 5's NNUE accumulator is the incremental design.
 package eval
