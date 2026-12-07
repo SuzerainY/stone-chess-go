@@ -262,3 +262,18 @@ func TestSearchAvoidsStalematingWhenWinningFromDepthTwo(t *testing.T) {
 		t.Fatalf("at depth 2 the best move is %v scoring %d, want a winning move other than g1g5", got.Best, got.Score)
 	}
 }
+
+func TestDepthOneStaysWithinItsNodeBound(t *testing.T) {
+	tests := []struct {
+		name, fen string
+		bound     uint64
+	}{
+		{"ten queens in a melee", "1q1q1q2/1k6/8/2QqQq2/2qQqQ2/8/1K6/1Q1Q1Q2 w - - 0 1", 300_000},
+		{"kiwipete", suiteFENs[1], 5_000},
+	}
+	for _, tt := range tests {
+		if got := searchTo(t, tt.fen, "", 1); got.Depth != 1 || got.Nodes > tt.bound {
+			t.Fatalf("%s: depth 1 searched %d nodes, want at most %d", tt.name, got.Nodes, tt.bound)
+		}
+	}
+}
