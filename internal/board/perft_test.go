@@ -54,7 +54,6 @@ var shallowerCheckedPerft = []perftCase{
 	{"start position", startFEN, 4, 197281},
 	{"Kiwipete", "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 3, 97862},
 	{"CPW position 6", "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 3, 89890},
-	{"promotion out of check", "2K2r2/4P3/8/8/8/8/8/3k4 w - - 0 1", 5, 266199},
 }
 
 var deepPerft = []perftCase{

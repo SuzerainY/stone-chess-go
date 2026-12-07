@@ -50,7 +50,7 @@
 // it counts the generated moves without making them, and Perft(0) is 1. The
 // perft tests specify move generation. The fast set runs in every go test, and
 // a second walk of it makes every move, leaves included, with the hash and the
-// unmake checked. That walk runs one ply shallower on its four largest
+// unmake checked. That walk runs one ply shallower on its three largest
 // positions to stay within the test time budget. The deep set runs only when
 // STONE_PERFT_DEEP=1, because it takes seconds rather than milliseconds.
 //
