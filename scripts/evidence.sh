@@ -1,0 +1,85 @@
+#!/bin/sh
+# Plays the Phase 2 evidence matches with fastchess and checks their rules. Usage: evidence.sh first-search|stress|conversion <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]
+
+set -f
+
+default_concurrency=7
+book_seed=20261207
+starts_seed=1
+starts_per_ending=50
+checks="$(dirname "$0")/check-games.sh"
+
+usage() {
+    echo "usage: evidence.sh first-search|stress|conversion <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]" >&2
+    exit 2
+}
+
+[ $# -eq 5 ] || [ $# -eq 6 ] || usage
+suite=$1
+fastchess=$2
+stone=$3
+input=$4
+out=$5
+concurrency=${6:-$default_concurrency}
+
+case $concurrency in
+    '' | 0 | *[!0-9]*) usage ;;
+esac
+[ -x "$fastchess" ] && [ -x "$stone" ] && [ -f "$input" ] || usage
+mkdir -p "$out" || exit 2
+
+play() {
+    name=$1
+    games=$2
+    rule=$3
+    shift 3
+    echo "== $name: $games games"
+    "$fastchess" "$@" -concurrency "$concurrency" \
+        -pgnout file="$out/$name.pgn" append=false -events file="$out/$name.ndjson" \
+        -config outname="$out/$name-config.json" -log file="$out/$name.log" level=warn append=false \
+        > "$out/$name.txt" 2>&1
+    played=$?
+    sh "$checks" "$out/$name.ndjson" "$games" $rule | tee "$out/$name-check.txt"
+    checked=$(tail -n 1 "$out/$name-check.txt")
+    [ "$played" -eq 0 ] || echo "FAIL fastchess exited with status $played; see $out/$name.txt"
+    [ "$played" -eq 0 ] && [ "$checked" = PASS ]
+}
+
+first_search() {
+    play first-search-10+0.1 200 "score Stone 99" \
+        -engine cmd="$stone" name=Stone -engine cmd="$input" name=RandomMover \
+        -each proto=uci tc=10+0.1 -rounds 100 -repeat
+    fast=$?
+    play first-search-3+0 100 "score Stone 0" \
+        -engine cmd="$stone" name=Stone -engine cmd="$input" name=RandomMover \
+        -each proto=uci tc=3+0 -rounds 50 -repeat
+    blitz=$?
+    [ "$fast" -eq 0 ] && [ "$blitz" -eq 0 ]
+}
+
+stress() {
+    play stress 500 clean \
+        -engine cmd="$stone" name=Stone-A -engine cmd="$stone" name=Stone-B \
+        -each proto=uci tc=10+0 -openings file="$input" format=pgn order=random -srand "$book_seed" \
+        -rounds 250 -repeat
+}
+
+conversion() {
+    starts="$out/conversion-starts.epd"
+    { "$input" -ending krk -n "$starts_per_ending" -seed "$starts_seed" &&
+        "$input" -ending kqk -n "$starts_per_ending" -seed "$starts_seed"; } > "$starts" || return 1
+    play conversion $((2 * starts_per_ending)) "mates 98" \
+        -engine cmd="$stone" name=Stone-A -engine cmd="$stone" name=Stone-B \
+        -each proto=uci tc=10+0.1 -openings file="$starts" format=epd order=sequential \
+        -rounds $((2 * starts_per_ending)) -games 1
+}
+
+case $suite in
+    first-search) first_search ;;
+    stress) stress ;;
+    conversion) conversion ;;
+    *) usage ;;
+esac
+status=$?
+[ "$status" -eq 0 ] && echo "evidence $suite: PASS" || echo "evidence $suite: FAIL"
+exit "$status"
