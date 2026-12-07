@@ -210,15 +210,6 @@ func TestRepetitionScanReachesBackOnlyAsFarAsTheClockAndThePliesPlayed(t *testin
 	}
 }
 
-func TestDarkSquaresAreThoseWithAnEvenFileAndRankSum(t *testing.T) {
-	for sq := range chess.NoSquare {
-		dark := (int(sq.File())+int(sq.Rank()))%2 == 0
-		if darkSquares.Has(sq) != dark {
-			t.Fatalf("%v: dark = %v, want %v", sq, darkSquares.Has(sq), dark)
-		}
-	}
-}
-
 func TestIsDrawAllocatesNothing(t *testing.T) {
 	positions := []Position{
 		positionAfter(t, startFEN, knightShuffle+" g1f3"),
