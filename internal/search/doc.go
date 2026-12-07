@@ -1,26 +1,51 @@
 // Package search owns the search: iterative-deepening negamax alpha-beta
-// over a board.Position, scored by eval.Evaluate.
+// with a quiescence search, over a board.Position, scored by eval.Evaluate.
 //
-// A Searcher is built once and reused. It holds a move list per ply and the
-// principal-variation tables, so a search allocates nothing. Search makes
-// and unmakes moves in the caller's position and leaves it exactly as it
-// was. It reports each completed depth through the function given to
-// NewSearcher; Info.PV is a view into the Searcher's table, valid only
-// during that call. search knows nothing of UCI or of the clock.
+// A Searcher is built once and reused. It holds one move list to generate
+// into, the ordered moves of every ply and the principal-variation tables,
+// so a search allocates nothing. Search makes and unmakes moves in the
+// caller's position and leaves it exactly as it was. It reports each
+// completed depth through the function given to NewSearcher; Info.PV is a
+// view into the Searcher's table, valid only during that call. search knows
+// nothing of UCI or of the clock.
 //
-// Every node below the root runs the checks in the order of
-// docs/roadmap.md, Phase 2: the ply limit (MaxPly, where the position is
-// evaluated), then board's IsDraw, then the depth, then the moves. A side
-// with no legal move is mated, scoring -Mate plus the ply, or stalemated,
-// scoring Draw. The root is never asked IsDraw, so it always returns a
-// searched move when one exists; Result.Best is the zero move only when the
-// root has no legal move. Mate scores count from the root, so a shorter
-// mate scores higher, and MateIn turns one into moves for UCI.
+// Every node below the root, quiescence nodes included, runs the checks in
+// the order of docs/roadmap.md, Phase 2: the ply limit (MaxPly, where the
+// position is evaluated), then board's IsDraw, then the moves. A main-search
+// node at depth 0 is a quiescence node. A side with no legal move in the
+// main search is mated, scoring -Mate plus the ply, or stalemated, scoring
+// Draw. The root is never asked IsDraw, so it always returns a searched move
+// when one exists; Result.Best is the zero move only when the root has no
+// legal move. Mate scores count from the root, so a shorter mate scores
+// higher, and MateIn turns one into moves for UCI.
 //
-// The previous iteration's principal variation is searched first at each
-// ply along it. Of moves that score the same, the first searched is kept.
-// The variation itself is kept in a triangular table: when a move raises
-// alpha, the child's line is copied up behind it.
+// Quiescence searches board's GenerateNoisy moves: captures, promoting only
+// to a queen, and quiet queen promotions. The side to move may stand pat on
+// its evaluation. In check there is no stand-pat: every legal evasion is
+// searched, underpromotions included, and a side with none is mated, so a
+// mate in N is found at depth 2N-1. Stalemate is not detected in
+// quiescence. Its depth is bounded by the material on the board, and MaxPly
+// still guards it. Quiescence asks the whole of IsDraw, not only the
+// insufficient-material rule: after a capture the repetition scan reaches
+// back no plies, so the fifty-move and repetition checks cost about 1% of
+// search time, within measurement noise, and checks through quiet evasions
+// are scored by the same rules as the main search.
+//
+// Moves are searched in the roadmap's order: the previous iteration's
+// principal-variation move along that variation; captures by MVV-LVA (most
+// valuable victim, then least valuable attacker), with captures that promote
+// to a queen first; quiet queen promotions; quiet moves; underpromotions,
+// capturing or not, last. En passant is a pawn taking a pawn. The key is a
+// sum of two table lookups, one by victim and attacker and one by move kind
+// and promotion, so ordering has no branch per class. Each move's key, its
+// generation index and the move are packed into one integer, and the
+// largest is picked lazily before each move is searched, so a cut-off pays
+// only for the moves it searched, and moves with equal keys keep the order
+// of generation. Of moves that score the same, the first searched is kept.
+//
+// The variation is kept in a triangular table: when a move raises alpha,
+// the child's line is copied up behind it. Quiescence nodes add nothing to
+// it.
 //
 // Depth 1 always completes. From depth 2 on, a node limit is checked at
 // every node, so a node limit is exact, and the stop request every 1024

@@ -14,22 +14,22 @@ var (
 	e7e5 = chess.NewMove(chess.E7, chess.E5, chess.Normal)
 )
 
-func TestPreviousPVMoveIsSearchedFirstAtItsPly(t *testing.T) {
+func TestPreviousPVGivesItsMoveOnlyAlongThePV(t *testing.T) {
 	var previous previousPV
 	previous.keep([]chess.Move{g1f3, e7e5})
-	moves := []chess.Move{e2e4, d2d4, g1f3}
-	if !previous.putFirst(moves, 0) || !slices.Equal(moves, []chess.Move{g1f3, d2d4, e2e4}) {
-		t.Fatalf("after putFirst at ply 0 the moves are %v, want g1f3 first", moves)
+	tests := []struct {
+		ply  int
+		onPV bool
+		want chess.Move
+	}{
+		{0, true, g1f3},
+		{1, true, e7e5},
+		{1, false, noMove},
+		{2, true, noMove},
 	}
-}
-
-func TestPreviousPVLeavesTheOrderAloneWhenItHasNoMoveThere(t *testing.T) {
-	var previous previousPV
-	previous.keep([]chess.Move{g1f3})
-	for _, ply := range []int{0, 1} {
-		moves := []chess.Move{e2e4, d2d4}
-		if previous.putFirst(moves, ply) || !slices.Equal(moves, []chess.Move{e2e4, d2d4}) {
-			t.Fatalf("at ply %d putFirst reordered %v", ply, moves)
+	for _, tt := range tests {
+		if got := previous.moveAt(tt.ply, tt.onPV); got != tt.want {
+			t.Fatalf("moveAt(%d, %v) = %v, want %v", tt.ply, tt.onPV, got, tt.want)
 		}
 	}
 }

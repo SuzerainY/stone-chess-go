@@ -1,0 +1,85 @@
+package search
+
+import (
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
+)
+
+const noMove chess.Move = 0
+
+const (
+	underpromotionKey = -1024
+	queenPromotionKey = 128
+	captureKey        = 256
+	pvKey             = 4096
+	victimWeight      = 8
+	keyBias           = 2048
+	keyShift          = 32
+	indexShift        = 16
+)
+
+var (
+	captureKeys = newCaptureKeys()
+	kindKeys    = newKindKeys()
+)
+
+func mvvLva(victim, attacker chess.PieceType) int {
+	return captureKey + victimWeight*int(victim) - int(attacker)
+}
+
+func newCaptureKeys() [chess.NoPieceType + 1][chess.NoPieceType + 1]int {
+	var keys [chess.NoPieceType + 1][chess.NoPieceType + 1]int
+	for victim := range chess.NoPieceType {
+		for attacker := range chess.NoPieceType {
+			keys[victim][attacker] = mvvLva(victim, attacker)
+		}
+	}
+	return keys
+}
+
+func newKindKeys() [chess.NumMoveKinds][chess.NoPieceType + 1]int {
+	var keys [chess.NumMoveKinds][chess.NoPieceType + 1]int
+	for promoted := chess.Knight; promoted < chess.Queen; promoted++ {
+		keys[chess.Promotion][promoted] = underpromotionKey
+	}
+	keys[chess.Promotion][chess.Queen] = queenPromotionKey
+	for promoted := range chess.NoPieceType + 1 {
+		keys[chess.EnPassant][promoted] = mvvLva(chess.Pawn, chess.Pawn)
+	}
+	return keys
+}
+
+func orderKey(p *board.Position, m chess.Move) int {
+	victim := p.PieceOn(m.To()).Type()
+	attacker := p.PieceOn(m.From()).Type()
+	return captureKeys[victim][attacker] + kindKeys[m.Kind()][m.Promotion()]
+}
+
+type moveOrder struct {
+	entries [board.MaxMoves]uint64
+	count   int
+}
+
+func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv chess.Move) {
+	o.count = len(moves)
+	entries := o.entries[:len(moves)]
+	for i, m := range moves {
+		key := orderKey(p, m)
+		if m == pv {
+			key = pvKey
+		}
+		entries[i] = uint64(key+keyBias)<<keyShift | uint64(board.MaxMoves-1-i)<<indexShift | uint64(m)
+	}
+}
+
+func (o *moveOrder) next(i int) chess.Move {
+	entries := o.entries[i:o.count]
+	best := 0
+	for j, e := range entries {
+		if e > entries[best] {
+			best = j
+		}
+	}
+	entries[0], entries[best] = entries[best], entries[0]
+	return chess.Move(entries[0])
+}

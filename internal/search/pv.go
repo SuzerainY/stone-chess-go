@@ -30,15 +30,9 @@ func (v *previousPV) keep(line []chess.Move) {
 	v.length = copy(v.moves[:], line)
 }
 
-func (v *previousPV) putFirst(moves []chess.Move, ply int) bool {
-	if ply >= v.length {
-		return false
+func (v *previousPV) moveAt(ply int, onPV bool) chess.Move {
+	if !onPV || ply >= v.length {
+		return noMove
 	}
-	for i, m := range moves {
-		if m == v.moves[ply] {
-			moves[0], moves[i] = moves[i], moves[0]
-			return true
-		}
-	}
-	return false
+	return v.moves[ply]
 }

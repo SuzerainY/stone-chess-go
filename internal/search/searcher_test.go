@@ -9,24 +9,20 @@ import (
 )
 
 func TestSearchTakesAHangingQueen(t *testing.T) {
-	if got := searchTo(t, "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", "", 2); got.Best.String() != "d1d5" {
+	if got := searchTo(t, "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", "", 1); got.Best.String() != "d1d5" {
 		t.Fatalf("best move %v, want d1d5", got.Best)
 	}
 }
 
-func TestSearchSeesThePawnRecaptureOnlyFromDepthTwo(t *testing.T) {
-	const fen = "4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1"
-	if got := searchTo(t, fen, "", 1); got.Best.String() != "d1d5" {
-		t.Fatalf("at depth 1 the best move is %v, want the greedy d1d5", got.Best)
-	}
-	if got := searchTo(t, fen, "", 2); got.Best.String() == "d1d5" {
-		t.Fatal("at depth 2 the queen still takes the defended pawn")
+func TestQuiescenceSeesThePawnRecaptureAtDepthOne(t *testing.T) {
+	if got := searchTo(t, "4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1", "", 1); got.Best.String() == "d1d5" {
+		t.Fatal("at depth 1 the queen still takes the defended pawn")
 	}
 }
 
-func TestSearchFindsMateInOneFromDepthTwo(t *testing.T) {
+func TestSearchFindsMateInOneFromDepthOne(t *testing.T) {
 	const deepest = 5
-	for depth := 2; depth <= deepest; depth++ {
+	for depth := 1; depth <= deepest; depth++ {
 		got := searchTo(t, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "", depth)
 		if got.Best.String() != "a1a8" || got.Score != Mate-1 {
 			t.Fatalf("depth %d: best %v scoring %d, want a1a8 scoring %d", depth, got.Best, got.Score, Mate-1)
@@ -37,8 +33,8 @@ func TestSearchFindsMateInOneFromDepthTwo(t *testing.T) {
 	}
 }
 
-func TestSearchScoresBeingMatedInOne(t *testing.T) {
-	got := searchTo(t, "k7/8/1K6/8/8/8/8/7R b - - 0 1", "", 3)
+func TestSearchScoresBeingMatedInOneFromDepthTwo(t *testing.T) {
+	got := searchTo(t, "k7/8/1K6/8/8/8/8/7R b - - 0 1", "", 2)
 	if got.Best.String() != "a8b8" || got.Score != -Mate+2 {
 		t.Fatalf("best %v scoring %d, want a8b8 scoring %d", got.Best, got.Score, -Mate+2)
 	}
@@ -60,7 +56,7 @@ func TestRootWithoutLegalMovesHasNoBestMove(t *testing.T) {
 }
 
 func TestSearchTakesAThreefoldRepetitionWhenLosing(t *testing.T) {
-	got := searchTo(t, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1", "d1d2 e8f8 d2d1 f8e8 d1d2 e8f8 d2d1", 2)
+	got := searchTo(t, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1", "d1d2 e8f8 d2d1 f8e8 d1d2 e8f8 d2d1", 1)
 	if got.Best.String() != "f8e8" || got.Score != Draw {
 		t.Fatalf("best %v scoring %d, want the repeating f8e8 scoring %d", got.Best, got.Score, Draw)
 	}
@@ -134,11 +130,12 @@ func TestNodeLimitIsExactFromDepthTwo(t *testing.T) {
 func TestStopRequestedBeforeTheSearchEndsItAtTheFirstPoll(t *testing.T) {
 	s := NewSearcher(ignoreInfo)
 	p := positionAfter(t, suiteFENs[1], "")
+	depthOne := s.Search(&p, Limits{Depth: 1, Nodes: NoNodeLimit}).Nodes
 	s.Stop()
 	got := s.Search(&p, Limits{Depth: 5, Nodes: NoNodeLimit})
-	if got.Depth < 1 || got.Best == 0 || got.Nodes > pollMask+1 {
-		t.Fatalf("stopped search gives depth %d, best %v after %d nodes, want a move by node %d",
-			got.Depth, got.Best, got.Nodes, pollMask+1)
+	if firstPoll := depthOne + pollMask + 1; got.Depth != 1 || got.Best == 0 || got.Nodes > firstPoll {
+		t.Fatalf("stopped search gives depth %d, best %v after %d nodes, want depth 1 by node %d",
+			got.Depth, got.Best, got.Nodes, firstPoll)
 	}
 	if got := s.Search(&p, Limits{Depth: 3, Nodes: NoNodeLimit}); got.Depth != 3 {
 		t.Fatalf("the next search reaches depth %d, want 3: the stop request was not cleared", got.Depth)
@@ -212,9 +209,12 @@ func TestPerpetualCheckScoresADrawOnceTheRepetitionIsInTheTree(t *testing.T) {
 }
 
 func TestRepeatingAPositionOnceIsNotADraw(t *testing.T) {
-	got := searchTo(t, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1", "d1d2 e8f8 d2d1", 2)
-	if got.Best.String() == "f8e8" || got.Score >= Draw {
-		t.Fatalf("best %v scoring %d, want a losing move other than the twofold f8e8", got.Best, got.Score)
+	for _, depth := range []int{1, 2} {
+		got := searchTo(t, "4k3/8/8/8/8/8/8/3QK3 w - - 0 1", "d1d2 e8f8 d2d1", depth)
+		if got.Best.String() == "f8e8" || got.Score >= Draw {
+			t.Fatalf("depth %d: best %v scoring %d, want a losing move other than the twofold f8e8",
+				depth, got.Best, got.Score)
+		}
 	}
 }
 
@@ -229,27 +229,25 @@ func TestWinningSideAvoidsTheThreefoldRepetition(t *testing.T) {
 	}
 }
 
-func TestSearchAvoidsAllowingMateInOneFromDepthThree(t *testing.T) {
+func TestSearchAvoidsAllowingMateInOneFromDepthTwo(t *testing.T) {
 	const fen = "1r4k1/5ppp/8/8/8/8/1N3PPP/4R1K1 b - - 0 1"
-	for _, depth := range []int{1, 2} {
-		if got := searchTo(t, fen, "", depth); got.Best.String() != "b8b2" {
-			t.Fatalf("at depth %d the best move is %v, want the greedy b8b2", depth, got.Best)
-		}
+	if got := searchTo(t, fen, "", 1); got.Best.String() != "b8b2" {
+		t.Fatalf("at depth 1 the best move is %v, want the greedy b8b2", got.Best)
 	}
-	if got := searchTo(t, fen, "", 3); got.Best.String() == "b8b2" {
-		t.Fatal("at depth 3 the rook still takes b2 and allows e1e8 mate")
+	if got := searchTo(t, fen, "", 2); got.Best.String() == "b8b2" {
+		t.Fatal("at depth 2 the rook still takes b2 and allows e1e8 mate")
 	}
 }
 
 func TestPawnMoveOnTheHundredthPlyResetsTheFiftyMoveClock(t *testing.T) {
-	got := searchTo(t, "4k3/8/8/8/8/8/4P3/R3K3 w - - 99 80", "", 2)
+	got := searchTo(t, "4k3/8/8/8/8/8/4P3/R3K3 w - - 99 80", "", 1)
 	if best := got.Best.String(); best != "e2e3" && best != "e2e4" || got.Score <= Draw {
 		t.Fatalf("best %v scoring %d, want a winning pawn move", got.Best, got.Score)
 	}
 }
 
 func TestMateOnTheHundredthPlyBeatsTheFiftyMoveRule(t *testing.T) {
-	got := searchTo(t, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 99 80", "", 2)
+	got := searchTo(t, "6k1/5ppp/8/8/8/8/8/R5K1 w - - 99 80", "", 1)
 	if got.Best.String() != "a1a8" || got.Score != Mate-1 {
 		t.Fatalf("best %v scoring %d, want a1a8 scoring %d", got.Best, got.Score, Mate-1)
 	}
