@@ -30,6 +30,9 @@ jobs:
       - name: Test
         run: make test
 
+      - name: Deep perft
+        run: make perft-deep
+
       - name: Build release targets
         run: make release
 
