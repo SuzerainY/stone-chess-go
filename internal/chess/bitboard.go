@@ -38,3 +38,5 @@ func (b *Bitboard) PopLSB() Square {
 	*b &= *b - 1
 	return sq
 }
+
+const DarkSquares Bitboard = 0xaa55aa55aa55aa55
