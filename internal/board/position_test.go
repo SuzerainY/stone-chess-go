@@ -118,3 +118,15 @@ func TestOccupancyIsTheSquaresOfEachColour(t *testing.T) {
 		t.Fatalf("Occupancy(Black) = %v, want %v", got, want)
 	}
 }
+
+func TestPieceOnReadsTheMailbox(t *testing.T) {
+	p := mustParse(t, "4k3/8/8/8/8/8/3PP3/4K3 b - - 0 1")
+	pieces := map[chess.Square]chess.Piece{
+		chess.D2: chess.WhitePawn, chess.E8: chess.BlackKing, chess.D4: chess.NoPiece,
+	}
+	for sq, want := range pieces {
+		if got := p.PieceOn(sq); got != want {
+			t.Fatalf("PieceOn(%v) = %v, want %v", sq, got, want)
+		}
+	}
+}

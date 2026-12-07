@@ -2,15 +2,15 @@ package board
 
 import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
-const maxMoves = 512
+const MaxMoves = 512
 
 type MoveList struct {
-	moves [maxMoves]chess.Move
+	moves [MaxMoves]chess.Move
 	count uint16
 }
 
 func (l *MoveList) add(m chess.Move) {
-	l.moves[l.count%maxMoves] = m
+	l.moves[l.count%MaxMoves] = m
 	l.count++
 }
 

@@ -19,6 +19,9 @@
 // piece letters are mapped through a table built from the twelve pieces
 // only, so the "." that NoPiece prints is not a piece.
 //
+// PieceOn reads the mailbox, so the search can see what a move captures and
+// what moves it.
+//
 // FEN writes a position in the form ParseFEN produces: castling letters in
 // KQkq order, "-" for an empty field, and both clocks. Parsing what FEN
 // writes gives an equal position, and a normalised FEN is written back
@@ -48,9 +51,17 @@
 //     epCaptureKeepsKingSafe with both pawns moved, the same test that decides
 //     whether the en passant square exists.
 //
-// The MoveList holds 512 moves. A test derives 323 as the most legal moves
-// any position ParseFEN accepts can have, from the attack tables and the
-// material rule, so a count masked to the capacity never wraps.
+// GenerateNoisy fills the list with the moves quiescence searches: the legal
+// captures, en passant included, and the promotions to a queen, capturing or
+// not. It uses the same kingSafety masks, and a test checks it against
+// GenerateLegal filtered to those moves on random playouts. Its pawn moves
+// have their own function: passing the promotion types to one shared
+// function as a slice slowed GenerateLegal from 102.1 to 104.6 ns per
+// position.
+//
+// The MoveList holds MaxMoves (512) moves. A test derives 323 as the most
+// legal moves any position ParseFEN accepts can have, from the attack tables
+// and the material rule, so a count masked to the capacity never wraps.
 //
 // Perft counts the leaf nodes of the legal move tree to a depth. At depth 1
 // it counts the generated moves without making them, and Perft(0) is 1. The

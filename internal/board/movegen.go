@@ -70,6 +70,18 @@ func (p *Position) GenerateLegal(list *MoveList) {
 	p.generate(list, ^p.colors[p.side])
 }
 
+func (p *Position) GenerateNoisy(list *MoveList) {
+	list.count = 0
+	ks := p.kingSafety()
+	enemies := p.colors[p.side.Other()]
+	captures := enemies & ks.checkMask
+	p.addKingMoves(list, &ks, enemies)
+	p.addNoisyPawnMoves(list, &ks, captures)
+	p.addKnightMoves(list, &ks, captures)
+	p.addSliderMoves(list, &ks, captures)
+	p.addEnPassant(list)
+}
+
 func (p *Position) generate(list *MoveList, targets chess.Bitboard) {
 	ks := p.kingSafety()
 	p.addKingMoves(list, &ks, targets)
@@ -98,6 +110,16 @@ func (p *Position) addPawnMoves(list *MoveList, ks *kingSafety, targets chess.Bi
 		to := p.pawnTargets(from) & targets & ks.pinRay(from)
 		addMoves(list, from, to&^promotions)
 		addPromotions(list, from, to&promotions)
+	}
+}
+
+func (p *Position) addNoisyPawnMoves(list *MoveList, ks *kingSafety, captures chess.Bitboard) {
+	promotions := promotionRank[p.side]
+	for pawns := p.pieces[chess.NewPiece(p.side, chess.Pawn)]; pawns != 0; {
+		from := pawns.PopLSB()
+		to := p.pawnTargets(from) & ks.checkMask & ks.pinRay(from)
+		addMoves(list, from, to&captures&^promotions)
+		addQueenPromotions(list, from, to&promotions)
 	}
 }
 
@@ -179,5 +201,11 @@ func addPromotions(list *MoveList, from chess.Square, targets chess.Bitboard) {
 		for _, t := range promotionTypes {
 			list.add(chess.NewPromotion(from, to, t))
 		}
+	}
+}
+
+func addQueenPromotions(list *MoveList, from chess.Square, targets chess.Bitboard) {
+	for targets != 0 {
+		list.add(chess.NewPromotion(from, targets.PopLSB(), chess.Queen))
 	}
 }
