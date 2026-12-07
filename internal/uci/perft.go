@@ -69,10 +69,15 @@ func perftMode(args []string) (perftCounter, error) {
 	case len(args) == 0:
 		return (*board.Position).Perft, nil
 	case slices.Equal(args, []string{leavesToken}):
-		return (*board.Position).PerftMakeLeaves, nil
+		return perftMakeLeaves, nil
 	default:
 		return nil, fmt.Errorf("mode %q: %w", strings.Join(args, " "), errPerftArgs)
 	}
+}
+
+func perftMakeLeaves(p *board.Position, depth uint) uint64 {
+	nodes, _ := p.PerftMakeLeaves(depth)
+	return nodes
 }
 
 func divide(p *board.Position, depth uint, count perftCounter) ([]rootCount, uint64) {

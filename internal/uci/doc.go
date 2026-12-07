@@ -21,9 +21,9 @@
 // text so the output does not depend on the generator's order, then a blank
 // line and "Nodes searched: <total>". "Time: <ms> ms" and "NPS: <nodes per
 // second>" follow, timing the count alone. The total is board.Perft at that
-// depth, or board.PerftMakeLeaves with "leaves", so depth 0 counts 1 and lists
-// no moves. The depth is 0 to 255; anything else is rejected with one info
-// string. It sends no bestmove and blocks the loop until it finishes: it is a
-// debugging and measuring command that GUIs do not send, and the engine has no
-// search thread before Phase 2.
+// depth, or board.PerftMakeLeaves with "leaves" (its leaf-key sum is dropped),
+// so depth 0 counts 1 and lists no moves. The depth is 0 to 255; anything else
+// is rejected with one info string. It sends no bestmove and blocks the loop
+// until it finishes: it is a debugging and measuring command that GUIs do not
+// send, and the engine has no search thread before Phase 2.
 package uci

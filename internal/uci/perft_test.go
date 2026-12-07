@@ -87,7 +87,7 @@ func TestGoPerftDividesTheRootMoves(t *testing.T) {
 }
 
 func TestGoPerftTotalEqualsPerftAndKeepsThePosition(t *testing.T) {
-	for _, count := range []perftCounter{(*board.Position).Perft, (*board.Position).PerftMakeLeaves} {
+	for _, count := range []perftCounter{(*board.Position).Perft, perftMakeLeaves} {
 		for depth := range uint(4) {
 			e := newEngine()
 			e.handle("position fen " + kiwipeteFEN)
@@ -148,7 +148,7 @@ func TestGoPerftModesSelectTheirCounters(t *testing.T) {
 		want perftCounter
 	}{
 		{nil, (*board.Position).Perft},
-		{[]string{leavesToken}, (*board.Position).PerftMakeLeaves},
+		{[]string{leavesToken}, perftMakeLeaves},
 	}
 	for _, c := range cases {
 		got, err := perftMode(c.args)

@@ -18,17 +18,19 @@ func (p *Position) Perft(depth uint) uint64 {
 	return nodes
 }
 
-func (p *Position) PerftMakeLeaves(depth uint) uint64 {
+func (p *Position) PerftMakeLeaves(depth uint) (uint64, uint64) {
 	if depth == 0 {
-		return 1
+		return 1, p.hash
 	}
 	var list MoveList
 	p.GenerateLegal(&list)
-	var nodes uint64
+	var nodes, leafKeySum uint64
 	for _, m := range list.Moves() {
 		u := p.Make(m)
-		nodes += p.PerftMakeLeaves(depth - 1)
+		n, keys := p.PerftMakeLeaves(depth - 1)
 		p.Unmake(m, u)
+		nodes += n
+		leafKeySum += keys
 	}
-	return nodes
+	return nodes, leafKeySum
 }
