@@ -21,7 +21,7 @@ func positionWith(pieces ...placement) Position {
 
 func checkInvariants(t *testing.T, p *Position) {
 	t.Helper()
-	var pieces [chess.NumPieces]chess.Bitboard
+	var pieces [chess.NoPiece + 1]chess.Bitboard
 	var colors [chess.NumColors]chess.Bitboard
 	for sq := range chess.NoSquare {
 		if pc := p.board[sq]; pc != chess.NoPiece {
@@ -66,5 +66,32 @@ func TestPositionsBuiltInAnyOrderAreEqual(t *testing.T) {
 	b := positionWith(placement{chess.BlackQueen, chess.D8}, placement{chess.WhiteRook, chess.A1})
 	if a != b {
 		t.Fatal("the same pieces placed in a different order give unequal positions")
+	}
+}
+
+func TestRemoveFromAnEmptySquareChangesNothing(t *testing.T) {
+	p := mustParse(t, startFEN)
+	before := p
+	p.remove(chess.E4)
+	if p != before {
+		t.Fatal("removing from an empty square changes the position")
+	}
+}
+
+func TestRemoveTakesWhateverPieceIsOnTheSquare(t *testing.T) {
+	p := mustParse(t, startFEN)
+	p.remove(chess.E2)
+	checkInvariants(t, &p)
+	if p.board[chess.E2] != chess.NoPiece || p.occupied().Has(chess.E2) {
+		t.Fatal("e2 is still occupied after removing its pawn")
+	}
+}
+
+func TestPuttingNoPieceOnAnEmptySquareChangesNothing(t *testing.T) {
+	p := mustParse(t, startFEN)
+	before := p
+	p.put(chess.NoPiece, chess.E4)
+	if p != before {
+		t.Fatal("putting NoPiece on an empty square changes the position")
 	}
 }
