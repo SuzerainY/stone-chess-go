@@ -1,6 +1,8 @@
 package board
 
 import (
+	"math"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -132,6 +134,26 @@ var makeCases = []struct {
 		"capturing the a1 rook clears White's queenside right",
 		blackCastlingFEN, "a8a1", "4k2r/8/8/8/8/8/8/r3K2R w Kk - 0 2",
 	},
+	{
+		"the halfmove clock reaches its maximum",
+		"4k3/8/8/8/8/8/8/4K3 w - - 65534 9", "e1d1", "4k3/8/8/8/8/8/8/3K4 b - - 65535 9",
+	},
+	{
+		"the halfmove clock stays at its maximum",
+		"4k3/8/8/8/8/8/8/4K3 w - - 65535 9", "e1d1", "4k3/8/8/8/8/8/8/3K4 b - - 65535 9",
+	},
+	{
+		"a pawn move resets a saturated halfmove clock",
+		"4k3/8/8/8/8/8/4P3/4K3 w - - 65535 9", "e2e4", "4k3/8/8/8/4P3/8/8/4K3 b - - 0 9",
+	},
+	{
+		"the fullmove number stays at its maximum",
+		"4k3/8/8/8/8/8/8/4K3 b - - 0 65535", "e8d8", "3k4/8/8/8/8/8/8/4K3 w - - 1 65535",
+	},
+	{
+		"both clocks stay at their maximum",
+		"4k3/8/8/8/8/8/8/4K3 b - - 65535 65535", "e8d8", "3k4/8/8/8/8/8/8/4K3 w - - 65535 65535",
+	},
 }
 
 func findMove(t *testing.T, p *Position, uci string) chess.Move {
@@ -234,6 +256,11 @@ const (
 	playoutPlies        = 300
 )
 
+var saturatedClockFENs = []string{
+	"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 65535 65535",
+	"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR b KQkq - 65535 65535",
+}
+
 func playout(t *testing.T, p *Position, rng *chess.SplitMix, coverage *moveCoverage) {
 	t.Helper()
 	root := *p
@@ -261,7 +288,7 @@ func playout(t *testing.T, p *Position, rng *chess.SplitMix, coverage *moveCover
 func TestMakeThenUnmakeRestoresEveryPositionOfRandomPlayouts(t *testing.T) {
 	rng := chess.SplitMix(playoutSeed)
 	var coverage moveCoverage
-	for _, fen := range perftFENs {
+	for _, fen := range slices.Concat(perftFENs, saturatedClockFENs) {
 		for range playoutsPerPosition {
 			p := mustParse(t, fen)
 			playout(t, &p, &rng, &coverage)
@@ -316,4 +343,27 @@ func BenchmarkMakeUnmake(b *testing.B) {
 		makeUnmakeAll(positions, moves)
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N*total), "ns/move")
+}
+
+func TestUndoFitsInSixteenBytes(t *testing.T) {
+	const want = 16
+	if got := reflect.TypeFor[Undo]().Size(); got != want {
+		t.Fatalf("Undo is %d bytes, want %d", got, want)
+	}
+}
+
+func TestSaturatingAddStopsAtTheClockMaximum(t *testing.T) {
+	cases := []struct{ clock, n, want uint16 }{
+		{0, 0, 0},
+		{0, 1, 1},
+		{7, 0, 7},
+		{math.MaxUint16 - 1, 1, math.MaxUint16},
+		{math.MaxUint16, 1, math.MaxUint16},
+		{math.MaxUint16, 0, math.MaxUint16},
+	}
+	for _, c := range cases {
+		if got := saturatingAdd(c.clock, c.n); got != c.want {
+			t.Errorf("saturatingAdd(%d, %d) = %d, want %d", c.clock, c.n, got, c.want)
+		}
+	}
 }

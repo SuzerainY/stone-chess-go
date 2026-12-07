@@ -8,6 +8,7 @@ type Undo struct {
 	castling CastlingRights
 	ep       chess.Square
 	halfmove uint16
+	fullmove uint16
 }
 
 var (
@@ -37,7 +38,7 @@ func newHalfmoveKeptByCaptured() [chess.NoPiece + 1]uint16 {
 func (p *Position) Make(m chess.Move) Undo {
 	from, to := m.From(), m.To()
 	moved := p.board[from]
-	u := Undo{captured: p.board[to], castling: p.castling, ep: p.ep, halfmove: p.halfmove}
+	u := Undo{captured: p.board[to], castling: p.castling, ep: p.ep, halfmove: p.halfmove, fullmove: p.fullmove}
 	u.ringKey = p.history.push(p.hash)
 	switch m.Kind() {
 	case chess.Normal:
@@ -50,8 +51,8 @@ func (p *Position) Make(m chess.Move) Undo {
 		p.makeCastling(moved, from, to)
 	}
 	p.loseCastlingRights(from, to)
-	p.halfmove = (p.halfmove + 1) & halfmoveKeptByMover[moved] & halfmoveKeptByCaptured[u.captured]
-	p.fullmove += uint16(p.side)
+	p.halfmove = saturatingAdd(p.halfmove, 1) & halfmoveKeptByMover[moved] & halfmoveKeptByCaptured[u.captured]
+	p.fullmove = saturatingAdd(p.fullmove, uint16(p.side))
 	p.side = p.side.Other()
 	p.hash ^= keys.side ^ keys.enPassant[p.ep]
 	p.ep = p.enPassantAfter(moved, from, to)
@@ -89,6 +90,11 @@ func (p *Position) makeCastling(king chess.Piece, from, to chess.Square) {
 	p.hash ^= keys.pieces[king][from] ^ keys.pieces[king][to] ^ keys.pieces[rook][r.from] ^ keys.pieces[rook][r.to]
 }
 
+func saturatingAdd(clock, n uint16) uint16 {
+	sum := uint32(clock) + uint32(n)
+	return uint16(sum - sum>>clockBits)
+}
+
 func enPassantVictim(from, to chess.Square) chess.Square {
 	return chess.NewSquare(to.File(), from.Rank())
 }
@@ -106,7 +112,6 @@ func (p *Position) enPassantAfter(moved chess.Piece, from, to chess.Square) ches
 func (p *Position) Unmake(m chess.Move, u Undo) {
 	from, to := m.From(), m.To()
 	p.side = p.side.Other()
-	p.fullmove -= uint16(p.side)
 	switch m.Kind() {
 	case chess.Normal:
 		p.move(p.board[to], to, from)
@@ -123,6 +128,6 @@ func (p *Position) Unmake(m chess.Move, u Undo) {
 		p.move(chess.NewPiece(p.side, chess.Rook), r.to, r.from)
 		p.move(p.board[to], to, from)
 	}
-	p.castling, p.ep, p.halfmove = u.castling, u.ep, u.halfmove
+	p.castling, p.ep, p.halfmove, p.fullmove = u.castling, u.ep, u.halfmove, u.fullmove
 	p.hash = p.history.pop(u.ringKey)
 }

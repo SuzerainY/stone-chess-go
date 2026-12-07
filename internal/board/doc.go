@@ -70,8 +70,11 @@
 // drops the right. A castling move is the king's move, and the rook's move is
 // looked up by the king's target square. The halfmove clock is masked to zero
 // by a pawn move or a capture, and the fullmove number advances after Black's
-// move. After a double push, the en passant square is set only if
-// epCaptureLegal finds a legal capture, the same rule as ParseFEN.
+// move. Both clocks saturate at 65535 instead of wrapping, without a branch,
+// so every position written as FEN reads back equal and a halfmove clock past
+// the fifty-move limit stays past it. Unmake restores both from the Undo.
+// After a double push, the en passant square is set only if epCaptureLegal
+// finds a legal capture, the same rule as ParseFEN.
 //
 // The history is a ring of 256 keys inside the position, indexed by a uint8
 // head so it needs no bounds check. Make pushes the hash from before the
