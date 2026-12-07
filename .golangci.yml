@@ -74,7 +74,7 @@ linters:
     generated: strict
     warn-unused: true
     rules:
-      - path: ^cmd/stone/main\.go$
+      - path: ^cmd/[^/]+/main\.go$
         linters:
           - forbidigo
         text: log\.
