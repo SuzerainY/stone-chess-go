@@ -209,11 +209,36 @@ Three jobs need compute:
 
 ### Phase 2: First playable engine, live on Lichess
 - **Build:** UCI; alpha-beta, iterative deepening, quiescence search, MVV-LVA ordering; material and PST evaluation; basic time management (P5).
-- **Set up:** a new Lichess account upgraded to BOT, and lichess-bot on the 5800X accepting **casual blitz and rapid** challenges only, at concurrency 1 (P7). The bot plays in set time slots, with Windows sleep and automatic restarts turned off while it plays.
+- **Evaluation:**
+  - **Tapered** between a middlegame and an endgame score by a game phase computed from material: knight and bishop 1, rook 2, queen 4, capped at 24.
+  - **Our own values.** Material and piece-square tables are built by functions from simple rules: centralise the pieces, advance the pawns, shelter the king in the middlegame and centralise it in the endgame. Published tables such as PeSTO's are not copied (P10). Phase 5 replaces the values with Texel-tuned ones.
+  - **A mop-up term**, used only against a bare king, rewards bringing the kings together, so won endings are converted.
+  - **Scores** are centipawns from the side to move's view. A draw scores 0, with no contempt. Mate scores count from the root, so the engine plays the shortest mate.
+- **Search:**
+  - **Negamax alpha-beta with iterative deepening,** to at most 128 plies. 100 plies of game history plus 128 fit in the position's 256-key history, and a test checks the sum.
+  - **Quiescence search** covers captures and queen promotions. In check it searches every evasion with no stand-pat and scores checkmate, so a mate in N is found at depth 2N−1 without a check extension.
+  - **Move order:** the previous iteration's principal variation first, then captures by MVV-LVA with queen promotions, then quiet moves, then underpromotions.
+  - **Everything else waits for Phase 4,** where each feature is measured by SPRT: the TT, killers, history, PVS, aspiration windows, pruning, reductions and extensions.
+  - **The search runs on its own goroutine.** The UCI loop keeps reading: `isready` is answered at once, and `stop` ends the search with a `bestmove`. One `info` line is sent per completed depth. The search allocates nothing, and a test checks it.
+  - **The root always returns a legal move,** even when the root position is drawn: the first legal move is chosen before searching, and depth 1 is never cut short. `bestmove 0000` is sent only when there is no legal move.
+- **Time management:**
+  - A `Move Overhead` option, 100 ms by default, is subtracted from the clock.
+  - The soft limit is the remaining time divided by the moves left, plus three quarters of the increment. The moves left are `movestogo` capped at 50, or 20 to 40 estimated from the material on the board, never from the move number.
+  - The hard limit is the smaller of three times the soft limit and two fifths of the remaining time.
+  - A new depth starts only before half the soft limit has passed. The hard limit and `stop` are checked every 1024 nodes.
+  - With one legal move, or once a mate is proven, the engine moves at once.
 - **Draws:** threefold repetition, the 50-move rule and insufficient material are detected before `v0.1.0`. Repetition counts twofold inside the search tree and threefold against the game history. If the move that brings the halfmove clock to 100 gives checkmate, the checkmate stands. A halfmove clock of 100 or more counts as the 50-move rule reached. Insufficient material covers only KvK, KNvK, KBvK, and positions with nothing but kings and bishops where every bishop stands on the same colour. KNNvK and KNvKN are not draws by rule: mate is still possible.
+  - **Order at every node below the root:** the ply limit, the 50-move rule, insufficient material, then the repetition scan. Because the 50-move rule comes first, the scan never looks back more than 99 plies. It looks back only as far as the halfmove clock and the plies played, and from Phase 4 it stops at a null move.
+  - **The root is never scored as a draw.** The engine never offers or claims a draw.
+- **Bench:** `stone bench` searches a fixed set of our own positions to a fixed depth, on one thread, with no time limit, so its node count is the same on every machine. Search and evaluation are built while the count stays 0. One PR then switches `go` and `bench` to the search together, and that PR carries the first search's evidence. From then on, every change to the count needs SPRT (CONTRIBUTING section 4).
 - **The first search's evidence:** the first engine has no earlier engine to SPRT against, so CI waives the `STC:` requirement only when the base branch's bench count is exactly 0. Instead it must:
-  - score at least 99% in 200 fastchess games against a random mover at 10+0.1, and play 100 more at 3+0, all with no crashes, illegal moves or time losses;
-  - solve a mate-in-1 to mate-in-3 suite of our own positions at fixed depth.
+  - score at least 99% in 200 fastchess games against a random mover at 10+0.1, and play 100 more at 3+0, all with no crashes, illegal moves or time losses. The random mover is our own tool, seeded so that games differ. Every lost or drawn game is reviewed as a possible bug.
+  - solve a mate-in-1 to mate-in-3 suite of our own positions at fixed depth: a mate in N is found at depth 2N−1 with a correct first move, and is still scored as mate in N at depth 2N+1.
+- **`v0.1.0`** passes the release gate (CONTRIBUTING section 7) with three exceptions. There is no SPRT against a previous release, because there is none. There is no gauntlet, because Phase 3 builds it. The binaries are built without PGO. The stress test runs as written: 500 Stone-against-Stone games at 10+0 from varied openings, with zero crashes, illegal moves or time losses. In addition, from 50 random KRK and 50 random KQK starts, at least 98% are mated within the 50-move rule.
+- **Set up:** a new Lichess account upgraded to BOT, and lichess-bot on the 5800X accepting **casual blitz and rapid** challenges only, at concurrency 1 (P7). The bot plays in set time slots, with Windows sleep and automatic restarts turned off while it plays.
+  - **Challenges:** standard chess, casual, base time 3 to 15 minutes with up to 10 seconds of increment, from humans and bots. Matchmaking is switched on after about 20 games without errors.
+  - **Off in Phase 2:** resigning, draw offers (all offers are declined), pondering, the lichess-bot opening book and the online tablebase, so every move is Stone's own.
+  - **`Move Overhead` is 200 ms on Lichess** until the game logs show that a lower value is safe.
 - **Exit criteria:** passes fastchess runs with no crashes, illegal moves or time losses; plays casual games on Lichess without errors; the first release, **`v0.1.0`**, is tagged.
 
 Playing on Lichess starts here, not at the end. Real games find time-control, latency and protocol bugs that local testing misses.
