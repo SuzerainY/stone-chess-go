@@ -2,6 +2,7 @@ package board
 
 import (
 	"os"
+	"slices"
 	"testing"
 )
 
@@ -49,6 +50,13 @@ var fastPerft = []perftCase{
 	{"checkmate", "7k/6Q1/6K1/8/8/8/8/8 b - - 0 1", 1, 0},
 }
 
+var shallowerCheckedPerft = []perftCase{
+	{"start position", startFEN, 4, 197281},
+	{"Kiwipete", "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 3, 97862},
+	{"CPW position 6", "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10", 3, 89890},
+	{"promotion out of check", "2K2r2/4P3/8/8/8/8/8/3k4 w - - 0 1", 5, 266199},
+}
+
 var deepPerft = []perftCase{
 	{"start position", startFEN, 6, 119060324},
 	{"Kiwipete", "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 5, 193690690},
@@ -59,15 +67,14 @@ var deepPerft = []perftCase{
 }
 
 func checkedPerft(t *testing.T, p *Position, depth uint) uint64 {
-	t.Helper()
-	if depth <= 1 {
-		return p.Perft(depth)
+	if depth == 0 {
+		return 1
 	}
 	var list MoveList
 	p.GenerateLegal(&list)
+	before := *p
 	var nodes uint64
 	for _, m := range list.Moves() {
-		before := *p
 		u := p.Make(m)
 		if p.hash != p.computeHash() {
 			t.Fatalf("%v from %q: hash %#016x, from scratch %#016x", m, before.FEN(), p.hash, p.computeHash())
@@ -88,8 +95,21 @@ func TestPerftOfDepthZeroIsOne(t *testing.T) {
 	}
 }
 
-func TestPerftFastSetWithEveryInteriorNodeChecked(t *testing.T) {
-	for _, c := range fastPerft {
+func checkedPerftCases(t *testing.T) []perftCase {
+	t.Helper()
+	cases := slices.Clone(fastPerft)
+	for _, shallower := range shallowerCheckedPerft {
+		i := slices.IndexFunc(cases, func(c perftCase) bool { return c.name == shallower.name })
+		if i < 0 {
+			t.Fatalf("no fast perft case is named %q", shallower.name)
+		}
+		cases[i] = shallower
+	}
+	return cases
+}
+
+func TestPerftFastSetWithEveryMoveChecked(t *testing.T) {
+	for _, c := range checkedPerftCases(t) {
 		p := mustParse(t, c.fen)
 		if got := checkedPerft(t, &p, c.depth); got != c.nodes {
 			t.Errorf("%s: checked perft(%d) of %q = %d, want %d", c.name, c.depth, c.fen, got, c.nodes)
