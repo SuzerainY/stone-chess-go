@@ -241,7 +241,7 @@ Three jobs need compute:
 - **Set up:** a new Lichess account upgraded to BOT, and lichess-bot on the 5800X accepting **casual blitz and rapid** challenges only, at concurrency 1 (P7). The bot plays in set time slots, with Windows sleep and automatic restarts turned off while it plays.
   - **Challenges:** standard chess, casual, base time 3 to 15 minutes with up to 10 seconds of increment, from humans and bots. Matchmaking is switched on after about 20 games without errors.
   - **Off in Phase 2:** resigning, draw offers (all offers are declined), pondering, the lichess-bot opening book and the online tablebase, so every move is Stone's own.
-  - **`Move Overhead` is 200 ms on Lichess** until the game logs show that a lower value is safe.
+  - **`Move Overhead` is 200 ms on Lichess** until the game logs show that a lower value is safe. lichess-bot's own `move_overhead` is 0, so that the 200 ms is the only margin: lichess-bot would otherwise take its default of 1 to 2 seconds off the clock before Stone sees it.
 - **Exit criteria:** passes fastchess runs with no crashes, illegal moves or time losses; plays casual games on Lichess without errors; the first release, **`v0.1.0`**, is tagged.
 
 Playing on Lichess starts here, not at the end. Real games find time-control, latency and protocol bugs that local testing misses.

@@ -2,7 +2,7 @@
 
 Stone is a UCI chess engine written in Go. It is built to play blitz and rapid on Lichess as a BOT, and aims for 2700 human-equivalent strength. See the [roadmap](docs/roadmap.md) for the plan and the current phase.
 
-**Status:** Roadmap Phase 0. The engine speaks UCI but cannot play yet.
+**Status:** Roadmap Phase 2. The engine plays complete games and is being set up on Lichess.
 
 ## Building
 
@@ -26,6 +26,80 @@ make release            # linux and windows binaries in dist/
 ```
 
 Any arguments are run as a single UCI command, after which the engine exits.
+
+## Playing on Lichess
+
+Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot) ([roadmap](docs/roadmap.md), Phase 2 and P7). The settings are in [scripts/bot-config.yml](scripts/bot-config.yml), and a test pins them:
+- **Challenges accepted:** standard chess, casual only, blitz and rapid with a base of 3 to 15 minutes and an increment of 0 to 10 seconds, from humans and bots, one game at a time.
+- **Off:** resigning, pondering, the lichess-bot opening book and every online book or tablebase, so every move is Stone's own. Draw offers are never made or accepted.
+- **Time:** Stone's `Move Overhead` is 200 ms, and lichess-bot adds no overhead of its own (`move_overhead: 0`).
+- **Matchmaking:** off.
+
+### Before the first start
+
+- **lichess-bot at a pinned commit.** Its git tags stop in 2018, so pin by commit. Install it once, with its own virtual environment (Python 3.11 or newer):
+
+  ```sh
+  git clone https://github.com/lichess-bot-devs/lichess-bot.git
+  cd lichess-bot
+  git checkout a31b965                                    # version 2026.11.22.1
+  python -m venv venv
+  venv/Scripts/python -m pip install -r requirements.txt  # venv/bin/python on Linux and macOS
+  ```
+- **The Infisical CLI, signed in** with `infisical login`, with access to the project that holds `LICHESS_BOT_TOKEN` in the `prod` environment. The token reaches lichess-bot only through `infisical run`. Never put it in a file, a config or a command line.
+- **The CLI must run from the shell that runs the script:** `infisical --version` should print `infisical version ...`, and the script checks this before it starts. The npm package's command doesn't run from Git Bash, because it calls an empty placeholder file. In that case, set `INFISICAL` to the absolute path of the CLI's own executable, for example `INFISICAL=<npm-prefix>/node_modules/@infisical/cli/bin/infisical.exe`.
+- **The BOT account's profile** says that it is an engine.
+- **On Windows,** sleep and automatic restarts are turned off for as long as the bot plays.
+
+### Start
+
+Build the engine from the commit that will play, and take its bench count from that commit's `Bench:` line. Then:
+
+```sh
+go build -o stone.exe ./cmd/stone
+sh scripts/bot-start.sh <lichess-bot-dir> ./stone.exe <bench-nodes> <infisical-project-id>
+```
+
+`bot-start.sh` does the following, in order:
+1. **CLI check:** it refuses to start unless `infisical --version` runs.
+2. **One bot at a time:** it refuses to start while another bot holds the lock.
+3. **Copies:** it copies the engine and the configuration into `<lichess-bot-dir>/stone-chess/`, so rebuilding `stone.exe` doesn't touch the running bot.
+4. **Bench check:** it runs `bench` on the copy and refuses to start unless the node count matches.
+5. **Runs lichess-bot under `infisical run`,** which passes the token in the environment.
+
+lichess-bot then checks the token against Lichess's `/api/account` and confirms the account is a BOT, before it accepts any challenge.
+
+The Infisical project ID is an argument, not part of the repository. It is not a secret, but it names one person's Infisical project, and the repository keeps no account settings ([roadmap](docs/roadmap.md), P7).
+
+### Stop
+
+- **Press Ctrl-C once.** lichess-bot stops accepting challenges, lets the game in progress finish ("Waiting for games to finish before quitting"), then exits. The script then releases its lock.
+- **A second Ctrl-C** quits at once, and loses the game in progress on time. So does closing the window or killing the process.
+- **A stale lock:** if the bot crashes and leaves `stone-chess/lock` behind, the next start refuses. Delete the lock only after making sure that no lichess-bot is running.
+
+### Logs and games
+
+Everything a session writes is in `<lichess-bot-dir>/stone-chess/`, outside this repository:
+- `lichess-bot.log`: the console output, appended session after session. It records each game, its moves, and the clock each search was given.
+- `lichess_bot_auto_logs/`: lichess-bot's detailed logs, including every line exchanged with the engine, and the configuration it loaded with the token replaced. They rotate at midnight and are kept for 7 days, so copy any you want to keep for the log review.
+- `games/`: one PGN per game.
+- `config.yml` and `engine/stone.exe`: the configuration and engine of the last session.
+
+### After the first games
+
+Before playing more, check:
+- **Results:** no game was lost on time, by disconnection or by an illegal move. No engine crashed, and Stone never answered `bestmove 0000` in a position with a legal move.
+- **The log:** `lichess-bot.log` has no `ERROR` or `Traceback` lines, and the detailed logs show no `setoption rejected`.
+- **The clock:** how much time Stone had left at the end of its games. `Move Overhead` comes down from 200 ms only once the logs show that a lower value is safe.
+
+### Turning on matchmaking
+
+Matchmaking is turned on after about 20 games without errors, and only with the owner's approval. It is a pull request that:
+- sets `matchmaking.allow_matchmaking: true` in `scripts/bot-config.yml`;
+- adds `challenge_initial_time` and `challenge_increment` lists within the accepted ranges, and `challenge_mode: "casual"`;
+- updates the settings the test expects.
+
+Lichess lets a bot play at most 100 games a day against other bots.
 
 ## Contributing
 
