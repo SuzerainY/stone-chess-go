@@ -92,6 +92,19 @@ func TestPerftOfDepthZeroIsOne(t *testing.T) {
 	if got := p.Perft(0); got != 1 {
 		t.Fatalf("Perft(0) = %d, want 1", got)
 	}
+	if got := p.PerftMakeLeaves(0); got != 1 {
+		t.Fatalf("PerftMakeLeaves(0) = %d, want 1", got)
+	}
+}
+
+func TestPerftMakeLeavesEqualsPerftOnTheFastSet(t *testing.T) {
+	for _, c := range fastPerft {
+		p := mustParse(t, c.fen)
+		depth := c.depth - 1
+		if got, want := p.PerftMakeLeaves(depth), p.Perft(depth); got != want {
+			t.Errorf("%s: PerftMakeLeaves(%d) = %d, Perft = %d", c.name, depth, got, want)
+		}
+	}
 }
 
 func checkedPerftCases(t *testing.T) []perftCase {
@@ -142,4 +155,29 @@ func TestPerftDoesNotAllocate(t *testing.T) {
 	if allocs := testing.AllocsPerRun(10, func() { p.Perft(3) }); allocs != 0 {
 		t.Fatalf("Perft allocates %v times per run", allocs)
 	}
+	if allocs := testing.AllocsPerRun(10, func() { p.PerftMakeLeaves(3) }); allocs != 0 {
+		t.Fatalf("PerftMakeLeaves allocates %v times per run", allocs)
+	}
+}
+
+const benchmarkPerftDepth = 4
+
+func benchmarkPerft(b *testing.B, count func(*Position, uint) uint64) {
+	p, err := ParseFEN(startFEN)
+	if err != nil {
+		b.Fatal(err)
+	}
+	var nodes uint64
+	for b.Loop() {
+		nodes += count(&p, benchmarkPerftDepth)
+	}
+	b.ReportMetric(float64(nodes)/b.Elapsed().Seconds(), "nodes/s")
+}
+
+func BenchmarkPerft(b *testing.B) {
+	benchmarkPerft(b, (*Position).Perft)
+}
+
+func BenchmarkPerftMakeLeaves(b *testing.B) {
+	benchmarkPerft(b, (*Position).PerftMakeLeaves)
 }

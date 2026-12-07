@@ -205,7 +205,7 @@ Three jobs need compute:
   - **The deep set runs in CI when `STONE_PERFT_DEEP=1`:** start position depth 6, Kiwipete depth 5, CPW 3 depth 7, CPW 4 depth 6, CPW 5 and 6 depth 5.
   - Every node count is confirmed by two independent sources (published tables, or a reference engine's `go perft`), and our oracle must match, before it is committed.
 - **Bench** stays at 0 nodes through Phase 1. It fingerprints the search, and perft counts are fixed by the rules of chess.
-- **Exit criteria:** **the full perft suite passes**; perft speed is recorded as the first performance baseline. The baseline is the median of 5 runs of a `GOAMD64=v3` build: start position depth 6 and Kiwipete depth 5, both with bulk counting and with every leaf made.
+- **Exit criteria:** **the full perft suite passes**; perft speed is recorded as the first performance baseline in [docs/performance.md](performance.md). The baseline is the median of 5 runs of a `GOAMD64=v3` build: start position depth 6 and Kiwipete depth 5, both with bulk counting and with every leaf made.
 
 ### Phase 2: First playable engine, live on Lichess
 - **Build:** UCI; alpha-beta, iterative deepening, quiescence search, MVV-LVA ordering; material and PST evaluation; basic time management (P5).
