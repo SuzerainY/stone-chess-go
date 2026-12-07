@@ -19,7 +19,6 @@ A change is finished when tests and lint pass with zero findings. CI runs the sa
 
 ```
 cmd/stone/         entry point only: connects stdin and stdout to uci
-cmd/randommover/   (Phase 2) test opponent: a UCI engine that plays a uniformly random legal move
 internal/
   chess/           (Phase 1) squares, pieces, colours, bitboards, moves, attack tables
   board/           (Phase 1) position, FEN, Zobrist keys, make/unmake, legal move generation, perft
@@ -46,7 +45,6 @@ Packages form layers. A package imports only packages below it, and the standard
 ```
 cmd/stone → uci → bench → search → eval → board → chess
                 └→ version
-cmd/randommover → uci, board, chess, version
 ```
 
 The exact table is `layers` in [internal/conventions/conventions_test.go](internal/conventions/conventions_test.go). A new package is added to that table in the same change, listing what it may import.
