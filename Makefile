@@ -6,12 +6,12 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LINT    := go tool -modfile=tools/go.mod golangci-lint
 BUILD   := go build -trimpath
 
-.PHONY: build check lint fmt test bench release clean
+.PHONY: build check lint fmt test perft-deep bench release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
 
-check: lint test
+check: lint test perft-deep
 
 lint:
 	$(LINT) run ./...
@@ -21,6 +21,10 @@ fmt:
 
 test:
 	go test -race ./...
+
+perft-deep:
+	go test -list '^TestPerftDeepSet$$' ./internal/board | grep -qx TestPerftDeepSet
+	STONE_PERFT_DEEP=1 go test -count=1 -run '^TestPerftDeepSet$$' ./internal/board
 
 bench: build
 	./$(EXE) bench

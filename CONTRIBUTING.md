@@ -225,7 +225,7 @@ Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes unde
 | **CI** `.github/workflows/pr-title.yml` | PR title, using the same script as the hook | Automatic |
 | **Repository rules** `internal/conventions` | Where Go code lives, the comment rule, `doc.go` in every package, the package layers, banned catch-all names ([AGENTS.md](AGENTS.md)) | Runs with `go test ./...` |
 | **Lint** [.golangci.yml](.golangci.yml) | golangci-lint, pinned in `tools/go.mod`: formatting, complexity limits, errors, exhaustive switches, forbidden calls | `go tool -modfile=tools/go.mod golangci-lint run ./...` |
-| **CI** `.github/workflows/ci.yml` | Lint, tests with the race detector, linux and windows builds. Checks that the `Bench:` line matches the code's bench count, and requires an `STC:` line when the count differs from the base branch (`scripts/ci/check-bench.sh`). | Automatic |
+| **CI** `.github/workflows/ci.yml` | Lint, tests with the race detector, the deep perft set (`make perft-deep`), linux and windows builds. Checks that the `Bench:` line matches the code's bench count, and requires an `STC:` line when the count differs from the base branch (`scripts/ci/check-bench.sh`). | Automatic |
 | **GitHub settings** (owner sets these once) | See the list below | GitHub repository settings |
 
 GitHub settings for `main`:
