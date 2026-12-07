@@ -97,7 +97,7 @@ var sideToggles = []struct{ whiteToMove, blackToMove string }{
 func TestSwitchingTheSideToMoveSumsToTwiceTheTempo(t *testing.T) {
 	for _, tt := range sideToggles {
 		white, black := mustParse(t, tt.whiteToMove), mustParse(t, tt.blackToMove)
-		if got, want := Evaluate(&white)+Evaluate(&black), 2*tempo(phaseOf(&white)); got != want {
+		if got, want := Evaluate(&white)+Evaluate(&black), 2*tempo(Phase(&white)); got != want {
 			t.Errorf("%q scores %d for White and %d for Black, summing to %d, want %d",
 				tt.whiteToMove, Evaluate(&white), Evaluate(&black), got, want)
 		}

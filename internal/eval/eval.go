@@ -25,5 +25,5 @@ func whiteScore(p *board.Position, pieces sums, ph int) int {
 }
 
 func tempo(ph int) int {
-	return tempoMG * ph / maxPhase
+	return tempoMG * ph / MaxPhase
 }
