@@ -21,6 +21,7 @@ fmt:
 
 test:
 	go test -race ./...
+	sh scripts/ci/check-bench_test.sh
 
 perft-deep:
 	go test -list '^TestPerftDeepSet$$' ./internal/board | grep -qx TestPerftDeepSet

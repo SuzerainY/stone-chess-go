@@ -95,3 +95,26 @@ func TestPuttingNoPieceOnAnEmptySquareChangesNothing(t *testing.T) {
 		t.Fatal("putting NoPiece on an empty square changes the position")
 	}
 }
+
+func TestPiecesAndSideReportThePosition(t *testing.T) {
+	p := mustParse(t, "4k3/8/8/8/8/8/3PP3/4K3 b - - 0 1")
+	if got, want := p.Pieces(chess.WhitePawn), chess.D2.Bitboard()|chess.E2.Bitboard(); got != want {
+		t.Fatalf("Pieces(WhitePawn) = %v, want %v", got, want)
+	}
+	if got := p.Pieces(chess.BlackPawn); got != 0 {
+		t.Fatalf("Pieces(BlackPawn) = %v, want none", got)
+	}
+	if got := p.Side(); got != chess.Black {
+		t.Fatalf("Side() = %v, want Black", got)
+	}
+}
+
+func TestOccupancyIsTheSquaresOfEachColour(t *testing.T) {
+	p := mustParse(t, "4k3/8/8/8/8/8/3PP3/4K3 b - - 0 1")
+	if got, want := p.Occupancy(chess.White), chess.D2.Bitboard()|chess.E2.Bitboard()|chess.E1.Bitboard(); got != want {
+		t.Fatalf("Occupancy(White) = %v, want %v", got, want)
+	}
+	if got, want := p.Occupancy(chess.Black), chess.E8.Bitboard(); got != want {
+		t.Fatalf("Occupancy(Black) = %v, want %v", got, want)
+	}
+}

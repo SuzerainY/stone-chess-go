@@ -133,6 +133,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 | **Bench count changed, no gain claimed** (bug fixes, simplifications that remove code) | **Non-regression SPRT at STC**, bounds `[-5, 0]`. |
 | **`perf`** | Bench count unchanged, plus an `NPS:` trailer showing the speed-up over at least 5 bench runs. |
 
+- **The first search** has no earlier engine to test against, so CI waives the `STC:` line only when the base branch's bench count is exactly 0. That PR carries the first search's evidence instead, set out in the [roadmap](docs/roadmap.md) (Phase 2).
 - **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), with the project's standard opening book. Time controls: STC 8+0.08, LTC 40+0.4.
 - While the engine is below about 2500 CCRL (up to Roadmap Phase 4), gainer bounds of `[0, 10]` are acceptable, because early gains are large and wider bounds give results faster.
 - Copy the result lines from fastchess or OpenBench exactly into the trailers. Don't round them or retype them.
