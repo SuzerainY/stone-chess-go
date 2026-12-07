@@ -107,6 +107,25 @@
 // InCheck reports whether the side to move is attacked. ParseFEN rejects a
 // position whose side not to move is in check, so that side never is.
 //
+// IsDraw reports whether a position below the search root is drawn by rule,
+// given its ply, its distance from the root. The search never asks at the
+// root, so the root is never scored as a draw. The rules run in the order of
+// docs/roadmap.md, Phase 2:
+//   - a halfmove clock of FiftyMovePlies or more is a draw unless the side to
+//     move is checkmated. Only that case generates moves. IsDraw returns
+//     there, so the repetition scan runs only with a clock below 100 and
+//     never reaches past the ring;
+//   - insufficient material: besides the kings, a single knight, or only
+//     bishops, any number or none, all on squares of one colour. KNNvK and
+//     KNvKN are not draws, because mate is still possible;
+//   - repetition: the hash is compared with the keys of the same side to
+//     move, from four plies back to the smaller of the halfmove clock and the
+//     plies played. An earlier occurrence after the root is a draw at once,
+//     twofold inside the tree. One at the root or before it is game history
+//     and counts toward threefold, so two are needed. Castling rights and the
+//     en passant square are in the hash, so positions that differ in them do
+//     not repeat.
+//
 // attackersTo takes the occupancy as a parameter rather than reading it from
 // the position. A caller can then lift a piece off the board, for example
 // the king when finding the squares it may not move to, or a pawn captured en

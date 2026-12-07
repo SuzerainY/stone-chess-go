@@ -10,7 +10,7 @@ import (
 
 const startFEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
-func mustParse(t *testing.T, fen string) Position {
+func mustParse(t testing.TB, fen string) Position {
 	t.Helper()
 	p, err := ParseFEN(fen)
 	if err != nil {
