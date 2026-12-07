@@ -18,10 +18,27 @@ type magicSearch struct {
 	slots       [maxBlockerSubsets]Bitboard
 	stamps      [maxBlockerSubsets]uint32
 	trial       uint32
-	rng         splitMix
+	rng         SplitMix
 }
 
-func searchFactors(rng splitMix) ([NumSquares]uint64, [NumSquares]uint64) {
+func sparse(rng *SplitMix) uint64 {
+	a, b, c := rng.Next(), rng.Next(), rng.Next()
+	return a & b & c
+}
+
+func TestSparseValuesHaveFewBitsSet(t *testing.T) {
+	const samples, maxMeanBits = 1000, 12
+	rng := SplitMix(1)
+	total := 0
+	for range samples {
+		total += bits.OnesCount64(sparse(&rng))
+	}
+	if mean := total / samples; mean > maxMeanBits {
+		t.Fatalf("sparse values have %d bits set on average, want at most %d", mean, maxMeanBits)
+	}
+}
+
+func searchFactors(rng SplitMix) ([NumSquares]uint64, [NumSquares]uint64) {
 	s := &magicSearch{rng: rng}
 	var rook, bishop [NumSquares]uint64
 	for sq := range Square(NumSquares) {
@@ -58,7 +75,7 @@ func (s *magicSearch) enumerate(sq Square, mask Bitboard, directions []Direction
 
 func (s *magicSearch) candidate(mask Bitboard) uint64 {
 	for {
-		factor := s.rng.sparse()
+		factor := sparse(&s.rng)
 		if bits.OnesCount64(uint64(mask)*factor>>topByteShift) >= minTopByteBits {
 			return factor
 		}

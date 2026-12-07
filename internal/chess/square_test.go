@@ -50,11 +50,18 @@ func TestSquareStringIsAlgebraic(t *testing.T) {
 }
 
 func TestSquareStringIsTheFileLetterThenTheRankDigit(t *testing.T) {
+	const files, ranks = "abcdefgh", "12345678"
 	for sq := range Square(NumSquares) {
-		want := string([]byte{'a' + byte(sq.File()), '1' + byte(sq.Rank())})
+		want := files[sq.File():sq.File()+1] + ranks[sq.Rank():sq.Rank()+1]
 		if got := sq.String(); got != want {
 			t.Errorf("Square(%d).String() = %q, want %q", sq, got, want)
 		}
+	}
+}
+
+func TestNoSquareIsJustPastH8AndPrintsAsTheFenDash(t *testing.T) {
+	if NoSquare != H8+1 || NoSquare.String() != "-" {
+		t.Fatalf("NoSquare = %d printing %q, want %d printing \"-\"", NoSquare, NoSquare.String(), H8+1)
 	}
 }
 

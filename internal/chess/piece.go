@@ -17,6 +17,7 @@ const (
 	Rook
 	Queen
 	King
+	NoPieceType
 )
 
 const (
@@ -32,11 +33,12 @@ const (
 	BlackQueen
 	WhiteKing
 	BlackKing
+	NoPiece
 )
 
 const (
-	pieceTypeLetters = "pnbrqk"
-	pieceLetters     = "PpNnBbRrQqKk"
+	pieceTypeLetters = "pnbrqk."
+	pieceLetters     = "PpNnBbRrQqKk."
 	pieceTypeShift   = 1
 )
 

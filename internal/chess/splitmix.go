@@ -1,6 +1,6 @@
 package chess
 
-type splitMix uint64
+type SplitMix uint64
 
 const (
 	splitMixIncrement = 0x9e3779b97f4a7c15
@@ -8,15 +8,10 @@ const (
 	splitMixMultiply2 = 0x94d049bb133111eb
 )
 
-func (s *splitMix) next() uint64 {
+func (s *SplitMix) Next() uint64 {
 	*s += splitMixIncrement
 	z := uint64(*s)
 	z = (z ^ z>>30) * splitMixMultiply1
 	z = (z ^ z>>27) * splitMixMultiply2
 	return z ^ z>>31
-}
-
-func (s *splitMix) sparse() uint64 {
-	a, b, c := s.next(), s.next(), s.next()
-	return a & b & c
 }

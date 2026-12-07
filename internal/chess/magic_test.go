@@ -81,11 +81,11 @@ func TestSliderAttacksMatchARayWalkForEveryBlockerSubset(t *testing.T) {
 
 func TestSliderAttacksIgnoreOccupancyOutsideTheBlockerMask(t *testing.T) {
 	const samplesPerSquare = 2000
-	rng := splitMix(1)
+	rng := SplitMix(1)
 	for _, c := range sliderCases {
 		for sq := range Square(NumSquares) {
 			for range samplesPerSquare {
-				c.check(t, sq, Bitboard(rng.next()))
+				c.check(t, sq, Bitboard(rng.Next()))
 			}
 		}
 	}
@@ -116,10 +116,10 @@ type lookup struct {
 
 func randomLookups() []lookup {
 	const count = 1024
-	rng := splitMix(2)
+	rng := SplitMix(2)
 	l := make([]lookup, count)
 	for i := range l {
-		sq, a, b := rng.next(), rng.next(), rng.next()
+		sq, a, b := rng.Next(), rng.Next(), rng.Next()
 		l[i] = lookup{Square(sq % NumSquares), Bitboard(a & b)}
 	}
 	return l

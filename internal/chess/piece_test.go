@@ -56,6 +56,27 @@ func TestPieceConstantsMatchNewPiece(t *testing.T) {
 	}
 }
 
+func TestNoPieceIsJustPastTheTwelvePieces(t *testing.T) {
+	if NoPiece != NumPieces || NoPiece.String() != "." {
+		t.Fatalf("NoPiece = %d printing %q, want %d printing \".\"", NoPiece, NoPiece.String(), NumPieces)
+	}
+}
+
+func TestNoPieceHasTheNoPieceType(t *testing.T) {
+	if NoPiece.Type() != NoPieceType || NoPieceType.String() != "." {
+		t.Fatalf("NoPiece.Type() = %d printing %q, want NoPieceType printing \".\"",
+			NoPiece.Type(), NoPieceType.String())
+	}
+}
+
+func TestEveryPieceIncludingNoPiecePrintsWithItsTypeAndColour(t *testing.T) {
+	for p := range NoPiece + 1 {
+		if p.String() == "" || p.Type().String() == "" || p.Color().String() == "" {
+			t.Errorf("Piece(%d) prints %q, type %q, colour %q", p, p.String(), p.Type().String(), p.Color().String())
+		}
+	}
+}
+
 func TestPieceTypeStringIsTheLowerCaseLetter(t *testing.T) {
 	want := []string{Pawn: "p", Knight: "n", Bishop: "b", Rook: "r", Queen: "q", King: "k"}
 	for pt := range PieceType(NumPieceTypes) {
