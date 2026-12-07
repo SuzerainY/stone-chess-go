@@ -85,8 +85,3 @@ func (p *Position) atMostTwoCheckers() error {
 	}
 	return nil
 }
-
-func (p *Position) checkers(c chess.Color) chess.Bitboard {
-	king := p.pieces[chess.NewPiece(c, chess.King)].LSB()
-	return p.attackersTo(king, p.occupied()) & p.colors[c.Other()]
-}
