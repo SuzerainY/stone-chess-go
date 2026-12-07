@@ -92,6 +92,35 @@ func TestPerftOfDepthZeroIsOne(t *testing.T) {
 	if got := p.Perft(0); got != 1 {
 		t.Fatalf("Perft(0) = %d, want 1", got)
 	}
+	if got, keys := p.PerftMakeLeaves(0); got != 1 || keys != p.hash {
+		t.Fatalf("PerftMakeLeaves(0) = %d, %#016x, want 1, %#016x", got, keys, p.hash)
+	}
+}
+
+func leafKeySum(p *Position, depth uint) uint64 {
+	if depth == 0 {
+		return p.computeHash()
+	}
+	var sum uint64
+	for _, m := range legalMoves(p) {
+		u := p.Make(m)
+		sum += leafKeySum(p, depth-1)
+		p.Unmake(m, u)
+	}
+	return sum
+}
+
+func TestPerftMakeLeavesMakesEveryLeafOfTheFastSet(t *testing.T) {
+	for _, c := range fastPerft {
+		p := mustParse(t, c.fen)
+		depth := c.depth - 1
+		nodes, keys := p.PerftMakeLeaves(depth)
+		wantNodes, wantKeys := p.Perft(depth), leafKeySum(&p, depth)
+		if nodes != wantNodes || keys != wantKeys || (wantNodes > 0 && wantKeys == 0) {
+			t.Errorf("%s: PerftMakeLeaves(%d) = %d nodes, leaf keys %#016x; want %d, %#016x (non-zero)",
+				c.name, depth, nodes, keys, wantNodes, wantKeys)
+		}
+	}
 }
 
 func checkedPerftCases(t *testing.T) []perftCase {
@@ -142,4 +171,32 @@ func TestPerftDoesNotAllocate(t *testing.T) {
 	if allocs := testing.AllocsPerRun(10, func() { p.Perft(3) }); allocs != 0 {
 		t.Fatalf("Perft allocates %v times per run", allocs)
 	}
+	if allocs := testing.AllocsPerRun(10, func() { p.PerftMakeLeaves(3) }); allocs != 0 {
+		t.Fatalf("PerftMakeLeaves allocates %v times per run", allocs)
+	}
+}
+
+const benchmarkPerftDepth = 4
+
+func benchmarkPerft(b *testing.B, count func(*Position, uint) uint64) {
+	p, err := ParseFEN(startFEN)
+	if err != nil {
+		b.Fatal(err)
+	}
+	var nodes uint64
+	for b.Loop() {
+		nodes += count(&p, benchmarkPerftDepth)
+	}
+	b.ReportMetric(float64(nodes)/b.Elapsed().Seconds(), "nodes/s")
+}
+
+func BenchmarkPerft(b *testing.B) {
+	benchmarkPerft(b, (*Position).Perft)
+}
+
+func BenchmarkPerftMakeLeaves(b *testing.B) {
+	benchmarkPerft(b, func(p *Position, depth uint) uint64 {
+		nodes, _ := p.PerftMakeLeaves(depth)
+		return nodes
+	})
 }

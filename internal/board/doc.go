@@ -58,6 +58,16 @@
 // positions to stay within the test time budget. The deep set runs only when
 // STONE_PERFT_DEEP=1, because it takes seconds rather than milliseconds.
 //
+// PerftMakeLeaves counts the same tree but makes and unmakes every move,
+// leaves included, so every node pays for generation, make and hash. It also
+// returns the wrapping sum of the leaves' incremental keys, one add per leaf:
+// a test compares it with keys computed from scratch, so a shortcut that
+// skips making the leaves fails. A sum, unlike XOR, does not cancel a leaf
+// reached twice by transposition. Perft and PerftMakeLeaves are the bulk and
+// every-leaf-made speed measures in docs/performance.md, and both use the
+// GenerateLegal and Make that search uses: the only perft-only step is
+// counting the list at depth 1.
+//
 // Make plays a legal move and returns an Undo, a 16-byte record the caller
 // keeps on its own stack. Unmake with the same move and Undo restores the
 // position exactly, so the two positions compare equal with ==. Make updates

@@ -1,6 +1,8 @@
 package uci
 
 import (
+	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -13,19 +15,22 @@ const (
 	kiwipeteFEN         = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"
 )
 
+var (
+	startDivide3 = []string{
+		"a2a3: 380", "a2a4: 420", "b1a3: 400", "b1c3: 440", "b2b3: 420", "b2b4: 421", "c2c3: 420",
+		"c2c4: 441", "d2d3: 539", "d2d4: 560", "e2e3: 599", "e2e4: 600", "f2f3: 380", "f2f4: 401",
+		"g1f3: 440", "g1h3: 400", "g2g3: 420", "g2g4: 421", "h2h3: 380", "h2h4: 420",
+		"", "Nodes searched: 8902",
+	}
+	timingLines = []*regexp.Regexp{regexp.MustCompile(`^Time: \d+ ms$`), regexp.MustCompile(`^NPS: \d+$`)}
+)
+
 var divideCases = []struct {
 	name, position, command string
 	want                    []string
 }{
-	{
-		"start position at depth 3", "position startpos", "go perft 3",
-		[]string{
-			"a2a3: 380", "a2a4: 420", "b1a3: 400", "b1c3: 440", "b2b3: 420", "b2b4: 421", "c2c3: 420",
-			"c2c4: 441", "d2d3: 539", "d2d4: 560", "e2e3: 599", "e2e4: 600", "f2f3: 380", "f2f4: 401",
-			"g1f3: 440", "g1h3: 400", "g2g3: 420", "g2g4: 421", "h2h3: 380", "h2h4: 420",
-			"", "Nodes searched: 8902",
-		},
-	},
+	{"start position at depth 3", "position startpos", "go perft 3", startDivide3},
+	{"every leaf made at depth 3", "position startpos", "go perft 3 leaves", startDivide3},
 	{
 		"promotions in move text order", "position fen 4k3/P7/8/8/8/8/8/4K3 w - - 0 1", "go perft 1",
 		[]string{
@@ -43,7 +48,11 @@ var divideCases = []struct {
 		[]string{"", "Nodes searched: 1"},
 	},
 	{
-		"tabs and repeated spaces", "position startpos", "go\tperft  1",
+		"depth zero with every leaf made", "position startpos", "go perft 0 leaves",
+		[]string{"", "Nodes searched: 1"},
+	},
+	{
+		"tabs and repeated spaces", "position startpos", "go\tperft  1\t leaves",
 		[]string{
 			"a2a3: 1", "a2a4: 1", "b1a3: 1", "b1c3: 1", "b2b3: 1", "b2b4: 1", "c2c3: 1",
 			"c2c4: 1", "d2d3: 1", "d2d4: 1", "e2e3: 1", "e2e4: 1", "f2f3: 1", "f2f4: 1",
@@ -53,50 +62,66 @@ var divideCases = []struct {
 	},
 }
 
+func checkDivideOutput(t *testing.T, got, want []string) {
+	t.Helper()
+	counts := len(got) - len(timingLines)
+	if counts < 0 || !slices.Equal(got[:counts], want) {
+		t.Fatalf("got %q, want %q then the timing lines", got, want)
+	}
+	for i, re := range timingLines {
+		if !re.MatchString(got[counts+i]) {
+			t.Errorf("line %q, want a match for %s", got[counts+i], re)
+		}
+	}
+}
+
 func TestGoPerftDividesTheRootMoves(t *testing.T) {
 	for _, c := range divideCases {
 		t.Run(c.name, func(t *testing.T) {
 			e := newEngine()
 			e.handle(c.position)
 			e.handle(c.command)
-			if got := e.lines(); !slices.Equal(got, c.want) {
-				t.Fatalf("got %q, want %q", got, c.want)
-			}
+			checkDivideOutput(t, e.lines(), c.want)
 		})
 	}
 }
 
 func TestGoPerftTotalEqualsPerftAndKeepsThePosition(t *testing.T) {
-	for depth := range 4 {
-		e := newEngine()
-		e.handle("position fen " + kiwipeteFEN)
-		before := e.pos
-		lines, total := divide(&e.pos, uint(depth))
-		if want := before.Perft(uint(depth)); total != want {
-			t.Errorf("depth %d: total %d, want Perft %d", depth, total, want)
-		}
-		if !slices.IsSorted(lines) {
-			t.Errorf("depth %d: lines %q are not sorted", depth, lines)
-		}
-		if e.pos != before {
-			t.Errorf("depth %d: position changed to %q", depth, e.pos.FEN())
+	for _, count := range []perftCounter{(*board.Position).Perft, perftMakeLeaves} {
+		for depth := range uint(4) {
+			e := newEngine()
+			e.handle("position fen " + kiwipeteFEN)
+			before := e.pos
+			roots, total := divide(&e.pos, depth, count)
+			if want := before.Perft(depth); total != want {
+				t.Errorf("depth %d: total %d, want Perft %d", depth, total, want)
+			}
+			if lines := divideLines(roots); !slices.IsSorted(lines) {
+				t.Errorf("depth %d: lines %q are not sorted", depth, lines)
+			}
+			if e.pos != before {
+				t.Errorf("depth %d: position changed to %q", depth, e.pos.FEN())
+			}
 		}
 	}
 }
 
-var rejectedDepths = []struct {
+var rejectedPerftArgs = []struct {
 	name, command, reason string
 }{
-	{"missing depth", "go perft", "0 arguments"},
-	{"two depths", "go perft 3 4", "2 arguments"},
+	{"missing depth", "go perft", "no depth"},
+	{"two depths", "go perft 3 4", `mode "4"`},
+	{"unknown mode", "go perft 3 bulk", `mode "bulk"`},
+	{"argument after the mode", "go perft 3 leaves 4", `mode "leaves 4"`},
+	{"mode before the depth", "go perft leaves 3", `depth "leaves"`},
 	{"non-numeric depth", "go perft x", `depth "x"`},
 	{"negative depth", "go perft -1", `depth "-1"`},
 	{"fractional depth", "go perft 1.5", `depth "1.5"`},
 	{"depth past 255", "go perft 256", `depth "256"`},
 }
 
-func TestGoPerftRejectsABadDepth(t *testing.T) {
-	for _, c := range rejectedDepths {
+func TestGoPerftRejectsBadArguments(t *testing.T) {
+	for _, c := range rejectedPerftArgs {
 		t.Run(c.name, func(t *testing.T) {
 			e := newEngine()
 			e.handle(c.command)
@@ -112,7 +137,23 @@ func TestGoPerftRejectsABadDepth(t *testing.T) {
 }
 
 func TestGoPerftAcceptsDepth255(t *testing.T) {
-	if _, err := parsePerftDepth([]string{"255"}); err != nil {
-		t.Fatalf("parsePerftDepth(255): %v", err)
+	if _, _, err := parsePerftArgs([]string{"255", leavesToken}); err != nil {
+		t.Fatalf("parsePerftArgs(255 leaves): %v", err)
+	}
+}
+
+func TestGoPerftModesSelectTheirCounters(t *testing.T) {
+	cases := []struct {
+		args []string
+		want perftCounter
+	}{
+		{nil, (*board.Position).Perft},
+		{[]string{leavesToken}, perftMakeLeaves},
+	}
+	for _, c := range cases {
+		got, err := perftMode(c.args)
+		if err != nil || reflect.ValueOf(got).Pointer() != reflect.ValueOf(c.want).Pointer() {
+			t.Errorf("perftMode(%q) picks a different counter (err %v)", c.args, err)
+		}
 	}
 }
