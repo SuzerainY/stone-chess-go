@@ -1,13 +1,17 @@
 package search
 
 import (
+	"math/rand/v2"
 	"testing"
 	"time"
 )
 
 const (
 	overhead        = 100 * time.Millisecond
-	lichessOverhead = 200 * time.Millisecond
+	lichessOverhead = 300 * time.Millisecond
+	typicalLag      = 150 * time.Millisecond
+	slowLag         = 400 * time.Millisecond
+	lagGames        = 200
 	phaseFallMoves  = 60
 	hugeLimit       = (NoTimeLimit - overhead) / 5 * 2
 )
@@ -24,11 +28,21 @@ func endgameBoundPhase(move int) int {
 	return 24 - 18*min(move, phaseFallMoves)/phaseFallMoves
 }
 
-func clockAfterSpendingHardLimits(start, increment time.Duration, moves int) (time.Duration, int) {
+func measuredLichessLag(seed uint64) func() time.Duration {
+	source := rand.NewPCG(seed, seed)
+	lags := [...]time.Duration{slowLag, typicalLag, typicalLag, typicalLag}
+	return func() time.Duration {
+		return lags[source.Uint64()%uint64(len(lags))]
+	}
+}
+
+func clockAfterSpendingHardLimits(
+	start, increment time.Duration, moves int, lag func() time.Duration,
+) (time.Duration, int) {
 	left, lowest := start, start
 	for move := range moves {
 		tc := lichessClock(left, increment)
-		spent := tc.budget(endgameBoundPhase(move)).hard + lichessOverhead
+		spent := tc.budget(endgameBoundPhase(move)).hard + lag()
 		if left -= spent; left <= 0 {
 			return left, move
 		}
@@ -38,18 +52,28 @@ func clockAfterSpendingHardLimits(start, increment time.Duration, moves int) (ti
 	return lowest, moves
 }
 
+func worstOfSeededGames(start, increment time.Duration, moves int) (time.Duration, int) {
+	lowest, played := start, moves
+	for seed := range uint64(lagGames) {
+		left, n := clockAfterSpendingHardLimits(start, increment, moves, measuredLichessLag(seed))
+		lowest, played = min(lowest, left), min(played, n)
+	}
+	return lowest, played
+}
+
 func TestZeroIncrementClockLastsALongEndgameAtTheHardLimitEveryMove(t *testing.T) {
 	const wantMoves = 90
-	if _, moves := clockAfterSpendingHardLimits(3*time.Minute, 0, wantMoves); moves < wantMoves {
-		t.Fatalf("3+0 spending the hard limit and %v every move flags after %d moves, want at least %d",
-			lichessOverhead, moves, wantMoves)
+	if _, played := worstOfSeededGames(3*time.Minute, 0, wantMoves); played < wantMoves {
+		t.Fatalf("3+0 at the hard limit and measured lag with %v Move Overhead flags after %d moves, want %d",
+			lichessOverhead, played, wantMoves)
 	}
 }
 
 func TestIncrementClockNeverFlagsAtTheHardLimitEveryMove(t *testing.T) {
 	const moves = 200
-	if lowest, played := clockAfterSpendingHardLimits(3*time.Minute, 2*time.Second, moves); played < moves {
-		t.Fatalf("3+2 spending the hard limit and %v every move flags after %d moves", lichessOverhead, played)
+	if lowest, played := worstOfSeededGames(3*time.Minute, 2*time.Second, moves); played < moves {
+		t.Fatalf("3+2 at the hard limit and measured lag with %v Move Overhead flags after %d moves",
+			lichessOverhead, played)
 	} else if lowest < time.Second {
 		t.Fatalf("3+2 falls to %v, want a floor of seconds", lowest)
 	}
