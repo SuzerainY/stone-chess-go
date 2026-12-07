@@ -178,7 +178,7 @@ Three jobs need compute:
 - **Design:**
   - **Standard chess only.** Chess960 is out of scope; lichess-bot is configured to accept only standard chess.
   - **Moves** are 16 bits: from, to, a kind (normal, promotion, en passant, castling) and the promotion piece. Castling is encoded as the king's move to g1, c1, g8 or c8, which is also its UCI form.
-  - **Sliding attacks** use fancy magic bitboards. The magics are found when the tables are built, from a fixed-seed generator, and every lookup is tested against a ray walk.
+  - **Sliding attacks** use fancy magic bitboards. The magic factors are stored as data; a test regenerates them from a fixed seed and checks every lookup against a ray walk.
   - **Move generation is fully legal**, using check and pin masks. A pseudo-legal generator with a legality filter exists only in tests, as an oracle.
   - **The move list holds 512 moves.** 218 is the maximum only for reachable positions. With legal FEN material, no position can have more than 323 legal moves, and a test derives that bound.
   - **Make and unmake** update the position and its hash incrementally. A test checks every perft node: unmake restores the position exactly, and the incremental hash equals one computed from scratch.
