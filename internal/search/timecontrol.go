@@ -20,8 +20,8 @@ const (
 	NoTimeLimit   = time.Duration(math.MaxInt64)
 	minimumTime   = time.Millisecond
 	maxMovesToGo  = 50
-	fewMovesLeft  = 20
-	manyMovesLeft = 40
+	fewMovesLeft  = 30
+	manyMovesLeft = 50
 )
 
 type TimeControl struct {
@@ -60,7 +60,8 @@ func moveTimeBudget(tc *TimeControl, _ int) budget {
 
 func clockBudget(tc *TimeControl, phase int) budget {
 	left := afterOverhead(tc.Left, tc.Overhead)
-	soft := saturatingAdd(left/time.Duration(movesLeft(tc.MovesToGo, phase)), tc.Increment-tc.Increment/4)
+	share := left/time.Duration(movesLeft(tc.MovesToGo, phase)) - tc.Overhead
+	soft := max(saturatingAdd(share, tc.Increment-tc.Increment/4), minimumTime)
 	hard := min(min(soft, NoTimeLimit/3)*3, left/5*2)
 	return budget{soft: min(soft, hard), hard: hard, timed: true}
 }

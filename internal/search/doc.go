@@ -61,9 +61,12 @@
 // formulas of docs/roadmap.md, Phase 2:
 //   - Move Overhead is subtracted from the clock or the movetime, leaving at
 //     least 1 ms, so even a non-positive clock gets a move;
-//   - for a clock, soft = left / moves left + 3/4 of the increment, where the
-//     moves left are movestogo capped at 50, or 20 to 40 from eval.Phase;
-//     hard = min(3 soft, 2/5 left), and soft is capped at hard;
+//   - for a clock, soft = left / moves left + 3/4 of the increment - Move
+//     Overhead, at least 1 ms, where the moves left are movestogo capped at
+//     50, or 30 to 50 from eval.Phase; hard = min(3 soft, 2/5 left), and soft
+//     is capped at hard. Taking the overhead from every move's share and
+//     expecting at least 30 more moves keep a game without increment from
+//     flagging in a long ending, even when every move reaches the hard limit;
 //   - for a movetime, both limits are the movetime less the overhead.
 //
 // The arithmetic saturates instead of overflowing, so a huge clock or

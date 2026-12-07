@@ -349,7 +349,7 @@ func TestTimedSearchesMoveAtOnceWhenTheMoveIsDecided(t *testing.T) {
 		name, fen string
 		decided   int
 	}{
-		{"one legal move", "k7/8/1K6/8/8/8/8/7R b - - 0 1", 1},
+		{"one legal move", "7k/8/8/8/8/6N1/5PPP/r5K1 w - - 0 1", 1},
 		{"a proven mate", "3k4/8/4K3/8/8/8/8/7R w - - 0 1", 3},
 		{"being mated", "5rk1/5p1p/5PpQ/8/8/8/6PP/6K1 b - - 0 1", 2},
 	}
