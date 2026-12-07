@@ -37,3 +37,4 @@ Behaviour read from the code at a31b965:
 - **Stone burned 10 to 11.6 s on unfinished iterations** in 3 middlegame moves. The effective branching factor was about 10 per ply, so depth 8 started at about 1.9 s could never finish.
 - **Ctrl-C:** one Ctrl-C reached all 4 lichess-bot processes as SIGINT, and the bot ended gracefully 5.6 s later.
 - **Script:** `scratchpad/lbreview/review.py` (lost with the scratchpad); rewrite it from this description if needed.
+- **Clock-spiral tests must sample lag, not cycle it.** A fixed "every fourth move slow" pattern models the average game. At 200 ms Move Overhead it flags at move 93, which passes the 90 bar. The failure comes from slow moves bunching late in a game: 200 seeded games give a worst case of 85. The PCG source with fixed seeds matches Murphy's Python within 1 to 2 moves (fix/bot-overhead, 2026-12-07; Lichess Move Overhead raised to 300 ms).
