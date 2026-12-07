@@ -17,15 +17,17 @@ import (
 const module = "github.com/SuzerainY/stone-chess-go"
 
 var layers = map[string][]string{
-	"cmd/stone":            {"internal/uci"},
-	"internal/uci":         {"internal/bench", "internal/board", "internal/chess", "internal/version"},
-	"internal/bench":       {},
-	"internal/search":      {"internal/eval", "internal/board", "internal/chess"},
-	"internal/eval":        {"internal/board", "internal/chess"},
-	"internal/board":       {"internal/chess"},
-	"internal/chess":       {},
-	"internal/version":     {},
-	"internal/conventions": {},
+	"cmd/stone":              {"internal/uci"},
+	"cmd/endgamestarts":      {"internal/endgamestarts", "internal/chess"},
+	"internal/endgamestarts": {"internal/board", "internal/chess"},
+	"internal/uci":           {"internal/bench", "internal/board", "internal/chess", "internal/version"},
+	"internal/bench":         {},
+	"internal/search":        {"internal/eval", "internal/board", "internal/chess"},
+	"internal/eval":          {"internal/board", "internal/chess"},
+	"internal/board":         {"internal/chess"},
+	"internal/chess":         {},
+	"internal/version":       {},
+	"internal/conventions":   {},
 }
 
 var catchAllNames = []string{"base", "common", "helper", "helpers", "lib", "misc", "shared", "util", "utils"}
