@@ -2,12 +2,6 @@ package board
 
 import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
-var (
-	pushedOnce     = [chess.NumColors]chess.Rank{chess.White: chess.Rank3, chess.Black: chess.Rank6}
-	promotionRank  = [chess.NumColors]chess.Rank{chess.White: chess.Rank8, chess.Black: chess.Rank1}
-	promotionTypes = []chess.PieceType{chess.Queen, chess.Rook, chess.Bishop, chess.Knight}
-)
-
 func legalMoves(p *Position) []chess.Move {
 	var legal []chess.Move
 	for _, m := range pseudoLegalMoves(p) {
@@ -30,18 +24,18 @@ func pseudoLegalMoves(p *Position) []chess.Move {
 	var moves []chess.Move
 	for own := p.colors[p.side]; own != 0; {
 		from := own.PopLSB()
-		for to := p.targets(from) &^ p.colors[p.side]; to != 0; {
-			moves = p.appendMoves(moves, from, to.PopLSB())
+		for to := p.oracleTargets(from) &^ p.colors[p.side]; to != 0; {
+			moves = p.oracleAppendMoves(moves, from, to.PopLSB())
 		}
 	}
-	return p.appendCastling(moves)
+	return p.oracleAppendCastling(moves)
 }
 
-func (p *Position) targets(from chess.Square) chess.Bitboard {
+func (p *Position) oracleTargets(from chess.Square) chess.Bitboard {
 	occ := p.occupied()
 	switch p.board[from].Type() {
 	case chess.Pawn:
-		return p.pawnTargets(from)
+		return p.oraclePawnTargets(from)
 	case chess.Knight:
 		return chess.KnightAttacks(from)
 	case chess.Bishop:
@@ -58,20 +52,20 @@ func (p *Position) targets(from chess.Square) chess.Bitboard {
 	return 0
 }
 
-func (p *Position) pawnTargets(from chess.Square) chess.Bitboard {
+func (p *Position) oraclePawnTargets(from chess.Square) chess.Bitboard {
 	us, empty := p.side, ^p.occupied()
 	once := from.Bitboard().Shift(forward[us]) & empty
-	twice := (once & pushedOnce[us].Bitboard()).Shift(forward[us]) & empty
+	twice := (once & pushedOnce[us]).Shift(forward[us]) & empty
 	captures := chess.PawnAttacks(us, from) & (p.colors[us.Other()] | p.ep.Bitboard())
 	return once | twice | captures
 }
 
-func (p *Position) appendMoves(moves []chess.Move, from, to chess.Square) []chess.Move {
+func (p *Position) oracleAppendMoves(moves []chess.Move, from, to chess.Square) []chess.Move {
 	isPawn := p.board[from].Type() == chess.Pawn
 	switch {
 	case isPawn && to == p.ep:
 		return append(moves, chess.NewMove(from, to, chess.EnPassant))
-	case isPawn && to.Rank() == promotionRank[p.side]:
+	case isPawn && promotionRank[p.side].Has(to):
 		for _, t := range promotionTypes {
 			moves = append(moves, chess.NewPromotion(from, to, t))
 		}
@@ -80,16 +74,16 @@ func (p *Position) appendMoves(moves []chess.Move, from, to chess.Square) []ches
 	return append(moves, chess.NewMove(from, to, chess.Normal))
 }
 
-func (p *Position) appendCastling(moves []chess.Move) []chess.Move {
+func (p *Position) oracleAppendCastling(moves []chess.Move) []chess.Move {
 	for _, c := range castlingRightsInFENOrder {
-		if p.castling&c.right != 0 && c.king.Color() == p.side && p.castlingPathClear(c) {
+		if p.castling&c.right != 0 && c.king.Color() == p.side && p.oracleCastlingPathClear(c) {
 			moves = append(moves, chess.NewMove(c.kingSquare, c.kingTarget, chess.Castling))
 		}
 	}
 	return moves
 }
 
-func (p *Position) castlingPathClear(c castlingRight) bool {
+func (p *Position) oracleCastlingPathClear(c castlingRight) bool {
 	occ, them := p.occupied(), p.colors[p.side.Other()]
 	if squaresBetween(c.kingSquare, c.rookSquare)&occ != 0 {
 		return false
