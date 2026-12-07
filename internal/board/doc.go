@@ -90,13 +90,22 @@
 // After a double push, the en passant square is set only if epCaptureLegal
 // finds a legal capture, the same rule as ParseFEN.
 //
-// The history is a ring of 256 keys inside the position, indexed by a uint8
-// head so it needs no bounds check. Make pushes the hash from before the
-// move, and Unmake pops it back as the hash, so Undo does not store the hash.
-// Make returns the key it overwrote and Unmake writes it back, so == holds
-// even after the ring has wrapped. The ring makes a Position 2256 bytes, and
-// copying one costs about 30 ns, so the search must make and unmake one
-// position in place rather than copy it.
+// The history is a ring of HistoryKeys (256) keys inside the position. Make
+// pushes the hash from before the move, and Unmake pops it back as the hash,
+// so Undo does not store the hash. Make returns the key it overwrote and
+// Unmake writes it back, so == holds even after the ring has wrapped. The
+// ring counts its pushes less its pops, which is the plies played since the
+// position was set up, and the count's low 8 bits are the head, so indexing
+// needs no bounds check and counting costs nothing extra. The count is 64
+// bits, so it never wraps. A repetition reaches back at most FiftyMovePlies
+// (100) plies before the fifty-move rule ends the game, and only as far as
+// the plies played, because keys from before the position was set up were
+// never pushed. The ring makes a Position 2256 bytes, and copying one costs
+// about 30 ns, so the search must make and unmake one position in place
+// rather than copy it.
+//
+// InCheck reports whether the side to move is attacked. ParseFEN rejects a
+// position whose side not to move is in check, so that side never is.
 //
 // attackersTo takes the occupancy as a parameter rather than reading it from
 // the position. A caller can then lift a piece off the board, for example

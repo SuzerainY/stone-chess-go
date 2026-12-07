@@ -222,9 +222,9 @@ func TestMakeRecordsThePreviousHashInTheHistory(t *testing.T) {
 	p := mustParse(t, startFEN)
 	previous := p.hash
 	p.Make(findMove(t, &p, "e2e4"))
-	if p.history.head != 1 || p.history.keys[0] != previous {
-		t.Fatalf("history after one move: head %d, first key %#016x, want 1 and %#016x",
-			p.history.head, p.history.keys[0], previous)
+	if p.history.plies != 1 || p.history.keys[0] != previous {
+		t.Fatalf("history after one move: plies %d, first key %#016x, want 1 and %#016x",
+			p.history.plies, p.history.keys[0], previous)
 	}
 }
 
