@@ -18,10 +18,18 @@ type drawCase struct {
 const knightShuffle = "g1f3 g8f6 f3g1 f6g8"
 
 const (
-	kingsLap      = " e1f1 e8f8 f1e1 f8e8"
-	enPassantFEN  = "4k3/8/8/8/3p4/8/4P3/4K2N w - - 0 1"
-	kingKnightLap = " e8d8 h1g3 d8e8 g3h1"
+	kingsLap        = " e1f1 e8f8 f1e1 f8e8"
+	rooksLap        = " a1b1 a8b8 b1a1 b8a8"
+	enPassantFEN    = "4k3/8/8/8/3p4/8/4P3/4K2N w - - 0 1"
+	kingKnightLap   = " e8d8 h1g3 d8e8 g3h1"
+	bothKingsLap    = " e8d8 e1d1 d8e8 d1e1"
+	pinnedPawnLap   = " a4a5 e1d1 a5a4 d1e1"
+	fiftyMoveFEN    = "8/8/8/4k3/8/8/7P/R3K3 w - - 99 80"
+	loneQueeningFEN = "8/P7/8/8/8/5k2/8/4K3 w - - 0 1"
+	ringLaps        = 63
 )
+
+var ringWrap = strings.Repeat(knightShuffle+" ", ringLaps) + "e2e4 e7e5 "
 
 var insufficientMaterialCases = []drawCase{
 	{"king against king", "8/8/8/4k3/8/8/8/4K3 w - - 0 1", "", 1, true},
@@ -40,6 +48,23 @@ var insufficientMaterialCases = []drawCase{
 	{"king and rook against king", "8/8/8/4k3/8/8/8/R3K3 w - - 0 1", "", 1, false},
 	{"king and queen against king", "8/8/8/4k3/8/8/8/3QK3 w - - 0 1", "", 1, false},
 	{"capture leaves king against king", "8/8/8/8/4k3/4R3/8/4K3 b - - 0 1", "e4e3", 1, true},
+	{"three dark bishops against two (I8)", "k4b2/8/3b4/6B1/8/4B3/8/2B4K w - - 0 1", "", 1, true},
+	{"all bishops light (I9)", "2b4k/8/4b3/8/8/3B3b/8/K4B2 b - - 0 1", "", 1, true},
+	{"one light bishop among dark (X6)", "k4b2/8/3b4/6B1/8/4B3/8/2B2B1K w - - 0 1", "", 1, false},
+	{"bishop against pawn (X8)", "8/8/8/4k3/8/8/7p/2B1K3 w - - 0 1", "", 1, false},
+	{"king against king and queen (X10)", "3qk3/8/8/8/8/8/8/4K3 w - - 0 1", "", 1, false},
+	{"bishop and pawn before promotion (P0)", "8/1P6/8/8/8/5k2/8/2B1K3 w - - 0 1", "", 1, false},
+	{"underpromotion to a same-colour bishop (P1)", "8/1P6/8/8/8/5k2/8/2B1K3 w - - 0 1", "b7b8b", 1, true},
+	{"underpromotion to an opposite-colour bishop (P2)", "8/P7/8/8/8/5k2/8/2B1K3 w - - 0 1", "a7a8b", 1, false},
+	{"capturing underpromotion to a same-colour bishop (P3)", "1n6/P7/8/8/8/5k2/8/2B1K3 w - - 0 1", "a7b8b", 1, true},
+	{
+		"capturing underpromotion to an opposite-colour bishop (P4)",
+		"n7/1P6/8/8/8/5k2/8/2B1K3 w - - 0 1", "b7a8b", 1, false,
+	},
+	{"underpromotion to a lone knight (P5)", loneQueeningFEN, "a7a8n", 1, true},
+	{"promotion to a queen (P6)", loneQueeningFEN, "a7a8q", 1, false},
+	{"black underpromotion to a same-colour bishop (P7)", "4k3/8/8/8/8/8/p7/2B1K3 b - - 0 1", "a2a1b", 1, true},
+	{"king captures the last pawn (P8)", "8/8/8/4k3/8/8/3p4/2B1K3 w - - 0 1", "e1d2", 1, true},
 }
 
 var fiftyMoveCases = []drawCase{
@@ -53,6 +78,14 @@ var fiftyMoveCases = []drawCase{
 	{"checkmated past 100", "k6R/8/1K6/8/8/8/8/8 b - - 120 90", "", 1, false},
 	{"stalemated at 100", "k7/8/1Q6/8/8/8/8/K7 b - - 100 90", "", 1, true},
 	{"insufficient material at 100", "8/8/8/4k3/8/8/8/4K3 w - - 100 80", "", 1, true},
+	{"a pawn move at 99 resets the clock (F2)", fiftyMoveFEN, "h2h4", 1, false},
+	{"castling at 99 does not reset the clock (F4)", "8/8/8/4k3/8/8/7P/4K2R w K - 99 80", "e1g1", 1, true},
+	{"stalemate on the move that reaches 100 (F7)", "7k/5K2/8/8/8/8/8/6Q1 w - - 99 80", "g1g6", 1, true},
+	{"clock at 99 after a move from 98 (F8a)", "8/8/8/4k3/8/8/7P/R3K3 w - - 98 80", "a1a2", 1, false},
+	{"clock at 100 after two moves from 98 (F8b)", "8/8/8/4k3/8/8/7P/R3K3 w - - 98 80", "a1a2 e5e4", 2, true},
+	{"a saturated clock stays drawn after a move (F11)", "8/8/8/4k3/8/8/7P/R3K3 w - - 65535 80", "a1a2", 1, true},
+	{"back-rank mate on the move that reaches 100 (F5)", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 99 80", "a1a8", 1, false},
+	{"back-rank check with an escape at 100 (F6)", "6k1/5pp1/8/8/8/8/8/R5K1 w - - 99 80", "a1a8", 1, true},
 }
 
 var repetitionCases = []drawCase{
@@ -80,8 +113,36 @@ var repetitionCases = []drawCase{
 		enPassantFEN, "e2e4" + kingKnightLap + kingKnightLap + kingKnightLap, 0, true,
 	},
 	{
-		"a pawn move ends the scan",
+		"positions across a pawn move differ",
 		"4k3/8/8/8/8/8/4P3/4K2N w - - 10 40", "h1g3 e8d8 g3h1 d8e8 e2e3 e8d8 h1g3 d8e8 g3h1", 0, false,
+	},
+	{"twofold inside the tree after the root (R3)", startFEN, "g1f3 g8f6 b1c3 b8c6 c3b1 c6b8", 6, true},
+	{"castling rights differ, twofold once they are gone (R7a)", castlingFEN, rooksLap + rooksLap, 1, false},
+	{
+		"castling rights differ, threefold once they are gone (R7b)",
+		castlingFEN, rooksLap + rooksLap + rooksLap, 1, true,
+	},
+	{
+		"the setup's legal en passant right differs, twofold after it (R8b)",
+		"4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1", bothKingsLap + bothKingsLap, 1, false,
+	},
+	{
+		"the setup's legal en passant right differs, threefold after it (R8c)",
+		"4k3/8/8/8/3pP3/8/8/4K3 b - e3 0 1", bothKingsLap + bothKingsLap + bothKingsLap, 1, true,
+	},
+	{
+		"a pinned en passant capture is dropped, so the setup counts (R9a)",
+		"8/8/8/8/k2pP2R/8/8/4K3 b - e3 0 1", pinnedPawnLap + pinnedPawnLap, 1, true,
+	},
+	{
+		"the scan reaches exactly back to the clock reset (R9b)",
+		"8/8/8/8/k2p3R/8/4P3/4K3 w - - 0 1", "e2e4" + pinnedPawnLap + pinnedPawnLap, 1, true,
+	},
+	{"threefold through a wrapped ring (R11)", startFEN, ringWrap + knightShuffle + " " + knightShuffle, 1, true},
+	{"twofold through a wrapped ring (R11b)", startFEN, ringWrap + knightShuffle, 1, false},
+	{
+		"triangulation repeats the placement with the other side to move (R12)",
+		"8/8/8/4k3/8/8/8/R3K3 w - - 0 1", "e1d1 e5d5 d1e2 d5e5 e2e1 e5d5 e1d1 d5e5 d1e1", 1, false,
 	},
 }
 
