@@ -3,7 +3,7 @@ package board
 import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
 type Position struct {
-	pieces   [chess.NumPieces]chess.Bitboard
+	pieces   [chess.NoPiece + 1]chess.Bitboard
 	colors   [chess.NumColors]chess.Bitboard
 	board    [chess.NumSquares]chess.Piece
 	hash     uint64
@@ -12,6 +12,17 @@ type Position struct {
 	ep       chess.Square
 	halfmove uint16
 	fullmove uint16
+	history  keyRing
+}
+
+var occupancyMask = newOccupancyMask()
+
+func newOccupancyMask() [chess.NoPiece + 1]chess.Bitboard {
+	var masks [chess.NoPiece + 1]chess.Bitboard
+	for pc := range chess.NoPiece {
+		masks[pc] = ^chess.Bitboard(0)
+	}
+	return masks
 }
 
 func emptyPosition() Position {
@@ -23,10 +34,26 @@ func emptyPosition() Position {
 }
 
 func (p *Position) put(pc chess.Piece, sq chess.Square) {
-	b := sq.Bitboard()
+	b := sq.Bitboard() & occupancyMask[pc]
 	p.pieces[pc] |= b
 	p.colors[pc.Color()] |= b
 	p.board[sq] = pc
+}
+
+func (p *Position) remove(sq chess.Square) {
+	pc := p.board[sq]
+	b := sq.Bitboard()
+	p.pieces[pc] &^= b
+	p.colors[pc.Color()] &^= b
+	p.board[sq] = chess.NoPiece
+}
+
+func (p *Position) move(pc chess.Piece, from, to chess.Square) {
+	b := from.Bitboard() | to.Bitboard()
+	p.pieces[pc] ^= b
+	p.colors[pc.Color()] ^= b
+	p.board[from] = chess.NoPiece
+	p.board[to] = pc
 }
 
 func (p *Position) occupied() chess.Bitboard {
