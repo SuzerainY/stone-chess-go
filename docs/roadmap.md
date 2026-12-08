@@ -103,6 +103,7 @@ In rough order of when to add each technique:
 - **SPRT testing** with [fastchess](https://github.com/Disservin/fastchess) or cutechess-cli, using a standard opening book. Short time control (STC, about 8+0.08 s) for most changes. **Search and pruning changes must also pass a long time control (LTC, about 40+0.4 s),** because blitz and rapid reach depths STC never sees.
 - **Rule:** no change that claims to add strength is merged without passing SPRT against `main`. Code cleanups must show the same `bench` node count. A release happens only after it beats the previous release in testing. The exact bounds, commit trailers and release gate are in [CONTRIBUTING.md](../CONTRIBUTING.md).
 - **Gauntlet:** a fixed set of reference engines with known CCRL ratings, run at each milestone to update our CCRL estimate.
+- **Game review:** a tool compares each move of Stone's games with a strong reference engine. The engine is passed by path, as fastchess is, and is never named in the repository or run in CI. Every bug the review finds becomes a Go test. Positions where Stone made a real error, confirmed by a deep reference run that finds one clearly best move, go into a regression suite whose solve rate is for information only: it is never a gate and never tuned against.
 - **Later:** [OpenBench](https://github.com/AndyGrant/OpenBench) for distributed testing and SPSA parameter tuning. One author reported +30 Elo from OpenBench's SPSA tuner alone.
 
 ### P7. Lichess deployment and operations
@@ -113,7 +114,9 @@ In rough order of when to add each technique:
 - **Challenge settings:** accept blitz and rapid only. Use concurrency 1 so a game never shares cores. Rapid games are long, so the rating will settle slowly; seek out opponents with matchmaking.
 - **Extras:** Syzygy tablebases (local 5-piece, or Lichess's online tablebase through lichess-bot), an optional opening book for variety, and resign/draw rules set conservatively.
 - **Rules:** bots cannot play UltraBullet. Keep to one API request at a time ([API tips](https://lichess.org/page/api-tips)). The bot's profile must say it is an engine.
-- **Monitoring:** save every game's PGN. Track time losses, crashes, illegal moves and rating over time. Lichess games are also a source of test positions.
+- **Monitoring:** save every game's PGN. Track time losses, crashes, illegal moves and rating over time.
+- **What live games are for:** finding bugs, checking time use and lag, judging openings, collecting test positions, following the rating trend, and evidence of how Stone plays against humans. Never Elo claims: only SPRT makes those (P6).
+- **Review cadence:** a bug scan after every session, and a batch review (P6) weekly or every 50 games, whichever comes later. A bug counts after one game; any other pattern counts only when it shows in at least 3 games against different opponents, in a batch of at least 30 games.
 
 ### P8. Go toolchain and performance
 - **Toolchain: Go 1.27, pinned exactly.** `go.mod` declares `go 1.27` and an exact `toolchain go1.27.x` line, so every machine builds with the same compiler. Go 1.27 (released 2026-08-19) changed the amd64 `archsimd` API from 1.26 ([release post](https://go.googlesource.com/website/+/refs/heads/master/_content/blog/go1.27.md)), so our SIMD code is written against 1.27.
@@ -248,7 +251,14 @@ Three jobs need compute:
 Playing on Lichess starts here, not at the end. Real games find time-control, latency and protocol bugs that local testing misses.
 
 ### Phase 3: Test infrastructure
-- **Build:** a fastchess SPRT script (STC and LTC) using the Phase 2 opening book, the reference-engine gauntlet, and game-log analysis (P6).
+- **Build, in this order:**
+  1. Phase 2's `v0.1.0` release.
+  2. The SPRT model in CONTRIBUTING: normalized Elo, pentanomial statistics, each opening played with both colours, bounds unchanged.
+  3. A fastchess SPRT script for STC and LTC on the Phase 2 opening book, checked by a non-regression run of `main` against itself.
+  4. Game review (P6): a PGN and SAN reader, a UCI engine client, and a `gamereview` tool that adds the reference engine's evaluations, flags mistakes and summarises each batch.
+  5. The game-review process, written as a Claude Code skill.
+  6. The reference-engine gauntlet script.
+  7. The regression position suite (P6), at the start of Phase 4, once about 30 vetted positions exist.
 - **Exit criteria:** an SPRT run and a gauntlet can each be started with one command. From here on, every change that claims to add strength goes through SPRT.
 
 ### Phase 4: Search core
