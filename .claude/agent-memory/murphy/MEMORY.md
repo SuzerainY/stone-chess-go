@@ -13,4 +13,10 @@
 - [Bench positions](bench_positions.md) — PR 11 bench: 48 own SF+Stone-verified FENs, depth 5 = 13.3M nodes / 2.5 s, Phase 4 notes
 - [lichess-bot config review](lichess_bot_config_review.md) — PR 12: lichess-bot timing facts, 10 s first move, Stone's 6 s depth-1 zone, what to log
 - [Lichess first games](lichess_first_games.md) — 3 wins at 3+2: blunders punished, 6...Ng4 error, depth 7-8, deterministic, error bars
+- [Lichess go-live review](lichess_golive_review.md) — 19 games: 3 near-losses w/ FENs, Black 1...Nc6 weakness, lag p99 420 ms, est 1950-2200
 - [First-search evidence review](first_search_evidence_review.md) — PR 11 evidence: gate PASS, bug sweep clean, no-progress/KPK/low-clock weaknesses with game numbers
+- [Public wording judgments](public_wording_judgments.md) — site copy: "passes SPRT" not "proven", "estimated CCRL", no Phase 2 band, bio title line, hero live stats, live-board review
+- [Review process judgments](review_process_judgments.md) — 2026-12-07 review thresholds, replay classification, EPD suite, PR order; verify after first batches
+- [v0.1.0 release review](release_v010_review.md) — stress stats baseline; won R+3P v R drawn by 50-move rule (FEN)
+- [Conversion FENs and gauntlet set](conversion_and_gauntlet.md) — TB-verified conversion test FENs; approved CCRL anchor engines 1793-2568
+- [Game review skill draft](game_review_skill_draft.md) — full draft SKILL.md, my bug/time definitions, chad's v1 limits (log-only checks, 1 s clocks)
