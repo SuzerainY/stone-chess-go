@@ -52,8 +52,8 @@ challenge:
   preference: "none"
   accept_bot: true
   only_bot: false
-  recent_bot_challenge_age: 3600
-  max_recent_bot_challenges: 3
+  recent_bot_challenge_age: 86400
+  max_recent_bot_challenges: 1
   min_base: 180
   max_base: 900
   min_increment: 0
@@ -65,6 +65,31 @@ challenge:
     - rapid
   modes:
     - casual
+    - rated
 
 matchmaking:
-  allow_matchmaking: false
+  allow_matchmaking: true
+  allow_during_games: false
+  challenge_timeout: 15
+  challenge_variant: "standard"
+  challenge_mode: "rated"
+  challenge_initial_time:
+    - 180
+  challenge_increment:
+    - 2
+  opponent_min_rating: 1500
+  opponent_max_rating: 2000
+  opponent_rating_difference: null
+  rating_preference: "none"
+  challenge_filter: "coarse"
+  overrides:
+    blitz_5_3:
+      challenge_initial_time:
+        - 300
+      challenge_increment:
+        - 3
+    rapid_10_5:
+      challenge_initial_time:
+        - 600
+      challenge_increment:
+        - 5
