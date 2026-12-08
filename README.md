@@ -53,7 +53,7 @@ Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com
 
 ### Start
 
-Build the engine from the commit that will play, and take its bench count from that commit's `Bench:` line. Then:
+Build the engine from the commit that will play, and take its bench count from that commit's `Bench:` line. For a release, that is the release tag. Instead of building, you can download the Windows binary from the tag's GitHub Release and check it against the release's `SHA256SUMS`. Then:
 
 ```sh
 go build -o stone.exe ./cmd/stone
