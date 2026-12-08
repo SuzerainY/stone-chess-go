@@ -53,12 +53,19 @@ Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com
 
 ### Start
 
-Build the engine from the commit that will play, and take its bench count from that commit's `Bench:` line. For a release, that is the release tag. Instead of building, you can download the Windows binary from the tag's GitHub Release and check it against the release's `SHA256SUMS`. Then:
+The bot plays release binaries. After each release, download its Windows binary and `SHA256SUMS` from the GitHub Release into `~/Documents/Code/StoneChess/releases/`, outside this repository. Check the hash, and start the bot from there. A release binary's `id name` carries the bare version, with no `+dirty`, and its bench count is the release commit's `Bench:` line:
 
 ```sh
-go build -o stone.exe ./cmd/stone
-sh scripts/bot-start.sh <lichess-bot-dir> ./stone.exe <bench-nodes> <infisical-project-id>
+v=v0.1.0
+releases=~/Documents/Code/StoneChess/releases
+url=https://github.com/SuzerainY/stone-chess-go/releases/download/$v
+mkdir -p "$releases" && (cd "$releases" &&
+    curl -fsSLO "$url/stone-$v-windows-amd64-v3.exe" && curl -fsSL -o "SHA256SUMS-$v" "$url/SHA256SUMS" &&
+    grep "stone-$v-windows" "SHA256SUMS-$v" | sha256sum -c)
+sh scripts/bot-start.sh <lichess-bot-dir> "$releases/stone-$v-windows-amd64-v3.exe" <bench-nodes> <infisical-project-id>
 ```
+
+To try a build that isn't released, build it from a clean commit with `go build -o stone.exe ./cmd/stone`, take the bench count from that commit's `Bench:` line, and pass `./stone.exe` instead.
 
 `bot-start.sh` does the following, in order:
 1. **CLI check:** it refuses to start unless `infisical --version` runs.
