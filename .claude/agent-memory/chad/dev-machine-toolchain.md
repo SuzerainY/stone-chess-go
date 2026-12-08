@@ -18,6 +18,8 @@ Mutation runs: a sed mutant whose pattern contains the delimiter (`|=` with `s|.
 
 The commit-msg hook rejects a first line over 72 characters. On 2026-12-06 a rejected commit was chained with `;` to push, checkout and merge commands, which then ran on the wrong state. They were harmless no-ops that time. Chain anything after `git commit` with `|| exit 1`, and assert the branch name before each step.
 
+GOAMD64=v3 release binaries (go1.27.4 `runtime/asm_amd64.s`, `rt0_go`): before any Go code runs, CPUID/XGETBV check v2 (SSE3, SSSE3, CX16, SSE4.1/4.2, POPCNT, LAHF) plus AVX, AVX2, BMI1, BMI2, F16C, FMA, LZCNT, MOVBE, OSXSAVE and OS YMM state. On failure it writes "This program can only be run on AMD64 processors with v3 microarchitecture support." to stderr and exits 1, so no SIGILL; a GUI may only show the engine failing to start. Roughly Intel Haswell (2013) and AMD Excavator (2015) onward; many pre-2020 Pentium, Celeron and Atom chips lack AVX.
+
 `FuzzParseFEN -fuzztime=60s` runs 16 workers at about 449k execs/s.
 
 CI (`.github/workflows/ci.yml`) runs only on `pull_request` and pushes to `main`, so pushing a feature branch produces no test evidence until a PR is opened.
