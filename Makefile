@@ -22,6 +22,7 @@ fmt:
 test:
 	go test -race ./...
 	sh scripts/ci/check-bench_test.sh
+	sh scripts/ci/check-release_test.sh
 	sh scripts/bot-start_test.sh
 	sh scripts/check-games_test.sh
 	sh scripts/evidence_test.sh

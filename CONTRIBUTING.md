@@ -184,8 +184,19 @@ A release happens only after these steps pass, in this order:
    - **Gauntlet:** run against the reference engines to update the estimated CCRL Blitz rating (Roadmap P6).
    - **Stress test:** at least 500 games at a short time control with no increment (such as 10+0), with **zero** crashes, illegal moves or time losses. The games of the strength test and the gauntlet must also have none.
 4. **Changelog:** a PR that changes only `CHANGELOG.md`. It adds a section in the format below, with the gate's figures. Because it is the only merge during the freeze, its commit differs from the candidate only in `CHANGELOG.md`, and its `Bench:` line matches the candidate's.
-5. **Tag the release:** an annotated tag `vX.Y.Z` on the changelog's commit, whose message is the changelog section. This ends the freeze.
-6. **Publish a GitHub Release** with the binaries (linux/amd64 and windows/amd64, built with `GOAMD64=v3` and PGO) and the embedded net's file name.
+5. **Tag the release:** only after the owner says "release it", the team tags the changelog's commit and pushes the tag with plain git. The tag is annotated, and its message is the changelog section, saved to a file:
+   ```sh
+   git tag -a --cleanup=verbatim -F <section-file> vX.Y.Z <commit>
+   git push origin vX.Y.Z
+   ```
+   `--cleanup=verbatim` keeps the section's `##` headings, which git otherwise strips as comments. Pushing the tag ends the freeze.
+6. **Pushing the tag publishes the GitHub Release.** The `release` workflow (`.github/workflows/release.yml`) first runs `scripts/ci/check-release.sh`, which checks that:
+   - the tag is annotated and its commit is on `main`;
+   - the only change since the latest candidate is `CHANGELOG.md`;
+   - the `Bench:` lines of the candidate's and the release's commits both match the bench of the built binary;
+   - the tag message is the version's section of `CHANGELOG.md`.
+
+   It then builds the linux/amd64 and windows/amd64 binaries with `make release` (`GOAMD64=v3`, and PGO from `cmd/stone/default.pgo` once that profile exists). It publishes them with a `SHA256SUMS` file, and uses the changelog section, which names the embedded net, as the release notes. If a check fails, nothing is published: delete the tag, fix the problem, and tag again.
 7. **Deploy:** restart the Lichess bot on the new binary. Then watch the first games for errors.
 
 If any step fails, the freeze ends: fix the problem on `main`, then start again from step 2 with the next candidate, `-rc.2`.
@@ -230,6 +241,7 @@ Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes unde
 | **Repository rules** `internal/conventions` | Where Go code lives, the comment rule, `doc.go` in every package, the package layers, banned catch-all names ([AGENTS.md](AGENTS.md)) | Runs with `go test ./...` |
 | **Lint** [.golangci.yml](.golangci.yml) | golangci-lint, pinned in `tools/go.mod`: formatting, complexity limits, errors, exhaustive switches, forbidden calls | `go tool -modfile=tools/go.mod golangci-lint run ./...` |
 | **CI** `.github/workflows/ci.yml` | Lint, tests with the race detector, the deep perft set (`make perft-deep`), linux and windows builds. Checks that the `Bench:` line matches the code's bench count, and requires an `STC:` line when the count differs from the base branch (`scripts/ci/check-bench.sh`). | Automatic |
+| **CI** `.github/workflows/release.yml` | On a pushed `vX.Y.Z` tag: the release rules of section 7 (`scripts/ci/check-release.sh`), then the binaries, `SHA256SUMS` and the GitHub Release | Automatic |
 | **GitHub settings** (owner sets these once) | See the list below | GitHub repository settings |
 
 GitHub settings for `main`:

@@ -1,0 +1,52 @@
+# Publishes a GitHub Release with the binaries when a release tag vX.Y.Z is pushed (CONTRIBUTING.md, section 7).
+
+name: release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch the annotated tag
+        run: git fetch --force origin "refs/tags/$TAG:refs/tags/$TAG"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: tools/go.sum
+
+      - name: Bench
+        id: bench
+        run: |
+          make build
+          ./stone bench | tee "$RUNNER_TEMP/bench.txt"
+          echo "nodes=$(awk '/ nodes / { n = $1 } END { print n }' "$RUNNER_TEMP/bench.txt")" >> "$GITHUB_OUTPUT"
+
+      - name: Check the release tag
+        env:
+          NODES: ${{ steps.bench.outputs.nodes }}
+        run: sh scripts/ci/check-release.sh "$TAG" origin/main "$NODES" "$RUNNER_TEMP/notes.md"
+
+      - name: Build the binaries
+        run: |
+          make release
+          (cd dist && sha256sum -- stone-* > SHA256SUMS)
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$TAG" dist/* --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
