@@ -135,6 +135,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 
 - **The first search** has no earlier engine to test against, so CI waives the `STC:` line only when the base branch's bench count is exactly 0. That PR carries the first search's evidence instead, set out in the [roadmap](docs/roadmap.md) (Phase 2).
 - **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), with the project's standard opening book. Time controls: STC 8+0.08, LTC 40+0.4.
+- **SPRT model:** normalized Elo (nElo), with pentanomial statistics. Each opening is played twice, once with each colour, and the two games count as one pair. The bounds, and the Elo in the `STC:` and `LTC:` trailers, are in nElo.
 - While the engine is below about 2500 CCRL (up to Roadmap Phase 4), gainer bounds of `[0, 10]` are acceptable, because early gains are large and wider bounds give results faster.
 - Copy the result lines from fastchess or OpenBench exactly into the trailers. Don't round them or retype them.
 - An SPRT that fails can't be rerun until it passes. Change the idea, then test again.
