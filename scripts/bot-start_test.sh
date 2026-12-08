@@ -165,8 +165,8 @@ challenge.sort_by="best"
 challenge.preference="none"
 challenge.accept_bot=true
 challenge.only_bot=false
-challenge.recent_bot_challenge_age=3600
-challenge.max_recent_bot_challenges=3
+challenge.recent_bot_challenge_age=86400
+challenge.max_recent_bot_challenges=1
 challenge.min_base=180
 challenge.max_base=900
 challenge.min_increment=0
@@ -175,7 +175,23 @@ challenge.variants[]=standard
 challenge.time_controls[]=blitz
 challenge.time_controls[]=rapid
 challenge.modes[]=casual
-matchmaking.allow_matchmaking=false
+challenge.modes[]=rated
+matchmaking.allow_matchmaking=true
+matchmaking.allow_during_games=false
+matchmaking.challenge_timeout=15
+matchmaking.challenge_variant="standard"
+matchmaking.challenge_mode="rated"
+matchmaking.challenge_initial_time[]=180
+matchmaking.challenge_increment[]=2
+matchmaking.opponent_min_rating=1500
+matchmaking.opponent_max_rating=2000
+matchmaking.opponent_rating_difference=null
+matchmaking.rating_preference="none"
+matchmaking.challenge_filter="coarse"
+matchmaking.overrides.blitz_5_3.challenge_initial_time[]=300
+matchmaking.overrides.blitz_5_3.challenge_increment[]=3
+matchmaking.overrides.rapid_10_5.challenge_initial_time[]=600
+matchmaking.overrides.rapid_10_5.challenge_increment[]=5
 EOF
 
 flatten "$scripts/bot-config.yml" > "$tmp/got-config"

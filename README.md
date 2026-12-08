@@ -30,10 +30,10 @@ Any arguments are run as a single UCI command, after which the engine exits.
 ## Playing on Lichess
 
 Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot) ([roadmap](docs/roadmap.md), Phase 2 and P7). The settings are in [scripts/bot-config.yml](scripts/bot-config.yml), and a test pins them:
-- **Challenges accepted:** standard chess, casual only, blitz and rapid with a base of 3 to 15 minutes and an increment of 0 to 10 seconds, from humans and bots, one game at a time. At most 3 challenges an hour are accepted from the same bot, so that one bot cannot hold the only game slot by rematching.
+- **Challenges accepted:** standard chess, casual or rated, blitz and rapid with a base of 3 to 15 minutes and an increment of 0 to 10 seconds, from humans and bots, one game at a time. At most 1 challenge a day is accepted from the same bot, because Stone is deterministic and a rematch would replay the same game. lichess-bot keeps that count in memory, so a restart clears it.
 - **Off:** resigning, pondering, the lichess-bot opening book and every online book or tablebase, so every move is Stone's own. Draw offers are never made or accepted.
 - **Time:** Stone's `Move Overhead` is 300 ms, and lichess-bot adds no overhead of its own (`move_overhead: 0`).
-- **Matchmaking:** off.
+- **Matchmaking:** on, rated (see [Matchmaking](#matchmaking)).
 
 ### Before the first start
 
@@ -102,14 +102,15 @@ Before playing more, check:
 
 **Retuning `Move Overhead`:** it is 300 ms, set from the first session's lag: 149 ms at the median, 391 ms at the 99th percentile ([roadmap](docs/roadmap.md), Phase 2). If the 99th percentile comes down to about 100 ms or less, lower it to about that percentile plus 50 ms. Do it in its own pull request, with a 3+0 stress run.
 
-### Turning on matchmaking
+### Matchmaking
 
-Matchmaking is turned on after about 20 games without errors, and only with the owner's approval. It is a pull request that:
-- sets `matchmaking.allow_matchmaking: true` in `scripts/bot-config.yml`;
-- adds `challenge_initial_time` and `challenge_increment` lists within the accepted ranges, and `challenge_mode: "casual"`;
-- updates the settings the test expects.
-
-Lichess lets a bot play at most 100 games a day against other bots.
+When Stone has been idle for 15 minutes, it challenges a bot to a rated game, and it never challenges while a game is in progress. The settings:
+- **Time controls:** 3+2, 5+3 or 10+5, each picked a third of the time. They are lichess-bot's default matchmaking settings plus two `overrides`, each fixing one base and one increment, because lichess-bot would otherwise pick the base and the increment independently. Matchmaking never offers a game without increment: below about 10 to 15 seconds on the clock without increment, Stone plays every move at the 1 ms floor ([roadmap](docs/roadmap.md), Phase 2).
+- **Opponents:** bots rated 1500 to 2000 in that game's speed, fixed limits, with `opponent_rating_difference` off. lichess-bot would otherwise centre the band on Stone's own rating, which is still the provisional 3000.
+- **After about 20 rated games** have settled Stone's rating, the band moves to Stone's rating ±250, and to ±400 if too many bots decline. That is a separate change to this configuration.
+- **A bot that declines** is not challenged again that day (`challenge_filter: coarse`).
+- **Rematches:** lichess-bot keeps no record of the bots Stone has challenged, so it may challenge the same bot again. It picks uniformly from the bots online in the band. The cap of 1 a day applies only to challenges Stone receives.
+- **The 15-minute idle time** leaves humans a window to challenge between bot games. It also keeps Stone under Lichess's limit of 100 games a day against bots, which lichess-bot warns about if the idle time is under 15 minutes.
 
 ## Contributing
 
