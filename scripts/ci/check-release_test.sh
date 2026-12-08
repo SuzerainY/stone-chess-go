@@ -18,6 +18,11 @@ printf '## [0.1.0] - 2026-12-08\n\n### Added\n- First release\n' > "$tmp/section
 printf '# Changelog\n\n' > "$tmp/changelog"
 cat "$tmp/section" >> "$tmp/changelog"
 printf '\n## [0.0.9] - 2026-12-01\n\n### Added\n- Older\n' >> "$tmp/changelog"
+printf '# Changelog\n\n' > "$tmp/changelog-refs"
+cat "$tmp/section" >> "$tmp/changelog-refs"
+printf '\n[0.1.0]: https://example.com/v0.1.0\n[0.0.9]: https://example.com/v0.0.9\n' >> "$tmp/changelog-refs"
+cp "$tmp/section" "$tmp/section-refs"
+printf '\n[0.1.0]: https://example.com/v0.1.0\n' >> "$tmp/section-refs"
 
 commit() {
     printf '%s\n' "$2" > "$repo/$1"
@@ -29,7 +34,7 @@ candidate() {
 }
 
 changelog() {
-    cp "$tmp/changelog" "$repo/CHANGELOG.md"
+    cp "${2:-$tmp/changelog}" "$repo/CHANGELOG.md"
     git -C "$repo" add CHANGELOG.md && git -C "$repo" commit -q -m "docs: changelog" -m "Bench: ${1:-123}"
 }
 
@@ -154,6 +159,24 @@ printf '# Changelog\n\n## [0.0.9] - 2026-12-01\n' > "$repo/CHANGELOG.md"
 git -C "$repo" add CHANGELOG.md && git -C "$repo" commit -q -m "docs: changelog" -m "Bench: 123"
 release
 check 1 "a changelog without the release's section fails"
+
+new_repo
+candidate v0.1.0-rc.1
+changelog 123 "$tmp/changelog-refs"
+release
+check 0 "a last section followed by link references passes"
+if cmp -s "$tmp/notes" "$tmp/section"; then
+    echo "ok   the notes leave out the link references"
+else
+    echo "FAIL the notes are not the section without its link references"
+    failures=$((failures + 1))
+fi
+
+new_repo
+candidate v0.1.0-rc.1
+changelog 123 "$tmp/changelog-refs"
+git -C "$repo" tag -a --cleanup=verbatim -F "$tmp/section-refs" v0.1.0
+check 1 "a tag message that includes the link references fails"
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures case(s) failed"

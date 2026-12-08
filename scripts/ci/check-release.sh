@@ -21,6 +21,7 @@ bench_of() {
 
 changelog_section() {
     git show "$1:CHANGELOG.md" 2>/dev/null | tr -d '\r' | awk -v head="## [$2]" '
+        /^\[[^]]+\]: / { inside = 0 }
         index($0, "## [") == 1 { inside = index($0, head) == 1 }
         inside
     '
