@@ -78,6 +78,15 @@ completed() {
     completed
 } > "$tmp/adjudicated"
 
+for decision in sprt_h0 sprt_h1; do
+    {
+        started 1 New Base "$start"; finished 1 1-0 normal "White mates"
+        started 2 Base New "$start"; finished 2 1/2-1/2 normal "Draw by 3-fold repetition"
+        started 3 New Base "$start"
+        printf '{"event":"tournament_finished","reason":"%s","resumable":false}\n' "$decision"
+    } > "$tmp/$decision"
+done
+
 expect 2 "no arguments prints usage" "usage"
 expect 2 "missing event file prints usage" "usage" "$tmp/absent" 4 clean
 expect 2 "non-numeric game count prints usage" "usage" "$tmp/mixed" four clean
@@ -99,6 +108,8 @@ expect 1 "an illegal move fails" "^FAIL crash, illegal move or time loss in game
 expect 1 "a time loss fails even with the score met" "^FAIL crash, illegal move or time loss in game 2, .*loses on time" "$tmp/forfeits" 2 score RandomMover 0
 expect 1 "a disconnect fails" "^FAIL crash, illegal move or time loss in game 1, .*White disconnects$" "$tmp/crash" 1 clean
 expect 1 "an interrupted tournament fails" "ended with reason \"interrupted\"" "$tmp/crash" 1 clean
+expect 0 "a run that SPRT stopped with H1 passes clean, without the game it cut short" "^PASS$" "$tmp/sprt_h1" 2 clean
+expect 0 "a run that SPRT stopped with H0 passes clean" "^PASS$" "$tmp/sprt_h0" 2 clean
 expect 1 "an adjudicated game fails" "^FAIL crash, illegal move or time loss in game 1" "$tmp/adjudicated" 1 clean
 expect 0 "three mates of four pass 75%" "3 of 4 games ended in checkmate \(75.00%\)" "$tmp/conversion" 4 mates 75
 expect 1 "three mates of four fail 98%" "FAIL fewer than 98% of the games ended in checkmate" "$tmp/conversion" 4 mates 98
