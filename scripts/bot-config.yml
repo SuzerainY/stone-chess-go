@@ -70,7 +70,7 @@ challenge:
 matchmaking:
   allow_matchmaking: true
   allow_during_games: false
-  challenge_timeout: 15
+  challenge_timeout: 5
   challenge_variant: "standard"
   challenge_mode: "rated"
   challenge_initial_time:
