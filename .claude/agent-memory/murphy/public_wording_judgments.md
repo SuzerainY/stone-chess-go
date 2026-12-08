@@ -29,8 +29,16 @@ Calls for the public site (stone-chess-web), roadmap and bios, 2026-12-07:
 
 - Hero live Lichess stats + live board (planned 2026-12-07): hide the rating number while the API says prov (2373 at
   RD 392 after 2 rated games sat next to "2700"); show only blitz/rapid with games > 0; prefix every rating
-  "Lichess"; no W/D/L in the hero; board from Stone's side; result from `winner`, never from `status` alone. Found
-  23 of 25 games casual: the rating stays provisional unless matchmaking plays rated. Check what the owner chose.
+  "Lichess"; no W/D/L in the hero; board from Stone's side; result from `winner`, never from `status` alone.
+  I wrongly flagged 23/25 casual games as a config problem: rated matchmaking had already merged (PR #43); check git
+  log before judging bot config from API counts. Chad found the anon game stream delays 3 plies (clocks static,
+  whole seconds); I accepted static clocks, "half-moves" not "moves" in the label, no chessops, idle = fixed area.
+- Live-board review (2026-12-08, branch feat/live-lichess): changed my earlier OK of "2493?" on the bot's own player
+  row: Stone's provisional per-game ratings ran 3001?/2623?/2493? in its first rated games, so a "3001?" beside the
+  2700 target is the misreading the tiles avoid. Bot row: no number while provisional; opponents keep "1727?".
+  Real game ios3RyxX screenshot showed a white rook gliding c6->a8 over b7 (a multi-ply jump at game end animated as
+  one move): animate only single-ply steps. Asked for coordinates on (flipped board + square-named aria-label), no
+  "½–½" for unknownFinish, "is playing" not "started" in the join-mid-game announcement.
 
 **Why:** public text is read by engine developers and titled players who check claims.
 **How to apply:** reuse these rules for README, release notes and any later site copy; see whether the owner kept the

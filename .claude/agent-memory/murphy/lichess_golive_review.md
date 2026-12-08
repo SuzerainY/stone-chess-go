@@ -48,7 +48,7 @@ games that reach the zone. Next step became 3 bot games at 3+2 + 1 at 5+0.
 - VdyWZGBI (W, 3+2): SF had Stone +2.7 at move 17 (Stone thought -0.2); 22.Nxb7? traded the c5 knight for the bad
   b7 bishop (best 22.h3) `4r1k1/1b2rpbp/p1p1p1p1/q1NpP3/2PP3Q/1P3N2/P5PP/R3R1K1 w - - 9 22`; own g4-g5/h4 made the
   ...h6 lever; 56.Rg2? after 55...h6 lost (best 56.Qc2) `1r4k1/5pb1/2p1p1pp/p1PpP1P1/Pr1P3P/1P1R1Nq1/Q2R4/7K w - - 0 56`.
-  No threefold was ever available to Stone; Hyperopic deviated (46...Qf4+, 52...Qg4+). Stone dodged twofolds at
+  No threefold was ever available to Stone; the opponent deviated (46...Qf4+, 52...Qg4+). Stone dodged twofolds at
   39/42 at +0.36/+0.42 (scores draw 0, no contempt needed).
 - O0Uppxjn (W, 5+0, Fruit): 31.e5? fixed pawns on its bishop's colour, gave d5 to knights (best 31.Ke2)
   `8/1pp2kp1/2nnppr1/p6r/P2PPP1P/7R/1P1N1B2/3R1K2 w - - 1 31`; lost N-vs-bad-B ending at move 86, clock 21.8 s.
