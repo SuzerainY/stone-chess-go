@@ -175,17 +175,20 @@ Versions take the form **`vMAJOR.MINOR.PATCH`**, following [SemVer](https://semv
 
 A release happens only after these steps pass, in this order:
 
-1. **Tag a candidate:** `vX.Y.Z-rc.1` on the tip of `main`.
-2. **Strength test against the previous release:**
-   - **MINOR:** gainer SPRT at **LTC**, bounds `[0, 5]`, against the previous release's tag.
-   - **PATCH:** non-regression SPRT at STC, bounds `[-5, 0]`.
-3. **Gauntlet:** run against the reference engines to update the estimated CCRL Blitz rating (Roadmap P6).
-4. **Stress test:** at least 500 games at a short time control with no increment (such as 10+0), with **zero** crashes, illegal moves or time losses. The games from steps 2 and 3 must also have none.
-5. **Changelog:** add a section to `CHANGELOG.md` (format below).
-6. **Tag the release:** an annotated tag `vX.Y.Z` on the same commit as the candidate, whose message is the changelog section. Then a GitHub Release with the binaries (linux/amd64 and windows/amd64, built with `GOAMD64=v3` and PGO) and the embedded net's file name.
-7. **Deploy:** update the Lichess bot to the new binary. Then watch the first games for errors.
+1. **Stop the Lichess bot** gracefully ([README](README.md#stop)), so that the gate's games have the machine to themselves.
+2. **Tag a candidate:** `vX.Y.Z-rc.1` on the tip of `main`. `main` is then frozen until the release tag: the changelog PR in step 4 is the only merge.
+3. **Run the gate** on the candidate's build:
+   - **Strength test against the previous release:**
+     - **MINOR:** gainer SPRT at **LTC**, bounds `[0, 5]`, against the previous release's tag.
+     - **PATCH:** non-regression SPRT at STC, bounds `[-5, 0]`.
+   - **Gauntlet:** run against the reference engines to update the estimated CCRL Blitz rating (Roadmap P6).
+   - **Stress test:** at least 500 games at a short time control with no increment (such as 10+0), with **zero** crashes, illegal moves or time losses. The games of the strength test and the gauntlet must also have none.
+4. **Changelog:** a PR that changes only `CHANGELOG.md`. It adds a section in the format below, with the gate's figures. Because it is the only merge during the freeze, its commit differs from the candidate only in `CHANGELOG.md`, and its `Bench:` line matches the candidate's.
+5. **Tag the release:** an annotated tag `vX.Y.Z` on the changelog's commit, whose message is the changelog section. This ends the freeze.
+6. **Publish a GitHub Release** with the binaries (linux/amd64 and windows/amd64, built with `GOAMD64=v3` and PGO) and the embedded net's file name.
+7. **Deploy:** restart the Lichess bot on the new binary. Then watch the first games for errors.
 
-If any step fails, fix the problem on `main` and tag the next candidate, `-rc.2`.
+If any step fails, the freeze ends: fix the problem on `main`, then start again from step 2 with the next candidate, `-rc.2`.
 
 ### Changelog format
 `CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with a strength section first:
