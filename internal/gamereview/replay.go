@@ -30,6 +30,7 @@ type move struct {
 	fullmove    int
 	colour      chess.Color
 	fen         string
+	halfmove    int
 	uci         string
 	san         string
 	material    [chess.NumColors]string
@@ -43,6 +44,7 @@ type move struct {
 }
 
 type replay struct {
+	startFEN string
 	moves    []move
 	final    board.Position
 	stone    chess.Color
@@ -55,11 +57,15 @@ func replayGame(g *notation.Game, tc timeControl) (replay, error) {
 	if err != nil {
 		return replay{}, fmt.Errorf("start position: %w", err)
 	}
-	fullmove, err := fenNumber(p.FEN(), fullmoveField)
+	startFEN := p.FEN()
+	fullmove, err := fenNumber(startFEN, fullmoveField)
 	if err != nil {
 		return replay{}, err
 	}
-	r := replay{stone: unknownColour, fullmove: fullmove, lastClks: [chess.NumColors]time.Duration{tc.base, tc.base}}
+	r := replay{
+		startFEN: startFEN, stone: unknownColour, fullmove: fullmove,
+		lastClks: [chess.NumColors]time.Duration{tc.base, tc.base},
+	}
 	for i := range g.Plies {
 		m, err := r.play(&p, &g.Plies[i], i+1)
 		if err != nil {
@@ -77,11 +83,17 @@ func (r *replay) play(p *board.Position, ply *notation.Ply, number int) (move, e
 	if err != nil {
 		return move{}, err
 	}
+	fen := p.FEN()
+	halfmove, err := fenNumber(fen, halfmoveField)
+	if err != nil {
+		return move{}, err
+	}
 	m := move{
 		number:      number,
 		fullmove:    r.fullmove,
 		colour:      colour,
-		fen:         p.FEN(),
+		fen:         fen,
+		halfmove:    halfmove,
 		uci:         ply.Move.String(),
 		san:         ply.SAN,
 		material:    materials(p),

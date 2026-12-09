@@ -1,7 +1,7 @@
 // Package gamereview reviews Stone's Lichess games from the PGNs lichess-bot
 // saves (roadmap P6 and P7). It is a tool package: the engine never imports
-// it. This version holds the bug scan from the PGNs alone, with no
-// lichess-bot log and no reference engine.
+// it. Scan is the bug scan from the PGNs alone; Batch adds a reference
+// engine, the oracle. Neither reads the lichess-bot log yet.
 //
 // Input. Scan reads the .pgn files it is given, and those directly inside the
 // directories it is given, with notation.ParseGames. Every game must carry
@@ -77,4 +77,56 @@
 //   - the same result rows for each opening key, Stone's colour and the
 //     first 6 plies in SAN, and for its 2-ply rollup;
 //   - each check's count per 100 Stone moves.
+//
+// The oracle. Batch runs Oracle.Jobs copies of the oracle, or one per game
+// when there are fewer games, each with one thread and Oracle.Hash MiB, and
+// the given options after those two. A job
+// takes the next game, sends "ucinewgame" and searches every position of
+// the game for Oracle.Nodes nodes, with the whole move history from the
+// game's start in each "position" command, so the hash is kept within a game
+// and the oracle sees repetitions. The final position is not searched when a
+// rule ends play in it: checkmate scores -1000 with mate 0 for the side to
+// move, and stalemate, threefold, fifty moves and insufficient material 0.
+// The tables do not depend on how many jobs ran, because each job writes
+// only its own games' results and the tables are built in game order after
+// all jobs end. An oracle move that is not legal, or a search without an
+// exact score, is an error; on any error the output directory is removed
+// again. The oracle's name and path never reach an output.
+//
+// Batch columns. Every score is clamped like Stone's and taken from the
+// mover's side. moves.tsv adds, for the position before the move, the
+// oracle's score, depth, best move (UCI) and its first 8 PV plies (SAN), its
+// score after the move, the cp loss, and the win% before, after and lost,
+// each never below 0 for a loss. Win% is Lichess's server formula
+// 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1) on the clamped score, so a
+// mate counts as ±1000. games.tsv adds the oracle's score after Stone's
+// move 12 and the first ply of the conversion and save runs below.
+//
+// Batch checks, all on Stone's moves and from Stone's side, where before and
+// after are the oracle's scores around the move. A move is decided when
+// both are above +400, or both below -400; the same side must be ahead, so
+// +500 to -500 is not decided.
+//   - "mistake" and "blunder": a win% loss of at least 10 or 20 on a move
+//     that is not decided.
+//   - "eval_blindness": Stone's own score at least 150 from the oracle's
+//     before score on 3 or more Stone moves in a row that are not decided; a
+//     run is flagged once, at its first move.
+//   - "opening": the first Stone move at fullmove 12 or earlier after which
+//     the oracle has Stone at -70 or worse.
+//   - "no_progress": the first Stone move from a position the oracle has at
+//     +300 or better with a halfmove clock of 40 or more.
+//   - "conversion" and "save": the first run of 10 or more Stone moves from
+//     positions at +300 or better in a game Stone drew or lost, or at -300 or
+//     worse in a game Stone drew or won.
+//   - "low_clock": every Stone move started with under a tenth of the base
+//     time on its clock.
+//   - "rule_draw": a game drawn by any rule, at the first Stone move of
+//     draw_from_winning's window, with the oracle's score before it. Near the
+//     end of a fifty-move draw the oracle also sees the limit coming and
+//     scores about 0, so the window's start shows whether Stone was winning
+//     when the run without captures or pawn moves began.
+//   - "mate_contradiction": the oracle has Stone mating in N while Stone
+//     searched to depth 2N-1 or more without reporting a mate, or being mated
+//     in N while Stone searched to 2N or more, or Stone reports a mate and the
+//     oracle has no mate for that side.
 package gamereview
