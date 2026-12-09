@@ -95,9 +95,10 @@
 // over a bracket widened by 1 / s solves R as above, and a golden-section
 // search over s in [0.3, 2] maximises that profile log-likelihood
 // sum_i S_i ln p_i + (N_i - S_i) ln(1 - p_i). It needs three different
-// anchor ratings, since with fewer the curve fits any s. The report prints
-// s, its R and R minus the estimate as part of the systematic error, never
-// as a correction, and a scale-fit z_i per anchor with the same
+// anchor ratings: through two the curve passes exactly, leaving every z_i
+// at 0 and nothing to test, and through one it passes at any s. The report
+// prints s, its R and R minus the estimate as part of the systematic error,
+// never as a correction, and a scale-fit z_i per anchor with the same
 // denominator. The estimate stays the one-parameter fit. A scale-fit |z_i|
 // above 2.5, s outside 0.67 to 1.5, a scale fit that could not be made, or
 // a draw rate outside 5% to 50% asks for the games to be read before the
