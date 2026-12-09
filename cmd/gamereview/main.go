@@ -16,9 +16,10 @@ import (
 )
 
 const (
-	defaultNodes = 1_000_000
-	defaultHash  = 256
-	defaultJobs  = 1
+	defaultNodes        = 1_000_000
+	defaultRecheckNodes = 10_000_000
+	defaultHash         = 256
+	defaultJobs         = 1
 )
 
 var (
@@ -26,7 +27,7 @@ var (
 	errOut      = errors.New("-out is required")
 	errInputs   = errors.New("want at least one PGN file or directory")
 	errOracle   = errors.New("-oracle is required")
-	errPositive = errors.New("-nodes, -hash and -jobs must be at least 1")
+	errPositive = errors.New("-nodes, -recheck-nodes, -hash and -jobs must be at least 1")
 	errOption   = errors.New("-option wants Name=Value")
 )
 
@@ -117,6 +118,7 @@ func parseBatch(args []string) (batchArgs, error) {
 	var o gamereview.Oracle
 	flags.StringVar(&o.Path, "oracle", "", "path of the reference UCI engine")
 	flags.Uint64Var(&o.Nodes, "nodes", defaultNodes, "oracle nodes per position")
+	flags.Uint64Var(&o.RecheckNodes, "recheck-nodes", defaultRecheckNodes, "oracle nodes per recheck of a flagged move")
 	flags.IntVar(&o.Hash, "hash", defaultHash, "oracle hash in MiB per job")
 	flags.IntVar(&o.Jobs, "jobs", defaultJobs, "oracle processes, one thread each")
 	var optionTexts []string
@@ -137,7 +139,7 @@ func parseBatch(args []string) (batchArgs, error) {
 		return batchArgs{}, err
 	case o.Path == "":
 		return batchArgs{}, errOracle
-	case o.Nodes == 0 || o.Hash < 1 || o.Jobs < 1:
+	case o.Nodes == 0 || o.RecheckNodes == 0 || o.Hash < 1 || o.Jobs < 1:
 		return batchArgs{}, errPositive
 	}
 	return batchArgs{sel: sel, oracle: o, out: out}, nil

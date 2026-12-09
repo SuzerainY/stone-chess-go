@@ -21,12 +21,15 @@ const (
 var errNoScore = errors.New("oracle gave no exact score")
 
 type Oracle struct {
-	Path    string
-	Nodes   uint64
-	Hash    int
-	Jobs    int
-	Options []Option
+	Path         string
+	Nodes        uint64
+	RecheckNodes uint64
+	Hash         int
+	Jobs         int
+	Options      []Option
 }
+
+type gameWork func(ctx context.Context, e *uciclient.Engine, o *Oracle, r *review) error
 
 type Option struct {
 	Name  string
@@ -34,6 +37,17 @@ type Option struct {
 }
 
 func analyse(ctx context.Context, o *Oracle, reviews []review) error {
+	return runJobs(ctx, o, reviews, passAndRecheck)
+}
+
+func passAndRecheck(ctx context.Context, e *uciclient.Engine, o *Oracle, r *review) error {
+	if err := analyseGame(ctx, e, o, r); err != nil {
+		return err
+	}
+	return recheckGame(ctx, e, o, r)
+}
+
+func runJobs(ctx context.Context, o *Oracle, reviews []review, work gameWork) error {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	games := make(chan int, len(reviews))
@@ -44,7 +58,7 @@ func analyse(ctx context.Context, o *Oracle, reviews []review) error {
 	var wg sync.WaitGroup
 	for range min(o.Jobs, len(reviews)) {
 		wg.Go(func() {
-			if err := runJob(ctx, o, reviews, games); err != nil {
+			if err := runJob(ctx, o, reviews, games, work); err != nil {
 				cancel(err)
 			}
 		})
@@ -53,7 +67,7 @@ func analyse(ctx context.Context, o *Oracle, reviews []review) error {
 	return context.Cause(ctx)
 }
 
-func runJob(ctx context.Context, o *Oracle, reviews []review, games <-chan int) (err error) {
+func runJob(ctx context.Context, o *Oracle, reviews []review, games <-chan int, work gameWork) (err error) {
 	e, err := startOracle(ctx, o)
 	if err != nil {
 		return err
@@ -63,7 +77,7 @@ func runJob(ctx context.Context, o *Oracle, reviews []review, games <-chan int) 
 		if ctx.Err() != nil {
 			return nil
 		}
-		if err := analyseGame(ctx, e, o.Nodes, &reviews[i]); err != nil {
+		if err := work(ctx, e, o, &reviews[i]); err != nil {
 			return fmt.Errorf("game %s: %w", reviews[i].id, err)
 		}
 	}
@@ -90,24 +104,34 @@ func closeEngine(ctx context.Context, e *uciclient.Engine) error {
 	return e.Close(closeCtx)
 }
 
-func analyseGame(ctx context.Context, e *uciclient.Engine, nodes uint64, r *review) error {
-	if err := e.NewGame(ctx); err != nil {
+func analyseGame(ctx context.Context, e *uciclient.Engine, o *Oracle, r *review) error {
+	if err := startSearch(ctx, e, passLines); err != nil {
 		return err
-	}
-	played := make([]string, len(r.moves))
-	for i := range r.moves {
-		played[i] = r.moves[i].uci
 	}
 	r.oracle = make([]oracleEval, len(r.moves)+1)
 	for k := range r.moves {
-		pos := uciclient.Position{FEN: r.startFEN, Moves: played[:k]}
-		eval, err := searchPosition(ctx, e, pos, r.moves[k].fen, nodes)
+		eval, err := searchPosition(ctx, e, r.positionAt(k), r.moves[k].fen, o.Nodes)
 		if err != nil {
 			return fmt.Errorf("ply %d: %w", k+1, err)
 		}
 		r.oracle[k] = eval
 	}
-	return finalEval(ctx, e, uciclient.Position{FEN: r.startFEN, Moves: played}, nodes, r)
+	return finalEval(ctx, e, r.positionAt(len(r.moves)), o.Nodes, r)
+}
+
+func startSearch(ctx context.Context, e *uciclient.Engine, lines string) error {
+	if err := e.NewGame(ctx); err != nil {
+		return err
+	}
+	return e.SetOption(ctx, multiPVOption, lines)
+}
+
+func (r *review) positionAt(ply int) uciclient.Position {
+	played := make([]string, ply)
+	for i := range played {
+		played[i] = r.moves[i].uci
+	}
+	return uciclient.Position{FEN: r.startFEN, Moves: played}
 }
 
 func finalEval(ctx context.Context, e *uciclient.Engine, pos uciclient.Position, nodes uint64, r *review) error {

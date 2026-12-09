@@ -1,6 +1,9 @@
 package gamereview
 
-import "strconv"
+import (
+	"slices"
+	"strconv"
+)
 
 const (
 	checkMistake           = "mistake"
@@ -12,6 +15,7 @@ const (
 	checkSave              = "save"
 	checkRuleDraw          = "rule_draw"
 	checkMateContradiction = "mate_contradiction"
+	checkReversed          = "reversed"
 	blunderLoss            = 20
 	mistakeLoss            = 10
 	blindnessGap           = 150
@@ -29,10 +33,12 @@ var batchChecks = []check{
 	ruleDrawCheck, mateContradictionCheck,
 }
 
-var lossSeverities = []struct {
+type severity struct {
 	check string
 	loss  float64
-}{{checkBlunder, blunderLoss}, {checkMistake, mistakeLoss}}
+}
+
+var lossSeverities = []severity{{checkBlunder, blunderLoss}, {checkMistake, mistakeLoss}, {"", 0}}
 
 var (
 	unconverted = map[string]bool{resultDraw: true, resultLoss: true}
@@ -46,22 +52,29 @@ type run struct {
 
 func moveLossCheck(r *review) []flag {
 	var flags []flag
-	for m := range r.stoneMoves() {
-		s := r.swingOf(m)
-		if s.decided() {
-			continue
-		}
-		for _, severity := range lossSeverities {
-			if s.winLoss() >= severity.loss {
-				flags = append(flags, flag{
-					game: r.id, ply: m.number, check: severity.check,
-					value: fixed(s.winLoss(), winPlaces), threshold: fixed(severity.loss, 0),
-				})
-				break
-			}
-		}
+	for _, m := range lossTargets(r) {
+		flags = append(flags, lossFlag(r, m, r.swingOf(m).winLoss()))
 	}
 	return flags
+}
+
+func lossFlag(r *review, m *move, passLoss float64) flag {
+	loss := passLoss
+	if rc, ok := r.lossRechecks[m.number]; ok {
+		loss = min(passLoss, rc.winLoss)
+	}
+	found := lossSeverity(loss)
+	if found.check == "" {
+		return flag{game: r.id, ply: m.number, check: checkReversed, value: lossSeverity(passLoss).check}
+	}
+	return flag{
+		game: r.id, ply: m.number, check: found.check, value: fixed(loss, winPlaces), threshold: fixed(found.loss, 0),
+	}
+}
+
+func lossSeverity(loss float64) severity {
+	i := slices.IndexFunc(lossSeverities, func(s severity) bool { return loss >= s.loss })
+	return lossSeverities[i]
 }
 
 func evalBlindnessCheck(r *review) []flag {
@@ -161,16 +174,21 @@ func ruleDrawCheck(r *review) []flag {
 
 func mateContradictionCheck(r *review) []flag {
 	var flags []flag
-	for m := range r.stoneMoves() {
-		oracle := r.swingOf(m).before
-		if contradicts(m.eval, oracle) {
-			flags = append(flags, flag{
-				game: r.id, ply: m.number, check: checkMateContradiction,
-				value: scoreText(m.eval.score) + " depth " + strconv.Itoa(m.eval.depth), threshold: scoreText(oracle),
-			})
-		}
+	for _, m := range mateTargets(r) {
+		flags = append(flags, mateFlag(r, m))
 	}
 	return flags
+}
+
+func mateFlag(r *review, m *move) flag {
+	if line, ok := r.mateRechecks[m.number]; ok && !contradicts(m.eval, line.score) {
+		return flag{game: r.id, ply: m.number, check: checkReversed, value: checkMateContradiction}
+	}
+	return flag{
+		game: r.id, ply: m.number, check: checkMateContradiction,
+		value:     scoreText(m.eval.score) + " depth " + strconv.Itoa(m.eval.depth),
+		threshold: scoreText(r.swingOf(m).before),
+	}
 }
 
 func contradicts(stone stoneEval, oracle score) bool {

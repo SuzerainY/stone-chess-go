@@ -80,11 +80,12 @@
 //
 // The oracle. Batch runs Oracle.Jobs copies of the oracle, or one per game
 // when there are fewer games, each with one thread and Oracle.Hash MiB, and
-// the given options after those two. A job
-// takes the next game, sends "ucinewgame" and searches every position of
-// the game for Oracle.Nodes nodes, with the whole move history from the
-// game's start in each "position" command, so the hash is kept within a game
-// and the oracle sees repetitions. The final position is not searched when a
+// the given options after those two. A job takes the next game, sends
+// "ucinewgame" and MultiPV 1, and searches every position of the game for
+// Oracle.Nodes nodes, with the whole move history from the game's start in
+// each "position" command, so the hash is kept within a game and the oracle
+// sees repetitions. The same job then rechecks the game's flagged moves
+// before it takes the next game. The final position is not searched when a
 // rule ends play in it: checkmate scores -1000 with mate 0 for the side to
 // move, and stalemate, threefold, fifty moves and insufficient material 0.
 // The tables do not depend on how many jobs ran, because each job writes
@@ -93,14 +94,31 @@
 // exact score, is an error; on any error the output directory is removed
 // again. The oracle's name and path never reach an output.
 //
+// Rechecks. A Stone move the pass flags "mistake" or "blunder" is searched
+// again from the position before it for Oracle.RecheckNodes nodes, after
+// "ucinewgame", with MultiPV 2. The played move takes the score of the line
+// it leads; when it leads neither, the oracle searches it alone with "go
+// depth D searchmoves <move>", D being the depth line 1 reached, and must
+// answer with that move. The recheck win% loss is line 1's win% less the
+// played move's. The move's loss is the smaller of the pass and recheck
+// losses, so a recheck can turn a blunder into a mistake but never the other
+// way. A "mate_contradiction" is searched again the same way with MultiPV 1,
+// and only the oracle's score is replaced: the condition still uses Stone's
+// in-game depth, so a longer mate beyond that depth clears it. Each recheck
+// sends "ucinewgame" and its own MultiPV, so it never changes another game's
+// pass. A line after the first may have no move.
+//
 // Batch columns. Every score is clamped like Stone's and taken from the
 // mover's side. moves.tsv adds, for the position before the move, the
 // oracle's score, depth, best move (UCI) and its first 8 PV plies (SAN), its
 // score after the move, the cp loss, and the win% before, after and lost,
 // each never below 0 for a loss. Win% is Lichess's server formula
 // 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1) on the clamped score, so a
-// mate counts as ±1000. games.tsv adds the oracle's score after Stone's
-// move 12 and the first ply of the conversion and save runs below.
+// mate counts as ±1000. moves.tsv also gives each recheck below: the move
+// (UCI), score and depth of its first and second lines, the played move's
+// score and depth, and the recheck win% loss; and for a mate recheck, its
+// score and depth. games.tsv adds the oracle's score after Stone's move 12
+// and the first ply of the conversion and save runs below.
 //
 // Low clock. A Stone move is played in low clock when the clock at its start
 // is under a tenth of the base time and, with an increment, also under 5
@@ -116,7 +134,10 @@
 // both are above +400, or both below -400; the same side must be ahead, so
 // +500 to -500 is not decided.
 //   - "mistake" and "blunder": a win% loss of at least 10 or 20 on a move
-//     that is not decided.
+//     that is not decided, after the recheck.
+//   - "reversed": a mistake, blunder or mate contradiction that the recheck
+//     cleared, with the check it would have been as its value. It stays
+//     listed so the recheck's effect can be read.
 //   - "eval_blindness": Stone's own score at least 150 from the oracle's
 //     before score on 3 or more Stone moves in a row that are not decided; a
 //     run is flagged once, at its first move.

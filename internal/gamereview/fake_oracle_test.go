@@ -23,6 +23,8 @@ const (
 	fakeOracleName = "SecretOracleName"
 	fakeNormal     = "normal"
 	fakeNoThreads  = "no-threads"
+	fakeNoMultiPV  = "no-multipv"
+	fakeAnyMove    = "ignores-searchmoves"
 	fakePVPlies    = 3
 	fakeDepth      = 12
 	noScore        = "none"
@@ -36,14 +38,24 @@ var pieceValues = map[rune]int{
 	'p': -100, 'n': -300, 'b': -300, 'r': -500, 'q': -900,
 }
 
+var fakeDeclarations = map[string]string{
+	"Threads":    "type spin default 1 min 1 max 1024",
+	"Hash":       "type spin default 16 min 1 max 33554432",
+	"MultiPV":    "type spin default 1 min 1 max 500",
+	"SyzygyPath": "type string default <empty>",
+}
+
 var fakeOptions = map[string][]string{
-	fakeNormal:    {"Threads", "Hash", "SyzygyPath"},
-	fakeNoThreads: {"Hash", "SyzygyPath"},
+	fakeNormal:    {"Threads", "Hash", "SyzygyPath", "MultiPV"},
+	fakeNoThreads: {"Hash", "SyzygyPath", "MultiPV"},
+	fakeNoMultiPV: {"Threads", "Hash", "SyzygyPath"},
+	fakeAnyMove:   {"Threads", "Hash", "SyzygyPath", "MultiPV"},
 }
 
 type fakeAnswer struct {
 	score string
 	best  string
+	deep  string
 }
 
 type fakeOracle struct {
@@ -52,6 +64,7 @@ type fakeOracle struct {
 	log      io.Writer
 	answers  map[string]fakeAnswer
 	position board.Position
+	multiPV  int
 }
 
 func TestMain(m *testing.M) {
@@ -73,7 +86,7 @@ func runFakeOracle(mode, logPath, scoresPath string) error {
 	if err != nil {
 		return err
 	}
-	f := &fakeOracle{mode: mode, out: os.Stdout, log: logFile, answers: answers}
+	f := &fakeOracle{mode: mode, out: os.Stdout, log: logFile, answers: answers, multiPV: 1}
 	in := bufio.NewScanner(os.Stdin)
 	for in.Scan() {
 		quit, err := f.handle(in.Text())
@@ -92,8 +105,8 @@ func readAnswers(path string) (map[string]fakeAnswer, error) {
 	answers := map[string]fakeAnswer{}
 	for line := range strings.Lines(string(text)) {
 		cells := strings.Split(strings.TrimRight(line, "\r\n"), "\t")
-		cells = append(cells, "")
-		answers[cells[0]] = fakeAnswer{score: cells[1], best: cells[2]}
+		cells = append(cells, "", "")
+		answers[cells[0]] = fakeAnswer{score: cells[1], best: cells[2], deep: cells[3]}
 	}
 	return answers, nil
 }
@@ -109,8 +122,10 @@ func (f *fakeOracle) handle(line string) (bool, error) {
 		return false, f.say("readyok")
 	case "position":
 		return false, f.setPosition(line)
+	case "setoption":
+		return false, f.setOption(line)
 	case "go":
-		return false, f.search()
+		return false, f.search(line)
 	case "quit":
 		return true, nil
 	default:
@@ -130,7 +145,7 @@ func (f *fakeOracle) say(lines ...string) error {
 func (f *fakeOracle) handshake() error {
 	lines := []string{"id name " + fakeOracleName}
 	for _, name := range fakeOptions[f.mode] {
-		lines = append(lines, "option name "+name+" type string default 1")
+		lines = append(lines, "option name "+name+" "+fakeDeclarations[name])
 	}
 	return f.say(append(lines, "uciok")...)
 }
@@ -152,7 +167,7 @@ func (f *fakeOracle) setPosition(line string) error {
 	return nil
 }
 
-func (f *fakeOracle) search() error {
+func (f *fakeOracle) shallowSearch() error {
 	key := positionKey(f.position.FEN())
 	answer, ok := f.answers[key]
 	if !ok {
@@ -225,7 +240,8 @@ func fakeOracleRun(t *testing.T, mode, scoresPath string, jobs int, options ...O
 	t.Setenv(fakeModeEnv, mode)
 	t.Setenv(fakeLogEnv, log)
 	t.Setenv(fakeScoresEnv, scores)
-	return &oracleRun{oracle: Oracle{Path: exe, Nodes: 1000, Hash: 256, Jobs: jobs, Options: options}, log: log}
+	o := Oracle{Path: exe, Nodes: 1000, RecheckNodes: fakeDeepNodes, Hash: 256, Jobs: jobs, Options: options}
+	return &oracleRun{oracle: o, log: log}
 }
 
 func batchInto(t *testing.T, sel Selection, o *Oracle) (string, error) {

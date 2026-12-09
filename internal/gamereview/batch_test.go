@@ -71,12 +71,12 @@ func TestBatchConfiguresOneThreadTheHashAndTheGivenOptions(t *testing.T) {
 	}
 }
 
-func TestBatchStartsEachGameFreshAndSendsItsWholeHistory(t *testing.T) {
+func TestBatchStartsEachGameAndEachRecheckFreshAndSendsTheWholeHistory(t *testing.T) {
 	run := fakeOracleRun(t, fakeNormal, scoresFile, 1)
 	batchOK(t, run)
 	lines := oracleLog(t, run)
-	if got := count(lines, "ucinewgame"); got != 6 {
-		t.Errorf("ucinewgame sent %d times, want once for each of 6 games", got)
+	if got := count(lines, "ucinewgame"); got != 9 {
+		t.Errorf("ucinewgame sent %d times, want once for each of 6 games and 3 rechecks", got)
 	}
 	history := "position fen k7/8/8/8/8/8/1R6/7K w - - 92 80 moves b2b3 a8a7 b3b2 a7a8 b2b3 a8a7 b3b2"
 	if count(lines, history) != 1 {
@@ -110,6 +110,8 @@ func TestBatchFailuresNameTheCauseAndLeaveNoOutput(t *testing.T) {
 		want   error
 	}{
 		{"no Threads option", fakeNoThreads, scoresFile, uciclient.ErrUnknownOption},
+		{"no MultiPV option", fakeNoMultiPV, scoresFile, uciclient.ErrUnknownOption},
+		{"searchmoves ignored", fakeAnyMove, scoresFile, errOracleMove},
 		{"illegal bestmove", fakeNormal, scoresWith(t, start+"\tcp 0\te2e5"), errOracleMove},
 		{"no score", fakeNormal, scoresWith(t, start+"\t"+noScore+"\t"), errNoScore},
 	}

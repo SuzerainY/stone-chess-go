@@ -11,16 +11,18 @@ import (
 )
 
 type review struct {
-	id          string
-	start       time.Time
-	tags        map[string]string
-	timeControl timeControl
-	outcome     outcome
-	state       finalState
-	rules       ruleSet
-	end         string
-	ratingAfter string
-	oracle      []oracleEval
+	id           string
+	start        time.Time
+	tags         map[string]string
+	timeControl  timeControl
+	outcome      outcome
+	state        finalState
+	rules        ruleSet
+	end          string
+	ratingAfter  string
+	oracle       []oracleEval
+	lossRechecks map[int]lossRecheck
+	mateRechecks map[int]oracleLine
 	replay
 }
 
