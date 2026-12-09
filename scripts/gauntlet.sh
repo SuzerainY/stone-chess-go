@@ -8,7 +8,7 @@ exit_pairs=200
 tc=75+0.6
 concurrency=7
 seed=2700
-busy='^(fastchess|stockfish.*|stone.*|gamereview.*|python[0-9.]*|go|golangci-lint|.*\.test)(\.exe)?$'
+busy='^(fastchess|stockfish.*|stone.*|gamereview.*|python[0-9.]*|go|golangci-lint|compile|link|.*\.test)(\.exe)?$'
 scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$scripts/worktree-build.sh"
 
@@ -35,11 +35,26 @@ now() {
 }
 
 running() {
-    { ps -W 2> /dev/null || ps -A -o comm=; } | awk '{ sub(/\r$/, ""); name = $0; gsub(/.*[\\\/]/, "", name); print name }'
+    if ps -W > /dev/null 2>&1; then
+        ps -W | awk '{ sub(/\r$/, ""); name = $0; gsub(/.*[\\\/]/, "", name); print name }'
+    else
+        ps -A -o args= | awk '{ name = $1; sub(/.*\//, "", name); print name }'
+    fi
+}
+
+anchor_binaries() {
+    for slug in $(cat "$run/slugs.txt"); do
+        sed -n 's/^cmd=//p' "$run/args/anchor-$slug.args"
+    done | awk '{ gsub(/.*[\\\/]/, ""); print }'
 }
 
 busy_processes() {
-    running | grep -iE "$busy" | grep -vFx "$(basename -- "$stone")" | sort -u | tr '\n' ' ' | sed 's/ $//'
+    names=$(running)
+    {
+        printf '%s\n' "$names" | grep -iE "$busy"
+        printf '%s\n' "$names" |
+            awk 'NR == FNR { anchor[tolower($0)] = 1; next } tolower($0) in anchor' "$run/build/anchor-binaries.txt" -
+    } | sort -u | tr '\n' ' ' | sed 's/ $//'
 }
 
 idle_state() {
@@ -173,6 +188,7 @@ bench=$(bench_nodes "$stone")
 echo "stone $(git rev-parse --short=12 "$stone_commit") bench $bench"
 
 "$tool" prepare "$engines" "$stone" "$run/args" > "$run/slugs.txt" || refuse "gauntlet prepare failed; no game was played"
+anchor_binaries > "$run/build/anchor-binaries.txt"
 check_selection
 identity > "$run/build/identity.txt"
 check_identities

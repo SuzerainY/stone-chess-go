@@ -60,7 +60,7 @@ case $1 in
         mkdir -p "$4"
         printf -- '-engine\ncmd=%s\nname=Stone\n' "$3" > "$4/stone.args"
         printf -- '-engine\ncmd=/engines/alpha.exe\nname=Alpha\noption.Hash=128\n' > "$4/anchor-alpha.args"
-        printf -- '-engine\ncmd=/engines/beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
+        printf -- '-engine\ncmd=/engines/Beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
             > "$4/anchor-beta-one.args"
         printf 'alpha\nbeta-one\n'
         ;;
@@ -103,12 +103,14 @@ if [ "$1" = -W ]; then
     [ -z "$FAKE_NO_W" ] || exit 1
     echo "      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND"
     while IFS= read -r name; do
-        echo "     1234       0       0       5678  ?              0 10:00:00 C:\\Program Files\\Some Dir\\$name"
+        printf '     1234       0       0       5678  ?              0 10:00:00 C:\\Program Files\\Some Dir\\%s\n' "$name"
     done < "$FAKE_PS"
     echo "     4194308       0       0          4  ?              0   Dec  6 System"
     echo "     1235       1    1235       5679  pty0        197609 10:00:00 /usr/bin/bash"
-else
+elif [ "$*" = "-A -o args=" ]; then
     cat "$FAKE_PS"
+else
+    exit 1
 fi
 EOF
 
@@ -285,9 +287,19 @@ holds "a busy machine plays no game" '[ "$(played)" -eq 0 ]'
 holds "a busy machine still gets the estimate" 'grep -q "^FAIL$" "$tmp/output"'
 printf 'python3\ngo\n' > "$FAKE_PS"
 FAKE_NO_W=1 fresh 1 "plain process names are checked too" "the machine is not idle \(go python3\)" $(routine)
+printf '/usr/bin/python3 /home/bot/lichess-bot.py\n/usr/lib/go/pkg/tool/linux_amd64/compile -o a.a\n' > "$FAKE_PS"
+FAKE_NO_W=1 fresh 1 "plain commands are named by their program, not their arguments" \
+    "the machine is not idle \(compile python3\)" $(routine)
+printf 'compile.exe\nlink.exe\n' > "$FAKE_PS"
+fresh 1 "a Go build counts as busy" "the machine is not idle \(compile.exe link.exe\)" $(routine)
+echo alpha.exe > "$FAKE_PS"
+fresh 1 "an anchor's binary counts as busy" "the machine is not idle \(alpha.exe\); block alpha and the rest" $(routine)
+echo BETA.EXE > "$FAKE_PS"
+fresh 1 "an anchor's binary counts as busy in any case" "the machine is not idle \(BETA.EXE\)" $(routine)
 echo "stone-$stone_short" > "$FAKE_PS"
-fresh 0 "the gauntlet's own Stone does not count as busy" "^PASS$" $(routine)
-printf 'gopls.exe\nCode.exe\n' > "$FAKE_PS"
+fresh 1 "the gauntlet's own Stone left running counts as busy" "the machine is not idle \(stone-$stone_short\)" \
+    $(routine)
+printf 'gopls.exe\nCode.exe\nalphabet.exe\nlinker.exe\n' > "$FAKE_PS"
 fresh 0 "other programs do not count as busy" "^PASS$" $(routine)
 : > "$FAKE_PS"
 FAKE_BUSY_AFTER=python.exe fresh 1 "a process that starts during a block stops the next" \
@@ -295,6 +307,10 @@ FAKE_BUSY_AFTER=python.exe fresh 1 "a process that starts during a block stops t
 holds "block.txt records the busy process at the end" \
     'grep -Fxq "idle at start: yes" "$run_dir/alpha/block.txt" &&
     grep -Fxq "idle at end: no: python.exe" "$run_dir/alpha/block.txt"'
+: > "$FAKE_PS"
+FAKE_BUSY_AFTER=alpha.exe fresh 1 "an anchor left running after its block stops the next" \
+    "the machine is not idle \(alpha.exe\); block beta-one and the rest" $(routine)
+holds "block.txt records the anchor left running" 'grep -Fxq "idle at end: no: alpha.exe" "$run_dir/alpha/block.txt"'
 : > "$FAKE_PS"
 
 FAKE_PREPARE_STATUS=1 fresh 2 "a failed prepare is refused" "gauntlet prepare failed; no game was played" $(routine)
