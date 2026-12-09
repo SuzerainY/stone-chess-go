@@ -1,7 +1,9 @@
 package uci
 
 import (
+	"bytes"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -12,12 +14,14 @@ import (
 )
 
 const (
-	bareKingsFEN  = "k7/8/8/8/8/8/8/K7 w - - 0 1"
-	mateInOneFEN  = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"
-	matedInOneFEN = "k7/8/1K6/8/8/8/8/7R b - - 0 1"
-	checkmatedFEN = "k6R/8/1K6/8/8/8/8/8 b - - 0 1"
-	settleTime    = 100 * time.Millisecond
-	stopAttempts  = 50
+	bareKingsFEN       = "k7/8/8/8/8/8/8/K7 w - - 0 1"
+	mateInOneFEN       = "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"
+	matedInOneFEN      = "k7/8/1K6/8/8/8/8/7R b - - 0 1"
+	checkmatedFEN      = "k6R/8/1K6/8/8/8/8/8 b - - 0 1"
+	eventWait          = 10 * time.Second
+	pollInterval       = time.Millisecond
+	earlyBestmoveWatch = 100 * time.Millisecond
+	stopAttempts       = 50
 )
 
 var infoLine = regexp.MustCompile(
@@ -115,9 +119,11 @@ func TestInfiniteSendsBestmoveOnlyAfterStop(t *testing.T) {
 	e := newEngine()
 	e.handle("position fen " + bareKingsFEN)
 	e.handle("go infinite")
-	time.Sleep(settleTime)
-	if got := e.out.String(); strings.Contains(got, "bestmove") || !strings.Contains(got, "info depth 128 ") {
-		t.Fatalf("before stop the output is %q, want depth 128 and no bestmove", got)
+	awaitOutput(t, e, "info depth 128 ")
+	select {
+	case <-e.running.done:
+		t.Fatalf("before stop the output is %q, want no bestmove", e.out.String())
+	case <-time.After(earlyBestmoveWatch):
 	}
 	e.handle("stop")
 	bestmoveOf(t, e.await())
@@ -127,17 +133,21 @@ func TestUntimedGoWithoutInfiniteMovesWhenTheDepthEnds(t *testing.T) {
 	e := newEngine()
 	e.handle("position fen " + bareKingsFEN)
 	e.handle("go")
-	time.Sleep(settleTime)
-	if !strings.Contains(e.out.String(), "bestmove") {
-		t.Fatalf("output %q, want a bestmove once depth 128 completes", e.out.String())
+	awaitClosed(t, e.running.done, "no bestmove without stop")
+	got := e.await()
+	bestmoveOf(t, got)
+	if !strings.HasPrefix(got[len(got)-2], "info depth 128 ") {
+		t.Fatalf("output %q, want the bestmove once depth 128 completes", got)
 	}
 }
 
 func TestStopEndsASearchWithABestmove(t *testing.T) {
 	e := newEngine()
 	e.handle("go depth 128")
-	time.Sleep(settleTime)
+	run := e.running
+	awaitOutput(t, e, "info depth 1 ")
 	e.handle("stop")
+	awaitClosed(t, run.done, "stop did not end the search")
 	if move := bestmoveOf(t, e.await()); !slices.Contains(legalTexts(t, startFEN), move) {
 		t.Fatalf("bestmove %s is not legal", move)
 	}
@@ -253,6 +263,93 @@ func TestMoveOverheadShortensTheBudget(t *testing.T) {
 	}
 	if got := searchWithClock(t, later, "go movetime 150 depth 3"); len(got) != 2 {
 		t.Fatalf("with the default overhead the output is %q, want one depth", got)
+	}
+}
+
+type exitProbe struct {
+	syncBuffer
+
+	bestmove       chan struct{}
+	sent           atomic.Bool
+	lateClockReads atomic.Int64
+}
+
+func newExitProbe() *exitProbe {
+	return &exitProbe{bestmove: make(chan struct{})}
+}
+
+func (p *exitProbe) Write(b []byte) (int, error) {
+	n, err := p.syncBuffer.Write(b)
+	if bytes.HasPrefix(b, []byte("bestmove ")) && !p.sent.Swap(true) {
+		close(p.bestmove)
+	}
+	return n, err
+}
+
+func (p *exitProbe) now() time.Time {
+	if p.sent.Load() {
+		p.lateClockReads.Add(1)
+	}
+	return time.Now()
+}
+
+func awaitClosed(t *testing.T, ch <-chan struct{}, failure string) {
+	t.Helper()
+	select {
+	case <-ch:
+	case <-time.After(eventWait):
+		t.Fatalf("%s within %v", failure, eventWait)
+	}
+}
+
+func awaitOutput(t *testing.T, e engineOutput, want string) {
+	t.Helper()
+	deadline := time.Now().Add(eventWait)
+	for !strings.Contains(e.out.String(), want) {
+		if time.Now().After(deadline) {
+			t.Fatalf("output %q, want %q within %v", e.out.String(), want, eventWait)
+		}
+		time.Sleep(pollInterval)
+	}
+}
+
+func awaitGoroutines(t *testing.T, label string, idle int) {
+	t.Helper()
+	deadline := time.Now().Add(eventWait)
+	for runtime.NumGoroutine() > idle {
+		if time.Now().After(deadline) {
+			t.Fatalf("%s: %d goroutines %v after the bestmove, want the %d from before go", label,
+				runtime.NumGoroutine(), eventWait, idle)
+		}
+		time.Sleep(pollInterval)
+	}
+}
+
+func TestTheSearchEndsBeforeItsBestmoveAndItsGoroutineRightAfter(t *testing.T) {
+	cases := []struct {
+		label    string
+		commands []string
+	}{
+		{"movetime", []string{"go movetime 250"}},
+		{"clock", []string{"go wtime 6000 btime 6000 winc 60 binc 60"}},
+		{"infinite until stop", []string{"go infinite", "stop"}},
+	}
+	for _, c := range cases {
+		probe := newExitProbe()
+		e := newEngineWithClock(strings.NewReader(""), probe, probe.now)
+		idle := runtime.NumGoroutine()
+		e.handle(c.commands[0])
+		run := e.running
+		for _, command := range c.commands[1:] {
+			e.handle(command)
+		}
+		awaitClosed(t, probe.bestmove, c.label+": no bestmove")
+		awaitClosed(t, run.done, c.label+": the search goroutine did not end")
+		awaitGoroutines(t, c.label, idle)
+		if n := probe.lateClockReads.Load(); n != 0 {
+			t.Fatalf("%s: the search read the clock %d times after its bestmove", c.label, n)
+		}
+		bestmoveOf(t, strings.Split(strings.TrimSuffix(probe.String(), "\n"), "\n"))
 	}
 }
 

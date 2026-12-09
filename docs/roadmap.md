@@ -83,11 +83,11 @@ In rough order of when to add each technique:
 - **Stage B:** the first NNUE, a perspective net `(768 → N)×2 → 1` with an incrementally updated accumulator and quantized integer inference.
 - **Stage C:** scale the net: a larger hidden layer, king input buckets, output buckets and more data. For example, one hobby-engine author reported king buckets as their biggest single gain, about +80 Elo.
 - **Training:** with [bullet](https://github.com/jw1912/bullet), a Rust/CUDA trainer used by many top engines, on the RTX 3070. The trainer's language does not matter because the engine embeds the finished net with `go:embed`.
-- **Training data: public data that is public domain (CC0), plus our own engine's output.** That keeps the nets free of attribution duties (P10). Sources, roughly from best to worst fit:
-  1. **Positions from public games, scored by our own engine.** Take positions from the [Lichess open database](https://database.lichess.org/) (billions of rated games, CC0) and score them with our engine at a fixed node count or depth. This gives a wide variety of positions while the evaluation labels still come from our engine.
-  2. **Lichess's published evaluations** (Stockfish via fishnet, CC0), for a fast start.
-  3. **Our own self-play.** This grows in importance as the engine gets stronger: each net helps produce better data for the next.
-- **Not used:** any dataset whose licence requires attribution or share-alike, such as [Leela Chess Zero training data](https://lczero.org/blog/2021/06/the-importance-of-open-data) (Open Database License).
+- **Training data: positions from public CC0 games and from our own self-play, with every label from our own engine.** That keeps the nets free of attribution duties (P10) and makes them our own work.
+  1. **Positions from the [Lichess open database](https://database.lichess.org/)** (CC0): rated blitz, rapid and classical games with both players rated 2000 or more, several positions per game after the opening.
+  2. **Our own self-play**, from varied opening positions. Its share grows as the engine gets stronger: each net helps produce better data for the next.
+- **Labels:** our engine scores every position with a soft node limit (no new iteration after N nodes, plus a hard cap) and records the depth and nodes reached. A node limit, not a fixed depth, keeps the cost predictable and keeps its meaning when the search changes. Game results for the WDL label come from our own games. Results of human games are used only if an SPRT shows they help, because they reflect mistakes made later in the game, not the position.
+- **Not used:** evaluations from other engines, including Lichess's published evaluations (mixed Stockfish versions, no game results, positions skewed toward analysis); and any dataset whose licence requires attribution or share-alike, such as [Leela Chess Zero training data](https://lczero.org/blog/2021/06/the-importance-of-open-data) (Open Database License).
 - **Data quality matters more than volume.** Filter out positions in check, positions where the best move is a capture, and positions with lopsided scores. Every new dataset or mix has to beat the current net by SPRT. Keep an internal log of which data each net was trained on.
 
 ### P5. Time management for blitz and rapid
@@ -264,12 +264,13 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 ### Phase 4: Search core
 - **Build:** TT, full move ordering, PVS, null-move pruning, LMR, RFP, futility pruning, LMP, SEE pruning, aspiration windows, better time management (P3, P5).
 - **Mate scores become inexact** once the TT, null move or LMR is added, so the Phase 2 rule of moving at once on a proven mate is re-tested then.
+- **The TT is sized per searcher and cleared in constant time** (by generation), so Phase 5 can label positions with many small searchers: clearing a 16 MB table takes longer than a whole label.
 - **Exit criteria:** every feature passed SPRT, and search changes also passed LTC; the gauntlet estimate is about 2300–2500 CCRL.
 
 ### Phase 5: Evaluation, first NNUE, dedicated bot host
 - **Build:**
   - A tuned HCE using Texel tuning.
-  - The training-data pipeline: Lichess open-database positions scored by our engine, with Lichess's CC0 evaluations for the first net (P4). Confirm the CC0 terms on the official Lichess database site before the first download.
+  - The training-data pipeline, after the Phase 4 search and the Texel-tuned HCE: positions from the Lichess open database and from Stone's self-play, about half each for the first net, all scored by Stone at a soft node limit, starting at 5,000 nodes (P4). An SPRT between nets trained on the same positions labelled at 5,000 and at 20,000 nodes sets the limit. Confirm the CC0 terms on the official Lichess database site before the first download.
   - The first `(768→N)×2→1` net, trained with bullet on the 3070 and embedded with `go:embed`.
 - **Set up:** buy the mini PC, then move lichess-bot and the bot to it (P9). The 5800X now runs testing and data generation full time.
 - **Exit criteria:** the NNUE beats the tuned HCE by SPRT; the bot plays rated games on the mini PC with no time losses; the gauntlet estimate is about 2600–2850 CCRL.
@@ -306,7 +307,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 
 - [Chess Programming Wiki](https://www.chessprogramming.org/): reference for every technique above
 - [lichess-bot](https://github.com/lichess-bot-devs/lichess-bot) and the [Lichess API](https://lichess.org/api)
-- [Lichess open database](https://database.lichess.org/): games and evaluations for training data
+- [Lichess open database](https://database.lichess.org/): games for training data
 - [bullet](https://github.com/jw1912/bullet): NNUE trainer
 - [fastchess](https://github.com/Disservin/fastchess) and [OpenBench](https://github.com/AndyGrant/OpenBench): testing
 - [Zahak](https://github.com/amanjpro/zahak): an archived Go engine at 3278 CCRL, useful for ideas

@@ -5,11 +5,17 @@
 // of the engine it runs, and that output is its boundary.
 //
 // Start launches the program and completes the handshake: it sends "uci",
-// keeps the "id name" line and the names of the advertised options, and
-// returns once "uciok" arrives. SetOption refuses an option the engine did
-// not advertise, comparing names without regard to case as UCI does, and
-// sends nothing for it. SetOption and NewGame end with "isready" and wait
-// for "readyok", so the engine has applied them before the next command.
+// keeps the "id name" line and the advertised options, and returns once
+// "uciok" arrives. SetOption refuses an option the engine did not
+// advertise, comparing names without regard to case as UCI does, and sends
+// nothing for it. It also refuses, and sends nothing for, a spin value that
+// is not an integer from the advertised min to max, and every value of a
+// spin option advertised without integer min and max. A test harness such
+// as fastchess drops such a value with only a warning and the engine plays
+// on at its default, so the tools check values with SetOption before a run.
+// Values of the other option types are sent as given. SetOption and NewGame
+// end with "isready" and wait for "readyok", so the engine has applied them
+// before the next command.
 //
 // Search sends "position fen" with the moves played from that position,
 // then "go nodes" or "go depth", and reads until "bestmove". The full move

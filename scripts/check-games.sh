@@ -90,7 +90,7 @@ function check_rule(   need) {
 
 END {
     if (finished != games) fail(sprintf("%d games finished, want %d", finished, games))
-    if (ending != "completed") fail(sprintf("the tournament ended with reason \"%s\", want \"completed\"", ending))
+    if (ending !~ /^(completed|sprt_h0|sprt_h1)$/) fail(sprintf("the tournament ended with reason \"%s\", want \"completed\" or an SPRT decision", ending))
     for (i = 1; i <= abnormals; i++) fail("crash, illegal move or time loss in " describe(abnormal[i]))
     if (abnormals == 0) print "No game ended in a crash, illegal move or time loss."
     check_rule()
