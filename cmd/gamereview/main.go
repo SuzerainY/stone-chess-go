@@ -28,7 +28,14 @@ var (
 	errOracle   = errors.New("-oracle is required")
 	errPositive = errors.New("-nodes, -hash and -jobs must be at least 1")
 	errOption   = errors.New("-option wants Name=Value")
+	errOwned    = errors.New("-option cannot set an option batch owns")
 )
+
+var ownedOptions = map[string]string{
+	"threads": "batch runs each oracle on one thread; use -jobs for more oracles",
+	"hash":    "use -hash",
+	"multipv": "batch sets it for each search",
+}
 
 type command func(ctx context.Context, args []string, w io.Writer) error
 
@@ -149,6 +156,9 @@ func parseOptions(texts []string) ([]gamereview.Option, error) {
 		name, value, ok := strings.Cut(text, "=")
 		if !ok || name == "" {
 			return nil, fmt.Errorf("%w: %q", errOption, text)
+		}
+		if instead, owned := ownedOptions[strings.ToLower(name)]; owned {
+			return nil, fmt.Errorf("%w: %s: %s", errOwned, name, instead)
 		}
 		options = append(options, gamereview.Option{Name: name, Value: value})
 	}

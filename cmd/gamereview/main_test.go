@@ -97,6 +97,18 @@ func TestBadBatchCommandLinesAreRejected(t *testing.T) {
 	}
 }
 
+func TestOptionRefusesWhatBatchOwnsInAnyCase(t *testing.T) {
+	cases := map[string]string{
+		"Threads=4": "use -jobs", "threads=1": "use -jobs", "HASH=64": "use -hash", "MultiPV=2": "batch sets it",
+	}
+	for option, instead := range cases {
+		_, err := parseBatch([]string{"-out", "o", "-oracle", "e", "-option", option, "g"})
+		if !errors.Is(err, errOwned) || !strings.Contains(err.Error(), instead) {
+			t.Errorf("-option %s: parseBatch = %v, want %v saying %q", option, err, errOwned, instead)
+		}
+	}
+}
+
 func TestBatchReportsAnOracleThatWillNotStart(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "out")
 	missing := filepath.Join(t.TempDir(), "no-such-engine")
