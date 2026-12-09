@@ -17,7 +17,7 @@ var oracleMovesHeader = []string{
 var recheckMovesHeader = []string{
 	"recheck_best", "recheck_cp_best", "recheck_mate_best", "recheck_depth_best",
 	"recheck_second", "recheck_cp_second", "recheck_mate_second", "recheck_depth_second",
-	"recheck_cp_played", "recheck_mate_played", "recheck_depth_played", "recheck_winpct_loss",
+	"recheck_cp_played", "recheck_mate_played", "recheck_depth_played", "recheck_capped", "recheck_winpct_loss",
 	"mate_recheck_cp", "mate_recheck_mate", "mate_recheck_depth",
 }
 
@@ -30,7 +30,7 @@ var batchLayout = layout{
 		moveColumns{oracleMovesHeader, oracleMoveRow}, moveColumns{recheckMovesHeader, recheckMoveRow},
 		moveColumns{[]string{"low_clock"}, lowClockCell}),
 	checks:  append(slices.Clone(scanLayout.checks), batchChecks...),
-	summary: append(slices.Clone(scanLayout.summary), lowClockSummary),
+	summary: append(slices.Clone(scanLayout.summary), lowClockSummary, recheckSummary),
 }
 
 func oracleGameRow(r *review) []string {
@@ -71,7 +71,7 @@ func recheckMoveRow(r *review, m *move) []string {
 	cells = append(cells, lineCells(multiPVLine(rc.lines, 0))...)
 	cells = append(cells, lineCells(multiPVLine(rc.lines, 1))...)
 	cells = append(cells, lineCells(rc.played, rechecked)[1:]...)
-	cells = append(cells, winLossCell(&rc, rechecked))
+	cells = append(cells, cappedCell(&rc, rechecked), winLossCell(&rc, rechecked))
 	return append(cells, lineCells(mate, mateRechecked)[1:]...)
 }
 
@@ -88,6 +88,13 @@ func lineCells(l oracleLine, ok bool) []string {
 	}
 	cp, mate := scoreCells(l.score)
 	return []string{l.move, cp, mate, strconv.Itoa(l.depth)}
+}
+
+func cappedCell(rc *lossRecheck, ok bool) string {
+	if !ok {
+		return ""
+	}
+	return boolCells[rc.capped]
 }
 
 func winLossCell(rc *lossRecheck, ok bool) string {

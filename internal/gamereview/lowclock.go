@@ -11,7 +11,7 @@ const (
 	lowClockSection    = "low_clock"
 )
 
-var lowClockCells = map[bool]string{false: "0", true: "1"}
+var boolCells = map[bool]string{false: "0", true: "1"}
 
 type lowClockCounts struct {
 	moves  int
@@ -35,7 +35,7 @@ func lowClockCell(r *review, m *move) []string {
 	if m.colour != r.stone {
 		return []string{""}
 	}
-	return []string{lowClockCells[lowClock(r, m)]}
+	return []string{boolCells[lowClock(r, m)]}
 }
 
 func firstLowClockCell(r *review) []string {

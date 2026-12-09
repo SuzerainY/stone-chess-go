@@ -55,6 +55,9 @@ func (f *fakeOracle) search(line string) error {
 	if f.mode == fakeAnyMove {
 		g.moves = nil
 	}
+	if f.mode == fakeShort && g.depth > 0 {
+		g.depth--
+	}
 	return f.deepSearch(&g)
 }
 

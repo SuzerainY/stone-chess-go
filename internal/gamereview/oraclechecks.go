@@ -80,7 +80,7 @@ func lossFlag(r *review, m *move) (flag, bool) {
 func judgedLoss(r *review, m *move, pass tenths) tenths {
 	rc, ok := r.lossRechecks[m.number]
 	switch {
-	case !ok:
+	case !ok || rc.capped:
 		return pass
 	case rc.decided:
 		return 0
@@ -90,8 +90,11 @@ func judgedLoss(r *review, m *move, pass tenths) tenths {
 }
 
 func lossSeverity(loss tenths) severity {
-	i := slices.IndexFunc(lossSeverities, func(s severity) bool { return loss >= s.loss })
-	return lossSeverities[i]
+	return lossSeverities[lossRank(loss)]
+}
+
+func lossRank(loss tenths) int {
+	return slices.IndexFunc(lossSeverities, func(s severity) bool { return loss >= s.loss })
 }
 
 func evalBlindnessCheck(r *review) []flag {

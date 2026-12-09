@@ -15,6 +15,7 @@ const (
 	passLines     = "1"
 	lossLines     = "2"
 	mateLines     = "1"
+	playedCap     = 2
 )
 
 type oracleLine struct {
@@ -28,6 +29,7 @@ type lossRecheck struct {
 	played  oracleLine
 	winLoss tenths
 	decided bool
+	capped  bool
 }
 
 func lossTargets(r *review) []*move {
@@ -76,12 +78,12 @@ func recheckLoss(ctx context.Context, e *uciclient.Engine, o *Oracle, r *review,
 	if err != nil {
 		return lossRecheck{}, err
 	}
-	played, err := playedLine(ctx, e, pos, m, lines)
+	played, capped, err := playedLine(ctx, e, pos, m, lines, o.RecheckNodes*playedCap)
 	if err != nil {
 		return lossRecheck{}, err
 	}
 	s := swing{before: lines[0].score, after: played.score}
-	return lossRecheck{lines: lines, played: played, winLoss: s.winLoss(), decided: s.decided()}, nil
+	return lossRecheck{lines: lines, played: played, winLoss: s.winLoss(), decided: s.decided(), capped: capped}, nil
 }
 
 func freshSearch(
@@ -98,23 +100,28 @@ func freshSearch(
 }
 
 func playedLine(
-	ctx context.Context, e *uciclient.Engine, pos uciclient.Position, m *move, lines []oracleLine,
-) (oracleLine, error) {
+	ctx context.Context, e *uciclient.Engine, pos uciclient.Position, m *move, lines []oracleLine, nodeCap uint64,
+) (oracleLine, bool, error) {
 	if i := slices.IndexFunc(lines, func(l oracleLine) bool { return l.move == m.uci }); i >= 0 {
-		return lines[i], nil
+		return lines[i], false, nil
 	}
-	result, err := e.Search(ctx, pos, uciclient.Depth(uint(lines[0].depth)).SearchMoves(m.uci))
+	depth := lines[0].depth
+	result, err := e.Search(ctx, pos, uciclient.DepthAndNodes(uint(depth), nodeCap).SearchMoves(m.uci))
 	if err != nil {
-		return oracleLine{}, err
+		return oracleLine{}, false, err
 	}
 	played, err := readLines(m.fen, &result)
 	if err != nil {
-		return oracleLine{}, err
+		return oracleLine{}, false, err
 	}
 	if played[0].move != m.uci {
-		return oracleLine{}, fmt.Errorf("%w: searchmoves %s answered %s", errOracleMove, m.uci, played[0].move)
+		return oracleLine{}, false, fmt.Errorf("%w: searchmoves %s answered %s", errOracleMove, m.uci, played[0].move)
 	}
-	return played[0], nil
+	return played[0], stoppedByCap(&result.Lines[0], depth, nodeCap), nil
+}
+
+func stoppedByCap(l *uciclient.Line, depth int, nodeCap uint64) bool {
+	return l.Depth < depth || l.Nodes >= nodeCap
 }
 
 func readLines(fen string, result *uciclient.Result) ([]oracleLine, error) {

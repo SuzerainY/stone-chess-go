@@ -153,6 +153,12 @@ low_clock	600+0	low_clock_moves	0
 low_clock	600+0	low_clock_pct	0.0
 low_clock	600+0	low_clock_mistakes	0
 low_clock	600+0	low_clock_blunders	0
+recheck	loss	rechecked	3
+recheck	loss	capped	0
+recheck	loss	upgraded	0
+recheck	loss	demoted	2
+recheck	loss	reversed	0
+recheck	loss	capped_pct	0.0
 flags	depth_collapse	count	1
 flags	depth_collapse	per100_stone_moves	7.69
 flags	draw_from_winning	count	2

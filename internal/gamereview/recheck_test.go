@@ -33,6 +33,11 @@ func TestTheRecheckDecidesTheClassInBothDirections(t *testing.T) {
 		{"8.2 raised to a mistake", at(0, -90), &lossRecheck{winLoss: 120}, []string{"mistake@1=12.0"}},
 		{"8.2 rechecked under 10 is no flag", at(0, -90), &lossRecheck{winLoss: 99}, nil},
 		{"8.2 decided at 10M is no flag", at(0, -90), &lossRecheck{winLoss: 300, decided: true}, nil},
+		{
+			"capped keeps the pass class", at(0, -300), &lossRecheck{winLoss: 99, capped: true},
+			[]string{"blunder@1=25.1"},
+		},
+		{"capped 8.2 stays unflagged", at(0, -90), &lossRecheck{winLoss: 300, capped: true}, nil},
 	}
 	for _, c := range cases {
 		r := oracleReview(drawn, c.turn)
@@ -43,6 +48,63 @@ func TestTheRecheckDecidesTheClassInBothDirections(t *testing.T) {
 		if got := flagSummaries(moveLossCheck(&r)); !slices.Equal(got, c.want) {
 			t.Errorf("%s: flags %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+func TestThePlayedMoveSearchIsCappedWhenShortOfDepthOrAtTheNodeCap(t *testing.T) {
+	cases := []struct {
+		line uciclient.Line
+		want bool
+	}{
+		{uciclient.Line{Depth: 20, Nodes: 19_999}, false},
+		{uciclient.Line{Depth: 19, Nodes: 1}, true},
+		{uciclient.Line{Depth: 20, Nodes: 20_000}, true},
+	}
+	for _, c := range cases {
+		if got := stoppedByCap(&c.line, 20, 20_000); got != c.want {
+			t.Errorf("stoppedByCap(depth %d, nodes %d) = %t, want %t", c.line.Depth, c.line.Nodes, got, c.want)
+		}
+	}
+}
+
+func TestRecheckSummaryCountsEachOutcomeAndTheCappedShare(t *testing.T) {
+	r := oracleReview(drawn, at(0, -300), at(0, -150), at(0, -300), at(0, -90), at(0, -300), at(0, -150), at(0, -90))
+	r.lossRechecks = map[int]lossRecheck{
+		1: {winLoss: 150}, 3: {winLoss: 300}, 5: {winLoss: 50}, 7: {winLoss: 120},
+		9: {winLoss: 50, capped: true}, 11: {winLoss: 120}, 13: {winLoss: 50},
+	}
+	var s table
+	recheckSummary(&s, []review{r})
+	recheckSummary(&s, nil)
+	want := [][]string{
+		{"recheck", "loss", "rechecked", "7"},
+		{"recheck", "loss", "capped", "1"},
+		{"recheck", "loss", "upgraded", "2"},
+		{"recheck", "loss", "demoted", "1"},
+		{"recheck", "loss", "reversed", "1"},
+		{"recheck", "loss", "capped_pct", "14.3"},
+		{"recheck", "loss", "rechecked", "0"},
+		{"recheck", "loss", "capped", "0"},
+		{"recheck", "loss", "upgraded", "0"},
+		{"recheck", "loss", "demoted", "0"},
+		{"recheck", "loss", "reversed", "0"},
+		{"recheck", "loss", "capped_pct", "0.0"},
+	}
+	if !slices.EqualFunc(s.rows, want, slices.Equal) {
+		t.Errorf("rows = %q, want %q", s.rows, want)
+	}
+}
+
+func TestBatchKeepsThePassClassOfACappedRecheck(t *testing.T) {
+	out := batchOK(t, fakeOracleRun(t, fakeShort, scoresFile, 1))
+	flags := strings.Split(readOutput(t, out, "flags.tsv"), "\n")
+	for _, want := range []string{"game0002\t3\tblunder\t42.7\t", "game0002\t7\tblunder\t42.7\t"} {
+		if !hasFlag(flags, want) {
+			t.Errorf("flags lack %q", want)
+		}
+	}
+	if summary := readOutput(t, out, "summary.tsv"); !strings.Contains(summary, "recheck\tloss\tcapped\t3\n") {
+		t.Errorf("summary does not count 3 capped rechecks:\n%s", summary)
 	}
 }
 
@@ -204,10 +266,10 @@ func TestBatchSearchesThePassAtOneLineAndEachRecheckAtItsOwn(t *testing.T) {
 		}
 	}
 	want := map[string]int{
-		"multipv 2: go nodes 10000":               3,
-		"multipv 2: go depth 20 searchmoves f3g1": 2,
-		"multipv 2: go depth 20 searchmoves e7e5": 1,
-		"multipv 1: go nodes 10000":               1,
+		"multipv 2: go nodes 10000":                           3,
+		"multipv 2: go depth 20 nodes 20000 searchmoves f3g1": 2,
+		"multipv 2: go depth 20 nodes 20000 searchmoves e7e5": 1,
+		"multipv 1: go nodes 10000":                           1,
 	}
 	if !maps.Equal(seen, want) {
 		t.Errorf("recheck searches %v, want %v", seen, want)

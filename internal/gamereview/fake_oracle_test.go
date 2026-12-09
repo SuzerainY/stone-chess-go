@@ -25,6 +25,7 @@ const (
 	fakeNoThreads  = "no-threads"
 	fakeNoMultiPV  = "no-multipv"
 	fakeAnyMove    = "ignores-searchmoves"
+	fakeShort      = "stops-short-of-depth"
 	fakePVPlies    = 3
 	fakeDepth      = 12
 	noScore        = "none"
@@ -52,6 +53,7 @@ var fakeOptions = map[string][]string{
 	fakeNoThreads: {"Hash", "SyzygyPath", "MultiPV"},
 	fakeNoMultiPV: {"Threads", "Hash", "SyzygyPath"},
 	fakeAnyMove:   {"Threads", "Hash", "SyzygyPath", "MultiPV"},
+	fakeShort:     {"Threads", "Hash", "SyzygyPath", "MultiPV"},
 }
 
 type fakeAnswer struct {

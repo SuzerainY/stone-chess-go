@@ -99,18 +99,26 @@
 // searched again from the position before it for Oracle.RecheckNodes nodes,
 // after "ucinewgame", with MultiPV 2. The played move takes the score of the
 // line it leads; when it leads neither, the oracle searches it alone with
-// "go depth D searchmoves <move>", D being the depth line 1 reached, and
-// must answer with that move. The recheck win% loss is line 1's win% less
-// the played move's, and it replaces the pass loss: the recheck decides the
-// class in both directions, so a mistake can become a blunder and a blunder
-// a mistake. When line 1's and the played move's scores are decided by the
-// rule below, the loss counts as 0. A move the pass flagged that ends under
-// 10 is "reversed"; a move the pass did not flag that ends under 10 gets no
-// flag. A "mate_contradiction" is searched again the same way with MultiPV
-// 1, and only the oracle's score is replaced: the condition still uses
-// Stone's in-game depth, so a longer mate beyond that depth clears it. Each
-// recheck sends "ucinewgame" and its own MultiPV, so it never changes another
-// game's pass. A line after the first may have no move.
+// "go depth D nodes C searchmoves <move>", D being the depth line 1 reached
+// and C twice Oracle.RecheckNodes, and must answer with that move. That
+// search is capped when its last line reports fewer than D plies or at
+// least C nodes; without the cap one such search took 40 times the recheck
+// budget. The recheck win% loss is line 1's win% less the played move's, and
+// it replaces the pass loss: the recheck decides the class in both
+// directions, so a mistake can become a blunder and a blunder a mistake.
+// When line 1's and the played move's scores are decided by the rule below,
+// the loss counts as 0. A capped recheck is not comparable and the pass loss
+// stands. A move the pass flagged that ends under 10 is "reversed"; a move
+// the pass did not flag that ends under 10 gets no flag. summary.tsv's
+// recheck section counts the loss rechecks, the capped ones and their share,
+// and those whose class rose, fell or was reversed. If more than 15% are
+// capped, the next batch raises the cap to 50M nodes once and accepts the
+// share that remains; capped rows cost only comparability, since they keep
+// the pass class. A "mate_contradiction" is searched again the same way with
+// MultiPV 1, and only the oracle's score is replaced: the condition still
+// uses Stone's in-game depth, so a longer mate beyond that depth clears it.
+// Each recheck sends "ucinewgame" and its own MultiPV, so it never changes
+// another game's pass. A line after the first may have no move.
 //
 // Batch columns. Every score is clamped like Stone's and taken from the
 // mover's side. moves.tsv adds, for the position before the move, the
@@ -123,10 +131,10 @@
 // Lichess's server formula 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)
 // on the clamped score, so a mate counts as ±1000. moves.tsv also gives
 // each recheck below: the move (UCI), score and depth of its first and
-// second lines, the played move's score and depth, and the recheck win%
-// loss; and for a mate recheck, its score and depth. games.tsv adds the
-// oracle's score after Stone's move 12 and the first ply of the conversion
-// and save runs below.
+// second lines, the played move's score and depth, whether its search was
+// capped (1 or 0), and the recheck win% loss; and for a mate recheck, its
+// score and depth. games.tsv adds the oracle's score after Stone's move 12
+// and the first ply of the conversion and save runs below.
 //
 // Low clock. A Stone move is played in low clock when the clock at its start
 // is under a tenth of the base time and, with an increment, also under 5
