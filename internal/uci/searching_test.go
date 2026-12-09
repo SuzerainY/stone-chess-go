@@ -1,7 +1,9 @@
 package uci
 
 import (
+	"bytes"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -253,6 +255,84 @@ func TestMoveOverheadShortensTheBudget(t *testing.T) {
 	}
 	if got := searchWithClock(t, later, "go movetime 150 depth 3"); len(got) != 2 {
 		t.Fatalf("with the default overhead the output is %q, want one depth", got)
+	}
+}
+
+const exitWait = 10 * time.Second
+
+type exitProbe struct {
+	syncBuffer
+
+	bestmove       chan struct{}
+	sent           atomic.Bool
+	lateClockReads atomic.Int64
+}
+
+func newExitProbe() *exitProbe {
+	return &exitProbe{bestmove: make(chan struct{})}
+}
+
+func (p *exitProbe) Write(b []byte) (int, error) {
+	n, err := p.syncBuffer.Write(b)
+	if bytes.HasPrefix(b, []byte("bestmove ")) && !p.sent.Swap(true) {
+		close(p.bestmove)
+	}
+	return n, err
+}
+
+func (p *exitProbe) now() time.Time {
+	if p.sent.Load() {
+		p.lateClockReads.Add(1)
+	}
+	return time.Now()
+}
+
+func awaitClosed(t *testing.T, ch <-chan struct{}, failure string) {
+	t.Helper()
+	select {
+	case <-ch:
+	case <-time.After(exitWait):
+		t.Fatalf("%s within %v", failure, exitWait)
+	}
+}
+
+func awaitGoroutines(t *testing.T, label string, idle int) {
+	t.Helper()
+	deadline := time.Now().Add(exitWait)
+	for runtime.NumGoroutine() > idle {
+		if time.Now().After(deadline) {
+			t.Fatalf("%s: %d goroutines %v after the bestmove, want the %d from before go", label,
+				runtime.NumGoroutine(), exitWait, idle)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestTheSearchEndsBeforeItsBestmoveAndItsGoroutineRightAfter(t *testing.T) {
+	cases := []struct {
+		label    string
+		commands []string
+	}{
+		{"movetime", []string{"go movetime 250"}},
+		{"clock", []string{"go wtime 6000 btime 6000 winc 60 binc 60"}},
+		{"infinite until stop", []string{"go infinite", "stop"}},
+	}
+	for _, c := range cases {
+		probe := newExitProbe()
+		e := newEngineWithClock(strings.NewReader(""), probe, probe.now)
+		idle := runtime.NumGoroutine()
+		e.handle(c.commands[0])
+		run := e.running
+		for _, command := range c.commands[1:] {
+			e.handle(command)
+		}
+		awaitClosed(t, probe.bestmove, c.label+": no bestmove")
+		awaitClosed(t, run.done, c.label+": the search goroutine did not end")
+		awaitGoroutines(t, c.label, idle)
+		if n := probe.lateClockReads.Load(); n != 0 {
+			t.Fatalf("%s: the search read the clock %d times after its bestmove", c.label, n)
+		}
+		bestmoveOf(t, strings.Split(strings.TrimSuffix(probe.String(), "\n"), "\n"))
 	}
 }
 

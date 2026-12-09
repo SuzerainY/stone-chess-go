@@ -37,7 +37,10 @@
 // ends, "bestmove <move>" follows, "bestmove 0000" only when the root has no
 // legal move. "go infinite" sends its bestmove only after "stop", even when
 // the search reaches its depth limit first. "stop" without a search does
-// nothing.
+// nothing. The search has returned before its bestmove is sent, and its
+// goroutine, the only one the engine starts, ends right after: Stone
+// computes nothing while the opponent thinks, so it cannot take the
+// opponent's CPU in a game.
 //
 // "ucinewgame", "setoption", "position", "go", "bench" and "quit" first stop
 // any running search and wait for its bestmove, so a command never changes
