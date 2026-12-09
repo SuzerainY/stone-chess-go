@@ -33,11 +33,6 @@ func TestTheRecheckDecidesTheClassInBothDirections(t *testing.T) {
 		{"8.2 raised to a mistake", at(0, -90), &lossRecheck{winLoss: 120}, []string{"mistake@1=12.0"}},
 		{"8.2 rechecked under 10 is no flag", at(0, -90), &lossRecheck{winLoss: 99}, nil},
 		{"8.2 decided at 10M is no flag", at(0, -90), &lossRecheck{winLoss: 300, decided: true}, nil},
-		{
-			"capped keeps the pass class", at(0, -300), &lossRecheck{winLoss: 99, capped: true},
-			[]string{"blunder@1=25.1"},
-		},
-		{"capped 8.2 stays unflagged", at(0, -90), &lossRecheck{winLoss: 300, capped: true}, nil},
 	}
 	for _, c := range cases {
 		r := oracleReview(drawn, c.turn)
@@ -67,24 +62,57 @@ func TestThePlayedMoveSearchIsCappedWhenShortOfDepthOrAtTheNodeCap(t *testing.T)
 	}
 }
 
+func TestACappedRecheckOnlyRaisesTheClass(t *testing.T) {
+	capped := func(loss tenths) *lossRecheck { return &lossRecheck{winLoss: loss, capped: true} }
+	cases := []struct {
+		name    string
+		turn    turn
+		recheck *lossRecheck
+		want    []string
+	}{
+		{"mistake raised to blunder", at(0, -150), capped(300), []string{"blunder@1=30.0"}},
+		{"8.2 raised to mistake", at(0, -90), capped(120), []string{"mistake@1=12.0"}},
+		{"8.2 raised to blunder", at(0, -90), capped(300), []string{"blunder@1=30.0"}},
+		{"8.2 under 10 stays unflagged", at(0, -90), capped(99), nil},
+		{"mistake within its class keeps the pass loss", at(0, -150), capped(150), []string{"mistake@1=13.5"}},
+		{"blunder never demoted", at(0, -300), capped(150), []string{"blunder@1=25.1"}},
+		{"blunder never reversed", at(0, -300), capped(99), []string{"blunder@1=25.1"}},
+		{"mistake never reversed", at(0, -150), capped(0), []string{"mistake@1=13.5"}},
+		{
+			"decided changes nothing", at(0, -150), &lossRecheck{winLoss: 300, capped: true, decided: true},
+			[]string{"mistake@1=13.5"},
+		},
+	}
+	for _, c := range cases {
+		r := oracleReview(drawn, c.turn)
+		r.lossRechecks = map[int]lossRecheck{1: *c.recheck}
+		if got := flagSummaries(moveLossCheck(&r)); !slices.Equal(got, c.want) {
+			t.Errorf("%s: flags %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
 func TestRecheckSummaryCountsEachOutcomeAndTheCappedShare(t *testing.T) {
-	r := oracleReview(drawn, at(0, -300), at(0, -150), at(0, -300), at(0, -90), at(0, -300), at(0, -150), at(0, -90))
+	r := oracleReview(drawn,
+		at(0, -300), at(0, -150), at(0, -300), at(0, -90), at(0, -300), at(0, -150), at(0, -90), at(0, -150))
 	r.lossRechecks = map[int]lossRecheck{
 		1: {winLoss: 150}, 3: {winLoss: 300}, 5: {winLoss: 50}, 7: {winLoss: 120},
-		9: {winLoss: 50, capped: true}, 11: {winLoss: 120}, 13: {winLoss: 50},
+		9: {winLoss: 50, capped: true}, 11: {winLoss: 120}, 13: {winLoss: 50}, 15: {winLoss: 300, capped: true},
 	}
 	var s table
 	recheckSummary(&s, []review{r})
 	recheckSummary(&s, nil)
 	want := [][]string{
-		{"recheck", "loss", "rechecked", "7"},
-		{"recheck", "loss", "capped", "1"},
-		{"recheck", "loss", "upgraded", "2"},
+		{"recheck", "loss", "rechecked", "8"},
+		{"recheck", "loss", "capped", "2"},
+		{"recheck", "loss", "capped_upgraded", "1"},
+		{"recheck", "loss", "upgraded", "3"},
 		{"recheck", "loss", "demoted", "1"},
 		{"recheck", "loss", "reversed", "1"},
-		{"recheck", "loss", "capped_pct", "14.3"},
+		{"recheck", "loss", "capped_pct", "25.0"},
 		{"recheck", "loss", "rechecked", "0"},
 		{"recheck", "loss", "capped", "0"},
+		{"recheck", "loss", "capped_upgraded", "0"},
 		{"recheck", "loss", "upgraded", "0"},
 		{"recheck", "loss", "demoted", "0"},
 		{"recheck", "loss", "reversed", "0"},
@@ -92,6 +120,17 @@ func TestRecheckSummaryCountsEachOutcomeAndTheCappedShare(t *testing.T) {
 	}
 	if !slices.EqualFunc(s.rows, want, slices.Equal) {
 		t.Errorf("rows = %q, want %q", s.rows, want)
+	}
+}
+
+func TestBatchRaisesAMoveOnACappedRecheck(t *testing.T) {
+	afterE5 := "rnbqkbnr/pppp1ppp/8/4p3/8/5P2/PPPPP1PP/RNBQKBNR w KQkq -"
+	out := batchOK(t, fakeOracleRun(t, fakeShort, scoresWithDeep(t, afterE5, "cp 300"), 1))
+	if flags := strings.Split(readOutput(t, out, "flags.tsv"), "\n"); !hasFlag(flags, "game0001\t2\tblunder\t25.1\t") {
+		t.Errorf("game0001 ply 2 at 9.1 not raised to a blunder by its capped recheck:\n%s", strings.Join(flags, "\n"))
+	}
+	if summary := readOutput(t, out, "summary.tsv"); !strings.Contains(summary, "recheck\tloss\tcapped_upgraded\t1\n") {
+		t.Errorf("summary does not count 1 capped upgrade:\n%s", summary)
 	}
 }
 

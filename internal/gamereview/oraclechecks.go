@@ -80,13 +80,22 @@ func lossFlag(r *review, m *move) (flag, bool) {
 func judgedLoss(r *review, m *move, pass tenths) tenths {
 	rc, ok := r.lossRechecks[m.number]
 	switch {
-	case !ok || rc.capped:
+	case !ok:
 		return pass
+	case rc.capped:
+		return cappedLoss(pass, &rc)
 	case rc.decided:
 		return 0
 	default:
 		return rc.winLoss
 	}
+}
+
+func cappedLoss(pass tenths, rc *lossRecheck) tenths {
+	if rc.decided || lossRank(rc.winLoss) >= lossRank(pass) {
+		return pass
+	}
+	return rc.winLoss
 }
 
 func lossSeverity(loss tenths) severity {
