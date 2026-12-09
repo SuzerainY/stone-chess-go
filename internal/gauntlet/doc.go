@@ -46,6 +46,14 @@
 // 1-0, 0-1 or 1/2-1/2, makes the stream unreadable. Aborted games do not
 // count as finished.
 //
+// BlockStatuses judges each block on its own, for scripts/gauntlet.sh to
+// decide what to play: missing when it has no identity.txt; stone-fault when
+// it has a Stone fault that faults.tsv does not explain, because then Stone
+// must be fixed and every block rerun, never this block replayed; invalid
+// when its files cannot be read or the rules below fail it otherwise; and
+// valid when they pass it. The checks across blocks are the script's, which
+// refuses to add a block whose identity.txt differs from the others'.
+//
 // A block is valid when its tournament ended "completed" with every planned
 // game finished, every round is one pair (two games between Stone and that
 // anchor from the same start position and book moves, colours swapped),

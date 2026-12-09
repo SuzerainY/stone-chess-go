@@ -19,6 +19,8 @@ const (
 	IdentityFile = "identity.txt"
 )
 
+var errNotPlayed = errors.New("was not played")
+
 type played struct {
 	slug     string
 	identity []byte
@@ -52,33 +54,44 @@ func Estimate(enginesPath, runDir string) (Report, error) {
 }
 
 func (r *run) load(runDir string, a *Anchor) error {
-	slug := Slug(a.Name)
-	dir := filepath.Join(runDir, slug)
-	identity, err := os.ReadFile(filepath.Join(dir, IdentityFile))
-	if errors.Is(err, fs.ErrNotExist) {
-		r.problems = append(r.problems, fmt.Sprintf("block %s was not played: no %s", slug, IdentityFile))
+	p, err := loadBlock(runDir, r.roster.Stone.Name, a)
+	if errors.Is(err, errNotPlayed) {
+		r.problems = append(r.problems, err.Error())
 		return nil
 	}
 	if err != nil {
 		return err
 	}
+	r.blocks = append(r.blocks, p)
+	return nil
+}
+
+func loadBlock(runDir, stone string, a *Anchor) (*played, error) {
+	slug := Slug(a.Name)
+	dir := filepath.Join(runDir, slug)
+	identity, err := os.ReadFile(filepath.Join(dir, IdentityFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("block %s %w: no %s", slug, errNotPlayed, IdentityFile)
+	}
+	if err != nil {
+		return nil, err
+	}
 	b, err := readBlockFile(filepath.Join(dir, EventsFile))
 	if err != nil {
-		return fmt.Errorf("block %s: %w", slug, err)
+		return nil, fmt.Errorf("block %s: %w", slug, err)
 	}
 	rulings, err := readFaultsFile(filepath.Join(dir, FaultsFile))
 	if err != nil {
-		return fmt.Errorf("block %s: %w", slug, err)
+		return nil, fmt.Errorf("block %s: %w", slug, err)
 	}
-	p := played{slug: slug, identity: identity, block: b, result: judgeBlock(&b, r.roster.Stone.Name, a, rulings)}
+	p := played{slug: slug, identity: identity, block: b, result: judgeBlock(&b, stone, a, rulings)}
 	if p.result.hasFaults() {
-		p.logLines, err = linesNaming(filepath.Join(dir, LogFile), r.roster.Stone.Name)
+		p.logLines, err = linesNaming(filepath.Join(dir, LogFile), stone)
 		if err != nil {
-			return fmt.Errorf("block %s: %w", slug, err)
+			return nil, fmt.Errorf("block %s: %w", slug, err)
 		}
 	}
-	r.blocks = append(r.blocks, &p)
-	return nil
+	return &p, nil
 }
 
 func readBlockFile(path string) (block, error) {

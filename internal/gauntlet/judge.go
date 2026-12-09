@@ -23,6 +23,7 @@ type blockResult struct {
 	games        int
 	draws        int
 	stoneFaults  []*game
+	unexplained  int
 	anchorFaults []anchorFault
 	openings     map[int]string
 	problems     []string
@@ -154,6 +155,7 @@ func (res *blockResult) rule(rulings map[int]ruling) {
 func (res *blockResult) charge(g *game, r ruling) {
 	switch r.cause {
 	case causeStone:
+		res.unexplained++
 		res.problems = append(res.problems, fmt.Sprintf("Stone fault in %s; fix Stone and rerun every block,"+
 			" unless %s records that the anchor or something outside Stone caused it", describeGame(g), FaultsFile))
 	case causeAnchor:

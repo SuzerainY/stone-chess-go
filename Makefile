@@ -27,6 +27,7 @@ test:
 	sh scripts/check-games_test.sh
 	sh scripts/evidence_test.sh
 	sh scripts/fetch-book_test.sh
+	sh scripts/gauntlet_test.sh
 	sh scripts/sprt_test.sh
 	sh scripts/worktree-build_test.sh
 

@@ -15,18 +15,20 @@ import (
 const (
 	prepareArgs  = 3
 	estimateArgs = 2
+	blocksArgs   = 2
 )
 
 var (
-	errCommand  = errors.New("want a command: prepare or estimate")
+	errCommand  = errors.New("want a command: prepare, blocks or estimate")
 	errPrepare  = errors.New("want prepare <engines.tsv> <stone-exe> <args-dir>")
 	errEstimate = errors.New("want estimate <engines.tsv> <run-dir>")
+	errBlocks   = errors.New("want blocks <engines.tsv> <run-dir>")
 	errInvalid  = errors.New("the gauntlet is not valid; see the FAIL lines")
 )
 
 type command func(ctx context.Context, args []string, w io.Writer) error
 
-var commands = map[string]command{"prepare": prepare, "estimate": estimate}
+var commands = map[string]command{"prepare": prepare, "blocks": blocks, "estimate": estimate}
 
 func main() {
 	log.SetFlags(0)
@@ -63,6 +65,17 @@ func printSlugs(w io.Writer, slugs []string) error {
 		return fmt.Errorf("write slugs: %w", err)
 	}
 	return nil
+}
+
+func blocks(_ context.Context, args []string, w io.Writer) error {
+	if len(args) != blocksArgs {
+		return errBlocks
+	}
+	statuses, err := gauntlet.BlockStatuses(args[0], args[1])
+	if err != nil {
+		return err
+	}
+	return gauntlet.WriteBlockStatuses(w, statuses)
 }
 
 func estimate(_ context.Context, args []string, w io.Writer) error {
