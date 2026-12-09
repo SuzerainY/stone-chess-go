@@ -37,12 +37,12 @@ Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com
 
 ### Before the first start
 
-- **lichess-bot at a pinned commit.** Its git tags stop in 2018, so pin by commit. Install it once, with its own virtual environment (Python 3.11 or newer):
+- **lichess-bot at a pinned commit of our fork.** The fork is upstream's 2026.11.22.1 (a31b965) plus one fix: a challenge request that timed out is not sent again, because the retry could create a second challenge and start two games at once ([lichess-bot-devs/lichess-bot#1276](https://github.com/lichess-bot-devs/lichess-bot/pull/1276)). Once upstream has the fix, pin upstream again. Its git tags stop in 2018, so pin by commit. Install it once, with its own virtual environment (Python 3.11 or newer):
 
   ```sh
-  git clone https://github.com/lichess-bot-devs/lichess-bot.git
+  git clone https://github.com/SuzerainY/lichess-bot.git
   cd lichess-bot
-  git checkout a31b965                                    # version 2026.11.22.1
+  git checkout 355d00c                                    # 2026.11.22.1 and the challenge-retry fix
   python -m venv venv
   venv/Scripts/python -m pip install -r requirements.txt  # venv/bin/python on Linux and macOS
   ```
