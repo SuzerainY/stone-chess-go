@@ -51,6 +51,7 @@ func selectReviews(sel Selection) ([]review, error) {
 	slices.SortFunc(reviews, func(a, b review) int {
 		return cmp.Or(a.start.Compare(b.start), cmp.Compare(a.id, b.id))
 	})
+	fillRatingsAfter(reviews)
 	return reviews, nil
 }
 

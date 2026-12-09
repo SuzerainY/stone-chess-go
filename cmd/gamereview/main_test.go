@@ -18,7 +18,7 @@ func TestScanWritesItsTablesAndReportsTheCount(t *testing.T) {
 	if err := run([]string{"scan", "-out", dir, "-since", "2026-12-01T00:00:00Z", games}, &out); err != nil {
 		t.Fatalf("run: %v", err)
 	}
-	if got, want := out.String(), "scanned 5 games\n"; got != want {
+	if got, want := out.String(), "scanned 6 games\n"; got != want {
 		t.Errorf("printed %q, want %q", got, want)
 	}
 }

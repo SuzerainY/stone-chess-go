@@ -32,13 +32,15 @@
 // lichess-bot log and are not written yet.
 //
 // The end of a game comes from replaying it. A decisive result is "mate"
-// when the side to move is checkmated; a draw is "stalemate",
-// "insufficient", "fifty" or "threefold" when the final position shows it,
-// in that order. board decides each rule: insufficient material is IsDraw on
-// the final FEN without its history, threefold is IsDraw with it, and the
-// fifty-move rule is the FEN's halfmove clock. Otherwise the Termination tag
-// decides: "Normal" is "resign" or "agreement", "Time forfeit" "timeout",
-// and "Abandoned", "Rules infraction" and "Unterminated" "abandoned",
+// when the side to move is checkmated. A draw lists every rule its final
+// position meets, comma-separated in the order "stalemate", "threefold",
+// "fifty", "insufficient", because each points to a different fault.
+// Threefold is the final position occurring a third time, compared by its
+// FEN without the clocks; fifty is a halfmove clock of 100 or more;
+// insufficient is board's insufficient material on the final FEN with its
+// clocks reset. Otherwise the Termination tag decides:
+// "Normal" is "resign" or "agreement", "Time forfeit" "timeout", and
+// "Abandoned", "Rules infraction" and "Unterminated" "abandoned",
 // "infraction" and "unterminated". A Result of "*" is "unfinished", and any
 // other Termination is "other".
 //
@@ -47,20 +49,32 @@
 // won it. "depth_collapse" flags a Stone move searched to depth 4 or less
 // with more than 10 s on its clock, except when it had one legal move or
 // reported a mate, because Stone's timed search stops early in both cases.
-// "draw_from_winning" flags a stalemate, fifty-move or threefold draw after
-// which Stone's last eval was +150 or better.
+// "draw_from_winning" flags a game drawn by any rule above in which Stone's
+// eval was +150 or better on at least 3 of its moves in the window before
+// the draw, at the first of them. The window starts at the earlier of
+// Stone's 10th-to-last move and the first position after the last capture
+// or pawn move: a Stone that sees a fifty-move or repetition draw coming
+// evaluates its last moves as 0, so its last eval cannot show the lost win.
 //
 // Output. Scan writes four tab-separated files with a header row into a new
 // directory: games.tsv, one row per game; moves.tsv, one row per ply;
 // flags.tsv, one row per hit; summary.tsv, in long form (section, group,
-// metric, value). Games are in order of start time, then ID. The summary
-// holds the score by colour, time control and opponent type with Elo and its
-// 95% margin, which are left out when the margin reaches a score of 0 or 1;
-// Stone's rating before its first and after its last rated game of each
-// speed; ends by type; Stone's depth by eval.Phase bucket (17-24, 9-16,
-// 0-8) and time control, as a nearest-rank median and 10th percentile;
-// Stone's mean and lowest clock after its moves 20, 40 and 60, with the
-// number of games that reached them; the score of each opening key, Stone's
-// colour and the first 6 plies in SAN, and of its 2-ply rollup; and each
-// check's count per 100 Stone moves.
+// metric, value). Games are in order of start time, then ID. Stone's rating
+// after a rated game is its rating plus RatingDiff, or else the rating Stone
+// took into its next selected rated game of the same speed; a casual game
+// has none. The summary holds:
+//   - the score overall, by colour, rated or casual, time control and
+//     opponent type, with wins, draws, losses and the opponents' mean
+//     rating, and from 10 games Elo with its 95% margin, left out when the
+//     margin reaches a score of 0 or 1;
+//   - Stone's latest rating in each speed;
+//   - ends by type;
+//   - Stone's depth by eval.Phase bucket (17-24, 9-16, 0-8) and time
+//     control, as a nearest-rank median and 10th percentile, leaving out the
+//     moves depth_collapse leaves out;
+//   - Stone's mean and lowest clock after its moves 20, 40 and 60, with the
+//     number of games that reached them;
+//   - the same result rows for each opening key, Stone's colour and the
+//     first 6 plies in SAN, and for its 2-ply rollup;
+//   - each check's count per 100 Stone moves.
 package gamereview

@@ -182,7 +182,7 @@ func TestSinceKeepsAGameStartedAtThatInstant(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Scan: %v", err)
 	}
-	if rows := strings.Count(readOutput(t, out, gamesFile), "\n"); rows != 6 {
-		t.Errorf("games.tsv has %d lines, want the header and 5 games", rows)
+	if rows := strings.Count(readOutput(t, out, gamesFile), "\n"); rows != 7 {
+		t.Errorf("games.tsv has %d lines, want the header and 6 games", rows)
 	}
 }

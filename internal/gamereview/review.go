@@ -16,7 +16,10 @@ type review struct {
 	tags        map[string]string
 	timeControl timeControl
 	outcome     outcome
+	state       finalState
+	rules       ruleSet
 	end         string
+	ratingAfter string
 	replay
 }
 
@@ -57,17 +60,20 @@ func reviewTagged(g *notation.Game) (review, error) {
 	if err != nil {
 		return review{}, err
 	}
-	state, err := finalStateOf(&played.final)
+	state, err := finalStateOf(&played)
 	if err != nil {
 		return review{}, err
 	}
+	rules := endRules(&state, o)
 	return review{
 		id:          g.Tags[gameIDTag],
 		start:       start,
 		tags:        g.Tags,
 		timeControl: tc,
 		outcome:     o,
-		end:         gameEnd(&state, o, g.Tags[terminationTag]),
+		state:       state,
+		rules:       rules,
+		end:         gameEnd(rules, o, g.Tags[terminationTag]),
 		replay:      played,
 	}, nil
 }
@@ -96,6 +102,18 @@ func (r *review) stoneMoveCount() int {
 		n++
 	}
 	return n
+}
+
+func (r *review) nthLastStonePly(n int) int {
+	for i := range slices.Backward(r.moves) {
+		if r.moves[i].colour == r.stone {
+			n--
+		}
+		if n == 0 {
+			return r.moves[i].number
+		}
+	}
+	return 0
 }
 
 func (r *review) lastStoneEval() (stoneEval, bool) {

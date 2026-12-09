@@ -35,7 +35,7 @@ func gamesTable(reviews []review) table {
 		lastCP, lastMate := lastEvalCells(r)
 		t.add(
 			r.id, r.start.UTC().Format(isoLayout), colourNames[r.stone], opponentKind(r),
-			r.tags[eloTags[r.opponent()]], r.tags[eloTags[r.stone]], ratingAfter(r.tags, r.stone),
+			r.tags[eloTags[r.opponent()]], r.tags[eloTags[r.stone]], r.ratingAfter,
 			ratedText(r.tags[eventTag]), r.timeControl.text, r.result(), r.end, r.tags[terminationTag],
 			strconv.Itoa(len(r.moves)), strconv.Itoa(r.stoneMoveCount()), lastCP, lastMate,
 			r.tags[ecoTag], r.tags[openingTag], openingKey(r, openingPlies), openingKey(r, rollupPlies),

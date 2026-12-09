@@ -46,7 +46,7 @@ func depthSummary(s *table, reviews []review) {
 	for i := range reviews {
 		r := &reviews[i]
 		for m := range r.stoneMoves() {
-			if m.evaluated {
+			if depthMeasured(m) {
 				byBucket := depths[r.timeControl.text]
 				bucket := phaseBuckets[m.phase]
 				byBucket[bucket] = append(byBucket[bucket], m.eval.depth)

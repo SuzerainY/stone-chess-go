@@ -2,6 +2,7 @@ package gamereview
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
@@ -31,7 +32,11 @@ const (
 	endUnterminated = "unterminated"
 	endUnfinished   = "unfinished"
 	endOther        = "other"
+	endSeparator    = ","
 	fiftyMovePlies  = 100
+	threefoldCount  = 3
+	positionFields  = 4
+	clocksReset     = " 0 1"
 	resultWin       = "win"
 	resultDraw      = "draw"
 	resultLoss      = "loss"
@@ -62,25 +67,37 @@ type finalState struct {
 	legal        int
 	inCheck      bool
 	halfmove     int
-	drawByRule   bool
+	repetitions  int
 	insufficient bool
 }
 
+type ruleSet uint8
+
+const (
+	ruleMate ruleSet = 1 << iota
+	ruleStalemate
+	ruleThreefold
+	ruleFifty
+	ruleInsufficient
+)
+
+const drawRules = ruleStalemate | ruleThreefold | ruleFifty | ruleInsufficient
+
 type ruleEnd struct {
-	name string
-	test func(*finalState) bool
+	rule  ruleSet
+	name  string
+	holds func(*finalState) bool
 }
 
-var decisiveRules = []ruleEnd{{endMate, func(s *finalState) bool { return s.legal == 0 && s.inCheck }}}
-
-var drawRules = []ruleEnd{
-	{endStalemate, func(s *finalState) bool { return s.legal == 0 && !s.inCheck }},
-	{endInsufficient, func(s *finalState) bool { return s.insufficient && s.halfmove < fiftyMovePlies }},
-	{endFifty, func(s *finalState) bool { return s.halfmove >= fiftyMovePlies }},
-	{endThreefold, func(s *finalState) bool { return s.drawByRule }},
+var ruleEnds = []ruleEnd{
+	{ruleMate, endMate, func(s *finalState) bool { return s.legal == 0 && s.inCheck }},
+	{ruleStalemate, endStalemate, func(s *finalState) bool { return s.legal == 0 && !s.inCheck }},
+	{ruleThreefold, endThreefold, func(s *finalState) bool { return s.repetitions >= threefoldCount }},
+	{ruleFifty, endFifty, func(s *finalState) bool { return s.halfmove >= fiftyMovePlies }},
+	{ruleInsufficient, endInsufficient, func(s *finalState) bool { return s.insufficient }},
 }
 
-var rulesByOutcome = [numOutcomes][]ruleEnd{whiteWon: decisiveRules, blackWon: decisiveRules, drawn: drawRules}
+var outcomeRules = [numOutcomes]ruleSet{whiteWon: ruleMate, blackWon: ruleMate, drawn: drawRules}
 
 func parseOutcome(result string) (outcome, error) {
 	o, ok := outcomes[result]
@@ -90,33 +107,66 @@ func parseOutcome(result string) (outcome, error) {
 	return o, nil
 }
 
-func finalStateOf(p *board.Position) (finalState, error) {
-	fen := p.FEN()
+func finalStateOf(r *replay) (finalState, error) {
+	fen := r.final.FEN()
 	halfmove, err := fenNumber(fen, halfmoveField)
 	if err != nil {
 		return finalState{}, err
 	}
-	fresh, err := board.ParseFEN(fen)
+	key := positionKey(fen)
+	reset, err := board.ParseFEN(key + clocksReset)
 	if err != nil {
 		return finalState{}, fmt.Errorf("final position: %w", err)
 	}
 	return finalState{
-		legal:        legalMoves(p),
-		inCheck:      p.InCheck(),
+		legal:        legalMoves(&r.final),
+		inCheck:      r.final.InCheck(),
 		halfmove:     halfmove,
-		drawByRule:   p.IsDraw(0),
-		insufficient: fresh.IsDraw(0),
+		repetitions:  occurrences(r.moves, key),
+		insufficient: reset.IsDraw(0),
 	}, nil
 }
 
-func gameEnd(s *finalState, o outcome, termination string) string {
-	for _, rule := range rulesByOutcome[o] {
-		if rule.test(s) {
-			return rule.name
+func positionKey(fen string) string {
+	return strings.Join(strings.Fields(fen)[:positionFields], " ")
+}
+
+func occurrences(moves []move, key string) int {
+	n := 1
+	for i := range moves {
+		if positionKey(moves[i].fen) == key {
+			n++
 		}
+	}
+	return n
+}
+
+func endRules(s *finalState, o outcome) ruleSet {
+	var held ruleSet
+	for _, e := range ruleEnds {
+		if e.holds(s) {
+			held |= e.rule
+		}
+	}
+	return held & outcomeRules[o]
+}
+
+func gameEnd(rules ruleSet, o outcome, termination string) string {
+	if rules != 0 {
+		return ruleNames(rules)
 	}
 	if ends, ok := terminationEnds[termination]; ok {
 		return ends[o]
 	}
 	return endOther
+}
+
+func ruleNames(rules ruleSet) string {
+	names := make([]string, 0, len(ruleEnds))
+	for _, e := range ruleEnds {
+		if rules&e.rule != 0 {
+			names = append(names, e.name)
+		}
+	}
+	return strings.Join(names, endSeparator)
 }

@@ -2,5 +2,6 @@ game	utc_start	stone_colour	opponent	opponent_rating	stone_rating	stone_rating_a
 game0001	2026-12-08T10:00:00Z	b	human	1400	1500	1508	rated	180+2	win	mate	Normal	4	2	1000	1	A00	Barnes Opening: Fool's Mate	b f3 e5 g4 Qh4#	b f3 e5
 game0002	2026-12-08T10:10:00Z	w	bot	1650	1700		casual	180+2	draw	threefold	Normal	8	4	160				w Nf3 Nf6 Ng1 Ng8 Nf3 Nf6	w Nf3 Nf6
 game0003	2026-12-08T10:20:00Z	w	bot	1800	1700		casual	300+3	loss	timeout	Time forfeit	3	2	25				w e4 e5 Nf3	w e4 e5
-game0004	2026-12-08T10:30:00Z	w	bot	1900	1600		rated	600+0	loss	mate	Normal	2	1	-500				w Rc1 Rxc1#	w Rc1 Rxc1#
+game0004	2026-12-08T10:30:00Z	w	bot	1900	1600	1610	rated	600+0	loss	mate	Normal	2	1	-500				w Rc1 Rxc1#	w Rc1 Rxc1#
 game0005	2026-12-08T10:40:00Z						rated	180+2		unterminated	Unterminated	1	0						
+game0006	2026-12-08T10:50:00Z	w	human	1550	1610	1611	rated	600+0	draw	threefold,fifty	Normal	8	4	0				w Rb3 Ka7 Rb2 Ka8 Rb3 Ka7	w Rb3 Ka7

@@ -5,7 +5,6 @@ import (
 	"maps"
 	"slices"
 	"strconv"
-	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
@@ -43,11 +42,11 @@ func scoreSummary(s *table, reviews []review) {
 		if !r.known() {
 			continue
 		}
-		for _, g := range []string{allGroup, colourNames[r.stone], r.timeControl.text, opponentKind(r)} {
+		for _, g := range scoreGroups(r) {
 			if groups[g] == nil {
 				groups[g] = &tally{}
 			}
-			groups[g].add(r.result())
+			groups[g].addGame(r)
 		}
 	}
 	for _, g := range scoreOrder(reviews) {
@@ -57,8 +56,12 @@ func scoreSummary(s *table, reviews []review) {
 	}
 }
 
+func scoreGroups(r *review) []string {
+	return []string{allGroup, colourNames[r.stone], ratedText(r.tags[eventTag]), r.timeControl.text, opponentKind(r)}
+}
+
 func scoreOrder(reviews []review) []string {
-	order := []string{allGroup, colourNames[chess.White], colourNames[chess.Black]}
+	order := []string{allGroup, colourNames[chess.White], colourNames[chess.Black], rated, casual}
 	for _, tc := range timeControlOrder(reviews) {
 		order = append(order, tc.text)
 	}
@@ -66,48 +69,26 @@ func scoreOrder(reviews []review) []string {
 }
 
 func scoreRows(s *table, group string, t *tally) {
+	resultRows(s, "score", group, t)
+	elo, margin, ok := t.elo()
+	if ok {
+		s.add("score", group, "elo", whole(elo))
+		s.add("score", group, "elo_err95", whole(margin))
+	}
+}
+
+func resultRows(s *table, section, group string, t *tally) {
 	if t.games() == 0 {
 		return
 	}
-	s.add("score", group, "games", strconv.Itoa(t.games()))
-	s.add("score", group, "wins", strconv.Itoa(t.wins))
-	s.add("score", group, "draws", strconv.Itoa(t.draws))
-	s.add("score", group, "losses", strconv.Itoa(t.losses))
-	s.add("score", group, "score_pct", fixed(percentBase*t.score(), decimals))
-	elo, margin, ok := t.elo()
-	if ok {
-		s.add("score", group, "elo", fixed(elo, 0))
-		s.add("score", group, "elo_err95", fixed(margin, 0))
+	s.add(section, group, "games", strconv.Itoa(t.games()))
+	s.add(section, group, "wins", strconv.Itoa(t.wins))
+	s.add(section, group, "draws", strconv.Itoa(t.draws))
+	s.add(section, group, "losses", strconv.Itoa(t.losses))
+	s.add(section, group, "score_pct", fixed(percentBase*t.score(), decimals))
+	if mean, ok := t.meanRating(); ok {
+		s.add(section, group, "opponent_rating_mean", whole(mean))
 	}
-}
-
-func ratingSummary(s *table, reviews []review) {
-	first, last := map[string]string{}, map[string]string{}
-	var order []string
-	for i := range reviews {
-		r := &reviews[i]
-		speed := speedOf(r.tags[eventTag])
-		if !r.known() || ratedText(r.tags[eventTag]) != rated || speed == "" {
-			continue
-		}
-		if _, seen := first[speed]; !seen {
-			first[speed] = r.tags[eloTags[r.stone]]
-			order = append(order, speed)
-		}
-		last[speed] = ratingAfter(r.tags, r.stone)
-	}
-	for _, speed := range order {
-		s.add("rating", speed, "first_before", first[speed])
-		s.add("rating", speed, "last_after", last[speed])
-	}
-}
-
-func speedOf(event string) string {
-	words := strings.Fields(event)
-	if len(words) < 2 {
-		return ""
-	}
-	return words[1]
 }
 
 func endSummary(s *table, reviews []review) {

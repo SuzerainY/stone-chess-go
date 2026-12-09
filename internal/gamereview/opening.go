@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
@@ -44,7 +43,7 @@ func openingSummary(s *table, reviews []review) {
 			if groups[key] == nil {
 				groups[key] = &tally{}
 			}
-			groups[key].add(r.result())
+			groups[key].addGame(r)
 		}
 		openingRows(s, level.section, groups)
 	}
@@ -55,11 +54,6 @@ func openingRows(s *table, section string, groups map[string]*tally) {
 		return cmp.Or(cmp.Compare(groups[b].games(), groups[a].games()), cmp.Compare(a, b))
 	})
 	for _, key := range keys {
-		t := groups[key]
-		if t.games() == 0 {
-			continue
-		}
-		s.add(section, key, "games", strconv.Itoa(t.games()))
-		s.add(section, key, "score_pct", fixed(percentBase*t.score(), decimals))
+		resultRows(s, section, key, groups[key])
 	}
 }
