@@ -1,4 +1,4 @@
-- [Dev machine toolchain](dev-machine-toolchain.md) — GOAMD64 is v1 locally (set v3 for NPS); SAC off since 2026-12-06, report if it returns
+- [Dev machine toolchain](dev-machine-toolchain.md) — GOAMD64 v1 locally (set v3 for NPS); v3 runtime CPU check exits 1, no SIGILL; SAC off
 - [Stacked branches after squash](stacked-branch-squash-merges.md) — add/add conflicts on merging main; verify superset, take ours
 - [Magic search cost](magic-search-cost.md) — search 183 ms at startup vs 1.2 ms from stored factors; value-typed table lookup 2.3–2.4 ns
 - [Table loads not folded](go-compiler-table-loads.md) — var array lookups stay memory loads even with constant index (Shift)
@@ -12,4 +12,8 @@
 - [Search testing pitfalls](search-testing-pitfalls.md) — stop tests need node caps; equivalent alpha-beta mutants; PV zero value; core 11.0 Mnps
 - [Quiescence cost](quiescence-cost.md) — qsearch profile shares; IsDraw in qsearch ~1%; slice param cost GenerateLegal 2.5%; multi-queen depth 1 is 252k nodes
 - [fastchess local](fastchess-local.md) — 1.8.3 path; tc in seconds (3+0 = 1 ms floor); absolute engine cmd; PGN shows +dirty stamp
-- [lichess-bot local](lichess-bot-local.md) — a31b965 venv; move_overhead stacks; offline validation; infisical shim; log-review method and first-session lag
+- [Next.js site toolchain](nextjs-site-toolchain.md) — AGENTS.md; tsc; CDP; vitest 3 + vite 6; Suspense hides no-JS; route-cache stale; chessground
+- [Windows download trust](windows-download-trust.md) — MOTW exe runs with no SmartScreen via CreateProcess; Defender clean; SAC blocks, no override
+- [lichess-bot local](lichess-bot-local.md) — a31b965 venv; move_overhead stacks; offline validation; infisical shim; log-review method, session 1 and 2 lag, parser pitfall
+- [Work in a separate worktree](feedback-separate-worktree.md) — keep the main checkout on main; others run git there
+- [Lichess live API](lichess-public-api-live.md) — CORS *, status may lack game id (current-game fallback), 3-ply delay, burst, embeds not live

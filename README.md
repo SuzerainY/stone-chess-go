@@ -111,13 +111,13 @@ Before playing more, check:
 
 ### Matchmaking
 
-When Stone has been idle for 15 minutes, it challenges a bot to a rated game, and it never challenges while a game is in progress. The settings:
+When Stone has been idle for 5 minutes, it challenges a bot to a rated game, and it never challenges while a game is in progress. The settings:
 - **Time controls:** 3+2, 5+3 or 10+5, each picked a third of the time. They are lichess-bot's default matchmaking settings plus two `overrides`, each fixing one base and one increment, because lichess-bot would otherwise pick the base and the increment independently. Matchmaking never offers a game without increment: below about 10 to 15 seconds on the clock without increment, Stone plays every move at the 1 ms floor ([roadmap](docs/roadmap.md), Phase 2).
 - **Opponents:** bots rated 1500 to 2000 in that game's speed, fixed limits, with `opponent_rating_difference` off. lichess-bot would otherwise centre the band on Stone's own rating, which is still the provisional 3000.
 - **After about 20 rated games** have settled Stone's rating, the band moves to Stone's rating ±250, and to ±400 if too many bots decline. That is a separate change to this configuration.
 - **A bot that declines** is not challenged again that day (`challenge_filter: coarse`).
 - **Rematches:** lichess-bot keeps no record of the bots Stone has challenged, so it may challenge the same bot again. It picks uniformly from the bots online in the band. The cap of 1 a day applies only to challenges Stone receives.
-- **The 15-minute idle time** leaves humans a window to challenge between bot games. It also keeps Stone under Lichess's limit of 100 games a day against bots, which lichess-bot warns about if the idle time is under 15 minutes.
+- **The 5-minute idle time** gets Stone more rated games while its rating settles, and still leaves humans a window to challenge between bot games. Back-to-back 3+2 games can reach Lichess's limit of 100 games a day against bots. lichess-bot warns about this at startup for any idle time under 15 minutes. When Lichess refuses a challenge because of the limit, lichess-bot waits out the time Lichess gives before it challenges again.
 
 ## Contributing
 
