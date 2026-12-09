@@ -199,7 +199,8 @@ func TestCheckReportsEveryEngineThatFails(t *testing.T) {
 	second := newFakeEngine(t, "second.exe", "id name Second", hashOption)
 	wrongSum := first.anchor(t, "First")
 	wrongSum.SHA256[0] ^= 1
-	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{wrongSum, second.anchor(t, "Second", Option{"Hash", "0"})}}
+	badHash := second.anchor(t, "Second", Option{"Hash", "0"})
+	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{wrongSum, badHash}}
 	err := Check(checkContext(t), r, stone.path)
 	if !errors.Is(err, errSHA256Mismatch) || !errors.Is(err, uciclient.ErrOptionValue) {
 		t.Errorf("Check = %v, want both the SHA-256 and the Hash value refused", err)
