@@ -102,6 +102,15 @@
 // mate counts as ±1000. games.tsv adds the oracle's score after Stone's
 // move 12 and the first ply of the conversion and save runs below.
 //
+// Low clock. A Stone move is played in low clock when the clock at its start
+// is under a tenth of the base time and, with an increment, also under 5
+// increments: at 180+2 that is 10 s, because above it the increment alone
+// still gives Stone a budget. It is context for judging a mistake, not a
+// finding, so it is not a check. moves.tsv marks each Stone move 1 or 0 in
+// low_clock, games.tsv gives the first such ply in low_clock_ply, and the
+// summary gives, per time control, Stone's moves, how many were in low
+// clock and their share, and the mistakes and blunders among them.
+//
 // Batch checks, all on Stone's moves and from Stone's side, where before and
 // after are the oracle's scores around the move. A move is decided when
 // both are above +400, or both below -400; the same side must be ahead, so
@@ -118,8 +127,6 @@
 //   - "conversion" and "save": the first run of 10 or more Stone moves from
 //     positions at +300 or better in a game Stone drew or lost, or at -300 or
 //     worse in a game Stone drew or won.
-//   - "low_clock": every Stone move started with under a tenth of the base
-//     time on its clock.
 //   - "rule_draw": a game drawn by any rule, at the first Stone move of
 //     draw_from_winning's window, with the oracle's score before it. Near the
 //     end of a fifty-move draw the oracle also sees the limit coming and

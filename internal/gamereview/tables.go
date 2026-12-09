@@ -39,15 +39,17 @@ type moveColumns struct {
 }
 
 type layout struct {
-	games  []gameColumns
-	moves  []moveColumns
-	checks []check
+	games   []gameColumns
+	moves   []moveColumns
+	checks  []check
+	summary []summaryPart
 }
 
 var scanLayout = layout{
-	games:  []gameColumns{{gamesHeader, gameRow}},
-	moves:  []moveColumns{{movesHeader, moveRow}},
-	checks: scanChecks,
+	games:   []gameColumns{{gamesHeader, gameRow}},
+	moves:   []moveColumns{{movesHeader, moveRow}},
+	checks:  scanChecks,
+	summary: summaryParts,
 }
 
 func gamesTable(reviews []review, columns []gameColumns) table {

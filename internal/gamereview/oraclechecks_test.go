@@ -209,13 +209,6 @@ func TestConversionAndSaveNeedTenConsecutiveMovesAndTheResult(t *testing.T) {
 	}
 }
 
-func TestLowClockFlagsMovesMadeUnderATenthOfTheBase(t *testing.T) {
-	r := oracleReview(drawn, turn{clock: 18 * time.Second}, turn{clock: 18*time.Second - time.Millisecond})
-	if got, want := flagSummaries(lowClockCheck(&r)), []string{"low_clock@3=17999"}; !slices.Equal(got, want) {
-		t.Errorf("flags %q, want %q", got, want)
-	}
-}
-
 func TestRuleDrawReportsTheOracleAtTheDrawWindowStart(t *testing.T) {
 	turns := make([]turn, 12)
 	for i := range turns {

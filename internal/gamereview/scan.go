@@ -91,6 +91,7 @@ func checkSelected(sel Selection, n int) error {
 func tables(reviews []review, l *layout) []table {
 	flags := reviewFlags(reviews, l.checks)
 	return []table{
-		gamesTable(reviews, l.games), movesTable(reviews, l.moves), flagsTable(flags), summaryTable(reviews, flags),
+		gamesTable(reviews, l.games), movesTable(reviews, l.moves), flagsTable(flags),
+		summaryTable(reviews, flags, l.summary),
 	}
 }

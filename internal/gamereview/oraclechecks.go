@@ -10,7 +10,6 @@ const (
 	checkNoProgress        = "no_progress"
 	checkConversion        = "conversion"
 	checkSave              = "save"
-	checkLowClock          = "low_clock"
 	checkRuleDraw          = "rule_draw"
 	checkMateContradiction = "mate_contradiction"
 	blunderLoss            = 20
@@ -22,13 +21,12 @@ const (
 	advantageCP            = 300
 	noProgressHalfmoves    = 40
 	advantageMoves         = 10
-	lowClockFraction       = 10
 	ruleDrawRules          = drawRules
 )
 
 var batchChecks = []check{
 	moveLossCheck, evalBlindnessCheck, openingCheck, noProgressCheck, conversionCheck, saveCheck,
-	lowClockCheck, ruleDrawCheck, mateContradictionCheck,
+	ruleDrawCheck, mateContradictionCheck,
 }
 
 var lossSeverities = []struct {
@@ -147,20 +145,6 @@ func firstRun(r *review, holds func(*move) bool) (run, bool) {
 		return run{}, false
 	}
 	return runs[0], true
-}
-
-func lowClockCheck(r *review) []flag {
-	low := r.timeControl.base / lowClockFraction
-	var flags []flag
-	for m := range r.stoneMoves() {
-		if m.clockBefore < low {
-			flags = append(flags, flag{
-				game: r.id, ply: m.number, check: checkLowClock,
-				value: millis(m.clockBefore), threshold: millis(low),
-			})
-		}
-	}
-	return flags
 }
 
 func ruleDrawCheck(r *review) []flag {

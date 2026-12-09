@@ -5,8 +5,6 @@ game0002	3	draw_from_winning	3	3
 game0002	3	blunder	42.7	20
 game0002	7	blunder	42.7	20
 game0002	3	opening	-200	-70
-game0002	5	low_clock	9000	18000
-game0002	7	low_clock	8000	18000
 game0002	1	rule_draw	0	
 game0003	3	termination	timeout	
 game0004	1	mate_contradiction	-500 depth 2	#-1

@@ -15,9 +15,12 @@ var oracleMovesHeader = []string{
 }
 
 var batchLayout = layout{
-	games:  append(slices.Clone(scanLayout.games), gameColumns{oracleGamesHeader, oracleGameRow}),
-	moves:  append(slices.Clone(scanLayout.moves), moveColumns{oracleMovesHeader, oracleMoveRow}),
-	checks: append(slices.Clone(scanLayout.checks), batchChecks...),
+	games: append(slices.Clone(scanLayout.games),
+		gameColumns{oracleGamesHeader, oracleGameRow}, gameColumns{[]string{"low_clock_ply"}, firstLowClockCell}),
+	moves: append(slices.Clone(scanLayout.moves),
+		moveColumns{oracleMovesHeader, oracleMoveRow}, moveColumns{[]string{"low_clock"}, lowClockCell}),
+	checks:  append(slices.Clone(scanLayout.checks), batchChecks...),
+	summary: append(slices.Clone(scanLayout.summary), lowClockSummary),
 }
 
 func oracleGameRow(r *review) []string {

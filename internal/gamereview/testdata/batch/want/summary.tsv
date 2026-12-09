@@ -138,14 +138,27 @@ opening2	w e4 e5	draws	0
 opening2	w e4 e5	losses	1
 opening2	w e4 e5	score_pct	0.0
 opening2	w e4 e5	opponent_rating_mean	1800
+low_clock	180+2	stone_moves	6
+low_clock	180+2	low_clock_moves	2
+low_clock	180+2	low_clock_pct	33.3
+low_clock	180+2	low_clock_mistakes	0
+low_clock	180+2	low_clock_blunders	1
+low_clock	300+3	stone_moves	2
+low_clock	300+3	low_clock_moves	0
+low_clock	300+3	low_clock_pct	0.0
+low_clock	300+3	low_clock_mistakes	0
+low_clock	300+3	low_clock_blunders	0
+low_clock	600+0	stone_moves	5
+low_clock	600+0	low_clock_moves	0
+low_clock	600+0	low_clock_pct	0.0
+low_clock	600+0	low_clock_mistakes	0
+low_clock	600+0	low_clock_blunders	0
 flags	blunder	count	2
 flags	blunder	per100_stone_moves	15.38
 flags	depth_collapse	count	1
 flags	depth_collapse	per100_stone_moves	7.69
 flags	draw_from_winning	count	2
 flags	draw_from_winning	per100_stone_moves	15.38
-flags	low_clock	count	2
-flags	low_clock	per100_stone_moves	15.38
 flags	mate_contradiction	count	1
 flags	mate_contradiction	per100_stone_moves	7.69
 flags	no_progress	count	1

@@ -26,9 +26,9 @@ type summaryPart func(s *table, reviews []review)
 
 var summaryParts = []summaryPart{scoreSummary, ratingSummary, endSummary, depthSummary, clockSummary, openingSummary}
 
-func summaryTable(reviews []review, flags []flag) table {
+func summaryTable(reviews []review, flags []flag, parts []summaryPart) table {
 	s := table{name: summaryFile, header: summaryHeader}
-	for _, part := range summaryParts {
+	for _, part := range parts {
 		part(&s, reviews)
 	}
 	flagSummary(&s, reviews, flags)
