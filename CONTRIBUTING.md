@@ -96,8 +96,8 @@ Trailers go at the end of the message, one per line, in `Key: value` form.
 | Trailer | Required when | Example |
 |---|---|---|
 | `Bench:` | **Every commit on `main`**, once the `bench` command exists (Roadmap Phase 0) | `Bench: 4372855` |
-| `STC:` | The bench count changed | `STC: +12.4 ± 6.1, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 8+0.08` |
-| `LTC:` | Search, pruning, time-management and `net` changes; any change that claims a gain at depth | `LTC: +9.8 ± 5.0, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 7012 games, 40+0.4` |
+| `STC:` | The bench count changed | `STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 8+0.08` |
+| `LTC:` | Search, pruning, time-management and `net` changes; any change that claims a gain at depth | `LTC: +9.80 ± 5.00 nElo, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 7012 games, 40+0.4` |
 | `NPS:` | `perf` commits | `NPS: 1.21M → 1.34M (+10.7%), median of 5 bench runs` |
 | `Net:` | `net` commits | `Net: stone-3f9a1c0e2b7d.nnue` |
 | `Data:` | `net` commits | `Data: lichess-2026-10 positions rescored at 5k nodes, 1.2B; self-play v0.7, 400M` |
@@ -112,8 +112,8 @@ Skip a move when the side to move can pass and still fail high.
 Reduction R = 3 + depth / 4. Disabled when in check, when the side
 to move has only pawns, and right after another null move.
 
-STC: +32.1 ± 9.8, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 2468 games, 8+0.08
-LTC: +28.4 ± 8.1, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 3104 games, 40+0.4
+STC: +32.10 ± 9.80 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 2468 games, 8+0.08
+LTC: +28.40 ± 8.10 nElo, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 3104 games, 40+0.4
 Bench: 4372855
 ```
 
@@ -137,7 +137,8 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 - **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), with the project's standard opening book. Time controls: STC 8+0.08, LTC 40+0.4.
 - **SPRT model:** normalized Elo (nElo), with pentanomial statistics. Each opening is played twice, once with each colour, and the two games count as one pair. The bounds, and the Elo in the `STC:` and `LTC:` trailers, are in nElo.
 - While the engine is below about 2500 CCRL (up to Roadmap Phase 4), gainer bounds of `[0, 10]` are acceptable, because early gains are large and wider bounds give results faster.
-- Copy the result lines from fastchess or OpenBench exactly into the trailers. Don't round them or retype them.
+- **Running one:** `sh scripts/sprt.sh stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]` builds HEAD and the base with `GOAMD64=v3`, refuses uncommitted changes, plays the SPRT, checks the games for crashes, illegal moves and time losses, and prints the trailer. It tests a gainer at `[0, 10]`, allowed below about 2500 CCRL as above, and a non-regression change at `[-5, 0]`.
+- Copy the trailer from `sprt.sh`, or the result lines from OpenBench, exactly. Don't round them or retype them.
 - An SPRT that fails can't be rerun until it passes. Change the idea, then test again.
 
 ---
