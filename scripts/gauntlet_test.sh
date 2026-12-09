@@ -89,6 +89,10 @@ while [ $# -gt 0 ]; do
 done
 printf '{"event":"tournament_finished","reason":"%s"}\n' "${FAKE_ENDING:-completed}" > "$events"
 [ -z "$FAKE_BUSY_AFTER" ] || echo "$FAKE_BUSY_AFTER" >> "$FAKE_PS"
+if [ -n "$FAKE_STARTED" ]; then
+    touch "$FAKE_STARTED"
+    sleep 60
+fi
 echo "Finished match"
 exit "${FAKE_STATUS:-0}"
 EOF
@@ -300,6 +304,25 @@ FAKE_BUILD_STATUS=1 fresh 2 "a failed build is refused" "the Stone build failed"
 
 FAKE_STATUS=1 FAKE_ENDING=interrupted fresh 1 "a failed fastchess leaves the block invalid" "^FAIL$" $(routine)
 holds "block.txt records fastchess's failure" 'grep -Fxq "fastchess exit 1" "$run_dir/alpha/block.txt"'
+
+rm -rf "$run_dir"
+: > "$FAKE_LOG"
+(cd "$repo" && FAKE_STARTED="$tmp/started" FAKE_ENDING=interrupted &&
+    export FAKE_STARTED FAKE_ENDING &&
+    exec perl -e 'setpgrp(0, 0); $SIG{INT} = "DEFAULT"; exec @ARGV or die' sh "$script" $(routine)) > "$tmp/output" 2>&1 &
+pid=$!
+waited=0
+while [ ! -e "$tmp/started" ] && [ "$waited" -lt 120 ] && kill -0 "$pid" 2> /dev/null; do
+    sleep 1
+    waited=$((waited + 1))
+done
+kill -INT -"$pid" 2> /dev/null
+wait "$pid"
+status=$?
+holds "Ctrl-C stops the gauntlet after the block in play" '[ "$status" -eq 1 ] && [ "$(played)" -eq 1 ] &&
+    [ ! -e "$run_dir/beta-one" ]'
+holds "Ctrl-C still records the block's end" 'grep -q "^end " "$run_dir/alpha/block.txt"'
+holds "Ctrl-C still prints the estimate" 'grep -q "^FAIL block alpha$" "$tmp/output"'
 
 rm -rf "$run_dir"
 : > "$FAKE_LOG"
