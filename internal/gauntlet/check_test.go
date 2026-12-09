@@ -151,6 +151,7 @@ func TestCheckRefusesAnAnchorThatDiffersFromTheList(t *testing.T) {
 	wrongSum.SHA256[0] ^= 1
 	missing := anchor.anchor(t, "Halogen3.0")
 	missing.Path += ".missing"
+	hash128, threads1 := Option{"Hash", "128"}, Option{"Threads", "1"}
 	cases := []struct {
 		name   string
 		anchor Anchor
@@ -158,7 +159,7 @@ func TestCheckRefusesAnAnchorThatDiffersFromTheList(t *testing.T) {
 	}{
 		{"another binary", wrongSum, errSHA256Mismatch},
 		{"a missing binary", missing, os.ErrNotExist},
-		{"an unknown option", anchor.anchor(t, "Halogen3.0", Option{"Threads", "1"}), uciclient.ErrUnknownOption},
+		{"an unknown option", anchor.anchor(t, "Halogen3.0", hash128, threads1), uciclient.ErrUnknownOption},
 		{"a Hash above the maximum", anchor.anchor(t, "Halogen3.0", Option{"Hash", "2048"}), uciclient.ErrOptionValue},
 	}
 	for _, c := range cases {
@@ -173,10 +174,10 @@ func TestCheckRefusesAnAnchorThatDiffersFromTheList(t *testing.T) {
 
 func TestCheckRefusesAStoneOptionStoneDoesNotHave(t *testing.T) {
 	stone := newFakeEngine(t, "stone.exe", "id name Stone")
-	anchor := newFakeEngine(t, "anchor.exe", "id name A")
+	anchor := newFakeEngine(t, "anchor.exe", "id name A", hashOption)
 	r := Roster{
 		Stone:   Stone{Name: "Stone", Options: []Option{{"Hash", "128"}}},
-		Anchors: []Anchor{anchor.anchor(t, "A")},
+		Anchors: []Anchor{anchor.anchor(t, "A", Option{"Hash", "128"})},
 	}
 	if err := Check(checkContext(t), r, stone.path); !errors.Is(err, uciclient.ErrUnknownOption) {
 		t.Errorf("Check = %v, want ErrUnknownOption", err)
@@ -184,8 +185,8 @@ func TestCheckRefusesAStoneOptionStoneDoesNotHave(t *testing.T) {
 }
 
 func TestCheckRefusesAStoneBinaryPathThatFastchessCannotStart(t *testing.T) {
-	anchor := newFakeEngine(t, "anchor.exe", "id name A")
-	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{anchor.anchor(t, "A")}}
+	anchor := newFakeEngine(t, "anchor.exe", "id name A", hashOption)
+	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{anchor.anchor(t, "A", Option{"Hash", "128"})}}
 	for _, exe := range []string{"stone.exe", absolute(t, "/my builds/stone.exe")} {
 		if err := Check(checkContext(t), r, exe); !errors.Is(err, errPath) {
 			t.Errorf("Check with Stone at %q = %v, want errPath", exe, err)
@@ -213,5 +214,57 @@ func TestCheckLeavesTheNameToTheListBecauseTheSHA256NamesTheBinary(t *testing.T)
 	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{quirky.anchor(t, "Halogen 3.0", Option{"Hash", "128"})}}
 	if err := Check(checkContext(t), r, stone.path); err != nil {
 		t.Errorf("Check = %v, want nil", err)
+	}
+}
+
+func TestCheckAcceptsTheProtocolOptionsWrittenInAnyCase(t *testing.T) {
+	threads := "option name Threads type spin default 1 min 1 max 8"
+	stone := newFakeEngine(t, "stone.exe", "id name Stone")
+	both := newFakeEngine(t, "both.exe", "id name Both", hashOption, threads)
+	anchor := both.anchor(t, "Both", Option{"hash", "128"}, Option{"THREADS", "1"})
+	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{anchor}}
+	if err := Check(checkContext(t), r, stone.path); err != nil {
+		t.Errorf("Check = %v, want nil", err)
+	}
+}
+
+func TestCheckRefusesAnAnchorWithoutAHashInTheList(t *testing.T) {
+	stone := newFakeEngine(t, "stone.exe", "id name Stone")
+	hashed := newFakeEngine(t, "hashed.exe", "id name Hashed", hashOption)
+	fixed := newFakeEngine(t, "fixed.exe", "id name Fixed")
+	for _, a := range []Anchor{hashed.anchor(t, "Hashed"), fixed.anchor(t, "Fixed")} {
+		r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{a}}
+		if err := Check(checkContext(t), r, stone.path); !errors.Is(err, errAnchorHash) {
+			t.Errorf("Check of %s = %v, want errAnchorHash", a.Name, err)
+		}
+	}
+}
+
+func TestCheckRequiresTheProtocolHashAndThreadsOfEveryEngineThatHasThem(t *testing.T) {
+	threads := "option name Threads type spin default 1 min 1 max 8"
+	both := newFakeEngine(t, "both.exe", "id name Both", hashOption, threads)
+	hash128, threads1 := Option{"Hash", "128"}, Option{"Threads", "1"}
+	cases := []struct {
+		name   string
+		stone  []Option
+		anchor Anchor
+		engine string
+		option string
+	}{
+		{"Threads left at its default", []Option{hash128}, both.anchor(t, "A", hash128), "A", "Threads=1"},
+		{"two threads", []Option{hash128}, both.anchor(t, "A", hash128, Option{"Threads", "2"}), "A", "Threads=1"},
+		{"another Hash", []Option{hash128}, both.anchor(t, "A", Option{"Hash", "64"}, threads1), "A", "Hash=128"},
+		{"Stone's Hash left at its default", nil, both.anchor(t, "A", hash128, threads1), "Stone", "Hash=128"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			stone := newFakeEngine(t, "stone.exe", "id name Stone", hashOption)
+			r := Roster{Stone: Stone{Name: "Stone", Options: c.stone}, Anchors: []Anchor{c.anchor}}
+			err := Check(checkContext(t), r, stone.path)
+			want := c.engine + ": " + errProtocolOption.Error() + " " + c.option
+			if !errors.Is(err, errProtocolOption) || !strings.Contains(err.Error(), want) {
+				t.Errorf("Check = %v, want %q", err, want)
+			}
+		})
 	}
 }

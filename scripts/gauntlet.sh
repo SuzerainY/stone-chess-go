@@ -8,7 +8,6 @@ exit_pairs=200
 tc=75+0.6
 concurrency=7
 seed=2700
-hash_option=option.Hash=128
 busy='^(fastchess|stockfish.*|stone.*|gamereview.*|python[0-9.]*|go|golangci-lint|.*\.test)(\.exe)?$'
 scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$scripts/worktree-build.sh"
@@ -62,13 +61,6 @@ check_identities() {
             diff "$run/$slug/identity.txt" "$run/build/identity.txt" >&2
             exit 2
         fi
-    done
-}
-
-check_hash() {
-    for slug in $(cat "$run/slugs.txt"); do
-        grep -Fxq "$hash_option" "$run/args/anchor-$slug.args" ||
-            refuse "anchor $slug has no Hash=128 in the engine list; every anchor plays with a 128 MB hash"
     done
 }
 
@@ -181,7 +173,6 @@ bench=$(bench_nodes "$stone")
 echo "stone $(git rev-parse --short=12 "$stone_commit") bench $bench"
 
 "$tool" prepare "$engines" "$stone" "$run/args" > "$run/slugs.txt" || refuse "gauntlet prepare failed; no game was played"
-check_hash
 check_selection
 identity > "$run/build/identity.txt"
 check_identities

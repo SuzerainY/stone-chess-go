@@ -21,6 +21,11 @@ const (
 
 type valueRule func(value string) error
 
+func (e *Engine) HasOption(name string) bool {
+	_, ok := e.options[optionKey(name)]
+	return ok
+}
+
 func (e *Engine) SetOption(ctx context.Context, name, value string) error {
 	if err := e.usable(); err != nil {
 		return fmt.Errorf("set option %q: %w", name, err)

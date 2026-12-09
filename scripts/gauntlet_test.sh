@@ -60,8 +60,8 @@ case $1 in
         mkdir -p "$4"
         printf -- '-engine\ncmd=%s\nname=Stone\n' "$3" > "$4/stone.args"
         printf -- '-engine\ncmd=/engines/alpha.exe\nname=Alpha\noption.Hash=128\n' > "$4/anchor-alpha.args"
-        printf -- '-engine\ncmd=/engines/beta.exe\nname=Beta One\noption.Hash=%s\noption.Threads=1\n' \
-            "${FAKE_BETA_HASH:-128}" > "$4/anchor-beta-one.args"
+        printf -- '-engine\ncmd=/engines/beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
+            > "$4/anchor-beta-one.args"
         printf 'alpha\nbeta-one\n'
         ;;
     blocks)
@@ -297,8 +297,6 @@ holds "block.txt records the busy process at the end" \
     grep -Fxq "idle at end: no: python.exe" "$run_dir/alpha/block.txt"'
 : > "$FAKE_PS"
 
-FAKE_BETA_HASH=16 fresh 2 "an anchor without a 128 MB hash is refused" "anchor beta-one has no Hash=128" $(routine)
-holds "a refused hash plays no game" '[ "$(played)" -eq 0 ]'
 FAKE_PREPARE_STATUS=1 fresh 2 "a failed prepare is refused" "gauntlet prepare failed; no game was played" $(routine)
 FAKE_BUILD_STATUS=1 fresh 2 "a failed build is refused" "the Stone build failed" $(routine)
 

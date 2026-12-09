@@ -6,8 +6,9 @@
 //
 // Start launches the program and completes the handshake: it sends "uci",
 // keeps the "id name" line and the advertised options, and returns once
-// "uciok" arrives. SetOption refuses an option the engine did not
-// advertise, comparing names without regard to case as UCI does, and sends
+// "uciok" arrives. HasOption tells whether the engine advertised an option,
+// comparing names without regard to case as UCI does. SetOption refuses an
+// option the engine did not advertise, comparing names the same way, and sends
 // nothing for it. It also refuses, and sends nothing for, a spin value that
 // is not an integer from the advertised min to max, and every value of a
 // spin option advertised without integer min and max. A test harness such

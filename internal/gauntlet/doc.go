@@ -26,6 +26,13 @@
 // the engine's default (Halogen 3.0 would play at a 1 MB Hash). Each
 // anchor's binary must match its SHA-256, and every engine, Stone included,
 // must accept each of its options through uciclient.SetOption within 10 s.
+// The protocol options (murphy's protocol) are checked against what each
+// engine advertises, so a default never stands in for them: every engine
+// that has a Hash option sets Hash=128 and every engine that has a Threads
+// option sets Threads=1, Stone included, in the list, written in any case.
+// Every anchor sets Hash, so an anchor without a Hash option, whose table
+// size cannot be fixed, is refused; an option an engine does not have is
+// refused already, so Threads is never more than 1.
 // The SHA-256 names the binary, so the list's name is only the name in the
 // games and is not compared with the engine's "id name", which some engines
 // garble (Halogen 3.0 sends "id name Halogen3.0 author Kieren Pearson").
