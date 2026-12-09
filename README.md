@@ -47,7 +47,14 @@ Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com
   venv/Scripts/python -m pip install -r requirements.txt  # venv/bin/python on Linux and macOS
   ```
 - **The Infisical CLI, signed in** with `infisical login`, with access to the project that holds `LICHESS_BOT_TOKEN` in the `prod` environment. The token reaches lichess-bot only through `infisical run`. Never put it in a file, a config or a command line.
-- **The CLI must run from the shell that runs the script:** `infisical --version` should print `infisical version ...`, and the script checks this before it starts. The npm package's command doesn't run from Git Bash, because it calls an empty placeholder file. In that case, set `INFISICAL` to the absolute path of the CLI's own executable, for example `INFISICAL=<npm-prefix>/node_modules/@infisical/cli/bin/infisical.exe`.
+- **The CLI must run from the shell that runs the script:** `infisical --version` should print `infisical version ...`, and the script checks this before it starts. If it doesn't, set `INFISICAL` to the absolute path of the CLI's own executable: `INFISICAL=<cli> sh scripts/bot-start.sh ...`. On Windows, two things stop the plain `infisical` command from working:
+  - **Git Bash:** the npm package's command calls an empty placeholder file. The executable itself is `node_modules/@infisical/cli/bin/infisical.exe`, in the directory npm installed the package into.
+  - **A Node version manager:** npm installs global packages separately for each Node version, and the version manager's link (`npm prefix -g`, or `NVM_SYMLINK` under nvm-windows) leads only to the active version. Both the plain command and a path through the link stop working as soon as another Node version is made active. Give the path inside the Node version that installed the CLI instead. Under nvm-windows, this finds it whichever version is active:
+
+    ```sh
+    export INFISICAL="$(ls "$NVM_HOME"/*/node_modules/@infisical/cli/bin/infisical.exe | head -n 1)"
+    "$INFISICAL" --version
+    ```
 - **The BOT account's profile** says that it is an engine.
 - **On Windows,** sleep and automatic restarts are turned off for as long as the bot plays.
 
