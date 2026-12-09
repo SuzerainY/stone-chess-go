@@ -1,0 +1,16 @@
+[Event "casual blitz game"]
+[Site "https://lichess.org/game0002"]
+[Date "2026.12.08"]
+[White "PrivateWhiteName"]
+[Black "PrivateBlackName"]
+[Result "1/2-1/2"]
+[GameId "game0002"]
+[UTCDate "2026.12.08"]
+[UTCTime "10:10:00"]
+[TimeControl "180+2"]
+[Termination "Normal"]
+[WhiteElo "1700"]
+[BlackElo "1650"]
+[BlackTitle "BOT"]
+
+1. Nf3 { [%clk 0:02:55] } ( 1. Nf3 Nf6 { [%eval 0.15,8] } ) 1... Nf6 { [%clk 0:03:00] } 2. Ng1 { [%clk 0:00:09] } ( 2. Ng1 Ng8 { [%eval 1.50,3] } ) 2... Ng8 { [%clk 0:03:01] } 3. Nf3 { [%clk 0:00:08] } ( 3. Nf3 { [%eval 1.70,2] } ) 3... Nf6 { [%clk 0:03:02] } 4. Ng1 { [%clk 0:00:09] } ( 4. Ng1 Ng8 5. Nf3 Nf6 6. Ng1 Ng8 7. Nf3 Nf6 8. Ng1 Ng8 { [%eval 1.60,9] } ) 4... Ng8 { [%clk 0:03:03] } 1/2-1/2

@@ -1,0 +1,13 @@
+[Event "rated blitz game"]
+[Site "https://lichess.org/game0000"]
+[Date "2026.11.01"]
+[White "PrivateWhiteName"]
+[Black "PrivateBlackName"]
+[Result "1-0"]
+[GameId "game0000"]
+[UTCDate "2026.11.01"]
+[UTCTime "09:00:00"]
+[TimeControl "180+2"]
+[Termination "Normal"]
+
+1. e4 1... e5 1-0

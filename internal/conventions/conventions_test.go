@@ -20,7 +20,13 @@ var layers = map[string][]string{
 	"cmd/stone":              {"internal/uci"},
 	"cmd/randommover":        {"internal/uci", "internal/board", "internal/chess", "internal/version"},
 	"cmd/endgamestarts":      {"internal/endgamestarts", "internal/chess"},
+	"cmd/gamereview":         {"internal/gamereview"},
+	"cmd/gauntlet":           {"internal/gauntlet"},
 	"internal/endgamestarts": {"internal/board", "internal/chess"},
+	"internal/gamereview":    {"internal/notation", "internal/eval", "internal/board", "internal/chess"},
+	"internal/gauntlet":      {"internal/uciclient"},
+	"internal/notation":      {"internal/board", "internal/chess"},
+	"internal/uciclient":     {},
 	"internal/uci": {
 		"internal/bench", "internal/search", "internal/board", "internal/chess", "internal/version",
 	},

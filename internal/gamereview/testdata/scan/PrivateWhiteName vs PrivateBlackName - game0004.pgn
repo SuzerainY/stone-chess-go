@@ -1,0 +1,18 @@
+[Event "rated rapid game"]
+[Site "https://lichess.org/game0004"]
+[Date "2026.12.08"]
+[White "PrivateWhiteName"]
+[Black "PrivateBlackName"]
+[Result "0-1"]
+[GameId "game0004"]
+[UTCDate "2026.12.08"]
+[UTCTime "10:30:00"]
+[TimeControl "600+0"]
+[Termination "Normal"]
+[WhiteElo "1600"]
+[BlackElo "1900"]
+[BlackTitle "BOT"]
+[SetUp "1"]
+[FEN "k7/8/8/8/8/8/2R3PP/r6K w - - 0 40"]
+
+40. Rc1 { [%clk 0:09:58] } ( 40. Rc1 Rxc1# { [%eval -5.00,2] } ) 40... Rxc1# { [%clk 0:10:00] } 0-1

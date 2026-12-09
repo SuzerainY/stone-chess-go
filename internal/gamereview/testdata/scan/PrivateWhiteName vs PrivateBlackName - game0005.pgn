@@ -1,0 +1,13 @@
+[Event "rated blitz game"]
+[Site "https://lichess.org/game0005"]
+[Date "2026.12.08"]
+[White "PrivateWhiteName"]
+[Black "PrivateBlackName"]
+[Result "*"]
+[GameId "game0005"]
+[UTCDate "2026.12.08"]
+[UTCTime "10:40:00"]
+[TimeControl "180+2"]
+[Termination "Unterminated"]
+
+1. e4 { [%clk 0:03:00] } *

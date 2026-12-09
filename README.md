@@ -37,17 +37,24 @@ Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com
 
 ### Before the first start
 
-- **lichess-bot at a pinned commit.** Its git tags stop in 2018, so pin by commit. Install it once, with its own virtual environment (Python 3.11 or newer):
+- **lichess-bot at a pinned commit of our fork.** The fork is upstream's 2026.11.22.1 (a31b965) plus one fix: a challenge request that timed out is not sent again, because the retry could create a second challenge and start two games at once ([lichess-bot-devs/lichess-bot#1276](https://github.com/lichess-bot-devs/lichess-bot/pull/1276)). Once upstream has the fix, pin upstream again. Its git tags stop in 2018, so pin by commit. Install it once, with its own virtual environment (Python 3.11 or newer):
 
   ```sh
-  git clone https://github.com/lichess-bot-devs/lichess-bot.git
+  git clone https://github.com/SuzerainY/lichess-bot.git
   cd lichess-bot
-  git checkout a31b965                                    # version 2026.11.22.1
+  git checkout 355d00c                                    # 2026.11.22.1 and the challenge-retry fix
   python -m venv venv
   venv/Scripts/python -m pip install -r requirements.txt  # venv/bin/python on Linux and macOS
   ```
 - **The Infisical CLI, signed in** with `infisical login`, with access to the project that holds `LICHESS_BOT_TOKEN` in the `prod` environment. The token reaches lichess-bot only through `infisical run`. Never put it in a file, a config or a command line.
-- **The CLI must run from the shell that runs the script:** `infisical --version` should print `infisical version ...`, and the script checks this before it starts. The npm package's command doesn't run from Git Bash, because it calls an empty placeholder file. In that case, set `INFISICAL` to the absolute path of the CLI's own executable, for example `INFISICAL=<npm-prefix>/node_modules/@infisical/cli/bin/infisical.exe`.
+- **The CLI must run from the shell that runs the script:** `infisical --version` should print `infisical version ...`, and the script checks this before it starts. If it doesn't, set `INFISICAL` to the absolute path of the CLI's own executable: `INFISICAL=<cli> sh scripts/bot-start.sh ...`. On Windows, two things stop the plain `infisical` command from working:
+  - **Git Bash:** the npm package's command calls an empty placeholder file. The executable itself is `node_modules/@infisical/cli/bin/infisical.exe`, in the directory npm installed the package into.
+  - **A Node version manager:** npm installs global packages separately for each Node version, and the version manager's link (`npm prefix -g`, or `NVM_SYMLINK` under nvm-windows) leads only to the active version. Both the plain command and a path through the link stop working as soon as another Node version is made active. Give the path inside the Node version that installed the CLI instead. Under nvm-windows, this finds it whichever version is active:
+
+    ```sh
+    export INFISICAL="$(ls "$NVM_HOME"/*/node_modules/@infisical/cli/bin/infisical.exe | head -n 1)"
+    "$INFISICAL" --version
+    ```
 - **The BOT account's profile** says that it is an engine.
 - **On Windows,** sleep and automatic restarts are turned off for as long as the bot plays.
 
@@ -113,8 +120,8 @@ Before playing more, check:
 
 When Stone has been idle for 5 minutes, it challenges a bot to a rated game, and it never challenges while a game is in progress. The settings:
 - **Time controls:** 3+2, 5+3 or 10+5, each picked a third of the time. They are lichess-bot's default matchmaking settings plus two `overrides`, each fixing one base and one increment, because lichess-bot would otherwise pick the base and the increment independently. Matchmaking never offers a game without increment: below about 10 to 15 seconds on the clock without increment, Stone plays every move at the 1 ms floor ([roadmap](docs/roadmap.md), Phase 2).
-- **Opponents:** bots rated 1500 to 2000 in that game's speed, fixed limits, with `opponent_rating_difference` off. lichess-bot would otherwise centre the band on Stone's own rating, which is still the provisional 3000.
-- **After about 20 rated games** have settled Stone's rating, the band moves to Stone's rating ±250, and to ±400 if too many bots decline. That is a separate change to this configuration.
+- **Opponents:** bots rated within 250 of Stone's own rating in that game's speed (`opponent_rating_difference: 250`), so blitz and rapid each follow their own rating, provisional or not. lichess-bot rereads Stone's ratings when it challenges, at most every 5 minutes. `opponent_min_rating` and `opponent_max_rating` (1500 and 2000) apply only in a speed where Stone has no rating; they never clip the band.
+- **Widening to ±400:** if fewer than about 40 suitable bots are online (the log's "Choosing from N suitable opponents") or fewer than about 40% of challenges are accepted, set `opponent_rating_difference` to 400 in its own pull request.
 - **A bot that declines** is not challenged again that day (`challenge_filter: coarse`).
 - **Rematches:** lichess-bot keeps no record of the bots Stone has challenged, so it may challenge the same bot again. It picks uniformly from the bots online in the band. The cap of 1 a day applies only to challenges Stone receives.
 - **The 5-minute idle time** gets Stone more rated games while its rating settles, and still leaves humans a window to challenge between bot games. Back-to-back 3+2 games can reach Lichess's limit of 100 games a day against bots. lichess-bot warns about this at startup for any idle time under 15 minutes. When Lichess refuses a challenge because of the limit, lichess-bot waits out the time Lichess gives before it challenges again.
