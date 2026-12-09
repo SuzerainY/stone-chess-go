@@ -158,7 +158,6 @@ func TestCheckRefusesAnAnchorThatDiffersFromTheList(t *testing.T) {
 	}{
 		{"another binary", wrongSum, errSHA256Mismatch},
 		{"a missing binary", missing, os.ErrNotExist},
-		{"another id name", anchor.anchor(t, "Halogen 3.0"), errIDName},
 		{"an unknown option", anchor.anchor(t, "Halogen3.0", Option{"Threads", "1"}), uciclient.ErrUnknownOption},
 		{"a Hash above the maximum", anchor.anchor(t, "Halogen3.0", Option{"Hash", "2048"}), uciclient.ErrOptionValue},
 	}
@@ -198,12 +197,20 @@ func TestCheckReportsEveryEngineThatFails(t *testing.T) {
 	stone := newFakeEngine(t, "stone.exe", "id name Stone")
 	first := newFakeEngine(t, "first.exe", "id name First")
 	second := newFakeEngine(t, "second.exe", "id name Second", hashOption)
-	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{
-		first.anchor(t, "Primero"),
-		second.anchor(t, "Second", Option{"Hash", "0"}),
-	}}
+	wrongSum := first.anchor(t, "First")
+	wrongSum.SHA256[0] ^= 1
+	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{wrongSum, second.anchor(t, "Second", Option{"Hash", "0"})}}
 	err := Check(checkContext(t), r, stone.path)
-	if !errors.Is(err, errIDName) || !errors.Is(err, uciclient.ErrOptionValue) {
-		t.Errorf("Check = %v, want both the id name and the Hash value refused", err)
+	if !errors.Is(err, errSHA256Mismatch) || !errors.Is(err, uciclient.ErrOptionValue) {
+		t.Errorf("Check = %v, want both the SHA-256 and the Hash value refused", err)
+	}
+}
+
+func TestCheckLeavesTheNameToTheListBecauseTheSHA256NamesTheBinary(t *testing.T) {
+	stone := newFakeEngine(t, "stone.exe", "id name Stone")
+	quirky := newFakeEngine(t, "halogen.exe", "id name Halogen3.0 author Kieren Pearson", hashOption)
+	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{quirky.anchor(t, "Halogen 3.0", Option{"Hash", "128"})}}
+	if err := Check(checkContext(t), r, stone.path); err != nil {
+		t.Errorf("Check = %v, want nil", err)
 	}
 }

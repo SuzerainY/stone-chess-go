@@ -24,9 +24,12 @@
 // Prepare reads the list and checks every engine before any game, because
 // fastchess only warns about an option it cannot set and then plays on at
 // the engine's default (Halogen 3.0 would play at a 1 MB Hash). Each
-// anchor's binary must match its SHA-256 and its "id name" must equal its
-// name; every engine, Stone included, must accept each of its options
-// through uciclient.SetOption within 10 s. Prepare reports every engine that
+// anchor's binary must match its SHA-256, and every engine, Stone included,
+// must accept each of its options through uciclient.SetOption within 10 s.
+// The SHA-256 names the binary, so the list's name is only the name in the
+// games and is not compared with the engine's "id name", which some engines
+// garble (Halogen 3.0 sends "id name Halogen3.0 author Kieren Pearson").
+// Prepare reports every engine that
 // fails, not only the first. Only when all pass does it write the fastchess
 // arguments, one per line, to stone.args and to anchor-<slug>.args for each
 // anchor, and return the slugs in row order. A slug is the anchor's name in
