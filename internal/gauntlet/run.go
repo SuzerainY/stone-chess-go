@@ -46,6 +46,7 @@ func Estimate(enginesPath, runDir string) (Report, error) {
 	}
 	r.checkSameIdentity()
 	r.checkSameVersion()
+	r.checkSameSize()
 	r.checkSameOpenings()
 	return r.report(), nil
 }
@@ -122,6 +123,15 @@ func (r *run) checkSameVersion() {
 			r.problems = append(r.problems, fmt.Sprintf("block %s ran fastchess %q and block %s ran %q:"+
 				" a new fastchess version needs a new baseline", p.slug, p.block.version, r.blocks[0].slug,
 				r.blocks[0].block.version))
+		}
+	}
+}
+
+func (r *run) checkSameSize() {
+	for _, p := range r.blocks[min(1, len(r.blocks)):] {
+		if p.block.total != r.blocks[0].block.total {
+			r.problems = append(r.problems, fmt.Sprintf("block %s plans %d games and block %s plans %d: blocks of"+
+				" different sizes do not mix", p.slug, p.block.total, r.blocks[0].slug, r.blocks[0].block.total))
 		}
 	}
 }

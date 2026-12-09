@@ -134,10 +134,19 @@ func TestJudgeBlockRefusesARecordOfAGameThatIsNoStoneFault(t *testing.T) {
 
 func TestJudgeBlockAllowsAnchorFaultsUpToOnePercentRecordedOrNot(t *testing.T) {
 	for _, c := range []struct {
-		automatic, recorded int
-		valid               bool
-	}{{2, 0, true}, {3, 0, false}, {1, 1, true}, {2, 1, false}} {
-		s := validStream("A", penta{0, 0, 100, 0, 0})
+		pairs, automatic, recorded int
+		valid                      bool
+	}{
+		{100, 2, 0, true},
+		{100, 3, 0, false},
+		{100, 1, 1, true},
+		{100, 2, 1, false},
+		{125, 2, 0, true},
+		{125, 3, 0, false},
+		{200, 4, 0, true},
+		{200, 3, 2, false},
+	} {
+		s := validStream("A", penta{0, 0, c.pairs, 0, 0})
 		rulings := map[int]ruling{}
 		for i := range c.automatic {
 			fault(&s.games[2*i], "1-0", "time_forfeit")

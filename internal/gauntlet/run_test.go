@@ -103,6 +103,9 @@ func TestEstimateRefusesBlocksThatDoNotMix(t *testing.T) {
 	cases := map[string]func(b []fakeBlock){
 		"identity.txt differs":    func(b []fakeBlock) { b[2].identity = "stone 0000 bench 1\n" },
 		"a new fastchess version": func(b []fakeBlock) { b[1].events.version = "fastchess 1.9.0" },
+		"block rustic-alpha-3-0-0 plans 250 games and block rustic-alpha-2 plans 400": func(b []fakeBlock) {
+			b[1].events = validStream("Rustic Alpha 3.0.0", penta{9, 19, 47, 31, 19})
+		},
 		"round 7 opens differently": func(b []fakeBlock) {
 			b[3].events.games[12].opening = []string{"h2h4"}
 			b[3].events.games[13].opening = []string{"h2h4"}
@@ -181,6 +184,18 @@ func TestEstimatePointsAtEachStoneFaultWithItsLogLines(t *testing.T) {
 	if report.Valid() || !strings.Contains(out, wantFault) || !strings.Contains(out, wantLog+"\n") ||
 		strings.Contains(out, "started") {
 		t.Errorf("printed\n%s\nwant %q and only the log line naming Stone, %q", out, wantFault, wantLog)
+	}
+}
+
+func TestEstimateAcceptsRoutineBlocksOf125Pairs(t *testing.T) {
+	routine := []penta{{6, 14, 44, 37, 24}, {9, 19, 47, 31, 19}, {30, 39, 37, 14, 5}, {69, 35, 17, 3, 1}}
+	blocks := murphyBlocks()
+	for i, a := range murphyAnchors {
+		blocks[i].events = validStream(a.name, routine[i])
+	}
+	report, out := estimated(t, blocks)
+	if !report.Valid() || !strings.Contains(report.Estimate, ", 1000 games against 4 anchors\n") {
+		t.Errorf("printed\n%s\nwant a valid estimate from 1000 games", out)
 	}
 }
 

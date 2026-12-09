@@ -50,10 +50,12 @@
 // game finished, every round is one pair (two games between Stone and that
 // anchor from the same start position and book moves, colours swapped),
 // it has no Stone fault and no fault outside Stone, and its anchor faults
-// are at most 1% of its games. Across blocks, identity.txt and the fastchess
-// version must be identical, and each round must open the same way in every
-// block: the seed fixes the opening sequence only for one fastchess
-// version, and blocks of different builds or engines do not mix.
+// are at most 1% of its games (2 of 250, 4 of 400). Across blocks,
+// identity.txt, the fastchess version and the number of planned games must
+// be identical, and each round must open the same way in every block: the
+// seed fixes the opening sequence only for one fastchess version, and
+// blocks of different builds, engines or sizes do not mix. The estimator
+// accepts any size; the script fixes it before the run.
 //
 // Faults (murphy's ruling). A fault is any game whose termination is not
 // "normal", that is, not mate, stalemate, repetition, the 50-move rule or
