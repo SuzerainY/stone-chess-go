@@ -124,19 +124,23 @@ func TestEstimateRefusesBlocksThatDoNotMix(t *testing.T) {
 	}
 }
 
-func TestEstimateListsRecordedAnchorFaultsKeepsTheirScoreAndAsksForAReview(t *testing.T) {
+func TestEstimateListsAnchorFaultsKeepsTheirScoreAndAsksForAReview(t *testing.T) {
 	blocks := murphyBlocks()
-	g := &blocks[2].events.games[0]
-	g.termination, g.reason = "time_forfeit", "Black loses on time"
-	g.result = "1-0"
-	blocks[2].log = "[Warn] Engine Halogen 3.0 loses on time against Stone\n"
-	blocks[2].faults = faultsHeader + "\n1\tanchor\tHalogen 3.0 lost on time\n"
+	flagged := &blocks[1].events.games[0]
+	flagged.result, flagged.termination, flagged.reason = "1-0", "time_forfeit", "Black loses on time"
+	blocks[1].log = "[Warn] Engine Rustic Alpha 3.0.0 loses on time against Stone\n"
+	stalled := &blocks[2].events.games[2]
+	stalled.result, stalled.termination, stalled.reason = "1/2-1/2", "disconnect", "White disconnects"
+	blocks[2].faults = faultsHeader + "\n3\tanchor\tHalogen 3.0 crashed; its stderr shows the fault\n"
 	report, out := estimated(t, blocks)
 	want := []string{
-		"anchor fault in block halogen-3-0, game 1 (round 1), Stone vs Halogen 3.0 from ",
-		"; recorded in faults.tsv line 2: Halogen 3.0 lost on time; the score stands\n",
-		"log halogen-3-0: [Warn] Engine Halogen 3.0 loses on time against Stone\n",
-		"REVIEW block halogen-3-0: 1 faults recorded as the anchor's in faults.tsv",
+		"anchor fault in block rustic-alpha-3-0-0, game 1 (round 1), Stone vs Rustic Alpha 3.0.0 from ",
+		"; " + chargedByFastchess + "; the score stands\n",
+		"log rustic-alpha-3-0-0: [Warn] Engine Rustic Alpha 3.0.0 loses on time against Stone\n",
+		"anchor fault in block halogen-3-0, game 3 (round 2), Stone vs Halogen 3.0 from ",
+		"; recorded in faults.tsv line 2: Halogen 3.0 crashed; its stderr shows the fault; the score stands\n",
+		"REVIEW block rustic-alpha-3-0-0: anchor faults: 1; check each against the log lines before publishing\n",
+		"REVIEW block halogen-3-0: anchor faults: 1; check each against the log lines before publishing\n",
 	}
 	for _, w := range want {
 		if !report.Valid() || !strings.Contains(out, w) {

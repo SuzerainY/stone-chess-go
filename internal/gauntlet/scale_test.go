@@ -6,17 +6,17 @@ import (
 	"testing"
 )
 
-func TestFitScaleMatchesMurphysWorkedVectorToHisGrid(t *testing.T) {
+func TestFitScaleMatchesMurphysWorkedVector(t *testing.T) {
 	f, err := fitScale(murphyVector())
 	if err != nil {
 		t.Fatalf("fitScale: %v", err)
 	}
-	if !near(f.scale, 0.751, 0.001) || !near(f.rating, 1842.6, 0.1) {
-		t.Errorf("s = %.4f, R = %.2f; want 0.751 ± 0.001 and 1842.6 ± 0.1", f.scale, f.rating)
+	if !near(f.scale, 0.751484, 5e-7) || !near(f.rating, 1842.65, 0.005) {
+		t.Errorf("s = %.7f, R = %.3f; want 0.751484 and 1842.65", f.scale, f.rating)
 	}
-	for i, want := range []float64{-0.63, 0.59, 0.26, -0.31} {
-		if !near(f.z[i], want, 0.01) {
-			t.Errorf("scale-fit z of anchor %d = %+.4f, want %+.2f ± 0.01", i, f.z[i], want)
+	for i, want := range []float64{-0.64, 0.59, 0.27, -0.30} {
+		if !near(f.z[i], want, 0.005) {
+			t.Errorf("scale-fit z of anchor %d = %+.4f, want %+.2f", i, f.z[i], want)
 		}
 	}
 }

@@ -72,29 +72,41 @@ func fault(g *playedGame, result, termination string) {
 	g.result, g.termination, g.reason = result, termination, termination
 }
 
-func TestJudgeBlockChargesEveryAbnormalEndingToStoneWhateverTheScore(t *testing.T) {
+func TestJudgeBlockChargesAnAbnormalEndingStoneWonToTheAnchor(t *testing.T) {
+	s := validStream("A", penta{0, 0, 100, 0, 0})
+	fault(&s.games[1], "0-1", "time_forfeit")
+	res := judged(t, s)
+	if !res.valid() || len(res.stoneFaults) != 0 || len(res.anchorFaults) != 1 ||
+		res.anchorFaults[0].basis != chargedByFastchess || res.pairs != (penta{0, 0, 99, 0, 1}) {
+		t.Errorf("valid %t, Stone faults %d, anchor faults %+v, pairs %v, problems %q; want one automatic anchor"+
+			" fault that keeps the win", res.valid(), len(res.stoneFaults), res.anchorFaults, res.pairs, res.problems)
+	}
+}
+
+func TestJudgeBlockChargesAnAbnormalEndingStoneLostOrDrewToStone(t *testing.T) {
 	for _, c := range []struct{ result, termination string }{
-		{"1-0", "time_forfeit"}, {"0-1", "illegal_move"}, {"1/2-1/2", "stall"}, {"1/2-1/2", "adjudication"},
+		{"0-1", "illegal_move"}, {"1/2-1/2", "stall"}, {"1/2-1/2", "adjudication"},
 	} {
 		s := validStream("A", penta{0, 0, 3, 0, 0})
 		fault(&s.games[0], c.result, c.termination)
 		res := judged(t, s)
-		if res.valid() || len(res.faults) != 1 || len(res.anchorFaults) != 0 ||
+		if res.valid() || len(res.stoneFaults) != 1 || len(res.anchorFaults) != 0 ||
 			!hasProblem(&res, "Stone fault in game 1") {
-			t.Errorf("%s %s: faults %d, anchor faults %d, problems %q; want one Stone fault", c.result, c.termination,
-				len(res.faults), len(res.anchorFaults), res.problems)
+			t.Errorf("%s %s: Stone faults %d, anchor faults %d, problems %q; want one Stone fault", c.result,
+				c.termination, len(res.stoneFaults), len(res.anchorFaults), res.problems)
 		}
 	}
 }
 
-func TestJudgeBlockKeepsTheScoreOfAFaultRecordedAsTheAnchors(t *testing.T) {
+func TestJudgeBlockKeepsTheScoreOfAStoneFaultRecordedAsTheAnchors(t *testing.T) {
 	s := validStream("A", penta{0, 0, 100, 0, 0})
-	fault(&s.games[1], "0-1", "time_forfeit")
-	res := judgedWith(t, s, map[int]ruling{2: {line: 2, cause: causeAnchor, reason: "A lost on time"}})
-	if !res.valid() || len(res.anchorFaults) != 1 || res.anchorFaults[0].game.id != 2 ||
-		res.pairs != (penta{0, 0, 99, 0, 1}) {
-		t.Errorf("valid %t, anchor faults %d, pairs %v, problems %q; want a valid block that keeps the win",
-			res.valid(), len(res.anchorFaults), res.pairs, res.problems)
+	fault(&s.games[0], "1/2-1/2", "disconnect")
+	res := judgedWith(t, s, map[int]ruling{1: {line: 2, cause: causeAnchor, reason: "A disconnected"}})
+	if !res.valid() || len(res.anchorFaults) != 1 ||
+		res.anchorFaults[0].basis != "recorded in faults.tsv line 2: A disconnected" ||
+		res.pairs != (penta{0, 1, 99, 0, 0}) {
+		t.Errorf("valid %t, anchor faults %+v, pairs %v, problems %q; want a valid block that keeps the draw",
+			res.valid(), res.anchorFaults, res.pairs, res.problems)
 	}
 }
 
@@ -108,23 +120,35 @@ func TestJudgeBlockAsksToReplayOnlyABlockWithAFaultOutsideStone(t *testing.T) {
 	}
 }
 
-func TestJudgeBlockRefusesARecordOfAGameThatEndedNormally(t *testing.T) {
-	res := judgedWith(t, validStream("A", penta{0, 0, 3, 0, 0}), map[int]ruling{5: {2, causeAnchor, "why"}})
-	if want := "faults.tsv line 2 names game 5, which has no abnormal ending"; res.valid() || !hasProblem(&res, want) {
-		t.Errorf("problems %q, want %q", res.problems, want)
+func TestJudgeBlockRefusesARecordOfAGameThatIsNoStoneFault(t *testing.T) {
+	anchorLost := validStream("A", penta{0, 0, 3, 0, 0})
+	fault(&anchorLost.games[1], "0-1", "time_forfeit")
+	normal := validStream("A", penta{0, 0, 3, 0, 0})
+	for name, s := range map[string]stream{"normal": normal, "anchor lost": anchorLost} {
+		res := judgedWith(t, s, map[int]ruling{2: {3, causeExternal, "why"}})
+		if want := "faults.tsv line 3 names game 2, which is no Stone fault"; res.valid() || !hasProblem(&res, want) {
+			t.Errorf("%s: problems %q, want %q", name, res.problems, want)
+		}
 	}
 }
 
-func TestJudgeBlockAllowsAnchorFaultsUpToOnePercent(t *testing.T) {
-	for faults, valid := range map[int]bool{2: true, 3: false} {
+func TestJudgeBlockAllowsAnchorFaultsUpToOnePercentRecordedOrNot(t *testing.T) {
+	for _, c := range []struct {
+		automatic, recorded int
+		valid               bool
+	}{{2, 0, true}, {3, 0, false}, {1, 1, true}, {2, 1, false}} {
 		s := validStream("A", penta{0, 0, 100, 0, 0})
 		rulings := map[int]ruling{}
-		for i := range faults {
+		for i := range c.automatic {
 			fault(&s.games[2*i], "1-0", "time_forfeit")
-			rulings[2*i+1] = ruling{line: i + 2, cause: causeAnchor, reason: "A lost on time"}
 		}
-		if res := judgedWith(t, s, rulings); res.valid() != valid || len(res.anchorFaults) != faults {
-			t.Errorf("%d anchor faults in 200 games: valid %t, want %t; problems %q", faults, res.valid(), valid,
+		for i := range c.recorded {
+			game := 2 * (c.automatic + i)
+			fault(&s.games[game], "1/2-1/2", "stall")
+			rulings[game+1] = ruling{line: i + 2, cause: causeAnchor, reason: "A stalled"}
+		}
+		if res := judgedWith(t, s, rulings); res.valid() != c.valid || len(res.anchorFaults) != c.automatic+c.recorded {
+			t.Errorf("%+v: valid %t, anchor faults %d; problems %q", c, res.valid(), len(res.anchorFaults),
 				res.problems)
 		}
 	}

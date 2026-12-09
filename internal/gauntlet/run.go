@@ -70,7 +70,7 @@ func (r *run) load(runDir string, a *Anchor) error {
 		return fmt.Errorf("block %s: %w", slug, err)
 	}
 	p := played{slug: slug, identity: identity, block: b, result: judgeBlock(&b, r.roster.Stone.Name, a, rulings)}
-	if len(p.result.faults) > 0 {
+	if p.result.hasFaults() {
 		p.logLines, err = linesNaming(filepath.Join(dir, LogFile), r.roster.Stone.Name)
 		if err != nil {
 			return fmt.Errorf("block %s: %w", slug, err)

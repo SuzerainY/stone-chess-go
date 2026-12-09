@@ -57,21 +57,25 @@
 //
 // Faults (murphy's ruling). A fault is any game whose termination is not
 // "normal", that is, not mate, stalemate, repetition, the 50-move rule or
-// insufficient material. Every fault is Stone's, whatever the score, until a
-// person who has read the log records another cause in the block's
-// faults.tsv: the header "game, cause, reason" (tab-separated), then one row
-// per fault with its fastchess game number, the cause "anchor" or
-// "external", and a reason that is not blank. There is no cause "stone":
-// leaving a fault out is how it stays Stone's, so the file can only move a
-// fault away from Stone in writing. A fault recorded as the anchor's keeps
-// the score fastchess gave it, counts toward the anchor's 1%, and is printed
-// with its reason, the row's line and a REVIEW line for its block. A fault
-// recorded as external keeps the block invalid and asks for only that block
-// to be replayed, as identity.txt must match. A Stone fault asks for Stone
-// to be fixed and every block rerun. A row that names a game without a
-// fault fails the block; a malformed row, a game recorded twice or an
-// unknown cause makes the file unreadable, naming its line. Every block with
-// a fault prints the lines of its fastchess.log that name Stone.
+// insufficient material. A fault that Stone won is the anchor's: fastchess
+// marks the failing engine as the loser, and such a fault cannot hide a
+// Stone error in the score; Stone stealing the anchor's CPU would show as a
+// cluster, which the 1% limit and the REVIEW line catch. A fault that Stone
+// lost or drew is Stone's until a person who has read the log records
+// another cause in the block's faults.tsv: the header "game, cause, reason"
+// (tab-separated), then one row per such fault with its fastchess game
+// number, the cause "anchor" or "external", and a reason that is not blank.
+// There is no cause "stone": leaving a fault out is how it stays Stone's, so
+// the file can only move a fault away from Stone in writing. Every anchor
+// fault keeps the score fastchess gave it, counts toward the anchor's 1%,
+// and is printed with its basis (fastchess's charge, or the row's line and
+// reason), with a REVIEW line for its block. A fault recorded as external
+// keeps the block invalid and asks for only that block to be replayed, as
+// identity.txt must match. A Stone fault asks for Stone to be fixed and every
+// block rerun. A row that names a game that is no Stone fault fails the
+// block; a malformed row, a game recorded twice or an unknown cause makes
+// the file unreadable, naming its line. Every block with a fault prints the
+// lines of its fastchess.log that name Stone.
 //
 // The fit (murphy's protocol). Only valid blocks enter it. Stone's rating R
 // solves sum_i (S_i - N_i p_i(R)) = 0, the maximum-likelihood rating with

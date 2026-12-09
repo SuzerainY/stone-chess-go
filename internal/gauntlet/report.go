@@ -93,8 +93,8 @@ func (r *run) report() Report {
 func faultLines(p *played) []string {
 	var lines []string
 	for _, f := range p.result.anchorFaults {
-		lines = append(lines, fmt.Sprintf("anchor fault in block %s, %s; recorded in %s line %d: %s;"+
-			" the score stands", p.slug, describeGame(f.game), FaultsFile, f.ruling.line, f.ruling.reason))
+		lines = append(lines, fmt.Sprintf("anchor fault in block %s, %s; %s; the score stands", p.slug,
+			describeGame(f.game), f.basis))
 	}
 	return append(lines, prefixed("log "+p.slug+": ", p.logLines)...)
 }
@@ -103,8 +103,8 @@ func faultReviews(p *played) []string {
 	if len(p.result.anchorFaults) == 0 {
 		return nil
 	}
-	return []string{fmt.Sprintf("block %s: %d faults recorded as the anchor's in %s; check each against the"+
-		" log lines before publishing", p.slug, len(p.result.anchorFaults), FaultsFile)}
+	return []string{fmt.Sprintf("block %s: anchor faults: %d; check each against the log lines before publishing",
+		p.slug, len(p.result.anchorFaults))}
 }
 
 func scaleZColumn(sf scaleFit, n int) []string {

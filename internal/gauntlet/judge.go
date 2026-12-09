@@ -14,6 +14,7 @@ const (
 	winHalfPoints         = 2
 	maxAnchorFaultPercent = 1
 	percent               = 100
+	chargedByFastchess    = "charged to the anchor by fastchess, Stone scored the win"
 )
 
 type blockResult struct {
@@ -21,15 +22,15 @@ type blockResult struct {
 	pairs        penta
 	games        int
 	draws        int
-	faults       []*game
-	anchorFaults []ruledFault
+	stoneFaults  []*game
+	anchorFaults []anchorFault
 	openings     map[int]string
 	problems     []string
 }
 
-type ruledFault struct {
-	game   *game
-	ruling ruling
+type anchorFault struct {
+	game  *game
+	basis string
 }
 
 type pairing struct {
@@ -106,13 +107,14 @@ func openingKey(g *game) string {
 func (res *blockResult) score(who pairing, pair []*game) {
 	halfPoints := 0
 	for _, g := range pair {
-		halfPoints += stoneHalfPoints(g, who.stone)
+		stoneHalves := stoneHalfPoints(g, who.stone)
+		halfPoints += stoneHalves
 		res.games++
 		if g.result == drawResult {
 			res.draws++
 		}
 		if g.termination != normalTermination {
-			res.faults = append(res.faults, g)
+			res.chargeFault(g, stoneHalves)
 		}
 	}
 	res.pairs[halfPoints]++
@@ -127,15 +129,23 @@ func stoneHalfPoints(g *game, stone string) int {
 	return winHalfPoints - white
 }
 
+func (res *blockResult) chargeFault(g *game, stoneHalves int) {
+	if stoneHalves == winHalfPoints {
+		res.anchorFaults = append(res.anchorFaults, anchorFault{game: g, basis: chargedByFastchess})
+		return
+	}
+	res.stoneFaults = append(res.stoneFaults, g)
+}
+
 func (res *blockResult) rule(rulings map[int]ruling) {
 	faulted := map[int]bool{}
-	for _, g := range res.faults {
+	for _, g := range res.stoneFaults {
 		faulted[g.id] = true
 		res.charge(g, rulings[g.id])
 	}
 	for _, id := range slices.Sorted(maps.Keys(rulings)) {
 		if !faulted[id] {
-			res.problems = append(res.problems, fmt.Sprintf("%s line %d names game %d, which has no abnormal ending",
+			res.problems = append(res.problems, fmt.Sprintf("%s line %d names game %d, which is no Stone fault",
 				FaultsFile, rulings[id].line, id))
 		}
 	}
@@ -147,7 +157,10 @@ func (res *blockResult) charge(g *game, r ruling) {
 		res.problems = append(res.problems, fmt.Sprintf("Stone fault in %s; fix Stone and rerun every block,"+
 			" unless %s records that the anchor or something outside Stone caused it", describeGame(g), FaultsFile))
 	case causeAnchor:
-		res.anchorFaults = append(res.anchorFaults, ruledFault{game: g, ruling: r})
+		res.anchorFaults = append(res.anchorFaults, anchorFault{
+			game:  g,
+			basis: fmt.Sprintf("recorded in %s line %d: %s", FaultsFile, r.line, r.reason),
+		})
 	case causeExternal:
 		res.problems = append(res.problems, fmt.Sprintf("fault outside Stone in %s, recorded in %s line %d: %s;"+
 			" replay only this block", describeGame(g), FaultsFile, r.line, r.reason))
@@ -164,6 +177,10 @@ func (res *blockResult) checkAnchorFaults() {
 func describeGame(g *game) string {
 	return fmt.Sprintf("game %d (round %d), %s vs %s from %s: %s, %s, %s", g.id, g.round, g.white, g.black,
 		openingKey(g), g.result, g.termination, g.reason)
+}
+
+func (res *blockResult) hasFaults() bool {
+	return len(res.stoneFaults)+len(res.anchorFaults) > 0
 }
 
 func (res *blockResult) valid() bool {
