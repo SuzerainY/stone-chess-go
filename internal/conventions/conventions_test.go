@@ -24,6 +24,7 @@ var layers = map[string][]string{
 	"internal/endgamestarts": {"internal/board", "internal/chess"},
 	"internal/gamereview":    {"internal/notation", "internal/eval", "internal/board", "internal/chess"},
 	"internal/notation":      {"internal/board", "internal/chess"},
+	"internal/uciclient":     {},
 	"internal/uci": {
 		"internal/bench", "internal/search", "internal/board", "internal/chess", "internal/version",
 	},
