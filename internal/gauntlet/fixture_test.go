@@ -73,7 +73,7 @@ func normalGame(round int, white, black, result string) playedGame {
 var pentaResults = [pentaSize][2]string{
 	{"0-1", "1-0"},
 	{"1/2-1/2", "1-0"},
-	{"1/2-1/2", "1/2-1/2"},
+	{"1-0", "1-0"},
 	{"1-0", "1/2-1/2"},
 	{"1-0", "0-1"},
 }
@@ -101,14 +101,19 @@ type fakeBlock struct {
 	identity string
 	events   stream
 	log      string
+	faults   string
 }
 
 func writeRun(t *testing.T, blocks ...fakeBlock) string {
 	t.Helper()
 	dir := t.TempDir()
-	for _, b := range blocks {
+	for i := range blocks {
+		b := &blocks[i]
 		blockDir := filepath.Join(dir, b.slug)
 		files := map[string]string{IdentityFile: b.identity, EventsFile: b.events.text(t), LogFile: b.log}
+		if b.faults != "" {
+			files[FaultsFile] = b.faults
+		}
 		if err := os.MkdirAll(blockDir, 0o755); err != nil {
 			t.Fatal(err)
 		}

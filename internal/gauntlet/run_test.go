@@ -58,14 +58,20 @@ func estimated(t *testing.T, blocks []fakeBlock) (Report, string) {
 func TestEstimateReadsEveryBlockAndPrintsMurphysWorkedVector(t *testing.T) {
 	report, out := estimated(t, murphyBlocks())
 	want := "CCRL Blitz estimate: 1854.0 ± 18.7 (95%, games and anchors), ± 16.1 (95%, games only)," +
-		" 1600 games against 4 anchors"
-	if !report.Valid() || report.Estimate != want || !strings.HasSuffix(out, "\n"+passLine+"\n") {
-		t.Errorf("Estimate printed\n%s\nwant a valid report with %q", out, want)
+		" 1600 games against 4 anchors\n" +
+		"scale fit (diagnostic): s = 0.751, R = 1842.6; R minus the estimate, -11.4, is part of the systematic" +
+		" error, not a correction"
+	if !report.Valid() || report.Estimate != want || len(report.Reviews) != 0 ||
+		!strings.HasSuffix(out, "\n"+passLine+"\n") {
+		t.Errorf("Estimate printed\n%s\nwant a valid report with no REVIEW and %q", out, want)
 	}
 	squeezed := strings.Join(strings.Fields(report.Table), " ")
 	for _, row := range []string{
-		"Rustic Alpha 2 1720 20 200 61.8% 55.5% 68.4% 1803 0.279 -3.49",
-		"MinimalChess 0.5 2212 18 200 16.4% 29.2% 11.3% 1929 0.130 +3.39",
+		"anchor ccrl ± pairs score draws expected performance weight z scale z",
+		"Rustic Alpha 2 1720 20 200 61.8% 20.5% 68.4% 1803 0.279 -3.49 -0.64",
+		"Rustic Alpha 3.0.0 1793 16 200 56.5% 20.0% 58.7% 1838 0.313 -1.12 +0.59",
+		"Halogen 3.0 1991 19 200 35.0% 21.0% 31.2% 1883 0.278 +1.95 +0.27",
+		"MinimalChess 0.5 2212 18 200 16.4% 15.2% 11.3% 1929 0.130 +3.39 -0.30",
 	} {
 		if !strings.Contains(squeezed, row) {
 			t.Errorf("table\n%s\nwant the row %q", report.Table, row)
@@ -77,12 +83,15 @@ func reviewed(report *Report, prefix string) bool {
 	return slices.ContainsFunc(report.Reviews, func(s string) bool { return strings.HasPrefix(s, prefix) })
 }
 
-func TestEstimateAsksForAReviewOfAPoorFitOrAnOddDrawRate(t *testing.T) {
-	report, _ := estimated(t, murphyBlocks())
-	if !reviewed(&report, "Rustic Alpha 2: z = -") {
-		t.Errorf("reviews %q, want Rustic Alpha 2's z flagged", report.Reviews)
-	}
+func TestEstimateAsksForAReviewOfAnAnchorOffTheScaleFitOrAnOddDrawRate(t *testing.T) {
 	blocks := murphyBlocks()
+	blocks[2].events = validStream("Halogen 3.0", penta{30, 50, 70, 35, 15})
+	report, _ := estimated(t, blocks)
+	if len(report.Reviews) != 1 || !reviewed(&report, "Halogen 3.0: scale-fit z = +3.35") || !report.Valid() {
+		t.Errorf("reviews %q, problems %q; want only Halogen 3.0's z flagged in a valid run", report.Reviews,
+			report.Problems)
+	}
+	blocks = murphyBlocks()
 	blocks[3].events = validStream("MinimalChess 0.5", penta{150, 0, 0, 0, 50})
 	report, _ = estimated(t, blocks)
 	if !reviewed(&report, "MinimalChess 0.5: draw rate 0.0%") || !report.Valid() {
@@ -115,15 +124,45 @@ func TestEstimateRefusesBlocksThatDoNotMix(t *testing.T) {
 	}
 }
 
-func TestEstimateListsAnchorFaultsAndKeepsTheirScore(t *testing.T) {
+func TestEstimateListsRecordedAnchorFaultsKeepsTheirScoreAndAsksForAReview(t *testing.T) {
 	blocks := murphyBlocks()
 	g := &blocks[2].events.games[0]
 	g.termination, g.reason = "time_forfeit", "Black loses on time"
 	g.result = "1-0"
-	report, _ := estimated(t, blocks)
-	if !report.Valid() || len(report.Faults) != 1 ||
-		!strings.HasPrefix(report.Faults[0], "anchor fault in block halogen-3-0, game 1 (round 1)") {
-		t.Errorf("faults %q, problems %q; want one listed anchor fault and a valid run", report.Faults, report.Problems)
+	blocks[2].log = "[Warn] Engine Halogen 3.0 loses on time against Stone\n"
+	blocks[2].faults = faultsHeader + "\n1\tanchor\tHalogen 3.0 lost on time\n"
+	report, out := estimated(t, blocks)
+	want := []string{
+		"anchor fault in block halogen-3-0, game 1 (round 1), Stone vs Halogen 3.0 from ",
+		"; recorded in faults.tsv line 2: Halogen 3.0 lost on time; the score stands\n",
+		"log halogen-3-0: [Warn] Engine Halogen 3.0 loses on time against Stone\n",
+		"REVIEW block halogen-3-0: 1 faults recorded as the anchor's in faults.tsv",
+	}
+	for _, w := range want {
+		if !report.Valid() || !strings.Contains(out, w) {
+			t.Errorf("printed\n%s\nwant a valid run containing %q", out, w)
+		}
+	}
+}
+
+func TestEstimateFailsABlockWithAFaultRecordedOutsideStone(t *testing.T) {
+	blocks := murphyBlocks()
+	g := &blocks[0].events.games[5]
+	g.result, g.termination, g.reason = "1/2-1/2", "disconnect", "Stone disconnects"
+	blocks[0].faults = faultsHeader + "\n6\texternal\tWindows Update restarted the machine\n"
+	report, out := estimated(t, blocks)
+	want := "FAIL block rustic-alpha-2: fault outside Stone in game 6 (round 3)"
+	if report.Valid() || !strings.Contains(out, want) || !strings.Contains(out, "; replay only this block\n") {
+		t.Errorf("printed\n%s\nwant %q asking to replay only the block", out, want)
+	}
+}
+
+func TestEstimateRefusesABadFaultsFile(t *testing.T) {
+	blocks := murphyBlocks()
+	blocks[1].faults = faultsHeader + "\n3\tstone\tStone crashed\n"
+	if _, err := Estimate(murphyRoster(t), writeRun(t, blocks...)); !errors.Is(err, errCause) ||
+		!strings.Contains(err.Error(), "block rustic-alpha-3-0-0") {
+		t.Errorf("Estimate = %v, want errCause naming the block", err)
 	}
 }
 

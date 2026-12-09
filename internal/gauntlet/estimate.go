@@ -14,6 +14,7 @@ const (
 	gamesPerPair  = 2
 	halfPoint     = 0.5
 	minPairsToFit = 2
+	unitScale     = 1
 )
 
 var (
@@ -84,24 +85,26 @@ func (s sample) performance() float64 {
 	return s.rating + eloScale*math.Log10(sc/(1-sc))
 }
 
-func expectedScore(anchor, rating float64) float64 {
-	return 1 / (1 + math.Pow(10, (anchor-rating)/eloScale))
+func (s sample) z(expected float64) float64 {
+	return (s.pairs.points() - s.games()*expected) / math.Sqrt(float64(s.pairs.count())*s.pairs.variance())
+}
+
+func expectedScore(anchor, rating, scale float64) float64 {
+	return 1 / (1 + math.Pow(10, scale*(anchor-rating)/eloScale))
 }
 
 func fitRating(samples []sample) (fit, error) {
 	if err := fittable(samples); err != nil {
 		return fit{}, err
 	}
-	r := solve(samples)
+	r := solve(samples, unitScale)
 	f := fit{rating: r, anchors: make([]anchorFit, len(samples))}
 	information, spread, anchorVar := 0.0, 0.0, 0.0
 	for i, s := range samples {
-		p := expectedScore(s.rating, r)
-		f.anchors[i] = anchorFit{expected: p, weight: s.games() * p * (1 - p)}
+		p := expectedScore(s.rating, r, unitScale)
+		f.anchors[i] = anchorFit{expected: p, weight: s.games() * p * (1 - p), z: s.z(p)}
 		information += f.anchors[i].weight
-		pairVar := float64(s.pairs.count()) * s.pairs.variance()
-		spread += pairVar
-		f.anchors[i].z = (s.pairs.points() - s.games()*p) / math.Sqrt(pairVar)
+		spread += float64(s.pairs.count()) * s.pairs.variance()
 	}
 	for i, s := range samples {
 		f.anchors[i].weight /= information
@@ -128,14 +131,14 @@ func fittable(samples []sample) error {
 	return nil
 }
 
-func solve(samples []sample) float64 {
+func solve(samples []sample, scale float64) float64 {
 	lo, hi := math.Inf(1), math.Inf(-1)
 	for _, s := range samples {
-		lo, hi = math.Min(lo, s.rating-bracketSpan), math.Max(hi, s.rating+bracketSpan)
+		lo, hi = math.Min(lo, s.rating-bracketSpan/scale), math.Max(hi, s.rating+bracketSpan/scale)
 	}
 	for range bisectSteps {
 		mid := (lo + hi) / 2
-		if surplus(samples, mid) > 0 {
+		if surplus(samples, mid, scale) > 0 {
 			lo = mid
 		} else {
 			hi = mid
@@ -144,10 +147,10 @@ func solve(samples []sample) float64 {
 	return (lo + hi) / 2
 }
 
-func surplus(samples []sample, rating float64) float64 {
+func surplus(samples []sample, rating, scale float64) float64 {
 	sum := 0.0
 	for _, s := range samples {
-		sum += s.pairs.points() - s.games()*expectedScore(s.rating, rating)
+		sum += s.pairs.points() - s.games()*expectedScore(s.rating, rating, scale)
 	}
 	return sum
 }

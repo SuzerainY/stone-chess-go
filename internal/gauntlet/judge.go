@@ -2,6 +2,7 @@ package gauntlet
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 )
@@ -20,10 +21,15 @@ type blockResult struct {
 	pairs        penta
 	games        int
 	draws        int
-	stoneFaults  []*game
-	anchorFaults []*game
+	faults       []*game
+	anchorFaults []ruledFault
 	openings     map[int]string
 	problems     []string
+}
+
+type ruledFault struct {
+	game   *game
+	ruling ruling
 }
 
 type pairing struct {
@@ -31,7 +37,7 @@ type pairing struct {
 	anchor string
 }
 
-func judgeBlock(b *block, stone string, a *Anchor) blockResult {
+func judgeBlock(b *block, stone string, a *Anchor, rulings map[int]ruling) blockResult {
 	res := blockResult{anchor: a, openings: map[int]string{}}
 	res.checkComplete(b)
 	who := pairing{stone: stone, anchor: a.Name}
@@ -42,6 +48,7 @@ func judgeBlock(b *block, stone string, a *Anchor) blockResult {
 		}
 		res.score(who, pair)
 	}
+	res.rule(rulings)
 	res.checkAnchorFaults()
 	return res
 }
@@ -99,13 +106,14 @@ func openingKey(g *game) string {
 func (res *blockResult) score(who pairing, pair []*game) {
 	halfPoints := 0
 	for _, g := range pair {
-		stoneHalves := stoneHalfPoints(g, who.stone)
-		halfPoints += stoneHalves
+		halfPoints += stoneHalfPoints(g, who.stone)
 		res.games++
 		if g.result == drawResult {
 			res.draws++
 		}
-		res.chargeFault(g, stoneHalves)
+		if g.termination != normalTermination {
+			res.faults = append(res.faults, g)
+		}
 	}
 	res.pairs[halfPoints]++
 	res.openings[pair[0].round] = openingKey(pair[0])
@@ -119,13 +127,30 @@ func stoneHalfPoints(g *game, stone string) int {
 	return winHalfPoints - white
 }
 
-func (res *blockResult) chargeFault(g *game, stoneHalves int) {
-	switch {
-	case g.termination == normalTermination:
-	case stoneHalves == winHalfPoints:
-		res.anchorFaults = append(res.anchorFaults, g)
-	default:
-		res.stoneFaults = append(res.stoneFaults, g)
+func (res *blockResult) rule(rulings map[int]ruling) {
+	faulted := map[int]bool{}
+	for _, g := range res.faults {
+		faulted[g.id] = true
+		res.charge(g, rulings[g.id])
+	}
+	for _, id := range slices.Sorted(maps.Keys(rulings)) {
+		if !faulted[id] {
+			res.problems = append(res.problems, fmt.Sprintf("%s line %d names game %d, which has no abnormal ending",
+				FaultsFile, rulings[id].line, id))
+		}
+	}
+}
+
+func (res *blockResult) charge(g *game, r ruling) {
+	switch r.cause {
+	case causeStone:
+		res.problems = append(res.problems, fmt.Sprintf("Stone fault in %s; fix Stone and rerun every block,"+
+			" unless %s records that the anchor or something outside Stone caused it", describeGame(g), FaultsFile))
+	case causeAnchor:
+		res.anchorFaults = append(res.anchorFaults, ruledFault{game: g, ruling: r})
+	case causeExternal:
+		res.problems = append(res.problems, fmt.Sprintf("fault outside Stone in %s, recorded in %s line %d: %s;"+
+			" replay only this block", describeGame(g), FaultsFile, r.line, r.reason))
 	}
 }
 
@@ -133,9 +158,6 @@ func (res *blockResult) checkAnchorFaults() {
 	if len(res.anchorFaults)*percent > res.games*maxAnchorFaultPercent {
 		res.problems = append(res.problems, fmt.Sprintf("%d anchor faults in %d games, more than %d%%",
 			len(res.anchorFaults), res.games, maxAnchorFaultPercent))
-	}
-	for _, g := range res.stoneFaults {
-		res.problems = append(res.problems, "Stone fault in "+describeGame(g))
 	}
 }
 

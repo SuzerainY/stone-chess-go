@@ -4,19 +4,25 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"slices"
 	"strings"
 	"text/tabwriter"
 )
 
 const (
-	zReviewLimit   = 2.5
-	tableGap       = 2
-	minDrawPercent = 5
-	maxDrawPercent = 50
-	tableHeader    = "anchor\tccrl\t±\tpairs\tscore\tdraws\texpected\tperformance\tweight\tz\t"
-	tableRow       = "%s\t%d\t%d\t%d\t%.1f%%\t%.1f%%\t%.1f%%\t%.0f\t%.3f\t%+.2f\t"
-	passLine       = "PASS"
-	failLine       = "FAIL"
+	zReviewLimit      = 2.5
+	minPlausibleScale = 0.67
+	maxPlausibleScale = 1.5
+	tableGap          = 2
+	minDrawPercent    = 5
+	maxDrawPercent    = 50
+	tableHeader       = "anchor\tccrl\t±\tpairs\tscore\tdraws\texpected\tperformance\tweight\tz\tscale z\t"
+	tableRow          = "%s\t%d\t%d\t%d\t%.1f%%\t%.1f%%\t%.1f%%\t%.0f\t%.3f\t%+.2f\t%s\t"
+	signedZ           = "%+.2f"
+	noScaleZ          = "-"
+	readTheGames      = "; read the games before publishing"
+	passLine          = "PASS"
+	failLine          = "FAIL"
 )
 
 type Report struct {
@@ -60,6 +66,7 @@ func (r *run) report() Report {
 	var fitted []*played
 	for _, p := range r.blocks {
 		rep.Faults = append(rep.Faults, faultLines(p)...)
+		rep.Reviews = append(rep.Reviews, faultReviews(p)...)
 		rep.Problems = append(rep.Problems, prefixed("block "+p.slug+": ", p.result.problems)...)
 		if p.result.valid() {
 			fitted = append(fitted, p)
@@ -75,28 +82,46 @@ func (r *run) report() Report {
 		rep.Problems = append(rep.Problems, rep.Estimate)
 		return rep
 	}
-	rep.Table = table(fitted, samples, f)
-	rep.Estimate = estimateLine(samples, f)
-	rep.Reviews = reviews(fitted, f)
+	sf, scaleErr := fitScale(samples)
+	rep.Table = table(fitted, samples, f, scaleZColumn(sf, len(samples)))
+	rep.Estimate = estimateLine(samples, f) + "\n" + scaleLine(f, sf, scaleErr)
+	rep.Reviews = append(rep.Reviews, scaleReviews(fitted, sf, scaleErr)...)
+	rep.Reviews = append(rep.Reviews, drawReviews(fitted)...)
 	return rep
 }
 
 func faultLines(p *played) []string {
 	var lines []string
-	for _, g := range p.result.anchorFaults {
-		lines = append(lines, fmt.Sprintf("anchor fault in block %s, %s; scored as fastchess scored it",
-			p.slug, describeGame(g)))
+	for _, f := range p.result.anchorFaults {
+		lines = append(lines, fmt.Sprintf("anchor fault in block %s, %s; recorded in %s line %d: %s;"+
+			" the score stands", p.slug, describeGame(f.game), FaultsFile, f.ruling.line, f.ruling.reason))
 	}
 	return append(lines, prefixed("log "+p.slug+": ", p.logLines)...)
 }
 
-func table(fitted []*played, samples []sample, f fit) string {
+func faultReviews(p *played) []string {
+	if len(p.result.anchorFaults) == 0 {
+		return nil
+	}
+	return []string{fmt.Sprintf("block %s: %d faults recorded as the anchor's in %s; check each against the"+
+		" log lines before publishing", p.slug, len(p.result.anchorFaults), FaultsFile)}
+}
+
+func scaleZColumn(sf scaleFit, n int) []string {
+	column := slices.Repeat([]string{noScaleZ}, n)
+	for i, z := range sf.z {
+		column[i] = fmt.Sprintf(signedZ, z)
+	}
+	return column
+}
+
+func table(fitted []*played, samples []sample, f fit, scaleZ []string) string {
 	rows := []string{tableHeader}
 	for i, p := range fitted {
 		s, a := samples[i], f.anchors[i]
 		rows = append(rows, fmt.Sprintf(tableRow, p.result.anchor.Name, p.result.anchor.Rating,
 			p.result.anchor.Margin, s.pairs.count(), percent*s.score(), drawPercent(&p.result),
-			percent*a.expected, s.performance(), a.weight, a.z))
+			percent*a.expected, s.performance(), a.weight, a.z, scaleZ[i]))
 	}
 	var b strings.Builder
 	w := tabwriter.NewWriter(&b, 0, 0, tableGap, ' ', 0)
@@ -122,17 +147,38 @@ func estimateLine(samples []sample, f fit) string {
 		" %.0f games against %d anchors", f.rating, f.total95(), f.games95(), games, len(samples))
 }
 
-func reviews(fitted []*played, f fit) []string {
+func scaleLine(f fit, sf scaleFit, err error) string {
+	if err != nil {
+		return "scale fit (diagnostic): none, " + err.Error()
+	}
+	return fmt.Sprintf("scale fit (diagnostic): s = %.3f, R = %.1f; R minus the estimate, %+.1f, is part of the"+
+		" systematic error, not a correction", sf.scale, sf.rating, sf.rating-f.rating)
+}
+
+func scaleReviews(fitted []*played, sf scaleFit, err error) []string {
+	if err != nil {
+		return []string{"scale fit: " + err.Error() + "; the anchors' fit to one logistic curve is unchecked"}
+	}
 	var lines []string
+	if sf.scale < minPlausibleScale || sf.scale > maxPlausibleScale {
+		lines = append(lines, fmt.Sprintf("scale fit: s = %.3f, outside %.2f to %.1f"+readTheGames,
+			sf.scale, minPlausibleScale, maxPlausibleScale))
+	}
 	for i, p := range fitted {
-		name := p.result.anchor.Name
-		if z := f.anchors[i].z; math.Abs(z) > zReviewLimit {
-			lines = append(lines, fmt.Sprintf("%s: z = %+.2f, beyond ±%.1f; read the games before publishing",
-				name, z, zReviewLimit))
+		if z := sf.z[i]; math.Abs(z) > zReviewLimit {
+			lines = append(lines, fmt.Sprintf("%s: scale-fit z = "+signedZ+", beyond ±%.1f"+readTheGames,
+				p.result.anchor.Name, z, zReviewLimit))
 		}
+	}
+	return lines
+}
+
+func drawReviews(fitted []*played) []string {
+	var lines []string
+	for _, p := range fitted {
 		if d := drawPercent(&p.result); d < minDrawPercent || d > maxDrawPercent {
-			lines = append(lines, fmt.Sprintf("%s: draw rate %.1f%%, outside %d%% to %d%%; read the games before"+
-				" publishing", name, d, minDrawPercent, maxDrawPercent))
+			lines = append(lines, fmt.Sprintf("%s: draw rate %.1f%%, outside %d%% to %d%%"+readTheGames,
+				p.result.anchor.Name, d, minDrawPercent, maxDrawPercent))
 		}
 	}
 	return lines

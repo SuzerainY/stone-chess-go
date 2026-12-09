@@ -75,6 +75,6 @@ func FuzzReadBlock(f *testing.F) {
 				t.Fatalf("finished game %d has result %q", g.id, g.result)
 			}
 		}
-		judgeBlock(&b, "Stone", &Anchor{Name: "A"})
+		judgeBlock(&b, "Stone", &Anchor{Name: "A"}, nil)
 	})
 }

@@ -65,8 +65,12 @@ func (r *run) load(runDir string, a *Anchor) error {
 	if err != nil {
 		return fmt.Errorf("block %s: %w", slug, err)
 	}
-	p := played{slug: slug, identity: identity, block: b, result: judgeBlock(&b, r.roster.Stone.Name, a)}
-	if len(p.result.stoneFaults) > 0 {
+	rulings, err := readFaultsFile(filepath.Join(dir, FaultsFile))
+	if err != nil {
+		return fmt.Errorf("block %s: %w", slug, err)
+	}
+	p := played{slug: slug, identity: identity, block: b, result: judgeBlock(&b, r.roster.Stone.Name, a, rulings)}
+	if len(p.result.faults) > 0 {
 		p.logLines, err = linesNaming(filepath.Join(dir, LogFile), r.roster.Stone.Name)
 		if err != nil {
 			return fmt.Errorf("block %s: %w", slug, err)
