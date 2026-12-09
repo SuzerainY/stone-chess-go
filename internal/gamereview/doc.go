@@ -84,7 +84,7 @@
 // "ucinewgame" and MultiPV 1, and searches every position of the game for
 // Oracle.Nodes nodes, with the whole move history from the game's start in
 // each "position" command, so the hash is kept within a game and the oracle
-// sees repetitions. The same job then rechecks the game's flagged moves
+// sees repetitions. The same job then rechecks the game's moves below
 // before it takes the next game. The final position is not searched when a
 // rule ends play in it: checkmate scores -1000 with mate 0 for the side to
 // move, and stalemate, threefold, fifty moves and insufficient material 0.
@@ -94,19 +94,23 @@
 // exact score, is an error; on any error the output directory is removed
 // again. The oracle's name and path never reach an output.
 //
-// Rechecks. A Stone move the pass flags "mistake" or "blunder" is searched
-// again from the position before it for Oracle.RecheckNodes nodes, after
-// "ucinewgame", with MultiPV 2. The played move takes the score of the line
-// it leads; when it leads neither, the oracle searches it alone with "go
-// depth D searchmoves <move>", D being the depth line 1 reached, and must
-// answer with that move. The recheck win% loss is line 1's win% less the
-// played move's. The move's loss is the smaller of the pass and recheck
-// losses, so a recheck can turn a blunder into a mistake but never the other
-// way. A "mate_contradiction" is searched again the same way with MultiPV 1,
-// and only the oracle's score is replaced: the condition still uses Stone's
-// in-game depth, so a longer mate beyond that depth clears it. Each recheck
-// sends "ucinewgame" and its own MultiPV, so it never changes another game's
-// pass. A line after the first may have no move.
+// Rechecks. A Stone move that is not decided and loses 7 or more win% in
+// the pass, 3 short of a mistake so that a deeper look can raise it too, is
+// searched again from the position before it for Oracle.RecheckNodes nodes,
+// after "ucinewgame", with MultiPV 2. The played move takes the score of the
+// line it leads; when it leads neither, the oracle searches it alone with
+// "go depth D searchmoves <move>", D being the depth line 1 reached, and
+// must answer with that move. The recheck win% loss is line 1's win% less
+// the played move's, and it replaces the pass loss: the recheck decides the
+// class in both directions, so a mistake can become a blunder and a blunder
+// a mistake. When line 1's and the played move's scores are decided by the
+// rule below, the loss counts as 0. A move the pass flagged that ends under
+// 10 is "reversed"; a move the pass did not flag that ends under 10 gets no
+// flag. A "mate_contradiction" is searched again the same way with MultiPV
+// 1, and only the oracle's score is replaced: the condition still uses
+// Stone's in-game depth, so a longer mate beyond that depth clears it. Each
+// recheck sends "ucinewgame" and its own MultiPV, so it never changes another
+// game's pass. A line after the first may have no move.
 //
 // Batch columns. Every score is clamped like Stone's and taken from the
 // mover's side. moves.tsv adds, for the position before the move, the
@@ -138,9 +142,9 @@
 // both are above +400, or both below -400; the same side must be ahead, so
 // +500 to -500 is not decided.
 //   - "mistake" and "blunder": a win% loss of at least 10 or 20 on a move
-//     that is not decided, after the recheck.
-//   - "reversed": a mistake, blunder or mate contradiction that the recheck
-//     cleared, with the check it would have been as its value. It stays
+//     that is not decided, judged by the recheck when there is one.
+//   - "reversed": a mistake, blunder or mate contradiction of the pass that
+//     the recheck cleared, with the pass's check as its value. It stays
 //     listed so the recheck's effect can be read.
 //   - "eval_blindness": Stone's own score at least 150 from the oracle's
 //     before score on 3 or more Stone moves in a row that are not decided; a

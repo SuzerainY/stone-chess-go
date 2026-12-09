@@ -27,13 +27,14 @@ type lossRecheck struct {
 	lines   []oracleLine
 	played  oracleLine
 	winLoss tenths
+	decided bool
 }
 
 func lossTargets(r *review) []*move {
 	var targets []*move
 	for m := range r.stoneMoves() {
 		s := r.swingOf(m)
-		if !s.decided() && lossSeverity(s.winLoss()).check != "" {
+		if !s.decided() && s.winLoss() >= recheckFromLoss {
 			targets = append(targets, m)
 		}
 	}
@@ -79,9 +80,8 @@ func recheckLoss(ctx context.Context, e *uciclient.Engine, o *Oracle, r *review,
 	if err != nil {
 		return lossRecheck{}, err
 	}
-	return lossRecheck{
-		lines: lines, played: played, winLoss: swing{before: lines[0].score, after: played.score}.winLoss(),
-	}, nil
+	s := swing{before: lines[0].score, after: played.score}
+	return lossRecheck{lines: lines, played: played, winLoss: s.winLoss(), decided: s.decided()}, nil
 }
 
 func freshSearch(

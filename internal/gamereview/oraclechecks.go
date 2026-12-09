@@ -18,6 +18,7 @@ const (
 	checkReversed          = "reversed"
 	blunderLoss            = tenths(200)
 	mistakeLoss            = tenths(100)
+	recheckFromLoss        = tenths(70)
 	blindnessGap           = 150
 	blindnessMoves         = 3
 	openingFullmoves       = 12
@@ -53,22 +54,38 @@ type run struct {
 func moveLossCheck(r *review) []flag {
 	var flags []flag
 	for _, m := range lossTargets(r) {
-		flags = append(flags, lossFlag(r, m, r.swingOf(m).winLoss()))
+		if f, ok := lossFlag(r, m); ok {
+			flags = append(flags, f)
+		}
 	}
 	return flags
 }
 
-func lossFlag(r *review, m *move, passLoss tenths) flag {
-	loss := passLoss
-	if rc, ok := r.lossRechecks[m.number]; ok {
-		loss = min(passLoss, rc.winLoss)
+func lossFlag(r *review, m *move) (flag, bool) {
+	pass := r.swingOf(m).winLoss()
+	loss := judgedLoss(r, m, pass)
+	found, was := lossSeverity(loss), lossSeverity(pass)
+	switch {
+	case found.check != "":
+		return flag{
+			game: r.id, ply: m.number, check: found.check, value: loss.String(), threshold: found.loss.unitsText(),
+		}, true
+	case was.check != "":
+		return flag{game: r.id, ply: m.number, check: checkReversed, value: was.check}, true
+	default:
+		return flag{}, false
 	}
-	found := lossSeverity(loss)
-	if found.check == "" {
-		return flag{game: r.id, ply: m.number, check: checkReversed, value: lossSeverity(passLoss).check}
-	}
-	return flag{
-		game: r.id, ply: m.number, check: found.check, value: loss.String(), threshold: found.loss.unitsText(),
+}
+
+func judgedLoss(r *review, m *move, pass tenths) tenths {
+	rc, ok := r.lossRechecks[m.number]
+	switch {
+	case !ok:
+		return pass
+	case rc.decided:
+		return 0
+	default:
+		return rc.winLoss
 	}
 }
 

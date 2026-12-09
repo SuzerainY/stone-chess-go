@@ -12,29 +12,48 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/uciclient"
 )
 
-func TestLossFlagTakesTheSmallerLossAndReversesUnderTen(t *testing.T) {
+func TestTheRecheckDecidesTheClassInBothDirections(t *testing.T) {
 	cases := []struct {
 		name    string
 		turn    turn
-		recheck []tenths
-		want    string
+		recheck *lossRecheck
+		want    []string
 	}{
-		{"unrechecked blunder stands", at(0, -300), nil, "blunder@1=25.1"},
-		{"blunder demoted to mistake", at(0, -300), []tenths{150}, "mistake@1=15.0"},
-		{"recheck of exactly 10 stays a mistake", at(0, -300), []tenths{100}, "mistake@1=10.0"},
-		{"blunder reversed", at(0, -300), []tenths{99}, "reversed@1=blunder"},
-		{"mistake reversed", at(0, -150), []tenths{0}, "reversed@1=mistake"},
-		{"larger recheck keeps the pass loss", at(0, -150), []tenths{300}, "mistake@1=13.5"},
+		{"unrechecked blunder stands", at(0, -300), nil, []string{"blunder@1=25.1"}},
+		{"blunder demoted to mistake", at(0, -300), &lossRecheck{winLoss: 150}, []string{"mistake@1=15.0"}},
+		{"recheck of 10.0 is a mistake", at(0, -300), &lossRecheck{winLoss: 100}, []string{"mistake@1=10.0"}},
+		{"blunder reversed", at(0, -300), &lossRecheck{winLoss: 99}, []string{"reversed@1=blunder"}},
+		{"mistake reversed", at(0, -150), &lossRecheck{winLoss: 0}, []string{"reversed@1=mistake"}},
+		{"mistake upgraded to blunder", at(0, -150), &lossRecheck{winLoss: 300}, []string{"blunder@1=30.0"}},
+		{
+			"decided at 10M reverses", at(0, -300), &lossRecheck{winLoss: 300, decided: true},
+			[]string{"reversed@1=blunder"},
+		},
+		{"8.2 unrechecked is no flag", at(0, -90), nil, nil},
+		{"8.2 raised to a mistake", at(0, -90), &lossRecheck{winLoss: 120}, []string{"mistake@1=12.0"}},
+		{"8.2 rechecked under 10 is no flag", at(0, -90), &lossRecheck{winLoss: 99}, nil},
+		{"8.2 decided at 10M is no flag", at(0, -90), &lossRecheck{winLoss: 300, decided: true}, nil},
 	}
 	for _, c := range cases {
 		r := oracleReview(drawn, c.turn)
 		r.lossRechecks = map[int]lossRecheck{}
-		for _, loss := range c.recheck {
-			r.lossRechecks[1] = lossRecheck{winLoss: loss}
+		if c.recheck != nil {
+			r.lossRechecks[1] = *c.recheck
 		}
-		if got := flagSummaries(moveLossCheck(&r)); !slices.Equal(got, []string{c.want}) {
+		if got := flagSummaries(moveLossCheck(&r)); !slices.Equal(got, c.want) {
 			t.Errorf("%s: flags %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+func TestLossTargetsStartAtSevenOutsideDecidedPositions(t *testing.T) {
+	r := oracleReview(drawn, at(0, -75), at(0, -77), at(1000, 401), at(0, -300))
+	var got []int
+	for _, m := range lossTargets(&r) {
+		got = append(got, m.number)
+	}
+	if want := []int{3, 7}; !slices.Equal(got, want) {
+		t.Errorf("lossTargets = %v, want plies %v", got, want)
 	}
 }
 
@@ -125,6 +144,26 @@ func hasFlag(flags []string, prefix string) bool {
 	return slices.ContainsFunc(flags, func(f string) bool { return strings.HasPrefix(f, prefix) })
 }
 
+func withScoreLine(t *testing.T, path, line string) {
+	t.Helper()
+	text, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, path, string(text)+line+"\n")
+}
+
+func TestBatchReversesALossWhoseRecheckScoresAreDecided(t *testing.T) {
+	afterNg1 := "rnbqkb1r/pppppppp/5n2/8/8/8/PPPPPPPP/RNBQKBNR b KQkq -"
+	afterA3 := "rnbqkb1r/pppppppp/5n2/8/8/P4N2/1PPPPPPP/RNBQKB1R b KQkq -"
+	path := scoresWithDeep(t, afterNg1, "cp -500")
+	withScoreLine(t, path, afterA3+"\t\t\tcp -1000")
+	flags := batchFlags(t, fakeOracleRun(t, fakeNormal, path, 1))
+	if !hasFlag(flags, "game0002\t3\treversed\tblunder\t") {
+		t.Errorf("a recheck at +1000 to +500 did not reverse game0002 ply 3:\n%s", strings.Join(flags, "\n"))
+	}
+}
+
 func TestBatchReversesALossWhenTheRecheckRanksThePlayedMoveFirst(t *testing.T) {
 	afterNg1 := "rnbqkb1r/pppppppp/5n2/8/8/8/PPPPPPPP/RNBQKBNR b KQkq -"
 	run := fakeOracleRun(t, fakeNormal, scoresWithDeep(t, afterNg1, "cp -50"), 1)
@@ -134,7 +173,8 @@ func TestBatchReversesALossWhenTheRecheckRanksThePlayedMoveFirst(t *testing.T) {
 			t.Errorf("flags lack %q", want)
 		}
 	}
-	if slices.ContainsFunc(oracleLog(t, run), func(l string) bool { return strings.Contains(l, searchMovesWord) }) {
+	searchedAlone := func(l string) bool { return strings.HasSuffix(l, searchMovesWord+" f3g1") }
+	if slices.ContainsFunc(oracleLog(t, run), searchedAlone) {
 		t.Error("oracle searched the played move alone although it was the first line")
 	}
 }
@@ -164,8 +204,9 @@ func TestBatchSearchesThePassAtOneLineAndEachRecheckAtItsOwn(t *testing.T) {
 		}
 	}
 	want := map[string]int{
-		"multipv 2: go nodes 10000":               2,
+		"multipv 2: go nodes 10000":               3,
 		"multipv 2: go depth 20 searchmoves f3g1": 2,
+		"multipv 2: go depth 20 searchmoves e7e5": 1,
 		"multipv 1: go nodes 10000":               1,
 	}
 	if !maps.Equal(seen, want) {
