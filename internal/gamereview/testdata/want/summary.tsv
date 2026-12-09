@@ -1,0 +1,83 @@
+section	group	metric	value
+score	all	games	4
+score	all	wins	1
+score	all	draws	1
+score	all	losses	2
+score	all	score_pct	37.5
+score	w	games	3
+score	w	wins	0
+score	w	draws	1
+score	w	losses	2
+score	w	score_pct	16.7
+score	b	games	1
+score	b	wins	1
+score	b	draws	0
+score	b	losses	0
+score	b	score_pct	100.0
+score	180+2	games	2
+score	180+2	wins	1
+score	180+2	draws	1
+score	180+2	losses	0
+score	180+2	score_pct	75.0
+score	300+3	games	1
+score	300+3	wins	0
+score	300+3	draws	0
+score	300+3	losses	1
+score	300+3	score_pct	0.0
+score	600+0	games	1
+score	600+0	wins	0
+score	600+0	draws	0
+score	600+0	losses	1
+score	600+0	score_pct	0.0
+score	bot	games	3
+score	bot	wins	0
+score	bot	draws	1
+score	bot	losses	2
+score	bot	score_pct	16.7
+score	human	games	1
+score	human	wins	1
+score	human	draws	0
+score	human	losses	0
+score	human	score_pct	100.0
+rating	blitz	first_before	1500
+rating	blitz	last_after	1508
+rating	rapid	first_before	1600
+rating	rapid	last_after	
+ends	mate	games	2
+ends	threefold	games	1
+ends	timeout	games	1
+ends	unterminated	games	1
+depth	180+2 17-24	moves	6
+depth	180+2 17-24	median	3
+depth	180+2 17-24	p10	1
+depth	300+3 17-24	moves	2
+depth	300+3 17-24	median	10
+depth	300+3 17-24	p10	10
+depth	600+0 0-8	moves	1
+depth	600+0 0-8	median	2
+depth	600+0 0-8	p10	2
+clock	600+0 move40	games	1
+clock	600+0 move40	mean_ms	598000
+clock	600+0 move40	min_ms	598000
+opening6	b f3 e5 g4 Qh4#	games	1
+opening6	b f3 e5 g4 Qh4#	score_pct	100.0
+opening6	w Nf3 Nf6 Ng1 Ng8 Nf3 Nf6	games	1
+opening6	w Nf3 Nf6 Ng1 Ng8 Nf3 Nf6	score_pct	50.0
+opening6	w Rc1 Rxc1#	games	1
+opening6	w Rc1 Rxc1#	score_pct	0.0
+opening6	w e4 e5 Nf3	games	1
+opening6	w e4 e5 Nf3	score_pct	0.0
+opening2	b f3 e5	games	1
+opening2	b f3 e5	score_pct	100.0
+opening2	w Nf3 Nf6	games	1
+opening2	w Nf3 Nf6	score_pct	50.0
+opening2	w Rc1 Rxc1#	games	1
+opening2	w Rc1 Rxc1#	score_pct	0.0
+opening2	w e4 e5	games	1
+opening2	w e4 e5	score_pct	0.0
+flags	depth_collapse	count	1
+flags	depth_collapse	per100_stone_moves	11.11
+flags	draw_from_winning	count	1
+flags	draw_from_winning	per100_stone_moves	11.11
+flags	termination	count	2
+flags	termination	per100_stone_moves	22.22

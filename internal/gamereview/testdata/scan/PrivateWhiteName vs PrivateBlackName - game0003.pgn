@@ -1,0 +1,16 @@
+[Event "casual rapid game"]
+[Site "https://lichess.org/game0003"]
+[Date "2026.12.08"]
+[White "PrivateWhiteName"]
+[Black "PrivateBlackName"]
+[Result "0-1"]
+[GameId "game0003"]
+[UTCDate "2026.12.08"]
+[UTCTime "10:20:00"]
+[TimeControl "300+3"]
+[Termination "Time forfeit"]
+[WhiteElo "1700"]
+[BlackElo "1800"]
+[BlackTitle "BOT"]
+
+1. e4 { [%clk 0:05:00] } ( 1. e4 e5 { [%eval 0.30,10] } ) 1... e5 { [%clk 0:05:00] } 2. Nf3 { [%clk 0:00:01] } ( 2. Nf3 Nc6 { [%eval 0.25,10] } ) 0-1

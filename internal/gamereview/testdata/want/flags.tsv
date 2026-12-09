@@ -1,0 +1,5 @@
+game	ply	check	value	threshold
+game0002	3	depth_collapse	3	4
+game0002	8	draw_from_winning	160	150
+game0003	3	termination	timeout	
+game0005	1	termination	unterminated	
