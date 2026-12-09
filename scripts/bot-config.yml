@@ -79,7 +79,7 @@ matchmaking:
     - 2
   opponent_min_rating: 1500
   opponent_max_rating: 2000
-  opponent_rating_difference: null
+  opponent_rating_difference: 250
   rating_preference: "none"
   challenge_filter: "coarse"
   overrides:
