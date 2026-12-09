@@ -112,13 +112,17 @@
 // mover's side. moves.tsv adds, for the position before the move, the
 // oracle's score, depth, best move (UCI) and its first 8 PV plies (SAN), its
 // score after the move, the cp loss, and the win% before, after and lost,
-// each never below 0 for a loss. Win% is Lichess's server formula
-// 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1) on the clamped score, so a
-// mate counts as ±1000. moves.tsv also gives each recheck below: the move
-// (UCI), score and depth of its first and second lines, the played move's
-// score and depth, and the recheck win% loss; and for a mate recheck, its
-// score and depth. games.tsv adds the oracle's score after Stone's move 12
-// and the first ply of the conversion and save runs below.
+// each never below 0 for a loss and held in whole tenths: a check judges the
+// win% loss to the one decimal it prints, so a loss of 19.96 shows 20.0 and
+// is a blunder. Before, after and loss are each rounded, so the shown loss
+// can differ by 0.1 from the shown before less the shown after. Win% is
+// Lichess's server formula 50 + 50 * (2 / (1 + exp(-0.00368208 * cp)) - 1)
+// on the clamped score, so a mate counts as ±1000. moves.tsv also gives
+// each recheck below: the move (UCI), score and depth of its first and
+// second lines, the played move's score and depth, and the recheck win%
+// loss; and for a mate recheck, its score and depth. games.tsv adds the
+// oracle's score after Stone's move 12 and the first ply of the conversion
+// and save runs below.
 //
 // Low clock. A Stone move is played in low clock when the clock at its start
 // is under a tenth of the base time and, with an increment, also under 5

@@ -55,12 +55,24 @@ func flagSummaries(flags []flag) []string {
 func TestWinPercentFollowsLichessAndItsClamp(t *testing.T) {
 	cases := map[int]string{0: "50.0", 1000: "97.5", -1000: "2.5", 300: "75.1"}
 	for cp, want := range cases {
-		if got := fixed(winPercent(cp), winPlaces); got != want {
+		if got := toTenths(winPercent(cp)).String(); got != want {
 			t.Errorf("winPercent(%d) = %s, want %s", cp, got, want)
 		}
 	}
 	if sum := winPercent(237) + winPercent(-237); math.Abs(sum-100) > 1e-9 {
 		t.Errorf("winPercent is not symmetric: %v", sum)
+	}
+}
+
+func TestTenthsRoundToTheDecimalTheyPrint(t *testing.T) {
+	cases := map[float64]string{0: "0.0", 0.04: "0.0", 9.96: "10.0", 19.94: "19.9", 19.96: "20.0", 100: "100.0"}
+	for x, want := range cases {
+		if got := toTenths(x).String(); got != want {
+			t.Errorf("toTenths(%v) = %s, want %s", x, got, want)
+		}
+	}
+	if got := blunderLoss.unitsText(); got != "20" {
+		t.Errorf("blunder threshold prints %s, want 20", got)
 	}
 }
 
@@ -70,10 +82,10 @@ func TestMoveLossFlagsMistakesAndBlundersOutsideDecidedGames(t *testing.T) {
 		turn  turn
 		check string
 	}{
-		{"just under a mistake", at(0, -110), ""},
-		{"a mistake", at(0, -111), checkMistake},
-		{"just under a blunder", at(0, -230), checkMistake},
-		{"a blunder", at(0, -231), checkBlunder},
+		{"9.90 shows 9.9", at(0, -109), ""},
+		{"9.99 shows 10.0 and is a mistake", at(0, -110), checkMistake},
+		{"19.91 shows 19.9", at(0, -229), checkMistake},
+		{"19.99 shows 20.0 and is a blunder", at(0, -230), checkBlunder},
 		{"sign hole", at(500, -500), checkBlunder},
 		{"won both sides of 400", at(1000, 401), ""},
 		{"won before, 400 after", at(1000, 400), checkMistake},

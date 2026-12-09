@@ -26,7 +26,7 @@ type oracleLine struct {
 type lossRecheck struct {
 	lines   []oracleLine
 	played  oracleLine
-	winLoss float64
+	winLoss tenths
 }
 
 func lossTargets(r *review) []*move {

@@ -1,14 +1,19 @@
 package gamereview
 
-import "math"
+import (
+	"math"
+	"strconv"
+)
 
 const (
 	winScale   = 0.00368208
 	evenWin    = 50
 	decidedCP  = 400
-	winPlaces  = 1
 	winFormula = 2
+	tenthsUnit = 10
 )
+
+type tenths int
 
 type swing struct {
 	before score
@@ -23,8 +28,8 @@ func (s swing) cpLoss() int {
 	return max(0, s.before.cp-s.after.cp)
 }
 
-func (s swing) winLoss() float64 {
-	return max(0, winPercent(s.before.cp)-winPercent(s.after.cp))
+func (s swing) winLoss() tenths {
+	return max(0, toTenths(winPercent(s.before.cp)-winPercent(s.after.cp)))
 }
 
 func (s swing) decided() bool {
@@ -33,4 +38,16 @@ func (s swing) decided() bool {
 
 func winPercent(cp int) float64 {
 	return evenWin + evenWin*(winFormula/(1+math.Exp(-winScale*float64(cp)))-1)
+}
+
+func toTenths(x float64) tenths {
+	return tenths(math.Round(x * tenthsUnit))
+}
+
+func (t tenths) String() string {
+	return strconv.Itoa(int(t)/tenthsUnit) + "." + strconv.Itoa(int(t)%tenthsUnit)
+}
+
+func (t tenths) unitsText() string {
+	return strconv.Itoa(int(t) / tenthsUnit)
 }

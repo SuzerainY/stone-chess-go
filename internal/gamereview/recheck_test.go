@@ -16,15 +16,15 @@ func TestLossFlagTakesTheSmallerLossAndReversesUnderTen(t *testing.T) {
 	cases := []struct {
 		name    string
 		turn    turn
-		recheck []float64
+		recheck []tenths
 		want    string
 	}{
 		{"unrechecked blunder stands", at(0, -300), nil, "blunder@1=25.1"},
-		{"blunder demoted to mistake", at(0, -300), []float64{15}, "mistake@1=15.0"},
-		{"recheck of exactly 10 stays a mistake", at(0, -300), []float64{10}, "mistake@1=10.0"},
-		{"blunder reversed", at(0, -300), []float64{9.9}, "reversed@1=blunder"},
-		{"mistake reversed", at(0, -150), []float64{0}, "reversed@1=mistake"},
-		{"larger recheck keeps the pass loss", at(0, -150), []float64{30}, "mistake@1=13.5"},
+		{"blunder demoted to mistake", at(0, -300), []tenths{150}, "mistake@1=15.0"},
+		{"recheck of exactly 10 stays a mistake", at(0, -300), []tenths{100}, "mistake@1=10.0"},
+		{"blunder reversed", at(0, -300), []tenths{99}, "reversed@1=blunder"},
+		{"mistake reversed", at(0, -150), []tenths{0}, "reversed@1=mistake"},
+		{"larger recheck keeps the pass loss", at(0, -150), []tenths{300}, "mistake@1=13.5"},
 	}
 	for _, c := range cases {
 		r := oracleReview(drawn, c.turn)

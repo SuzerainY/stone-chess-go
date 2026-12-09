@@ -16,8 +16,8 @@ const (
 	checkRuleDraw          = "rule_draw"
 	checkMateContradiction = "mate_contradiction"
 	checkReversed          = "reversed"
-	blunderLoss            = 20
-	mistakeLoss            = 10
+	blunderLoss            = tenths(200)
+	mistakeLoss            = tenths(100)
 	blindnessGap           = 150
 	blindnessMoves         = 3
 	openingFullmoves       = 12
@@ -35,7 +35,7 @@ var batchChecks = []check{
 
 type severity struct {
 	check string
-	loss  float64
+	loss  tenths
 }
 
 var lossSeverities = []severity{{checkBlunder, blunderLoss}, {checkMistake, mistakeLoss}, {"", 0}}
@@ -58,7 +58,7 @@ func moveLossCheck(r *review) []flag {
 	return flags
 }
 
-func lossFlag(r *review, m *move, passLoss float64) flag {
+func lossFlag(r *review, m *move, passLoss tenths) flag {
 	loss := passLoss
 	if rc, ok := r.lossRechecks[m.number]; ok {
 		loss = min(passLoss, rc.winLoss)
@@ -68,11 +68,11 @@ func lossFlag(r *review, m *move, passLoss float64) flag {
 		return flag{game: r.id, ply: m.number, check: checkReversed, value: lossSeverity(passLoss).check}
 	}
 	return flag{
-		game: r.id, ply: m.number, check: found.check, value: fixed(loss, winPlaces), threshold: fixed(found.loss, 0),
+		game: r.id, ply: m.number, check: found.check, value: loss.String(), threshold: found.loss.unitsText(),
 	}
 }
 
-func lossSeverity(loss float64) severity {
+func lossSeverity(loss tenths) severity {
 	i := slices.IndexFunc(lossSeverities, func(s severity) bool { return loss >= s.loss })
 	return lossSeverities[i]
 }

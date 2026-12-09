@@ -37,7 +37,7 @@ type Engine struct {
 	readErr  error
 	waitErr  error
 	name     string
-	options  map[string]bool
+	options  map[string]valueRule
 	closedBy error
 }
 
@@ -68,7 +68,7 @@ func launch(path string, args []string) (*Engine, error) {
 		lines:   make(chan string),
 		done:    make(chan struct{}),
 		exited:  make(chan struct{}),
-		options: map[string]bool{},
+		options: map[string]valueRule{},
 	}
 	cmd.Stderr = &e.stderr
 	if err := cmd.Start(); err != nil {

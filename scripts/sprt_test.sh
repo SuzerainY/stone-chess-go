@@ -1,0 +1,194 @@
+#!/bin/sh
+# Runs sprt.sh in a throwaway repository against a fake go and a fake fastchess, and checks its builds, arguments, trailer and verdicts. Usage: sprt_test.sh
+
+script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/sprt.sh"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+failures=0
+repo="$tmp/repo"
+FAKE_LOG="$tmp/log"
+GIT_CONFIG_GLOBAL=/dev/null
+GIT_CONFIG_NOSYSTEM=1
+GIT_AUTHOR_NAME=test
+GIT_AUTHOR_EMAIL=test@example.com
+GIT_COMMITTER_NAME=test
+GIT_COMMITTER_EMAIL=test@example.com
+export FAKE_LOG GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+
+mkdir -p "$tmp/bin"
+cat > "$tmp/bin/go" <<'EOF'
+#!/bin/sh
+printf '%s\n' "go $* GOAMD64=$GOAMD64" >> "$FAKE_LOG"
+case $1 in
+    env) echo "" ;;
+    build)
+        while [ $# -gt 0 ]; do
+            [ "$1" = -o ] && out=$2
+            shift
+        done
+        printf '#!/bin/sh\necho "%s nodes 1000 nps"\n' "$(cat bench-nodes)" > "$out"
+        chmod +x "$out"
+        exit "${FAKE_BUILD_STATUS:-0}"
+        ;;
+esac
+EOF
+
+cat > "$tmp/fastchess" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" -- >> "$FAKE_LOG"
+while [ $# -gt 0 ]; do
+    case $1 in
+        -events) events=${2#file=} ;;
+    esac
+    shift
+done
+{
+    printf '{"event":"game_started","game":1,"white":"New","black":"Base","start_fen":"8/8/8/8/8/8/8/8 w - - 0 1"}\n'
+    printf '{"event":"game_finished","game":1,"result":"1-0","termination":"%s","reason":"White mates"}\n' \
+        "${FAKE_TERMINATION:-normal}"
+    printf '{"event":"game_started","game":2,"white":"Base","black":"New","start_fen":"8/8/8/8/8/8/8/8 w - - 0 1"}\n'
+    printf '{"event":"game_finished","game":2,"result":"1/2-1/2","termination":"normal","reason":"Draw by 3-fold repetition"}\n'
+    printf '{"event":"game_started","game":3,"white":"New","black":"Base","start_fen":"8/8/8/8/8/8/8/8 w - - 0 1"}\n'
+    printf '{"event":"tournament_finished","reason":"%s","resumable":false}\n' "${FAKE_ENDING:-sprt_h1}"
+} > "$events"
+cat <<OUT
+--------------------------------------------------
+Results of New vs Base (8+0.08, NULL, NULL, 8moves_v3.pgn):
+Elo: 12.40 +/- 6.10, nElo: ${FAKE_NELO:-18.20} +/- 8.90
+LOS: 99.99 %, DrawRatio: 23.00 %, PairsRatio: 1.50
+Games: 5240, Wins: 2000, Losses: 1800, Draws: 1440, Points: 2720.0 (51.91 %)
+Ptnml(0-2): [100, 500, 1200, 600, 220], WL/DD Ratio: 1.10
+LLR: 2.95 (100.3%) (-2.94, 2.94) [0.00, 10.00]
+--------------------------------------------------
+${FAKE_MESSAGE-SPRT ([0.00, 10.00]) completed - H1 was accepted}
+OUT
+exit "${FAKE_STATUS:-0}"
+EOF
+
+chmod +x "$tmp/bin/go" "$tmp/fastchess"
+printf '[Event "book"]\n' > "$tmp/book.pgn"
+PATH="$tmp/bin:$PATH"
+
+git init -q -b main "$repo"
+echo 100 > "$repo/bench-nodes"
+git -C "$repo" add bench-nodes && git -C "$repo" commit -q -m base
+base_commit=$(git -C "$repo" rev-parse --short=12 HEAD)
+echo 200 > "$repo/bench-nodes"
+git -C "$repo" commit -q -am new
+new_commit=$(git -C "$repo" rev-parse --short=12 HEAD)
+
+run() {
+    want="$1"
+    name="$2"
+    pattern="$3"
+    shift 3
+    : > "$FAKE_LOG"
+    rm -rf "$tmp/out"
+    (cd "$repo" && sh "$script" "$@") > "$tmp/output" 2>&1
+    got=$?
+    if [ "$got" -eq "$want" ] && grep -Eq -- "$pattern" "$tmp/output"; then
+        echo "ok   $name"
+    else
+        echo "FAIL $name: exit $got, want $want with output matching: $pattern"
+        sed 's/^/     /' "$tmp/output"
+        failures=$((failures + 1))
+    fi
+}
+
+argument() {
+    if grep -Fxq -- "$2" "$FAKE_LOG"; then
+        echo "ok   $1"
+    else
+        echo "FAIL $1: no argument \"$2\""
+        sed 's/^/     /' "$FAKE_LOG"
+        failures=$((failures + 1))
+    fi
+}
+
+option() {
+    if awk -v flag="$2" -v value="$3" 'previous == flag && $0 == value { found = 1 } { previous = $0 } END { exit !found }' "$FAKE_LOG"; then
+        echo "ok   $1"
+    else
+        echo "FAIL $1: no \"$2 $3\" in the arguments"
+        sed 's/^/     /' "$FAKE_LOG"
+        failures=$((failures + 1))
+    fi
+}
+
+holds() {
+    if eval "$2"; then
+        echo "ok   $1"
+    else
+        echo "FAIL $1"
+        failures=$((failures + 1))
+    fi
+}
+
+stc() {
+    echo "stc gainer $tmp/fastchess $tmp/book.pgn main~1 $tmp/out"
+}
+
+run 2 "no arguments print usage" "usage"
+run 2 "an unknown length prints usage" "usage" vltc gainer "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+run 2 "an unknown kind prints usage" "usage" stc elo "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+run 2 "a zero concurrency prints usage" "usage" $(stc) 0
+run 2 "a missing fastchess prints usage" "usage" stc gainer "$tmp/absent" "$tmp/book.pgn" main~1 "$tmp/out"
+run 2 "a missing book prints usage" "usage" stc gainer "$tmp/fastchess" "$tmp/absent.pgn" main~1 "$tmp/out"
+run 2 "an unknown base prints its name" "nosuchref names no commit" stc gainer "$tmp/fastchess" "$tmp/book.pgn" nosuchref "$tmp/out"
+
+echo 300 > "$repo/bench-nodes"
+run 2 "uncommitted changes are refused" "uncommitted changes" $(stc)
+git -C "$repo" checkout -q bench-nodes
+
+echo scratch > "$repo/untracked"
+run 0 "a passing gainer SPRT at STC passes" "^sprt STC gainer: PASS$" $(stc)
+rm "$repo/untracked"
+holds "the trailer is printed in CONTRIBUTING's format" \
+    'grep -Fxq "STC: +18.20 ± 8.90 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 5240 games, 8+0.08" "$tmp/output"'
+holds "HEAD is built and benched" 'grep -Fxq "new $new_commit bench 200" "$tmp/output"'
+holds "the base is built and benched" 'grep -Fxq "base $base_commit bench 100" "$tmp/output"'
+argument "both sides are built for x86-64-v3" "go build -trimpath -o $tmp/out/stone-base ./cmd/stone GOAMD64=v3"
+holds "the build worktrees are removed" '[ "$(git -C "$repo" worktree list | wc -l)" -eq 1 ]'
+argument "HEAD's build plays as New" "cmd=$tmp/out/stone-new"
+argument "the base build plays as Base" "cmd=$tmp/out/stone-base"
+argument "STC is 8+0.08" "tc=8+0.08"
+option "the SPRT starts with elo0" -sprt elo0=0
+argument "a gainer's elo1 is 10" "elo1=10"
+argument "alpha is 0.05" "alpha=0.05"
+argument "beta is 0.05" "beta=0.05"
+argument "the model is normalized" "model=normalized"
+option "pentanomial statistics are reported" -report penta=true
+option "each opening is played with both colours" -games 2
+option "the run is capped at 50000 rounds" -rounds 50000
+option "the default concurrency is 7" -concurrency 7
+argument "the book is a PGN" "format=pgn"
+argument "book lines are picked at random" "order=random"
+argument "every game is saved" "file=$tmp/out/sprt.pgn"
+
+FAKE_NELO=-1.20 run 0 "a passing non-regression SPRT at LTC passes" "^sprt LTC nonreg: PASS$" \
+    ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out" 3
+holds "a negative Elo keeps its sign" 'grep -q "^LTC: -1.20 ± 8.90 nElo, .*, 40+0.4$" "$tmp/output"'
+argument "LTC is 40+0.4" "tc=40+0.4"
+option "a non-regression SPRT starts with elo0 at -5" -sprt elo0=-5
+argument "a non-regression SPRT's elo1 is 0" "elo1=0"
+option "the concurrency argument is passed on" -concurrency 3
+
+export FAKE_ENDING=sprt_h0 FAKE_MESSAGE="SPRT ([0.00, 10.00]) completed - H0 was accepted"
+run 1 "an accepted H0 fails" "^FAIL H0 was accepted$" $(stc)
+holds "a failed SPRT still prints its trailer" 'grep -q "^STC: +18.20 ± 8.90 nElo" "$tmp/output"'
+export FAKE_ENDING=completed FAKE_MESSAGE="Tournament finished"
+run 1 "a run without a decision fails" "^FAIL the SPRT reached no decision$" $(stc)
+unset FAKE_ENDING FAKE_MESSAGE
+
+FAKE_TERMINATION=time_forfeit run 1 "a time loss fails even when H1 is accepted" "^FAIL crash, illegal move or time loss" $(stc)
+FAKE_STATUS=1 run 1 "a failed fastchess fails" "^FAIL fastchess exited with status 1" $(stc)
+FAKE_BUILD_STATUS=1 run 2 "a failed build is refused" "the build failed" $(stc)
+
+run 0 "relative paths are accepted" "^sprt STC gainer: PASS$" stc gainer ../fastchess ../book.pgn main~1 ../out
+argument "a relative book path is made absolute" "file=$tmp/book.pgn"
+argument "a relative output directory is made absolute" "file=$tmp/out/sprt.pgn"
+
+if [ "$failures" -ne 0 ]; then
+    echo "$failures case(s) failed"
+    exit 1
+fi
