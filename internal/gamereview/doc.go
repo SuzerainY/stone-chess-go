@@ -80,12 +80,13 @@
 //
 // The oracle. Batch runs Oracle.Jobs copies of the oracle, or one per game
 // when there are fewer games, each with one thread and Oracle.Hash MiB, and
-// the given options after those two. A job takes the next game, sends
-// "ucinewgame" and MultiPV 1, and searches every position of the game for
-// Oracle.Nodes nodes, with the whole move history from the game's start in
-// each "position" command, so the hash is kept within a game and the oracle
-// sees repetitions. The same job then rechecks the game's moves below
-// before it takes the next game. The final position is not searched when a
+// the given options after those two. Games are handed out longest first,
+// by plies, so the last one to start is short and the run does not end on
+// one engine. A job takes the next game, sends "ucinewgame" and MultiPV 1,
+// and searches every position of the game for Oracle.Nodes nodes, with the
+// whole move history from the game's start in each "position" command, so
+// the hash is kept within a game and the oracle sees repetitions. The same
+// job then rechecks the game's moves below before it takes the next game. The final position is not searched when a
 // rule ends play in it: checkmate scores -1000 with mate 0 for the side to
 // move, and stalemate, threefold, fifty moves and insufficient material 0.
 // The tables do not depend on how many jobs ran, because each job writes

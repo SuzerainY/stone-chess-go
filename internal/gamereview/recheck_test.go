@@ -108,6 +108,16 @@ func TestBatchKeepsThePassClassOfACappedRecheck(t *testing.T) {
 	}
 }
 
+func TestLongestGamesGoFirstAndTiesKeepTheirOrder(t *testing.T) {
+	reviews := make([]review, 4)
+	for i, plies := range []int{2, 5, 5, 1} {
+		reviews[i].moves = make([]move, plies)
+	}
+	if got, want := longestFirst(reviews), []int{1, 2, 0, 3}; !slices.Equal(got, want) {
+		t.Errorf("longestFirst = %v, want %v", got, want)
+	}
+}
+
 func TestLossTargetsStartAtSevenOutsideDecidedPositions(t *testing.T) {
 	r := oracleReview(drawn, at(0, -75), at(0, -77), at(1000, 401), at(0, -300))
 	var got []int

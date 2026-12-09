@@ -1,9 +1,11 @@
 package gamereview
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -51,7 +53,7 @@ func runJobs(ctx context.Context, o *Oracle, reviews []review, work gameWork) er
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	games := make(chan int, len(reviews))
-	for i := range reviews {
+	for _, i := range longestFirst(reviews) {
 		games <- i
 	}
 	close(games)
@@ -65,6 +67,17 @@ func runJobs(ctx context.Context, o *Oracle, reviews []review, work gameWork) er
 	}
 	wg.Wait()
 	return context.Cause(ctx)
+}
+
+func longestFirst(reviews []review) []int {
+	order := make([]int, len(reviews))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int {
+		return cmp.Compare(len(reviews[b].moves), len(reviews[a].moves))
+	})
+	return order
 }
 
 func runJob(ctx context.Context, o *Oracle, reviews []review, games <-chan int, work gameWork) (err error) {
