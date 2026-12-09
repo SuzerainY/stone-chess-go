@@ -36,6 +36,14 @@ var pieceValues = map[rune]int{
 	'p': -100, 'n': -300, 'b': -300, 'r': -500, 'q': -900,
 }
 
+const fakeMaxHash = 33554432
+
+var fakeDeclarations = map[string]string{
+	"Threads":    "type spin default 1 min 1 max 1024",
+	"Hash":       "type spin default 16 min 1 max " + strconv.Itoa(fakeMaxHash),
+	"SyzygyPath": "type string default <empty>",
+}
+
 var fakeOptions = map[string][]string{
 	fakeNormal:    {"Threads", "Hash", "SyzygyPath"},
 	fakeNoThreads: {"Hash", "SyzygyPath"},
@@ -130,7 +138,7 @@ func (f *fakeOracle) say(lines ...string) error {
 func (f *fakeOracle) handshake() error {
 	lines := []string{"id name " + fakeOracleName}
 	for _, name := range fakeOptions[f.mode] {
-		lines = append(lines, "option name "+name+" type string default 1")
+		lines = append(lines, "option name "+name+" "+fakeDeclarations[name])
 	}
 	return f.say(append(lines, "uciok")...)
 }

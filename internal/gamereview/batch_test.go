@@ -125,6 +125,18 @@ func TestBatchFailuresNameTheCauseAndLeaveNoOutput(t *testing.T) {
 	}
 }
 
+func TestBatchNamesAnOptionValueTheOracleDoesNotAdvertise(t *testing.T) {
+	run := fakeOracleRun(t, fakeNormal, scoresFile, 1)
+	run.oracle.Hash = fakeMaxHash + 1
+	out, err := batchInto(t, sessionGames, &run.oracle)
+	if !errors.Is(err, uciclient.ErrOptionValue) || !strings.Contains(err.Error(), `"Hash"`) {
+		t.Errorf("Batch = %v, want %v naming Hash", err, uciclient.ErrOptionValue)
+	}
+	if _, statErr := os.Stat(out); !errors.Is(statErr, os.ErrNotExist) {
+		t.Errorf("output directory left behind: %v", statErr)
+	}
+}
+
 func TestBatchOutputsNeverHoldPlayerOrOracleNames(t *testing.T) {
 	out := batchOK(t, fakeOracleRun(t, fakeNormal, scoresFile, 2))
 	for _, name := range outputFiles {
