@@ -12,8 +12,8 @@ const (
 	checkSave              = "save"
 	checkRuleDraw          = "rule_draw"
 	checkMateContradiction = "mate_contradiction"
-	blunderLoss            = 20
-	mistakeLoss            = 10
+	blunderLoss            = tenths(200)
+	mistakeLoss            = tenths(100)
 	blindnessGap           = 150
 	blindnessMoves         = 3
 	openingFullmoves       = 12
@@ -31,7 +31,7 @@ var batchChecks = []check{
 
 var lossSeverities = []struct {
 	check string
-	loss  float64
+	loss  tenths
 }{{checkBlunder, blunderLoss}, {checkMistake, mistakeLoss}}
 
 var (
@@ -52,10 +52,10 @@ func moveLossCheck(r *review) []flag {
 			continue
 		}
 		for _, severity := range lossSeverities {
-			if s.winLoss() >= severity.loss {
+			if loss := s.winLoss(); loss >= severity.loss {
 				flags = append(flags, flag{
 					game: r.id, ply: m.number, check: severity.check,
-					value: fixed(s.winLoss(), winPlaces), threshold: fixed(severity.loss, 0),
+					value: loss.String(), threshold: severity.loss.unitsText(),
 				})
 				break
 			}

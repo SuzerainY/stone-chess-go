@@ -49,7 +49,7 @@ func oracleMoveRow(r *review, m *move) []string {
 	cpAfter, mateAfter := scoreCells(s.after)
 	return []string{
 		cpBefore, mateBefore, strconv.Itoa(before.depth), before.best, before.pv, cpAfter, mateAfter,
-		strconv.Itoa(s.cpLoss()), fixed(winPercent(s.before.cp), winPlaces), fixed(winPercent(s.after.cp), winPlaces),
-		fixed(s.winLoss(), winPlaces),
+		strconv.Itoa(s.cpLoss()), toTenths(winPercent(s.before.cp)).String(), toTenths(winPercent(s.after.cp)).String(),
+		s.winLoss().String(),
 	}
 }
