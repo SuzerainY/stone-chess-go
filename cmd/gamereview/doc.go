@@ -12,6 +12,8 @@
 // -out <new dir> [-since ...] [-game ...] <pgn file or directory>..." does
 // the same with the reference engine's scores and checks added: -nodes per
 // position, -recheck-nodes for each recheck of a flagged move, -hash MiB for
-// each of -jobs engine processes, and each -option passed to the engine. Interrupting it
-// stops the engines. Everything else is in internal/gamereview.
+// each of -jobs engine processes, and each -option passed to the engine.
+// Batch owns Threads (1 per engine), Hash and MultiPV, so -option refuses
+// them in any case. Interrupting it stops the engines. Everything else is in
+// internal/gamereview.
 package main
