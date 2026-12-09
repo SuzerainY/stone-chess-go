@@ -21,6 +21,7 @@ const (
 	signedZ           = "%+.2f"
 	noScaleZ          = "-"
 	readTheGames      = "; read the games before publishing"
+	withheldEstimate  = "no estimate: it is withheld until every block is valid"
 	passLine          = "PASS"
 	failLine          = "FAIL"
 )
@@ -63,15 +64,16 @@ func verdict(valid bool) string {
 
 func (r *run) report() Report {
 	rep := Report{Problems: r.problems}
-	var fitted []*played
 	for _, p := range r.blocks {
 		rep.Faults = append(rep.Faults, faultLines(p)...)
 		rep.Reviews = append(rep.Reviews, faultReviews(p)...)
 		rep.Problems = append(rep.Problems, prefixed("block "+p.slug+": ", p.result.problems)...)
-		if p.result.valid() {
-			fitted = append(fitted, p)
-		}
 	}
+	if !rep.Valid() {
+		rep.Estimate = withheldEstimate
+		return rep
+	}
+	fitted := r.blocks
 	samples := make([]sample, len(fitted))
 	for i, p := range fitted {
 		samples[i] = sample{float64(p.result.anchor.Rating), float64(p.result.anchor.Margin), p.result.pairs}

@@ -77,9 +77,10 @@
 // the file unreadable, naming its line. Every block with a fault prints the
 // lines of its fastchess.log that name Stone.
 //
-// The fit (murphy's protocol). Only valid blocks enter it. Stone's rating R
-// solves sum_i (S_i - N_i p_i(R)) = 0, the maximum-likelihood rating with
-// each anchor fixed at its CCRL rating R_i, where S_i is Stone's points in
+// The fit (murphy's protocol). It runs only when every block is valid.
+// Stone's rating R solves sum_i (S_i - N_i p_i(R)) = 0, the
+// maximum-likelihood rating with each anchor fixed at its CCRL rating R_i,
+// where S_i is Stone's points in
 // N_i games and p_i(R) = 1 / (1 + 10^((R_i - R) / 400)), draws counting
 // half. The sum falls as R rises, so bisection over [min R_i - 4000,
 // max R_i + 4000] finds the root; a total score of 0% or 100% has none. The
@@ -110,5 +111,8 @@
 //
 // The report prints the table, the estimate and the scale fit, the anchor
 // faults and the log lines, then REVIEW and FAIL lines, and PASS or FAIL
-// last.
+// last. While any block is missing or invalid, it prints no table, estimate
+// or scale fit, only the faults, the log lines and the FAIL lines: blocks
+// may be played on separate evenings, and a partial number must never be
+// what decides to stop, replay or extend a run.
 package gauntlet

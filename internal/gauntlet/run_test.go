@@ -184,14 +184,33 @@ func TestEstimatePointsAtEachStoneFaultWithItsLogLines(t *testing.T) {
 	}
 }
 
-func TestEstimateWithNoValidBlockSaysThereIsNoEstimate(t *testing.T) {
+func TestEstimateIsWithheldUntilEveryBlockIsValid(t *testing.T) {
+	cases := map[string]func(b []fakeBlock){
+		"a block not yet played": func(b []fakeBlock) { b[3].slug = "elsewhere" },
+		"an interrupted block":   func(b []fakeBlock) { b[0].events.ending = "interrupted" },
+		"a Stone fault": func(b []fakeBlock) {
+			b[2].events.games[0].result, b[2].events.games[0].termination = "0-1", "stall"
+		},
+	}
+	for name, spoil := range cases {
+		blocks := murphyBlocks()
+		spoil(blocks)
+		report, out := estimated(t, blocks)
+		if report.Valid() || report.Estimate != withheldEstimate || report.Table != "" ||
+			strings.Contains(out, "scale fit") || strings.Contains(out, "%") {
+			t.Errorf("%s: printed\n%s\nwant only %q and the FAIL lines", name, out, withheldEstimate)
+		}
+	}
+}
+
+func TestEstimateOfAScoreWithNoFiniteRatingFails(t *testing.T) {
 	blocks := murphyBlocks()
-	for i := range blocks {
-		blocks[i].events.ending = "interrupted"
+	for i, a := range murphyAnchors {
+		blocks[i].events = validStream(a.name, penta{200, 0, 0, 0, 0})
 	}
 	report, _ := estimated(t, blocks)
-	if report.Valid() || !strings.HasPrefix(report.Estimate, "no estimate: ") {
-		t.Errorf("estimate %q, want no estimate", report.Estimate)
+	if want := "no estimate: " + errNoFiniteEstimate.Error(); report.Valid() || report.Estimate != want {
+		t.Errorf("estimate %q, want %q in a failed run", report.Estimate, want)
 	}
 }
 
