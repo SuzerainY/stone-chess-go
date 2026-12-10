@@ -5,6 +5,7 @@ msg_file="$1"
 head_nodes="$2"
 base_nodes="$3"
 failures=0
+. "$(dirname "$0")/../sprt-settings.sh"
 
 if [ ! -f "$msg_file" ] || [ -z "$head_nodes" ]; then
     echo "usage: check-bench.sh <message-file> <head-nodes> [<base-nodes>]" >&2
@@ -22,6 +23,50 @@ refuse() {
 
 trailer_values() {
     message | sed -n -E "s/^$1: *([0-9]+) *\$/\\1/p"
+}
+
+sprt_results() {
+    awk -v alpha="$sprt_alpha" -v beta="$sprt_beta" -v allowed="$sprt_allowed_bounds" \
+        -v stc_tc="$sprt_stc_tc" -v ltc_tc="$sprt_ltc_tc" '
+        BEGIN {
+            count = split(allowed, list, " ")
+            for (i = 1; i <= count; i++) {
+                allowed_set[list[i]] = 1
+                shown = list[i]
+                sub(/,/, ", ", shown)
+                readable = readable (i > 1 ? ", " : "") "[" shown "]"
+            }
+            llr_bound = sprintf("%.2f", log((1 - beta) / alpha)) + 0
+            tc["STC"] = stc_tc
+            tc["LTC"] = ltc_tc
+        }
+        function refuse(text) { print "::error::" label " line: " text; failed = 1 }
+        function has_token(line, token,    fields, n, i) {
+            n = split(line, fields, /[ ,]+/)
+            for (i = 1; i <= n; i++) if (fields[i] == token) return 1
+            return 0
+        }
+        /^(STC|LTC): / {
+            label = substr($0, 1, 3)
+            if (!has_token($0, tc[label]))
+                refuse("no time control " tc[label] ": an " label " SPRT is played at " tc[label] ".")
+            if (!match($0, /LLR -?[0-9.]+ \(-?[0-9.]+, *-?[0-9.]+\) \[-?[0-9.]+, *-?[0-9.]+\]/)) {
+                refuse("no result in the form LLR <llr> (<lower>, <upper>) [<elo0>, <elo1>]. Copy the line sprt.sh printed.")
+                next
+            }
+            result = substr($0, RSTART + 4, RLENGTH - 4)
+            gsub(/[](),[]/, " ", result)
+            split(result, v, " ")
+            llr = v[1] + 0; lower = v[2] + 0; upper = v[3] + 0; bounds = (v[4] + 0) "," (v[5] + 0)
+            if (lower != -llr_bound || upper != llr_bound)
+                refuse("LLR bounds (" v[2] ", " v[3] ") are not (-" llr_bound ", " llr_bound "): alpha must be " alpha " and beta " beta ".")
+            if (llr < upper)
+                refuse("LLR " v[1] " is below the upper bound " v[3] ", so the SPRT did not pass.")
+            if (!(bounds in allowed_set))
+                refuse("bounds [" v[4] ", " v[5] "] are not allowed; CONTRIBUTING.md section 4 allows " readable ".")
+        }
+        END { exit failed }
+    '
 }
 
 claimed=$(trailer_values Bench | tail -n 1)
@@ -48,6 +93,8 @@ fi
 
 message | grep -Eq '^STC: ' ||
     refuse "The bench count changed ($base_nodes -> $head_nodes), so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4."
+
+message | sprt_results || failures=$((failures + 1))
 
 tested=$(trailer_values 'Base bench')
 [ -n "$tested" ] ||
