@@ -22,11 +22,13 @@ var layers = map[string][]string{
 	"cmd/endgamestarts":      {"internal/endgamestarts", "internal/chess"},
 	"cmd/gamereview":         {"internal/gamereview"},
 	"cmd/gauntlet":           {"internal/gauntlet"},
+	"cmd/pgoclean":           {"internal/pgoclean"},
 	"internal/endgamestarts": {"internal/board", "internal/chess"},
 	"internal/gamereview": {
 		"internal/uciclient", "internal/notation", "internal/eval", "internal/board", "internal/chess",
 	},
 	"internal/gauntlet":  {"internal/uciclient"},
+	"internal/pgoclean":  {},
 	"internal/notation":  {"internal/board", "internal/chess"},
 	"internal/uciclient": {},
 	"internal/uci": {

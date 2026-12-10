@@ -18,4 +18,8 @@
 // reads the same "<nodes> nodes <nps> nps" line, so TestString pins its format.
 // A test pins the count itself, so a change that alters it must update the
 // test and the Bench line together.
+//
+// BenchmarkRun is the workload of the PGO profile, cmd/stone/default.pgo:
+// "make pgo" records its CPU profile, so the profile weights code the way the
+// bench does.
 package bench
