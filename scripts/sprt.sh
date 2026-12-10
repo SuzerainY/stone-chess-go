@@ -89,7 +89,8 @@ trailer=$(tr -d '\r' < "$out/sprt.txt" | awk -v label="$label" -v tc="$tc" '
         printf "%s: %s ± %s nElo, LLR %s, %s games, %s\n", label, elo, error, llr, games, tc
     }
 ')
-[ -n "$trailer" ] && echo "$trailer"
+base_nodes=$(awk '$1 == "base" { print $4 }' "$out/builds.txt")
+[ -n "$trailer" ] && echo "$trailer" && echo "Base bench: $base_nodes"
 
 verdict=FAIL
 grep -q 'completed - H1 was accepted' "$out/sprt.txt" && verdict=PASS

@@ -8,7 +8,15 @@ exit_pairs=200
 tc=75+0.6
 concurrency=7
 seed=2700
-busy='^(fastchess|stockfish.*|stone.*|gamereview.*|python[0-9.]*|go|golangci-lint|compile|link|.*\.test)(\.exe)?$'
+sample_seconds=60
+engine_names='^(fastchess|cutechess-cli|c-chess-cli|stockfish.*|stone.*|gamereview.*)$'
+tool_names='^(python[0-9.]*|go|golangci-lint|compile|link|.*\.test)$'
+normalise='function norm(p) {
+    p = tolower(p)
+    sub(/\.exe$/, "", p)
+    return p
+}
+function base(p) { sub(/.*\//, "", p); return p }'
 scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$scripts/worktree-build.sh"
 
@@ -34,32 +42,101 @@ now() {
     date -u +%Y-%m-%dT%H:%M:%SZ
 }
 
-running() {
+processes() {
     if ps -W > /dev/null 2>&1; then
-        ps -W | awk '{ sub(/\r$/, ""); name = $0; gsub(/.*[\\\/]/, "", name); print name }'
+        listing=$(ps -W) && printf '%s\n' "$listing" |
+            awk '{ sub(/\r$/, "") } NF { path = $NF; if (match($0, /[A-Za-z]:[\\\/]/)) path = substr($0, RSTART)
+                else if (match($0, / \//)) path = substr($0, RSTART + 1)
+                print path }' | native_paths
     else
-        ps -A -o args= | awk '{ name = $1; sub(/.*\//, "", name); print name }'
+        listing=$(ps -A -o args=) && printf '%s\n' "$listing" | awk '{ print $1 }'
     fi
 }
 
-anchor_binaries() {
-    for slug in $(cat "$run/slugs.txt"); do
-        sed -n 's/^cmd=//p' "$run/args/anchor-$slug.args"
-    done | awk '{ gsub(/.*[\\\/]/, ""); print }'
+native_paths() {
+    if command -v cygpath > /dev/null 2>&1; then
+        paths=$(cygpath -m -f -) && printf '%s\n' "$paths"
+    else
+        sed 's#\\#/#g'
+    fi
 }
 
-busy_processes() {
-    names=$(running)
-    {
-        printf '%s\n' "$names" | grep -iE "$busy"
-        printf '%s\n' "$names" |
-            awk 'NR == FNR { anchor[tolower($0)] = 1; next } tolower($0) in anchor' "$run/build/anchor-binaries.txt" -
-    } | sort -u | tr '\n' ' ' | sed 's/ $//'
+command_path() {
+    sed -n 's/^cmd=//p' "$1" | native_paths
 }
 
-idle_state() {
-    others=$(busy_processes)
-    if [ -z "$others" ]; then echo yes; else echo "no: $others"; fi
+engine_folder() {
+    awk "$normalise"'
+        { dir = norm($0); sub(/\/[^\/]*$/, "", dir) }
+        NR == 1 { common = dir }
+        { while (index(dir "/", common "/") != 1) if (!sub(/\/[^\/]*$/, "", common)) break }
+        END { print common }' "$run/build/anchor-paths.txt"
+}
+
+classify() {
+    processes | MODE=$1 STONE=$stone_path ANCHOR=$2 FASTCHESS=$fastchess FOLDER=$folder ENGINES=$engine_names \
+        TOOLS=$tool_names awk "$normalise"'
+        BEGIN {
+            mode = ENVIRON["MODE"]; stone = norm(ENVIRON["STONE"]); anchor = norm(ENVIRON["ANCHOR"])
+            fastchess = base(norm(ENVIRON["FASTCHESS"])); folder = ENVIRON["FOLDER"] "/"
+            engines = ENVIRON["ENGINES"]; tools = ENVIRON["TOOLS"]
+        }
+        NR == FNR { anchor_names[base(norm($0))] = 1; next }
+        $0 != "" { listed = 1 }
+        {
+            path = norm($0); lower = base(path); name = $0; sub(/.*\//, "", name)
+            if (path == stone) { if (mode == "check") print "stone", name; next }
+            if (path == anchor) { if (mode == "check") print "anchor", name; next }
+            if (mode == "sample" && lower == fastchess && !own_fastchess) { own_fastchess = 1; next }
+            if ((lower in anchor_names) || lower ~ engines || index(path, folder) == 1) print "engines", name
+            else if (lower ~ tools) print "tools", name
+        }
+        END { if (!listed) print "unwatched" }' "$run/build/anchor-paths.txt" -
+}
+
+observe() {
+    classify "$@" | sort -u | awk '
+        { names[$1] = names[$1] " " substr($0, length($1) + 2) }
+        END {
+            if ("unwatched" in names) { print "unwatched"; exit }
+            n = split("stone anchor engines tools", order, " ")
+            for (i = 1; i <= n; i++)
+                if (order[i] in names) seen = seen (seen == "" ? "" : "; ") order[i] ":" names[order[i]]
+            print (seen == "" ? "idle" : seen)
+        }'
+}
+
+sampling() {
+    [ ! -e "$stop" ] && kill -0 "$$" 2> /dev/null
+}
+
+sample_machine() {
+    while :; do
+        echo "sample $(now): $(observe sample "$2")" >> "$1"
+        tick=0
+        while [ "$tick" -lt "$sample_seconds" ] && sampling; do
+            sleep 1
+            tick=$((tick + 1))
+        done
+        sampling || return 0
+    done
+}
+
+stop_sampling() {
+    touch "$stop"
+    wait "$1"
+}
+
+not_idle() {
+    case $1 in
+        unwatched) echo "gauntlet: no processes were listed, so the machine could not be watched; block $2 and the" \
+            "rest were not started" ;;
+        *stone:*) echo "gauntlet: the run's own Stone is still running ($1): did Stone not exit on quit?" \
+            "Block $2 and the rest were not started; if this happens again, fix Stone" ;;
+        *anchor:*) echo "gauntlet: block $2's own anchor is already running ($1), left by an earlier" \
+            "block that did not exit on quit or by a killed run. Block $2 and the rest were not started" ;;
+        *) echo "gauntlet: the machine is not idle ($1); block $2 and the rest were not started" ;;
+    esac
 }
 
 identity() {
@@ -113,7 +190,11 @@ play() {
         mkdir -p "$run/replaced" && mv "$dir" "$run/replaced/$block-$(date -u +%Y%m%dT%H%M%SZ)" || return 1
     fi
     mkdir -p "$dir" && cp "$run/build/identity.txt" "$dir/identity.txt" || return 1
-    printf 'start %s\nidle at start: %s\n' "$(now)" "$(idle_state)" > "$dir/block.txt"
+    anchor_path=$(command_path "$run/args/anchor-$block.args")
+    printf 'start %s\nat start: %s\n' "$(now)" "$(observe check "$anchor_path")" > "$dir/block.txt"
+    rm -f "$stop"
+    sample_machine "$dir/block.txt" "$anchor_path" &
+    sampler=$!
     set --
     for file in "$run/args/stone.args" "$run/args/anchor-$block.args"; do
         while IFS= read -r arg; do
@@ -127,8 +208,9 @@ play() {
             -config outname="$dir/config.json" -log file="$dir/fastchess.log" level=warn append=false
         echo $? > "$dir/fastchess-status"
     } 2>&1 | tee "$dir/fastchess.txt"
-    printf 'end %s\nidle at end: %s\nfastchess exit %s\n' "$(now)" "$(idle_state)" "$(cat "$dir/fastchess-status")" \
-        >> "$dir/block.txt"
+    stop_sampling "$sampler"
+    printf 'end %s\nat end: %s\nfastchess exit %s\n' "$(now)" "$(observe check "$anchor_path")" \
+        "$(cat "$dir/fastchess-status")" >> "$dir/block.txt"
 }
 
 play_selected() {
@@ -137,9 +219,9 @@ play_selected() {
             echo "gauntlet: block $slug is valid; skipped"
             continue
         fi
-        others=$(busy_processes)
-        if [ -n "$others" ]; then
-            echo "gauntlet: the machine is not idle ($others); block $slug and the rest were not started"
+        seen=$(observe check "$(command_path "$run/args/anchor-$slug.args")")
+        if [ "$seen" != idle ]; then
+            not_idle "$seen" "$slug"
             return
         fi
         echo "gauntlet: playing block $slug, $pairs pairs at $tc"
@@ -188,7 +270,16 @@ bench=$(bench_nodes "$stone")
 echo "stone $(git rev-parse --short=12 "$stone_commit") bench $bench"
 
 "$tool" prepare "$engines" "$stone" "$run/args" > "$run/slugs.txt" || refuse "gauntlet prepare failed; no game was played"
-anchor_binaries > "$run/build/anchor-binaries.txt"
+for slug in $(cat "$run/slugs.txt"); do
+    command_path "$run/args/anchor-$slug.args"
+done > "$run/build/anchor-paths.txt"
+folder=$(engine_folder)
+case $folder in
+    */?*) ;;
+    *) refuse "the anchors share no folder below the root; keep them in one folder, where any engine counts as busy" ;;
+esac
+stone_path=$(command_path "$run/args/stone.args")
+stop="$run/build/sampler.stop"
 check_selection
 identity > "$run/build/identity.txt"
 check_identities
