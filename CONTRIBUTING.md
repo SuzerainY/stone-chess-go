@@ -99,7 +99,7 @@ Trailers go at the end of the message, one per line, in `Key: value` form.
 | `STC:` | The bench count changed | `STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 8+0.08` |
 | `LTC:` | Search, pruning, time-management and `net` changes; any change that claims a gain at depth | `LTC: +9.80 ± 5.00 nElo, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 7012 games, 40+0.4` |
 | `Base bench:` | The bench count changed. `sprt.sh` prints it with its result; add it by hand for an OpenBench result, from the base build's bench count | `Base bench: 4310228` |
-| `NPS:` | `perf` commits | `NPS: 1.21M → 1.34M (+10.7%), median of 5 bench runs` |
+| `NPS:` | `perf` commits, copied from `scripts/nps-ab.sh` (section 4) | `NPS: 6.20M → 6.85M (+10.5%), median of 7 interleaved rounds, spread 1.1%/0.9%, PGO off/off, logical CPU 2 (ProcessorAffinity)` |
 | `Net:` | `net` commits | `Net: stone-3f9a1c0e2b7d.nnue` |
 | `Data:` | `net` commits | `Data: lichess-2026-10 positions rescored at 5k nodes, 1.2B; self-play v0.7, 400M` |
 | `Fixes:` | Fixes for a GitHub issue | `Fixes: #42` |
@@ -133,7 +133,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 | **Bench count unchanged** | None beyond CI. CI checks that the bench count matches `main`. |
 | **Bench count changed, claims a gain** (most `feat`, `tune`, `net`) | **Gainer SPRT at STC**, bounds `[0, 5]` Elo. Search, pruning, time and `net` changes also need a **gainer SPRT at LTC** with the same bounds. |
 | **Bench count changed, no gain claimed** (bug fixes, simplifications that remove code) | **Non-regression SPRT at STC**, bounds `[-5, 0]`. A change to `internal/search/` or `nets/` also needs one at LTC. |
-| **`perf`** | Bench count unchanged, plus an `NPS:` trailer showing the speed-up over at least 5 bench runs. |
+| **`perf`** | Bench count unchanged, plus an `NPS:` trailer from `scripts/nps-ab.sh` (below). A claim of 10% or more, or a change to the TT or net memory layout, the GC, time checks or goroutines, also needs a **gainer SPRT at STC**. |
 
 - **The first search** has no earlier engine to test against, so CI waives the `STC:` line only when the base branch's bench count is exactly 0. That PR carries the first search's evidence instead, set out in the [roadmap](docs/roadmap.md) (Phase 2).
 - **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), on the SPRT book named in the roadmap (Phase 2 and P6). Time controls: STC 8+0.08, LTC 40+0.4. `scripts/sprt-settings.sh` holds these settings and the allowed bounds; `sprt.sh` and CI both read it, so a change to them is made there.
@@ -150,6 +150,23 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 - **When CI requires an `LTC:` line:** when the bench count changed and the change touches a file under `internal/search/` (search, pruning and time management) or `nets/`, as `git diff --no-renames` lists the files (`scripts/ci/changed-files.sh`). Review checks the other changes that need one, such as a change outside those paths that claims a gain at depth.
 - **The base the SPRT played against:** `sprt.sh` prints `Base bench: <nodes>`, the base build's bench count, after the trailer. Copy it too. For an OpenBench result, add the line by hand with the bench count of the test's base. When the bench count changed, CI requires the line and fails if it differs from the base branch's count, because then `main` has gained a change to the bench count since the SPRT and the result is stale. Rebase and rerun (section 5).
 - An SPRT that fails can't be rerun until it passes. Change the idea, then test again.
+
+**Speed** is measured by comparing two builds' `stone bench` on one machine, at the same time:
+
+```sh
+sh scripts/nps-ab.sh [--concurrent <processes>] <base-ref> <out-dir> [control-ref]
+```
+
+- **What it does:** it builds HEAD, the base and the optional control with `GOAMD64=v3` and `-trimpath`, and refuses uncommitted changes. It runs one warm-up round, then 7 rounds (`NPS_ROUNDS`, at least 7). Each round runs every build once, and the order is reversed every other round, so drift in clock speed and temperature falls on every build alike. The shell and its runs are pinned to one logical CPU (`NPS_CORE`, default 2).
+- **What it refuses:**
+  - builds whose bench counts differ, because a `perf` change keeps the count;
+  - a build whose runs spread by more than 2%, (max − min) / median. Find the noise, such as other programs, power settings or thermal limits, rather than adding rounds.
+- **When it prints the trailer:** only if HEAD is faster, by at least 2% or, with a control, by at least twice the control's change. Copy the `NPS:` line exactly.
+- **Run it on an idle machine,** with no SPRT, gauntlet, engine, build or test running.
+- **Placement control, for gains under 2%:** moving unchanged hot code shifts bench speed by 1–2%, so a small gain can be code placement. The control is the base plus a change to cold code only, such as a longer error message, given as `control-ref`. It is measured in the same interleaved rounds, and the gain must be at least twice the control's change in either direction.
+- **Footprint check:** a change that grows the memory or code footprint also runs `--concurrent 7`, and both `NPS:` lines go in the description. This covers a TT or table size, new lookup tables, net weights, and large code growth, PGO included. The 7 bench processes, unpinned, share the L3 cache the way 7 concurrent SPRT games do. A gain that holds for one process can vanish there. Once `bench` searches with a hash table, this check uses a hash of 128 to 256 MB.
+- **The PGO profile:** each build uses the `cmd/stone/default.pgo` committed with it, if any, and the trailer names each side's profile by its blob. A PR that regenerates the profile says so.
+- **Microbenchmarks** support a claim but don't replace the trailer. Compare `go test -bench <name> -count=10` outputs with `go tool -modfile=tools/go.mod benchstat old.txt new.txt`.
 
 **The gauntlet** estimates Stone's CCRL Blitz rating against reference engines with published CCRL ratings, the anchors (Roadmap P6). It is required at every MINOR release gate (section 7) and at each phase exit, and optional at a PATCH release gate. In Phase 4 it also runs whenever the SPRT gains passed since the last gauntlet add up to about +100 nElo, or a month has passed. After a switch to an unbalanced SPRT book, that +100 is multiplied by the nElo ratio of the calibration's STC time-odds probe, because the same change shows more nElo there. A gauntlet runs before the switch lands, so no sum spans two books. It runs again after any change of hardware, OS, fastchess or anchors.
 

@@ -34,7 +34,7 @@ The script does the following:
 
 Run the script from a plain terminal, with IDEs, coding agents and game launchers closed. Started from a coding agent's tool call inside VS Code, the same build failed the 2% check three times, each time because of one slow bulk run near the end. Started from Git Bash with the agent idle, every case stayed within 0.9%.
 
-To compare two builds, interleave their runs on the same pinned CPU (A, B, A, B, ...) rather than measuring one build and then the other. Drift in clock speed and temperature then affects both equally.
+To compare two builds, interleave their runs on the same pinned CPU (A, B, A, B, ...) rather than measuring one build and then the other. Drift in clock speed and temperature then affects both equally. For bench NPS, `scripts/nps-ab.sh` does this and prints the `NPS:` trailer ([CONTRIBUTING.md](../CONTRIBUTING.md), section 4).
 
 ## Results
 
