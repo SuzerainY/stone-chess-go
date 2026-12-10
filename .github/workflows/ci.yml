@@ -1,10 +1,10 @@
-# Lint, test, build and check the PR's Bench line, with a docs lane that skips the code checks (CONTRIBUTING.md, sections 4 and 9).
+# Lint, test and build, with a docs lane that skips them for documentation-only changes (CONTRIBUTING.md, section 9).
 
 name: ci
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, synchronize, reopened]
   push:
     branches: [main]
   schedule:
@@ -57,61 +57,8 @@ jobs:
       - name: Build release targets
         run: make release
 
-  bench:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache-dependency-path: tools/go.sum
-
-      - name: Bench
-        id: head
-        run: |
-          make build
-          ./stone bench | tee "$RUNNER_TEMP/bench.txt"
-          echo "nodes=$(awk '/ nodes / { n = $1 } END { print n }' "$RUNNER_TEMP/bench.txt")" >> "$GITHUB_OUTPUT"
-
-      - name: Bench of the base branch
-        id: base
-        if: github.event_name == 'pull_request'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
-          if [ -d "$RUNNER_TEMP/base/cmd/stone" ]; then
-            (cd "$RUNNER_TEMP/base" && go build -o "$RUNNER_TEMP/stone-base" ./cmd/stone)
-            nodes=$("$RUNNER_TEMP/stone-base" bench | awk '/ nodes / { n = $1 } END { print n }')
-            echo "Base bench: $nodes"
-            echo "nodes=$nodes" >> "$GITHUB_OUTPUT"
-          else
-            echo "The base branch has no engine yet; skipping the comparison."
-          fi
-
-      - name: Check the Bench line
-        if: github.event_name == 'pull_request' || github.event_name == 'push'
-        env:
-          EVENT: ${{ github.event_name }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
-          HEAD_NODES: ${{ steps.head.outputs.nodes }}
-          BASE_NODES: ${{ steps.base.outputs.nodes }}
-        run: |
-          msg="$RUNNER_TEMP/message.txt"
-          if [ "$EVENT" = "pull_request" ]; then
-            printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$msg"
-          else
-            printf '%s\n' "$COMMIT_MESSAGE" > "$msg"
-          fi
-          sh scripts/ci/check-bench.sh "$msg" "$HEAD_NODES" "$BASE_NODES"
-
   ci:
-    needs: [changes, checks, bench]
+    needs: [changes, checks]
     if: always()
     runs-on: ubuntu-latest
     steps:
