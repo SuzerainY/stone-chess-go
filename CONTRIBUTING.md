@@ -167,7 +167,7 @@ sh scripts/gauntlet.sh --size routine|exit [--only <slug>[,<slug>...]] <fastches
 - **PR description = the commit body plus trailers.** When the PR is squash-merged, the description becomes the commit message on `main`.
 - **Squash merge only.** Each PR becomes exactly one commit on `main`, so `main`'s history is a list of tested changes.
 - **Before merging, rebase on `main`** if `main` has moved. An SPRT result is only valid against the `main` it was tested against. If `main` gained a strength change in the meantime, rerun the test.
-- **Docs-only and tooling PRs** also go through a PR, and also need a `Bench:` line. CI passes them quickly because the bench count is unchanged. If the line is missing, CI's error message gives the number to add.
+- **Docs-only and tooling PRs** also go through a PR, and also need a `Bench:` line. A docs-only PR takes CI's docs lane, which runs only the bench check (section 9). If the line is missing, CI's error message gives the number to add.
 - **Don't add `Co-authored-by:` lines to the description.** GitHub adds them itself from the branch commits when it squash-merges.
 
 ---
@@ -261,7 +261,7 @@ Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes unde
 | **CI** `.github/workflows/pr-title.yml` | PR title, using the same script as the hook | Automatic |
 | **Repository rules** `internal/conventions` | Where Go code lives, the comment rule, `doc.go` in every package, the package layers, banned catch-all names ([AGENTS.md](AGENTS.md)) | Runs with `go test ./...` |
 | **Lint** [.golangci.yml](.golangci.yml) | golangci-lint, pinned in `tools/go.mod`: formatting, complexity limits, errors, exhaustive switches, forbidden calls | `go tool -modfile=tools/go.mod golangci-lint run ./...` |
-| **CI** `.github/workflows/ci.yml` | Lint, tests with the race detector, the deep perft set (`make perft-deep`), linux and windows builds. Checks that the `Bench:` line matches the code's bench count, and requires an `STC:` line when the count differs from the base branch (`scripts/ci/check-bench.sh`). | Automatic |
+| **CI** `.github/workflows/ci.yml` | Lint, tests with the race detector, the deep perft set (`make perft-deep`), linux and windows builds. Checks that the `Bench:` line matches the code's bench count, and requires an `STC:` line when the count differs from the base branch (`scripts/ci/check-bench.sh`). **Lanes** (`scripts/ci/lane.sh`): a change whose every file is under `docs/` or `.claude/`, or is a Markdown file at the root, and none is a `.go` file, `go.mod`, `go.sum` or under a `testdata/` directory, takes the docs lane, which skips everything but the bench check. Every other change, any error and an empty diff take the full lane. The required `ci` check passes only if the lane was chosen and every job passed, or was skipped in the docs lane (`scripts/ci/verdict.sh`). Main gets a full run every night. | Automatic |
 | **CI** `.github/workflows/release.yml` | On a pushed `vX.Y.Z` tag: the release rules of section 7 (`scripts/ci/check-release.sh`), then the binaries, `SHA256SUMS` and the GitHub Release | Automatic |
 | **GitHub settings** (owner sets these once) | See the list below | GitHub repository settings |
 
