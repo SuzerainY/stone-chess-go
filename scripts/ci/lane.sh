@@ -20,9 +20,7 @@ in_docs_lane() {
     return 1
 }
 
-base=$(sh "$(dirname "$0")/base.sh" "$event" "$before") || full "With no base commit, everything is checked."
-
-changed=$(git diff --no-renames --name-only "$base" HEAD --) || full "git diff $base HEAD failed."
+changed=$(sh "$(dirname "$0")/changed-files.sh" "$event" "$before") || full "With no list of changed files, everything is checked."
 [ -n "$changed" ] || full "No file changed."
 
 while IFS= read -r path; do

@@ -228,14 +228,25 @@ func TestCheckAcceptsTheProtocolOptionsWrittenInAnyCase(t *testing.T) {
 	}
 }
 
-func TestCheckRefusesAnAnchorWithoutAHashInTheList(t *testing.T) {
+func TestCheckRefusesAnAnchorWithAHashOptionButNoHashInTheList(t *testing.T) {
 	stone := newFakeEngine(t, "stone.exe", "id name Stone")
 	hashed := newFakeEngine(t, "hashed.exe", "id name Hashed", hashOption)
-	fixed := newFakeEngine(t, "fixed.exe", "id name Fixed")
-	for _, a := range []Anchor{hashed.anchor(t, "Hashed"), fixed.anchor(t, "Fixed")} {
-		r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{a}}
-		if err := Check(checkContext(t), r, stone.path); !errors.Is(err, errAnchorHash) {
-			t.Errorf("Check of %s = %v, want errAnchorHash", a.Name, err)
+	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{hashed.anchor(t, "Hashed")}}
+	if err := Check(checkContext(t), r, stone.path); !errors.Is(err, errProtocolOption) {
+		t.Errorf("Check = %v, want errProtocolOption", err)
+	}
+}
+
+func TestCheckAcceptsAnAnchorWithoutHashOrThreadsAndSetsNothing(t *testing.T) {
+	stone := newFakeEngine(t, "stone.exe", "id name Stone")
+	bare := newFakeEngine(t, "bare.exe", "id name Bare")
+	r := Roster{Stone: Stone{Name: "Stone"}, Anchors: []Anchor{bare.anchor(t, "Bare")}}
+	if err := Check(checkContext(t), r, stone.path); err != nil {
+		t.Fatalf("Check = %v, want nil", err)
+	}
+	for _, line := range bare.received(t) {
+		if strings.HasPrefix(line, "setoption") {
+			t.Errorf("bare.exe received %q, want no setoption", line)
 		}
 	}
 }

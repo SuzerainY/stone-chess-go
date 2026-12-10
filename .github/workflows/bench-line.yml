@@ -51,6 +51,7 @@ jobs:
       - name: Check the Bench line
         env:
           EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
           COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
@@ -63,4 +64,5 @@ jobs:
           else
             printf '%s\n' "$COMMIT_MESSAGE" > "$msg"
           fi
-          sh scripts/ci/check-bench.sh "$msg" "$HEAD_NODES" "$BASE_NODES"
+          sh scripts/ci/changed-files.sh "$EVENT" "$BEFORE" > "$RUNNER_TEMP/changed-files.txt"
+          sh scripts/ci/check-bench.sh "$msg" "$HEAD_NODES" "$BASE_NODES" "$RUNNER_TEMP/changed-files.txt"
