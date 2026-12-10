@@ -6,6 +6,7 @@ const (
 	pliesToRepeat       = 4
 	sameSideStride      = 2
 	earlierForThreefold = 2
+	anyPly              = HistoryKeys
 )
 
 func (p *Position) IsDraw(ply int) bool {
@@ -52,4 +53,8 @@ func (p *Position) repetition(ply int) bool {
 		}
 	}
 	return false
+}
+
+func (p *Position) Repeated() bool {
+	return p.halfmove < FiftyMovePlies && p.repetition(anyPly)
 }

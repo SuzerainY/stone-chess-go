@@ -109,6 +109,17 @@ func TestPiecesAndSideReportThePosition(t *testing.T) {
 	}
 }
 
+func TestHalfmoveIsTheFiftyMoveClock(t *testing.T) {
+	p := mustParse(t, "4k3/8/8/8/8/8/3PP3/4K3 b - - 37 60")
+	if got := p.Halfmove(); got != 37 {
+		t.Fatalf("Halfmove() = %d, want 37", got)
+	}
+	p.Make(findMove(t, &p, "e8f8"))
+	if got := p.Halfmove(); got != 38 {
+		t.Fatalf("after a king move Halfmove() = %d, want 38", got)
+	}
+}
+
 func TestOccupancyIsTheSquaresOfEachColour(t *testing.T) {
 	p := mustParse(t, "4k3/8/8/8/8/8/3PP3/4K3 b - - 0 1")
 	if got, want := p.Occupancy(chess.White), chess.D2.Bitboard()|chess.E2.Bitboard()|chess.E1.Bitboard(); got != want {

@@ -8,7 +8,8 @@
 // slices, so two positions compare with ==. The clocks are not part of the
 // hash. Pieces, Side and Occupancy give the evaluation the piece bitboards,
 // the side to move and the squares each colour occupies. Key gives the search
-// the hash, to index its transposition table.
+// the hash, to index its transposition table, and Halfmove the clock that the
+// hash leaves out.
 //
 // The castling layout is the geometry of each right, set when the position
 // is set up and never changed by a move: the king's and rook's squares and
@@ -160,6 +161,11 @@
 //     and counts toward threefold, so two are needed. Castling rights and the
 //     en passant square are in the hash, so positions that differ in them do
 //     not repeat.
+//
+// Repeated reports whether the position occurred earlier, in the search or
+// the game, within the same reach, whether or not that is a draw yet; at the
+// fifty-move limit it reports false. The search uses it to refuse
+// transposition-table cutoffs whose score may depend on the path.
 //
 // attackersTo takes the occupancy as a parameter rather than reading it from
 // the position. A caller can then lift a piece off the board, for example

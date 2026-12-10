@@ -210,6 +210,27 @@ func TestRepetitionScanReachesBackOnlyAsFarAsTheClockAndThePliesPlayed(t *testin
 	}
 }
 
+func TestRepeatedFindsAnEarlierOccurrenceWithinReach(t *testing.T) {
+	tests := []struct {
+		name, moves string
+		want        bool
+	}{
+		{"the set-up position", "", false},
+		{"once round the knight shuffle", knightShuffle, true},
+		{"a pawn move after the shuffle", knightShuffle + " e2e4", false},
+		{"half the shuffle", "g1f3 g8f6", false},
+	}
+	for _, tt := range tests {
+		p := positionAfter(t, startFEN, tt.moves)
+		if got := p.Repeated(); got != tt.want || p.IsDraw(0) {
+			t.Errorf("%s: Repeated() = %v and IsDraw(0) = %v, want %v and false", tt.name, got, p.IsDraw(0), tt.want)
+		}
+	}
+	if p := positionAfter(t, "4k1n1/8/8/8/8/8/8/R3K1N1 w - - 97 80", knightShuffle); p.Repeated() {
+		t.Error("a position at the fifty-move limit counts as repeated")
+	}
+}
+
 func TestIsDrawAllocatesNothing(t *testing.T) {
 	positions := []Position{
 		positionAfter(t, startFEN, knightShuffle+" g1f3"),
