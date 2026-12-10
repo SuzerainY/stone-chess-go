@@ -19,16 +19,20 @@
 // before the next command.
 //
 // Search sends "position fen" with the moves played from that position,
-// then "go nodes" or "go depth", and reads until "bestmove". The full move
-// history is sent, not only the last position, so the engine sees
-// repetitions and the fifty-move count. A Limit is built only by Nodes or
-// Depth, so it is never both; SearchMoves narrows it to the given root
-// moves with "searchmoves", so a played move can be scored on the same root
-// as the best ones. Of the "info" lines, Search keeps the last one
-// with an exact score for each multipv index; lines with a lower or upper
-// bound, or without a score, are not kept. Result.Lines[i] holds multipv
-// i+1 and ends at the first index the engine never scored. The best move is
-// kept as the engine wrote it, "0000" and "(none)" included.
+// then "go nodes", "go depth" or both, and reads until "bestmove". The full
+// move history is sent, not only the last position, so the engine sees
+// repetitions and the fifty-move count. A Limit is built only by Nodes,
+// Depth or DepthAndNodes. The last sends both, and the engine stops at
+// whichever it reaches first, so a fixed-depth search has a bounded cost;
+// the depth and nodes in Result.Lines say which one stopped it. A node cap
+// belongs only to a depth limit, since a nodes limit is its own cap, and a
+// cap of 0 sends none. SearchMoves narrows a Limit to the given root moves
+// with "searchmoves", so a played move can be scored on the same root as the
+// best ones. Of the "info" lines, Search keeps the last one with an exact
+// score for each multipv index; lines with a lower or upper bound, or
+// without a score, are not kept. Result.Lines[i] holds multipv i+1 and ends
+// at the first index the engine never scored. The best move is kept as the
+// engine wrote it, "0000" and "(none)" included.
 //
 // The info parser is a table from each key to the number of values it
 // takes; "pv", "string", "refutation" and "currline" take the rest of the

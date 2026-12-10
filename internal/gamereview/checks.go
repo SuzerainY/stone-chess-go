@@ -33,10 +33,10 @@ type check func(r *review) []flag
 
 var scanChecks = []check{terminationCheck, depthCollapseCheck, drawFromWinningCheck}
 
-func scanFlags(reviews []review) []flag {
+func reviewFlags(reviews []review, checks []check) []flag {
 	var flags []flag
 	for i := range reviews {
-		for _, c := range scanChecks {
+		for _, c := range checks {
 			flags = append(flags, c(&reviews[i])...)
 		}
 	}

@@ -1,0 +1,14 @@
+game	ply	check	value	threshold
+game0001	2	opening	-100	-70
+game0002	3	depth_collapse	3	4
+game0002	3	draw_from_winning	3	3
+game0002	3	mistake	17.6	10
+game0002	7	mistake	17.6	10
+game0002	3	opening	-200	-70
+game0002	1	rule_draw	0	
+game0003	3	termination	timeout	
+game0004	1	mate_contradiction	-500 depth 2	#-1
+game0005	1	termination	unterminated	
+game0006	1	draw_from_winning	3	3
+game0006	1	no_progress	92	40
+game0006	1	rule_draw	500	

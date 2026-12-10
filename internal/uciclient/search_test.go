@@ -31,6 +31,18 @@ func TestSearchSendsThePositionMovesAndLimit(t *testing.T) {
 			Nodes(10).SearchMoves("g1f3", "d2d4"),
 			"position fen " + startFEN + "\ngo nodes 10 searchmoves g1f3 d2d4",
 		},
+		{
+			"depth with a node cap on a chosen root move",
+			Position{FEN: startFEN},
+			DepthAndNodes(20, 20_000_000).SearchMoves("g1f3"),
+			"position fen " + startFEN + "\ngo depth 20 nodes 20000000 searchmoves g1f3",
+		},
+		{
+			"a zero node cap sends none",
+			Position{FEN: startFEN},
+			DepthAndNodes(5, 0),
+			"position fen " + startFEN + "\ngo depth 5",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

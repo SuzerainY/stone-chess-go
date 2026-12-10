@@ -4,9 +4,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/notation"
+	"github.com/SuzerainY/stone-chess-go/internal/uciclient"
 )
 
 func FuzzCommentCommands(f *testing.F) {
@@ -62,7 +64,28 @@ func FuzzReviewGame(f *testing.F) {
 		if err != nil {
 			return
 		}
-		checkRowWidths(t, reviewable(games))
+		reviews := reviewable(games)
+		checkRowWidths(t, reviews, &scanLayout)
+		for i := range reviews {
+			reviews[i].oracle = make([]oracleEval, len(reviews[i].moves)+1)
+		}
+		checkRowWidths(t, reviews, &batchLayout)
+	})
+}
+
+func FuzzOracleMoves(f *testing.F) {
+	f.Add("e2e4", "e2e4 e7e5 g1f3")
+	f.Add("e7e8q", "e2e4 e2e4")
+	f.Add("0000", "")
+	f.Fuzz(func(t *testing.T, best, pv string) {
+		result := uciclient.Result{BestMove: best, Lines: []uciclient.Line{{PV: strings.Fields(pv)}}}
+		e, err := readResult(startFEN, &result)
+		switch {
+		case err != nil && !errors.Is(err, errOracleMove):
+			t.Fatalf("readResult(%q, %q) = %v, wraps no sentinel", best, pv, err)
+		case err == nil && (e.best != best || len(strings.Fields(e.pv)) > oraclePVPlies):
+			t.Fatalf("readResult(%q, %q) = %+v", best, pv, e)
+		}
 	})
 }
 
@@ -76,8 +99,8 @@ func reviewable(games []notation.Game) []review {
 	return reviews
 }
 
-func checkRowWidths(t *testing.T, reviews []review) {
-	for _, tb := range scanTables(reviews) {
+func checkRowWidths(t *testing.T, reviews []review, l *layout) {
+	for _, tb := range tables(reviews, l) {
 		for _, row := range tb.rows {
 			if len(row) != len(tb.header) {
 				t.Fatalf("%s row %q has %d cells, header %d", tb.name, row, len(row), len(tb.header))
