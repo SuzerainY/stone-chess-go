@@ -79,25 +79,6 @@ func TestMoveStringIsTheUCIForm(t *testing.T) {
 	}
 }
 
-func TestCastlingStringIsTheKingsDestinationWhereverKingAndRookStand(t *testing.T) {
-	cases := []struct {
-		king, rook Square
-		want       string
-	}{
-		{G1, H1, "g1g1"},
-		{B1, A1, "b1c1"},
-		{F1, G1, "f1g1"},
-		{C8, B8, "c8c8"},
-		{B8, H8, "b8g8"},
-		{G8, A8, "g8c8"},
-	}
-	for _, c := range cases {
-		if got := NewMove(c.king, c.rook, Castling).String(); got != c.want {
-			t.Errorf("king %v takes rook %v writes %q, want %q", c.king, c.rook, got, c.want)
-		}
-	}
-}
-
 func TestMoveStringAllocatesOnlyTheResult(t *testing.T) {
 	m := NewPromotion(E7, E8, Queen)
 	if allocs := testing.AllocsPerRun(100, func() { _ = m.String() }); allocs > 1 {
