@@ -46,12 +46,31 @@
 //
 // The run. Each anchor's block lives in <run-dir>/<slug>/ and holds
 // identity.txt (what was played, written by scripts/gauntlet.sh before the
-// block starts), events.ndjson (fastchess -events, schema 1),
-// fastchess.log, and faults.tsv when someone has recorded the cause of a
-// fault. Estimate reads every block. Unknown event types are skipped; a
-// game started twice, ended twice or never started, or a result other than
-// 1-0, 0-1 or 1/2-1/2, makes the stream unreadable. Aborted games do not
-// count as finished.
+// block starts), block.txt (the script's watch of the machine),
+// events.ndjson (fastchess -events, schema 1), fastchess.log, and
+// faults.tsv when someone has recorded the cause of a fault. Estimate reads
+// every block. Unknown event types are skipped; a game started twice, ended
+// twice or never started, or a result other than 1-0, 0-1 or 1/2-1/2, makes
+// the stream unreadable. Aborted games do not count as finished.
+//
+// The watch (murphy's protocol: the machine stays idle for the whole block).
+// block.txt has the lines "start <time>", "at start: <state>", one
+// "sample <time>: <state>" per sample, "end <time>", "at end: <state>" and
+// "fastchess exit <status>", with times in UTC as 2006-01-02T15:04:05Z. The
+// script checks the machine before and after fastchess and samples it about
+// every 60 s while fastchess plays, the first sample as the block starts. A
+// state is "idle", or the classes it saw, each once, in the form
+// "stone: <names>; engines: <names>; tools: <names>". stone is the run's own
+// Stone binary, which only the checks report: it is still running after
+// fastchess, which waits for its engines to exit, has ended, so Stone may not
+// have exited on quit. engines are any other engine, any anchor's binary
+// other than the block's own, and a second fastchess. tools are Python, Go,
+// the compiler, linker, linter and Go tests. A block whose block.txt has no
+// sample or no end check, saw the run's own Stone, or saw an engine is
+// invalid and is replayed; the run's own Stone, if it happens again, asks
+// for Stone to be fixed. Tools only ask, in a REVIEW line, for the block's
+// games to be read before the result is published. Any other line makes
+// block.txt unreadable, naming its line.
 //
 // BlockStatuses judges each block on its own, for scripts/gauntlet.sh to
 // decide what to play: missing when it has no identity.txt; stone-fault when

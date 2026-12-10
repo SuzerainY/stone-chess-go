@@ -1,6 +1,7 @@
 package gauntlet
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -11,6 +12,8 @@ import (
 const (
 	testVersion = "fastchess 1.8.3"
 	startFEN    = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+	idleWatch   = "start 2026-12-09T20:00:00Z\nat start: idle\nsample 2026-12-09T20:00:00Z: idle\n" +
+		"end 2026-12-09T23:00:00Z\nat end: idle\nfastchess exit 0\n"
 )
 
 type playedGame struct {
@@ -102,6 +105,7 @@ type fakeBlock struct {
 	events   stream
 	log      string
 	faults   string
+	watch    string
 }
 
 func writeRun(t *testing.T, blocks ...fakeBlock) string {
@@ -110,7 +114,10 @@ func writeRun(t *testing.T, blocks ...fakeBlock) string {
 	for i := range blocks {
 		b := &blocks[i]
 		blockDir := filepath.Join(dir, b.slug)
-		files := map[string]string{IdentityFile: b.identity, EventsFile: b.events.text(t), LogFile: b.log}
+		files := map[string]string{
+			IdentityFile: b.identity, EventsFile: b.events.text(t), LogFile: b.log,
+			BlockFile: cmp.Or(b.watch, idleWatch),
+		}
 		if b.faults != "" {
 			files[FaultsFile] = b.faults
 		}

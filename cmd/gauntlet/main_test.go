@@ -80,6 +80,8 @@ func oneAnchorRun(t *testing.T, ending string) (string, string) {
 	events = append(events, fmt.Sprintf(`{"event":"tournament_finished","reason":%q}`, ending))
 	writeFile(t, filepath.Join(dir, "run", "a", gauntlet.IdentityFile), "same\n")
 	writeFile(t, filepath.Join(dir, "run", "a", gauntlet.EventsFile), strings.Join(events, "\n")+"\n")
+	writeFile(t, filepath.Join(dir, "run", "a", gauntlet.BlockFile),
+		"start 2026-12-09T20:00:00Z\nat start: idle\nsample 2026-12-09T20:00:00Z: idle\nat end: idle\n")
 	return engines, filepath.Join(dir, "run")
 }
 

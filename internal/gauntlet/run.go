@@ -26,6 +26,7 @@ type played struct {
 	identity []byte
 	block    block
 	result   blockResult
+	reviews  []string
 	logLines []string
 }
 
@@ -84,7 +85,13 @@ func loadBlock(runDir, stone string, a *Anchor) (*played, error) {
 	if err != nil {
 		return nil, fmt.Errorf("block %s: %w", slug, err)
 	}
-	p := played{slug: slug, identity: identity, block: b, result: judgeBlock(&b, stone, a, rulings)}
+	w, err := readWatchFile(filepath.Join(dir, BlockFile))
+	if err != nil {
+		return nil, fmt.Errorf("block %s: %w", slug, err)
+	}
+	p := played{slug: slug, identity: identity, block: b, reviews: w.reviews()}
+	p.result = judgeBlock(&p.block, stone, a, rulings)
+	p.result.problems = append(p.result.problems, w.problems()...)
 	if p.result.hasFaults() {
 		p.logLines, err = linesNaming(filepath.Join(dir, LogFile), stone)
 		if err != nil {
