@@ -46,14 +46,19 @@ message one-stale-base "$stc_gainer" "$base" 'Base bench: 99'
 message early-gainer "$stc_early_gainer" "$base"
 message nonreg "$stc_nonreg" "$base"
 message stc-ltc "$stc_gainer" "$ltc_gainer" "$base"
-message openbench 'STC: LLR 2.96 (-2.94, 2.94) [0.00, 5.00]' "$base"
+message minimal 'STC: LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 8+0.08' "$base"
+message no-tc 'STC: LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 5240 games' "$base"
+message stc-at-ltc 'STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 40+0.4' "$base"
+message ltc-at-stc "$stc_gainer" 'LTC: +9.80 ± 5.00 nElo, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 7012 games, 8+0.08' "$base"
+message longer-tc 'STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 18+0.08' "$base"
+message named-book 'STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 8+0.08, UHO_Lichess_4852_v1.epd' "$base"
 message h0 'STC: -3.10 ± 6.10 nElo, LLR -2.95 (-2.94, 2.94) [0.00, 5.00], 3010 games, 8+0.08' "$base"
 message undecided 'STC: +2.10 ± 6.10 nElo, LLR 2.50 (-2.94, 2.94) [0.00, 5.00], 3010 games, 8+0.08' "$base"
 message failed-ltc "$stc_gainer" 'LTC: +0.80 ± 5.00 nElo, LLR -2.96 (-2.94, 2.94) [0.00, 5.00], 7012 games, 40+0.4' "$base"
 message wide-gainer 'STC: +30.00 ± 9.00 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 15.00], 1200 games, 8+0.08' "$base"
 message wide-nonreg 'STC: -4.00 ± 3.00 nElo, LLR 2.95 (-2.94, 2.94) [-10.00, 0.00], 4000 games, 8+0.08' "$base"
 message loose-alpha 'STC: +12.40 ± 6.10 nElo, LLR 2.30 (-2.25, 2.25) [0.00, 5.00], 3000 games, 8+0.08' "$base"
-message other-format 'STC: LLR: 2.95 (-2.94,2.94) <0.00,5.00>' "$base"
+message other-format 'STC: LLR: 2.95 (-2.94,2.94) <0.00,5.00>, 8+0.08' "$base"
 message just-below 'STC: +12.40 ± 6.10 nElo, LLR 2.93 (-2.94, 2.94) [0.00, 5.00], 3000 games, 8+0.08' "$base"
 message lopsided 'STC: +12.40 ± 6.10 nElo, LLR 2.95 (-1.00, 2.94) [0.00, 5.00], 3000 games, 8+0.08' "$base"
 
@@ -76,7 +81,12 @@ expect 0 "changed bench from a zero base passes without STC" "$tmp/bench" 123 0
 expect 0 "a gainer passed at [0, 10] passes while the early bounds are allowed" "$tmp/early-gainer" 123 100
 expect 0 "a non-regression SPRT whose LLR equals the upper bound passes" "$tmp/nonreg" 123 100
 expect 0 "passing STC and LTC lines pass" "$tmp/stc-ltc" 123 100
-expect 0 "a result with only the LLR part passes" "$tmp/openbench" 123 100
+expect 0 "a result with only the LLR part and the time control passes" "$tmp/minimal" 123 100
+expect 1 "an STC line without a time control fails" "$tmp/no-tc" 123 100
+expect 1 "an STC line played at the LTC time control fails" "$tmp/stc-at-ltc" 123 100
+expect 1 "an LTC line played at the STC time control fails" "$tmp/ltc-at-stc" 123 100
+expect 1 "a time control that only ends in 8+0.08 fails" "$tmp/longer-tc" 123 100
+expect 0 "a time control followed by a book name passes" "$tmp/named-book" 123 100
 expect 1 "an SPRT that accepted H0 fails" "$tmp/h0" 123 100
 expect 1 "an SPRT stopped below the upper bound fails" "$tmp/undecided" 123 100
 expect 1 "an LLR one hundredth below the upper bound fails" "$tmp/just-below" 123 100

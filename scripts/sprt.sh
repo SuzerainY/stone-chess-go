@@ -5,11 +5,10 @@ set -f
 
 default_concurrency=7
 max_rounds=50000
-gainer_bounds="elo0=0 elo1=10"
-nonreg_bounds="elo0=-5 elo1=0"
 scripts="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 checks="$scripts/check-games.sh"
 . "$scripts/worktree-build.sh"
+. "$scripts/sprt-settings.sh"
 
 usage() {
     echo "usage: sprt.sh stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]" >&2
@@ -31,19 +30,21 @@ out=$6
 concurrency=${7:-$default_concurrency}
 
 case $length in
-    stc) tc=8+0.08 label=STC ;;
-    ltc) tc=40+0.4 label=LTC ;;
+    stc) tc=$sprt_stc_tc label=STC ;;
+    ltc) tc=$sprt_ltc_tc label=LTC ;;
     *) usage ;;
 esac
 case $kind in
-    gainer) bounds=$gainer_bounds ;;
-    nonreg) bounds=$nonreg_bounds ;;
+    gainer) elo_bounds=$sprt_early_gainer_bounds ;;
+    nonreg) elo_bounds=$sprt_nonreg_bounds ;;
     *) usage ;;
 esac
 case $concurrency in
     '' | 0 | *[!0-9]*) usage ;;
 esac
 [ -x "$fastchess" ] && [ -f "$book" ] || usage
+bounds="elo0=${elo_bounds%,*} elo1=${elo_bounds#*,}"
+errors="alpha=$sprt_alpha beta=$sprt_beta"
 
 git rev-parse --show-toplevel > /dev/null 2>&1 || refuse "run it inside the repository"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || refuse "HEAD has uncommitted changes; commit them, because HEAD is what gets tested"
@@ -61,13 +62,13 @@ build() {
 { build new "$new_commit" && build base "$base_commit"; } > "$out/builds.txt" || refuse "the build failed"
 cat "$out/builds.txt"
 seed=$(date +%s)
-echo "$label $kind: tc $tc, $bounds, alpha=0.05 beta=0.05 model=normalized, pentanomial, seed $seed, concurrency $concurrency"
+echo "$label $kind: tc $tc, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency"
 
 trap ':' INT
 {
     "$fastchess" -engine cmd="$out/stone-new$exe" name=New -engine cmd="$out/stone-base$exe" name=Base \
         -each proto=uci tc="$tc" -openings file="$book" format=pgn order=random -srand "$seed" \
-        -games 2 -rounds "$max_rounds" -sprt $bounds alpha=0.05 beta=0.05 model=normalized -report penta=true \
+        -games 2 -rounds "$max_rounds" -sprt $bounds $errors model=normalized -report penta=true \
         -concurrency "$concurrency" -pgnout file="$out/sprt.pgn" append=false -events file="$out/sprt.ndjson" \
         -config outname="$out/sprt-config.json" -log file="$out/sprt.log" level=warn append=false
     echo $? > "$out/fastchess-status"
