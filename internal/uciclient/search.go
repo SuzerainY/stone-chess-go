@@ -24,9 +24,10 @@ const (
 var limitWords = [limitKinds]string{nodesLimit: "nodes", depthLimit: "depth"}
 
 type Limit struct {
-	kind  limitKind
-	n     uint64
-	moves []string
+	kind    limitKind
+	n       uint64
+	nodeCap uint64
+	moves   []string
 }
 
 func Nodes(n uint64) Limit {
@@ -35,6 +36,10 @@ func Nodes(n uint64) Limit {
 
 func Depth(d uint) Limit {
 	return Limit{kind: depthLimit, n: uint64(d)}
+}
+
+func DepthAndNodes(d uint, nodes uint64) Limit {
+	return Limit{kind: depthLimit, n: uint64(d), nodeCap: nodes}
 }
 
 func (l Limit) SearchMoves(moves ...string) Limit {
@@ -56,7 +61,15 @@ func (p Position) command() string {
 }
 
 func (l Limit) command() string {
-	return "go " + limitWords[l.kind] + " " + strconv.FormatUint(l.n, 10) + searchMovesText(l.moves)
+	limit := "go " + limitWords[l.kind] + " " + strconv.FormatUint(l.n, 10)
+	return limit + nodeCapText(l.nodeCap) + searchMovesText(l.moves)
+}
+
+func nodeCapText(nodes uint64) string {
+	if nodes == 0 {
+		return ""
+	}
+	return " nodes " + strconv.FormatUint(nodes, 10)
 }
 
 func searchMovesText(moves []string) string {
