@@ -5,6 +5,11 @@ msg_file="$1"
 head_nodes="$2"
 base_nodes="$3"
 failures=0
+llr_bound=2.94
+gainer_bounds="0,5"
+nonreg_bounds="-5,0"
+early_gainer_bounds="0,10"
+allowed_bounds="$gainer_bounds $nonreg_bounds $early_gainer_bounds"
 
 if [ ! -f "$msg_file" ] || [ -z "$head_nodes" ]; then
     echo "usage: check-bench.sh <message-file> <head-nodes> [<base-nodes>]" >&2
@@ -22,6 +27,40 @@ refuse() {
 
 trailer_values() {
     message | sed -n -E "s/^$1: *([0-9]+) *\$/\\1/p"
+}
+
+sprt_results() {
+    awk -v llr_bound="$llr_bound" -v allowed="$allowed_bounds" '
+        BEGIN {
+            count = split(allowed, list, " ")
+            for (i = 1; i <= count; i++) {
+                allowed_set[list[i]] = 1
+                shown = list[i]
+                sub(/,/, ", ", shown)
+                readable = readable (i > 1 ? ", " : "") "[" shown "]"
+            }
+            llr_bound += 0
+        }
+        function refuse(text) { print "::error::" label " line: " text; failed = 1 }
+        /^(STC|LTC): / {
+            label = substr($0, 1, 3)
+            if (!match($0, /LLR -?[0-9.]+ \(-?[0-9.]+, *-?[0-9.]+\) \[-?[0-9.]+, *-?[0-9.]+\]/)) {
+                refuse("no result in the form LLR <llr> (<lower>, <upper>) [<elo0>, <elo1>]. Copy the line sprt.sh printed.")
+                next
+            }
+            result = substr($0, RSTART + 4, RLENGTH - 4)
+            gsub(/[](),[]/, " ", result)
+            split(result, v, " ")
+            llr = v[1] + 0; lower = v[2] + 0; upper = v[3] + 0; bounds = (v[4] + 0) "," (v[5] + 0)
+            if (lower != -llr_bound || upper != llr_bound)
+                refuse("LLR bounds (" v[2] ", " v[3] ") are not (-" llr_bound ", " llr_bound "): alpha and beta must be 0.05.")
+            if (llr < upper)
+                refuse("LLR " v[1] " is below the upper bound " v[3] ", so the SPRT did not pass.")
+            if (!(bounds in allowed_set))
+                refuse("bounds [" v[4] ", " v[5] "] are not allowed; CONTRIBUTING.md section 4 allows " readable ".")
+        }
+        END { exit failed }
+    '
 }
 
 claimed=$(trailer_values Bench | tail -n 1)
@@ -48,6 +87,8 @@ fi
 
 message | grep -Eq '^STC: ' ||
     refuse "The bench count changed ($base_nodes -> $head_nodes), so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4."
+
+message | sprt_results || failures=$((failures + 1))
 
 tested=$(trailer_values 'Base bench')
 [ -n "$tested" ] ||
