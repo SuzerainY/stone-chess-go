@@ -132,15 +132,20 @@ In rough order of when to add each technique:
 - **Toolchain: Go 1.27, pinned exactly.** `go.mod` declares `go 1.27` and an exact `toolchain go1.27.x` line, so every machine builds with the same compiler. Go 1.27 (released 2026-08-19) changed the amd64 `archsimd` API from 1.26 ([release post](https://go.googlesource.com/website/+/refs/heads/master/_content/blog/go1.27.md)), so our SIMD code is written against 1.27.
 - **Compiler upgrades are engine changes.** A new Go version can change speed. An upgrade (Go 1.28 is expected around February 2027) needs the same `bench` node count, an NPS check and a no-regression SPRT before it is merged.
 - **Target instruction set: x86-64-v3 (AVX2, BMI2, FMA).** Releases build with `GOAMD64=v3`. The Ryzen 7 5800X (Zen 3) supports AVX2 but not AVX-512, so AVX2 is the SIMD target. Any machine we run on must support v3.
-- **SIMD for NNUE inference.** Stable Go has no portable SIMD. `simd/archsimd` is experimental and enabled with `GOEXPERIMENT=simd` ([Go blog](https://go.dev/blog/simd-experiment)). Options, in order of preference:
-  1. A well-written scalar accumulator, which is enough for small nets.
-  2. `archsimd` in a build-tagged file, with a scalar fallback that is always tested.
-  3. Hand-written Go assembly for the dot product.
-  
-  **Avoid cgo** because its per-call overhead is too high.
+- **SIMD for NNUE inference.** Stable Go has no portable SIMD and no auto-vectoriser: a scalar loop stays scalar. `simd/archsimd` is experimental and enabled with `GOEXPERIMENT=simd` ([Go blog](https://go.dev/blog/simd-experiment)). On the 5800X, adding one weight row and subtracting another across 1024 int16 lanes takes 790 ns in scalar Go, 49 ns with `archsimd` and 27 ns in hand-written AVX2 assembly, all bit-identical (measured December 2026). Scalar inference would cut NPS three- to five-fold even for a 256-wide net, so:
+  1. **The first net uses `archsimd`**, in a build-tagged file, with a scalar version kept as the bit-identical reference and always tested. Release binaries, the stress test and the gauntlet all use the `archsimd` build.
+  2. **Hand-written Go assembly** replaces a kernel only when the kernel is at least 5% of the profile, the projected bench gain (its share × (1 − 1/speed-up)) is at least 3%, and the net's architecture is frozen: the current release net's, unchanged through one retraining generation. Assembly follows the rules in AGENTS.md.
+  3. AVX-512 and VNNI kernels, which the 5800X cannot run, are never used to make speed decisions.
+
+  **Avoid cgo** because its per-call overhead is too high, and avoid `unsafe` and disabling bounds checks.
 - **Bounds checks:** write hot loops so the compiler can remove bounds checks. Check with `-gcflags=-d=ssa/check_bce`.
 - **Intrinsics:** `math/bits` (`OnesCount64`, `TrailingZeros64`) compiles to native instructions. There is no PEXT intrinsic, so use magic bitboards.
-- **PGO:** build releases with profile-guided optimization from a `bench` CPU profile (`default.pgo`).
+- **PGO:** every `stone` build uses profile-guided optimisation from a committed `bench` CPU profile (`cmd/stone/default.pgo`), regenerated at each release gate. It measured +10.4% NPS in December 2026, mostly by inlining move-generation and make helpers that the code-size limits split above the normal inline budget. The profile comes from the bench, which is deterministic; it is checked once against a profile of game-length searches and replaced only if that one is more than 2% faster in game conditions.
+- **What speed is worth, and when.** Murphy's estimates: a doubling of NPS is worth about 70–110 Elo at STC today, 55–75 in Phase 6 and 50–65 in Phase 8, less at longer time controls; one time-odds calibration (the same probe as the SPRT book calibration, P6) replaces these numbers with our own. Speed work is timed by phase:
+  - **Phase 4:** PGO, a measurement script for speed claims, a test that keeps named hot functions inlined, and data layouts that are designed for speed once because changing them later costs SPRTs: the TT entry (two 64-bit words, four to a 64-byte bucket, indexed with `bits.Mul64`, one pointer-free allocation, prefetched by a small assembly stub), the Undo record, and a staged move picker that keeps the move order. No speed work on the hand-written evaluation, which the net replaces, and no micro-tuning of move generation.
+  - **Phase 5:** an int16 accumulator, updated incrementally and lazily, in a per-ply stack, with one fused kernel per move type, in `archsimd`.
+  - **Phase 6:** AVX2 assembly for the accumulator once the net's architecture is frozen; accumulator caches for king buckets; Lazy SMP.
+  - **Phase 8:** int8 first-layer kernels in assembly (AVX2 `archsimd` has no int16-to-int8 pack) and pure speed work, which then costs no SPRT games. Net size is chosen by results at equal time, not equal nodes, and with the weights' footprint stated against the 32 MB L3 shared by concurrent games.
 - **GC:** zero allocations during search (P2). Use `GOGC`/`debug.SetGCPercent` if needed. Check memory with `-benchmem` and `pprof`.
 
 ### P9. Compute and hosting

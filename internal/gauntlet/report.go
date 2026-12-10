@@ -67,6 +67,7 @@ func (r *run) report() Report {
 	for _, p := range r.blocks {
 		rep.Faults = append(rep.Faults, faultLines(p)...)
 		rep.Reviews = append(rep.Reviews, faultReviews(p)...)
+		rep.Reviews = append(rep.Reviews, prefixed("block "+p.slug+": ", p.reviews)...)
 		rep.Problems = append(rep.Problems, prefixed("block "+p.slug+": ", p.result.problems)...)
 	}
 	if !rep.Valid() {
