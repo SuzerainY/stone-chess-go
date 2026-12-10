@@ -7,7 +7,9 @@ default_concurrency=7
 max_rounds=50000
 gainer_bounds="elo0=0 elo1=10"
 nonreg_bounds="elo0=-5 elo1=0"
-checks="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/check-games.sh"
+scripts="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+checks="$scripts/check-games.sh"
+. "$scripts/worktree-build.sh"
 
 usage() {
     echo "usage: sprt.sh stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]" >&2
@@ -17,10 +19,6 @@ usage() {
 refuse() {
     echo "sprt: $1" >&2
     exit 2
-}
-
-absolute() {
-    dir=$(CDPATH= cd -- "$(dirname -- "$1")" && pwd) && echo "$dir/$(basename -- "$1")"
 }
 
 [ $# -eq 6 ] || [ $# -eq 7 ] || usage
@@ -52,20 +50,14 @@ git rev-parse --show-toplevel > /dev/null 2>&1 || refuse "run it inside the repo
 new_commit=$(git rev-parse --verify HEAD) || refuse "HEAD names no commit"
 base_commit=$(git rev-parse --verify --quiet "$base^{commit}") || refuse "$base names no commit"
 mkdir -p "$out" || exit 2
-fastchess=$(absolute "$fastchess") && book=$(absolute "$book") && out=$(CDPATH= cd -- "$out" && pwd) || exit 2
+fastchess=$(absolute "$fastchess") && book=$(absolute "$book") && out=$(absolute_dir "$out") || exit 2
 exe=$(go env GOEXE) || refuse "go is not on PATH"
 
 build() {
-    tree="$out/src-$1"
-    git worktree remove --force "$tree" > /dev/null 2>&1
-    git worktree add --detach "$tree" "$2" > /dev/null 2>&1 || return 1
-    (cd "$tree" && GOAMD64=v3 go build -trimpath -o "$out/stone-$1$exe" ./cmd/stone)
-    built=$?
-    git worktree remove --force "$tree"
-    [ "$built" -eq 0 ] && echo "$1 $(git rev-parse --short=12 "$2") bench $("$out/stone-$1$exe" bench | awk '/ nodes / { print $1 }')"
+    build_ref "$2" ./cmd/stone "$out/stone-$1$exe" "$out/src-$1" &&
+        echo "$1 $(git rev-parse --short=12 "$2") bench $(bench_nodes "$out/stone-$1$exe")"
 }
 
-git worktree prune
 { build new "$new_commit" && build base "$base_commit"; } > "$out/builds.txt" || refuse "the build failed"
 cat "$out/builds.txt"
 seed=$(date +%s)

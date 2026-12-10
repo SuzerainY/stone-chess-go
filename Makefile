@@ -28,6 +28,7 @@ test:
 	sh scripts/evidence_test.sh
 	sh scripts/fetch-book_test.sh
 	sh scripts/sprt_test.sh
+	sh scripts/worktree-build_test.sh
 
 perft-deep:
 	go test -list '^TestPerftDeepSet$$' ./internal/board | grep -qx TestPerftDeepSet
