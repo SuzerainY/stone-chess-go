@@ -146,7 +146,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 - Copy the trailer from `sprt.sh`, or the result lines from OpenBench, exactly. Don't round them or retype them.
 - An SPRT that fails can't be rerun until it passes. Change the idea, then test again.
 
-**The gauntlet** estimates Stone's CCRL Blitz rating against reference engines with published CCRL ratings, the anchors (Roadmap P6). It is required at every MINOR release gate (section 7) and at each phase exit, and optional at a PATCH release gate. In Phase 4 it also runs whenever the SPRT gains passed since the last gauntlet add up to about +100 nElo, or a month has passed. After a switch to an unbalanced SPRT book, that +100 is multiplied by the nElo ratio the book's calibration measured, because the same change shows more nElo there. It runs again after any change of hardware, OS, fastchess or anchors.
+**The gauntlet** estimates Stone's CCRL Blitz rating against reference engines with published CCRL ratings, the anchors (Roadmap P6). It is required at every MINOR release gate (section 7) and at each phase exit, and optional at a PATCH release gate. In Phase 4 it also runs whenever the SPRT gains passed since the last gauntlet add up to about +100 nElo, or a month has passed. After a switch to an unbalanced SPRT book, that +100 is multiplied by the nElo ratio of the calibration's STC time-odds probe, because the same change shows more nElo there. A gauntlet runs before the switch lands, so no sum spans two books. It runs again after any change of hardware, OS, fastchess or anchors.
 
 ```sh
 sh scripts/gauntlet.sh --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>
