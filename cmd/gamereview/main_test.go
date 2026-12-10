@@ -63,15 +63,17 @@ func TestBadCommandLinesAreRejected(t *testing.T) {
 func TestParseBatchReadsTheOracleAndItsDefaults(t *testing.T) {
 	a, err := parseBatch([]string{"-out", "o", "-oracle", "engine", "-option", "SyzygyPath=/tb", "-option", "X=", "g"})
 	want := gamereview.Oracle{
-		Path: "engine", Nodes: 1_000_000, Hash: 256, Jobs: 1,
+		Path: "engine", Nodes: 1_000_000, RecheckNodes: 10_000_000, Hash: 256, Jobs: 1,
 		Options: []gamereview.Option{{Name: "SyzygyPath", Value: "/tb"}, {Name: "X", Value: ""}},
 	}
 	if err != nil || a.out != "o" || !reflect.DeepEqual(a.oracle, want) || strings.Join(a.sel.Paths, ",") != "g" {
 		t.Errorf("parseBatch = %+v, %v; want oracle %+v", a, err, want)
 	}
-	a, err = parseBatch([]string{"-out", "o", "-oracle", "e", "-nodes", "5", "-hash", "64", "-jobs", "4", "g"})
-	if err != nil || a.oracle.Nodes != 5 || a.oracle.Hash != 64 || a.oracle.Jobs != 4 {
-		t.Errorf("parseBatch = %+v, %v; want nodes 5, hash 64, jobs 4", a.oracle, err)
+	a, err = parseBatch([]string{
+		"-out", "o", "-oracle", "e", "-nodes", "5", "-recheck-nodes", "50", "-hash", "64", "-jobs", "4", "g",
+	})
+	if err != nil || a.oracle.Nodes != 5 || a.oracle.RecheckNodes != 50 || a.oracle.Hash != 64 || a.oracle.Jobs != 4 {
+		t.Errorf("parseBatch = %+v, %v; want nodes 5, recheck nodes 50, hash 64, jobs 4", a.oracle, err)
 	}
 }
 
@@ -83,6 +85,7 @@ func TestBadBatchCommandLinesAreRejected(t *testing.T) {
 	}{
 		{"no oracle", []string{"-out", "o", "g"}, errOracle},
 		{"zero nodes", []string{"-out", "o", "-oracle", "e", "-nodes", "0", "g"}, errPositive},
+		{"zero recheck nodes", []string{"-out", "o", "-oracle", "e", "-recheck-nodes", "0", "g"}, errPositive},
 		{"zero hash", []string{"-out", "o", "-oracle", "e", "-hash", "0", "g"}, errPositive},
 		{"zero jobs", []string{"-out", "o", "-oracle", "e", "-jobs", "0", "g"}, errPositive},
 		{"option without =", []string{"-out", "o", "-oracle", "e", "-option", "Hash", "g"}, errOption},
