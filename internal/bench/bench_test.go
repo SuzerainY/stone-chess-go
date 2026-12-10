@@ -47,14 +47,14 @@ func freshSearcherNodes(t *testing.T) uint64 {
 	var nodes uint64
 	for i := range boards {
 		limits := search.Limits{Depth: Depth, Nodes: search.NoNodeLimit}
-		nodes += search.NewSearcher(ignoreInfo, time.Now).Search(&boards[i], &limits).Nodes
+		nodes += search.NewSearcher(ignoreInfo, time.Now, search.DefaultHashMB).Search(&boards[i], &limits).Nodes
 	}
 	return nodes
 }
 
 func TestBenchCountIsTheFingerprint(t *testing.T) {
-	first, errFirst := Run()
-	second, errSecond := Run()
+	first, errFirst := Run(search.DefaultHashMB)
+	second, errSecond := Run(search.DefaultHashMB)
 	if errFirst != nil || errSecond != nil {
 		t.Fatal(errFirst, errSecond)
 	}

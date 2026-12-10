@@ -7,11 +7,17 @@
 // structure, tactics, promotions, mates and endings from pawn races to KBNK,
 // all checked for legality and against Stockfish's perft at depths 1 and 2.
 // An untimed search never reads the clock, so the count is the same on every
-// run and every machine. One Searcher is reused, because a search keeps
+// run and every machine.
+//
+// Run takes the size of the transposition table in MB. The count is the
+// fingerprint only at search.DefaultHashMB, the default of the UCI Hash
+// option; another size can change it, and serves to measure speed with a
+// table larger than the cache (CONTRIBUTING.md, section 4). One Searcher is
+// reused, and its table is cleared before each position, so a search keeps
 // nothing from the one before: the principal variation is reset when a search
-// starts and there is no table yet. A test checks that a fresh Searcher per
-// position gives the same count. From Phase 4, the transposition table and
-// histories must be cleared per position for this to hold.
+// starts. A test checks that a fresh Searcher per position gives the same
+// count, so a cleared table must search exactly like a new one. Histories,
+// when they come, are cleared with the table.
 //
 // Search changes alter the node count; refactors and speed-ups do not. Every
 // commit on main records it in a "Bench:" line that CI checks, and OpenBench

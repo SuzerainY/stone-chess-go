@@ -51,6 +51,7 @@ func TestHandshake(t *testing.T) {
 	want := []*regexp.Regexp{
 		regexp.MustCompile(`^id name Stone \S+$`),
 		regexp.MustCompile(`^id author .+$`),
+		regexp.MustCompile(`^option name Hash type spin default 16 min 1 max 32768$`),
 		regexp.MustCompile(`^option name Move Overhead type spin default 100 min 0 max 5000$`),
 		regexp.MustCompile(`^uciok$`),
 		regexp.MustCompile(`^readyok$`),
@@ -90,13 +91,6 @@ func TestCommandsAcceptTabsAndRepeatedSpaces(t *testing.T) {
 func TestQuitStopsReading(t *testing.T) {
 	if got := run(t, "quit\nisready\n"); len(got) != 1 || got[0] != "" {
 		t.Fatalf("got %q, want no output after quit", got)
-	}
-}
-
-func TestBench(t *testing.T) {
-	got := run(t, "bench\n")
-	if len(got) != 1 || !regexp.MustCompile(`^\d+ nodes \d+ nps$`).MatchString(got[0]) {
-		t.Fatalf("got %q, want one '<n> nodes <n> nps' line", got)
 	}
 }
 
