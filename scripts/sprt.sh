@@ -30,8 +30,8 @@ out=$6
 concurrency=${7:-$default_concurrency}
 
 case $length in
-    stc) tc=$sprt_stc_tc label=STC ;;
-    ltc) tc=$sprt_ltc_tc label=LTC ;;
+    stc) tc=$sprt_stc_tc hash=$sprt_stc_hash label=STC ;;
+    ltc) tc=$sprt_ltc_tc hash=$sprt_ltc_hash label=LTC ;;
     *) usage ;;
 esac
 case $kind in
@@ -62,12 +62,12 @@ build() {
 { build new "$new_commit" && build base "$base_commit"; } > "$out/builds.txt" || refuse "the build failed"
 cat "$out/builds.txt"
 seed=$(date +%s)
-echo "$label $kind: tc $tc, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency"
+echo "$label $kind: tc $tc, hash $hash MB, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency"
 
 trap ':' INT
 {
     "$fastchess" -engine cmd="$out/stone-new$exe" name=New -engine cmd="$out/stone-base$exe" name=Base \
-        -each proto=uci tc="$tc" -openings file="$book" format=pgn order=random -srand "$seed" \
+        -each proto=uci tc="$tc" option.Hash="$hash" -openings file="$book" format=pgn order=random -srand "$seed" \
         -games 2 -rounds "$max_rounds" -sprt $bounds $errors model=normalized -report penta=true \
         -concurrency "$concurrency" -pgnout file="$out/sprt.pgn" append=false -events file="$out/sprt.ndjson" \
         -config outname="$out/sprt-config.json" -log file="$out/sprt.log" level=warn append=false
