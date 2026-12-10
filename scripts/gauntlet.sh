@@ -44,16 +44,21 @@ now() {
 
 processes() {
     if ps -W > /dev/null 2>&1; then
-        ps -W | awk '{ sub(/\r$/, "") } NF { path = $NF; if (match($0, /[A-Za-z]:[\\\/]/)) path = substr($0, RSTART)
-            else if (match($0, / \//)) path = substr($0, RSTART + 1)
-            print path }' | native_paths
+        listing=$(ps -W) && printf '%s\n' "$listing" |
+            awk '{ sub(/\r$/, "") } NF { path = $NF; if (match($0, /[A-Za-z]:[\\\/]/)) path = substr($0, RSTART)
+                else if (match($0, / \//)) path = substr($0, RSTART + 1)
+                print path }' | native_paths
     else
-        ps -A -o args= | awk '{ print $1 }'
+        listing=$(ps -A -o args=) && printf '%s\n' "$listing" | awk '{ print $1 }'
     fi
 }
 
 native_paths() {
-    if command -v cygpath > /dev/null 2>&1; then cygpath -m -f -; else sed 's#\\#/#g'; fi
+    if command -v cygpath > /dev/null 2>&1; then
+        paths=$(cygpath -m -f -) && printf '%s\n' "$paths"
+    else
+        sed 's#\\#/#g'
+    fi
 }
 
 command_path() {
@@ -77,6 +82,7 @@ classify() {
             engines = ENVIRON["ENGINES"]; tools = ENVIRON["TOOLS"]
         }
         NR == FNR { anchor_names[base(norm($0))] = 1; next }
+        $0 != "" { listed = 1 }
         {
             path = norm($0); lower = base(path); name = $0; sub(/.*\//, "", name)
             if (path == stone) { if (mode == "check") print "stone", name; next }
@@ -84,13 +90,15 @@ classify() {
             if (mode == "sample" && lower == fastchess && !own_fastchess) { own_fastchess = 1; next }
             if ((lower in anchor_names) || lower ~ engines || index(path, folder) == 1) print "engines", name
             else if (lower ~ tools) print "tools", name
-        }' "$run/build/anchor-paths.txt" -
+        }
+        END { if (!listed) print "unwatched" }' "$run/build/anchor-paths.txt" -
 }
 
 observe() {
     classify "$@" | sort -u | awk '
         { names[$1] = names[$1] " " substr($0, length($1) + 2) }
         END {
+            if ("unwatched" in names) { print "unwatched"; exit }
             n = split("stone anchor engines tools", order, " ")
             for (i = 1; i <= n; i++)
                 if (order[i] in names) seen = seen (seen == "" ? "" : "; ") order[i] ":" names[order[i]]
@@ -121,6 +129,8 @@ stop_sampling() {
 
 not_idle() {
     case $1 in
+        unwatched) echo "gauntlet: no processes were listed, so the machine could not be watched; block $2 and the" \
+            "rest were not started" ;;
         *stone:*) echo "gauntlet: the run's own Stone is still running ($1): did Stone not exit on quit?" \
             "Block $2 and the rest were not started; if this happens again, fix Stone" ;;
         *anchor:*) echo "gauntlet: block $2's own anchor is already running ($1), left by an earlier" \

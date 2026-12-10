@@ -59,7 +59,9 @@
 // "fastchess exit <status>", with times in UTC as 2006-01-02T15:04:05Z. The
 // script checks the machine before and after fastchess and samples it about
 // every 60 s while fastchess plays, the first sample as the block starts. A
-// state is "idle", or the classes it saw, each once, in the form
+// state is "idle"; "unwatched" when no process was listed at all, since a
+// running machine lists at least the sampler, so ps failed or its listing
+// was cut short; or the classes it saw, each once, in the form
 // "stone: <names>; anchor: <names>; engines: <names>; tools: <names>". stone
 // is the run's own Stone binary and anchor the block's own anchor, which
 // only the checks report: either one still running after fastchess has
@@ -73,14 +75,14 @@
 // and without the ".exe". A block whose block.txt has no sample or no end
 // check, has two consecutive times among start, samples and end more than
 // three sampling intervals apart (sampling stopped, or the machine slept),
-// saw the run's own Stone or the block's own anchor, or saw an engine is
-// invalid and is replayed; the run's own Stone, if it happens again, asks
-// for Stone to be fixed. The sampler ends before the end time is taken, so
-// the times are in order, and the one late sample a Ctrl-C may leave just
-// before the end counts like any other. Tools only ask, in a REVIEW line,
-// for the block's games to be read before the result is published. Any
-// other line, or a time in another form, makes block.txt unreadable, naming
-// its line.
+// was unwatched at a check or in a sample, saw the run's own Stone or the
+// block's own anchor, or saw an engine is invalid and is replayed; the run's
+// own Stone, if it happens again, asks for Stone to be fixed. The sampler
+// ends before the end time is taken, so the times are in order, and the one
+// late sample a Ctrl-C may leave just before the end counts like any other.
+// Tools only ask, in a REVIEW line, for the block's games to be read before
+// the result is published. Any other line, or a time in another form, makes
+// block.txt unreadable, naming its line.
 //
 // BlockStatuses judges each block on its own, for scripts/gauntlet.sh to
 // decide what to play: missing when it has no identity.txt; stone-fault when

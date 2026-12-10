@@ -14,6 +14,7 @@ import (
 const (
 	BlockFile       = "block.txt"
 	idleState       = "idle"
+	unwatchedState  = "unwatched"
 	classSeparator  = "; "
 	labelSeparator  = ": "
 	samplePrefix    = "sample "
@@ -28,7 +29,9 @@ const (
 		" so the machine was not watched" + replayThisBlock
 	ownStoneLeft = "the run's own Stone (%s) was still running %s: did Stone not exit on quit?" +
 		" Replay this block, and if it happens again, fix Stone"
-	ownAnchorLeft   = "the block's own anchor (%s) was still running %s: it did not exit on quit" + replayThisBlock
+	ownAnchorLeft = "the block's own anchor (%s) was still running %s: it did not exit on quit" + replayThisBlock
+	nothingListed = "no processes were listed, first %s, in %d of %d checks and samples: the machine could not" +
+		" be watched" + replayThisBlock
 	otherEnginesRan = "other engines ran (%s), first %s, in %d of %d checks and samples:" +
 		" the machine was not idle" + replayThisBlock
 	toolsRan = "tools ran (%s), first %s, in %d of %d checks and samples;" +
@@ -63,8 +66,8 @@ var timePrefixes = [...]string{"start ", "end "}
 var (
 	errWatch      = errors.New("bad " + BlockFile)
 	errWatchLine  = errors.New(`want "start", "at start:", "sample <time>:", "end", "at end:" or "fastchess exit"`)
-	errWatchState = errors.New(`want "idle", or "stone", "anchor", "engines" or "tools", then ": " and the` +
-		` names, joined by "; "`)
+	errWatchState = errors.New(`want "idle", "unwatched", or "stone", "anchor", "engines" or "tools",` +
+		` then ": " and the names, joined by "; "`)
 	errWatchTime = errors.New("want the time in UTC, as " + timeLayout)
 )
 
@@ -80,6 +83,7 @@ type watch struct {
 	ended     bool
 	times     []time.Time
 	sightings [numWatchClasses]sighting
+	unwatched sighting
 }
 
 func readWatchFile(path string) (watch, error) {
@@ -155,6 +159,10 @@ func (w *watch) observe(when, state string) error {
 	if state == idleState {
 		return nil
 	}
+	if state == unwatchedState {
+		w.unwatched.see(when, nil)
+		return nil
+	}
 	var seen [numWatchClasses]bool
 	for part := range strings.SplitSeq(state, classSeparator) {
 		label, names, ok := strings.Cut(part, labelSeparator)
@@ -184,7 +192,8 @@ func (s *sighting) see(when string, names []string) {
 func (w *watch) problems() []string {
 	var out []string
 	for _, rule := range [...]func(*watch) string{
-		noSample, noEndCheck, samplingGap, ownStoneLeftRunning, ownAnchorLeftRunning, otherEnginesRunning,
+		noSample, noEndCheck, samplingGap, processesUnlisted, ownStoneLeftRunning, ownAnchorLeftRunning,
+		otherEnginesRunning,
 	} {
 		if problem := rule(w); problem != "" {
 			out = append(out, problem)
@@ -215,6 +224,13 @@ func samplingGap(w *watch) string {
 		}
 	}
 	return ""
+}
+
+func processesUnlisted(w *watch) string {
+	if w.unwatched.count == 0 {
+		return ""
+	}
+	return fmt.Sprintf(nothingListed, w.unwatched.first, w.unwatched.count, w.looks)
 }
 
 func ownStoneLeftRunning(w *watch) string {

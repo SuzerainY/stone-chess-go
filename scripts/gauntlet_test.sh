@@ -92,15 +92,17 @@ while [ $# -gt 0 ]; do
     shift
 done
 printf '{"event":"tournament_finished","reason":"%s"}\n' "${FAKE_ENDING:-completed}" > "$events"
-if [ -n "$FAKE_DURING" ]; then
+if [ -n "$FAKE_DURING$FAKE_BLIND" ]; then
     block="${events%/*}/block.txt"
     before=$(grep -c '^sample ' "$block")
-    printf '%s\n' "$FAKE_DURING" >> "$FAKE_PS"
+    [ -z "$FAKE_DURING" ] || printf '%s\n' "$FAKE_DURING" >> "$FAKE_PS"
+    [ -z "$FAKE_BLIND" ] || touch "$FAKE_PS.blind"
     tries=0
     while [ "$(grep -c '^sample ' "$block")" -lt $((before + 2)) ] && [ "$tries" -lt 300 ]; do
         "$REAL_SLEEP" 0.1
         tries=$((tries + 1))
     done
+    rm -f "$FAKE_PS.blind"
     printf '%s\n' "$FAKE_DURING" | grep -vxF -f - "$FAKE_PS" > "$FAKE_PS.kept"
     mv "$FAKE_PS.kept" "$FAKE_PS"
 fi
@@ -116,6 +118,9 @@ EOF
 cat > "$tmp/bin/ps" <<'EOF'
 #!/bin/sh
 echo ps >> "$FAKE_SLEEPS"
+[ -z "$FAKE_PS_EMPTY" ] && [ ! -e "$FAKE_PS.blind" ] || exit 0
+status=0
+[ -z "$FAKE_PS_FAIL" ] || [ $(($(grep -c '^ps$' "$FAKE_SLEEPS") % 2)) -eq 1 ] || status=1
 if [ "$1" = -W ]; then
     [ -z "$FAKE_NO_W" ] || exit 1
     printf '      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND\r\n\r\n\n'
@@ -133,6 +138,7 @@ elif [ "$*" = "-A -o args=" ]; then
 else
     exit 1
 fi
+exit "$status"
 EOF
 
 cat > "$tmp/bin/sleep" <<'EOF'
@@ -144,7 +150,13 @@ EOF
 cat > "$tmp/bin/cygpath" <<'EOF'
 #!/bin/sh
 [ "$*" = "-m -f -" ] || exit 1
-awk 'BEGIN { mount = ENVIRON["FAKE_MOUNT"] }
+input=$(cat)
+[ -n "$input" ] || exit 0
+if [ -n "$FAKE_CYGPATH_CUT" ] && [ "$(printf '%s\n' "$input" | wc -l)" -gt 1 ]; then
+    printf '%s\n' "$input" | head -n 1
+    exit 1
+fi
+printf '%s\n' "$input" | awk 'BEGIN { mount = ENVIRON["FAKE_MOUNT"] }
     $0 == "" { print "cygpath: can\047t convert empty path" > "/dev/stderr"; exit 1 }
     {
         gsub(/\\/, "/")
@@ -357,6 +369,13 @@ fresh 1 "the run's own Stone left running is named as a possible Stone bug" \
 echo "/elsewhere/stone-$stone_short" > "$FAKE_PS"
 fresh 1 "a Stone from another path counts as another engine" "the machine is not idle \(engines: stone-$stone_short\)" \
     $(routine)
+unwatched="no processes were listed, so the machine could not be watched; block alpha and the rest were not started"
+echo stockfish.exe > "$FAKE_PS"
+FAKE_PS_EMPTY=1 fresh 1 "an empty process list starts no block" "$unwatched" $(routine)
+holds "an empty process list plays no game" '[ "$(played)" -eq 0 ]'
+FAKE_PS_FAIL=1 fresh 1 "a failed process listing starts no block" "$unwatched" $(routine)
+FAKE_PS_FAIL=1 FAKE_NO_W=1 fresh 1 "a failed plain process listing starts no block" "$unwatched" $(routine)
+FAKE_CYGPATH_CUT=1 fresh 1 "a process list cut short starts no block" "$unwatched" $(routine)
 printf 'cutechess-cli.exe\nc-chess-cli\n' > "$FAKE_PS"
 fresh 1 "other match runners count as engines" "the machine is not idle \(engines: c-chess-cli cutechess-cli.exe\)" \
     $(routine)
@@ -409,6 +428,9 @@ FAKE_DURING=stockfish.exe run 0 "a stop file left by a killed run is cleared" "^
 holds "a stop file left by a killed run does not end the sampling" \
     'grep -Eq "^sample [^ ]+: engines: stockfish.exe$" "$run_dir/alpha/block.txt" &&
     [ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -ge 2 ]'
+FAKE_BLIND=1 fresh 0 "an empty process list during a block does not stop the run" "^PASS$" $(routine)
+holds "a sample records that no process was listed" \
+    'grep -Eq "^sample [^ ]+: unwatched$" "$run_dir/alpha/block.txt" && grep -Fxq "at end: idle" "$run_dir/alpha/block.txt"'
 FAKE_DURING=python.exe fresh 0 "a tool during a block does not stop the run" "^PASS$" $(routine)
 holds "a sample records the tool that ran during the block" \
     'grep -Eq "^sample [^ ]+: tools: python.exe$" "$run_dir/alpha/block.txt"'

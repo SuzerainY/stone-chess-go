@@ -62,6 +62,8 @@ func TestParseWatchRefusesABadFileAndNamesTheLine(t *testing.T) {
 		{"at end: Engines: stockfish.exe\n", errWatchState, "line 1"},
 		{"at end: tools: go.exe; \n", errWatchState, "line 1"},
 		{"at end: tools: go.exe; tools: python.exe\n", errWatchState, "line 1"},
+		{"at end: unwatched; tools: go.exe\n", errWatchState, "line 1"},
+		{"at end: unwatched: go.exe\n", errWatchState, "line 1"},
 		{"\n", errWatchLine, "line 1"},
 	}
 	for _, c := range cases {
@@ -114,6 +116,16 @@ func TestBlockStatusesReplaysABlockWhoseAnchorDidNotExitOnQuit(t *testing.T) {
 	s := watchedStatus(t, "at start: idle\nsample 2026-12-09T20:00:00Z: idle\nat end: anchor: alpha.exe\n")
 	want := "the block's own anchor (alpha.exe) was still running at the end check: it did not exit on quit;" +
 		" replay this block"
+	if s.State != Invalid || s.Reason != want {
+		t.Errorf("status = %+v, want invalid: %q", s, want)
+	}
+}
+
+func TestBlockStatusesReplaysABlockWhoseProcessesWereNotListed(t *testing.T) {
+	s := watchedStatus(t, "at start: idle\nsample 2026-12-09T20:00:00Z: idle\n"+
+		"sample 2026-12-09T20:01:00Z: unwatched\nat end: idle\n")
+	want := "no processes were listed, first in the sample at 2026-12-09T20:01:00Z, in 1 of 4 checks and samples:" +
+		" the machine could not be watched; replay this block"
 	if s.State != Invalid || s.Reason != want {
 		t.Errorf("status = %+v, want invalid: %q", s, want)
 	}
@@ -197,6 +209,7 @@ func FuzzParseWatch(f *testing.F) {
 	f.Add(busyWatch)
 	f.Add(idleWatch)
 	f.Add("sample 2026-12-09T20:00:00Z: tools: a b; tools: a\n")
+	f.Add("at start: unwatched\nsample 2026-12-09T20:00:00Z: unwatched\nat end: idle\n")
 	f.Fuzz(func(t *testing.T, text string) {
 		w, err := parseWatch(strings.NewReader(text))
 		if err != nil {
@@ -204,6 +217,9 @@ func FuzzParseWatch(f *testing.F) {
 		}
 		if w.samples > w.looks {
 			t.Errorf("%d samples among %d looks", w.samples, w.looks)
+		}
+		if u := w.unwatched; u.count > w.looks || (u.count > 0) != (u.first != "") || len(u.names) > 0 {
+			t.Errorf("unwatched %+v among %d looks", u, w.looks)
 		}
 		for _, s := range w.sightings {
 			if s.count > w.looks || (s.count > 0) != (len(s.names) > 0) || (s.count > 0) != (s.first != "") {
