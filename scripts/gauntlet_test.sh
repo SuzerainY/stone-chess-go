@@ -10,14 +10,17 @@ run_dir="$tmp/run"
 FAKE_LOG="$tmp/log"
 FAKE_TOOL="$tmp/fake-gauntlet"
 FAKE_PS="$tmp/ps-list"
+FAKE_SLEEPS="$tmp/sleeps"
+FAKE_STOP="$run_dir/build/sampler.stop"
+REAL_SLEEP=$(command -v sleep)
 GIT_CONFIG_GLOBAL=/dev/null
 GIT_CONFIG_NOSYSTEM=1
 GIT_AUTHOR_NAME=test
 GIT_AUTHOR_EMAIL=test@example.com
 GIT_COMMITTER_NAME=test
 GIT_COMMITTER_EMAIL=test@example.com
-export FAKE_LOG FAKE_TOOL FAKE_PS GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL \
-    GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+export FAKE_LOG FAKE_TOOL FAKE_PS FAKE_SLEEPS FAKE_STOP REAL_SLEEP GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME \
+    GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/go" <<'EOF'
@@ -59,9 +62,10 @@ case $1 in
         [ "${FAKE_PREPARE_STATUS:-0}" -eq 0 ] || exit "$FAKE_PREPARE_STATUS"
         mkdir -p "$4"
         printf -- '-engine\ncmd=%s\nname=Stone\n' "$3" > "$4/stone.args"
-        printf -- '-engine\ncmd=/engines/alpha.exe\nname=Alpha\noption.Hash=128\n' > "$4/anchor-alpha.args"
-        printf -- '-engine\ncmd=/engines/Beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
-            > "$4/anchor-beta-one.args"
+        printf -- '-engine\ncmd=%s/alpha.exe\nname=Alpha\noption.Hash=128\n' "${FAKE_ENGINES:-/engines}" \
+            > "$4/anchor-alpha.args"
+        printf -- '-engine\ncmd=%s/Beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
+            "${FAKE_BETA_DIR:-${FAKE_ENGINES:-/engines}}" > "$4/anchor-beta-one.args"
         printf 'alpha\nbeta-one\n'
         ;;
     blocks)
@@ -88,10 +92,24 @@ while [ $# -gt 0 ]; do
     shift
 done
 printf '{"event":"tournament_finished","reason":"%s"}\n' "${FAKE_ENDING:-completed}" > "$events"
+if [ -n "$FAKE_DURING$FAKE_BLIND" ]; then
+    block="${events%/*}/block.txt"
+    before=$(grep -c '^sample ' "$block")
+    [ -z "$FAKE_DURING" ] || printf '%s\n' "$FAKE_DURING" >> "$FAKE_PS"
+    [ -z "$FAKE_BLIND" ] || touch "$FAKE_PS.blind"
+    tries=0
+    while [ "$(grep -c '^sample ' "$block")" -lt $((before + 2)) ] && [ "$tries" -lt 300 ]; do
+        "$REAL_SLEEP" 0.1
+        tries=$((tries + 1))
+    done
+    rm -f "$FAKE_PS.blind"
+    printf '%s\n' "$FAKE_DURING" | grep -vxF -f - "$FAKE_PS" > "$FAKE_PS.kept"
+    mv "$FAKE_PS.kept" "$FAKE_PS"
+fi
 [ -z "$FAKE_BUSY_AFTER" ] || echo "$FAKE_BUSY_AFTER" >> "$FAKE_PS"
 if [ -n "$FAKE_STARTED" ]; then
     touch "$FAKE_STARTED"
-    sleep 60
+    "$REAL_SLEEP" 60
 fi
 echo "Finished match"
 exit "${FAKE_STATUS:-0}"
@@ -99,11 +117,19 @@ EOF
 
 cat > "$tmp/bin/ps" <<'EOF'
 #!/bin/sh
+echo ps >> "$FAKE_SLEEPS"
+[ -z "$FAKE_PS_EMPTY" ] && [ ! -e "$FAKE_PS.blind" ] || exit 0
+status=0
+[ -z "$FAKE_PS_FAIL" ] || [ $(($(grep -c '^ps$' "$FAKE_SLEEPS") % 2)) -eq 1 ] || status=1
 if [ "$1" = -W ]; then
     [ -z "$FAKE_NO_W" ] || exit 1
-    echo "      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND"
+    printf '      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND\r\n\r\n\n'
     while IFS= read -r name; do
-        printf '     1234       0       0       5678  ?              0 10:00:00 C:\\Program Files\\Some Dir\\%s\n' "$name"
+        case $name in
+            */*|*:*) printf '     1236       1    1236       5680  pty0        197609 10:00:00 %s\n' "$name" ;;
+            *) printf '     1234       0       0       5678  ?              0 10:00:00 C:\\Program Files\\Some Dir\\%s\n' \
+                "$name" ;;
+        esac
     done < "$FAKE_PS"
     echo "     4194308       0       0          4  ?              0   Dec  6 System"
     echo "     1235       1    1235       5679  pty0        197609 10:00:00 /usr/bin/bash"
@@ -112,9 +138,35 @@ elif [ "$*" = "-A -o args=" ]; then
 else
     exit 1
 fi
+exit "$status"
 EOF
 
-chmod +x "$tmp/bin/go" "$tmp/bin/ps" "$FAKE_TOOL" "$tmp/fastchess"
+cat > "$tmp/bin/sleep" <<'EOF'
+#!/bin/sh
+[ ! -e "$FAKE_STOP" ] || echo late >> "$FAKE_SLEEPS"
+echo "sleep $*" >> "$FAKE_SLEEPS"
+EOF
+
+cat > "$tmp/bin/cygpath" <<'EOF'
+#!/bin/sh
+[ "$*" = "-m -f -" ] || exit 1
+input=$(cat)
+[ -n "$input" ] || exit 0
+if [ -n "$FAKE_CYGPATH_CUT" ] && [ "$(printf '%s\n' "$input" | wc -l)" -gt 1 ]; then
+    printf '%s\n' "$input" | head -n 1
+    exit 1
+fi
+printf '%s\n' "$input" | awk 'BEGIN { mount = ENVIRON["FAKE_MOUNT"] }
+    $0 == "" { print "cygpath: can\047t convert empty path" > "/dev/stderr"; exit 1 }
+    {
+        gsub(/\\/, "/")
+        if (mount != "" && index($0, mount "/") == 1) $0 = "M:/mount" substr($0, length(mount) + 1)
+        if ($0 ~ /^\/[a-zA-Z]\//) $0 = toupper(substr($0, 2, 1)) ":" substr($0, 3)
+        print
+    }'
+EOF
+
+chmod +x "$tmp/bin/go" "$tmp/bin/ps" "$tmp/bin/sleep" "$tmp/bin/cygpath" "$FAKE_TOOL" "$tmp/fastchess"
 printf '[Event "book"]\n' > "$tmp/book.pgn"
 printf 'name\tccrl\n' > "$tmp/engines.tsv"
 : > "$FAKE_PS"
@@ -135,6 +187,7 @@ run() {
     pattern="$3"
     shift 3
     : > "$FAKE_LOG"
+    : > "$FAKE_SLEEPS"
     (cd "$repo" && sh "$script" "$@") > "$tmp/output" 2>&1
     got=$?
     if [ "$got" -eq "$want" ] && grep -Eq -- "$pattern" "$tmp/output"; then
@@ -243,8 +296,12 @@ holds "identity.txt names the files by SHA-256" '[ "$(grep -Ec "^(stone|engines|
     "$run_dir/alpha/identity.txt")" -eq 4 ]'
 holds "block.txt records the start and end in UTC" '[ "$(grep -Ec \
     "^(start|end) [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" "$run_dir/alpha/block.txt")" -eq 2 ]'
-holds "block.txt records an idle machine" '[ "$(grep -Ec "^idle at (start|end): yes$" "$run_dir/alpha/block.txt")" -eq 2 ]'
-holds "block.txt records fastchess's status" 'grep -Fxq "fastchess exit 0" "$run_dir/alpha/block.txt"'
+holds "block.txt records an idle machine at both checks" \
+    '[ "$(grep -Ec "^at (start|end): idle$" "$run_dir/alpha/block.txt")" -eq 2 ]'
+holds "block.txt samples the machine during the block" \
+    'grep -Eq "^sample [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z: idle$" "$run_dir/alpha/block.txt"'
+holds "block.txt records fastchess's status last" '[ "$(tail -n 1 "$run_dir/alpha/block.txt")" = "fastchess exit 0" ]'
+holds "no sample follows the block's end" '! sed -n "/^end /,\$p" "$run_dir/alpha/block.txt" | grep -q "^sample "'
 holds "the estimate is saved" 'grep -Fxq PASS "$run_dir/estimate.txt"'
 
 run 0 "a rerun skips valid blocks" "^gauntlet: block alpha is valid; skipped$" $(routine)
@@ -281,37 +338,137 @@ fresh 0 "an exit gauntlet passes" "^PASS$" --size exit "$tmp/fastchess" "$tmp/bo
 option "an exit block is 200 pairs" -rounds 200
 holds "identity.txt names the exit size" 'grep -Fxq "size exit, 200 pairs per anchor" "$run_dir/alpha/identity.txt"'
 
+own_stone="$run_dir/build/stone-$stone_short"
+own_stone_left="the run's own Stone is still running \(stone: stone-$stone_short\): did Stone not exit on quit\?"
+
 echo stockfish.exe > "$FAKE_PS"
-fresh 1 "a busy machine starts no block" "the machine is not idle \(stockfish.exe\); block alpha and the rest" $(routine)
+fresh 1 "a busy machine starts no block" "the machine is not idle \(engines: stockfish.exe\); block alpha and the rest" \
+    $(routine)
 holds "a busy machine plays no game" '[ "$(played)" -eq 0 ]'
 holds "a busy machine still gets the estimate" 'grep -q "^FAIL$" "$tmp/output"'
 printf 'python3\ngo\n' > "$FAKE_PS"
-FAKE_NO_W=1 fresh 1 "plain process names are checked too" "the machine is not idle \(go python3\)" $(routine)
+FAKE_NO_W=1 fresh 1 "plain process names are checked too" "the machine is not idle \(tools: go python3\)" $(routine)
 printf '/usr/bin/python3 /home/bot/lichess-bot.py\n/usr/lib/go/pkg/tool/linux_amd64/compile -o a.a\n' > "$FAKE_PS"
 FAKE_NO_W=1 fresh 1 "plain commands are named by their program, not their arguments" \
-    "the machine is not idle \(compile python3\)" $(routine)
+    "the machine is not idle \(tools: compile python3\)" $(routine)
 printf 'compile.exe\nlink.exe\n' > "$FAKE_PS"
-fresh 1 "a Go build counts as busy" "the machine is not idle \(compile.exe link.exe\)" $(routine)
-echo alpha.exe > "$FAKE_PS"
-fresh 1 "an anchor's binary counts as busy" "the machine is not idle \(alpha.exe\); block alpha and the rest" $(routine)
-echo BETA.EXE > "$FAKE_PS"
-fresh 1 "an anchor's binary counts as busy in any case" "the machine is not idle \(BETA.EXE\)" $(routine)
-echo "stone-$stone_short" > "$FAKE_PS"
-fresh 1 "the gauntlet's own Stone left running counts as busy" "the machine is not idle \(stone-$stone_short\)" \
+fresh 1 "a Go build counts as busy" "the machine is not idle \(tools: compile.exe link.exe\)" $(routine)
+echo "stockfish 17.exe" > "$FAKE_PS"
+fresh 1 "a program name with a space is kept whole" "the machine is not idle \(engines: stockfish 17.exe\)" $(routine)
+printf 'python.exe\nstockfish.exe\n' > "$FAKE_PS"
+fresh 1 "engines and tools are named apart" "the machine is not idle \(engines: stockfish.exe; tools: python.exe\)" \
     $(routine)
-printf 'gopls.exe\nCode.exe\nalphabet.exe\nlinker.exe\n' > "$FAKE_PS"
+echo alpha.exe > "$FAKE_PS"
+fresh 1 "an anchor's binary counts as an engine" "the machine is not idle \(engines: alpha.exe\); block alpha and" \
+    $(routine)
+echo BETA.EXE > "$FAKE_PS"
+fresh 1 "an anchor's binary counts as an engine in any case" "the machine is not idle \(engines: BETA.EXE\)" $(routine)
+echo "$own_stone" > "$FAKE_PS"
+fresh 1 "the run's own Stone left running is named as a possible Stone bug" \
+    "$own_stone_left Block alpha and the rest were not started; if this happens again, fix Stone$" $(routine)
+echo "/elsewhere/stone-$stone_short" > "$FAKE_PS"
+fresh 1 "a Stone from another path counts as another engine" "the machine is not idle \(engines: stone-$stone_short\)" \
+    $(routine)
+unwatched="no processes were listed, so the machine could not be watched; block alpha and the rest were not started"
+echo stockfish.exe > "$FAKE_PS"
+FAKE_PS_EMPTY=1 fresh 1 "an empty process list starts no block" "$unwatched" $(routine)
+holds "an empty process list plays no game" '[ "$(played)" -eq 0 ]'
+FAKE_PS_FAIL=1 fresh 1 "a failed process listing starts no block" "$unwatched" $(routine)
+FAKE_PS_FAIL=1 FAKE_NO_W=1 fresh 1 "a failed plain process listing starts no block" "$unwatched" $(routine)
+FAKE_CYGPATH_CUT=1 fresh 1 "a process list cut short starts no block" "$unwatched" $(routine)
+printf 'cutechess-cli.exe\nc-chess-cli\n' > "$FAKE_PS"
+fresh 1 "other match runners count as engines" "the machine is not idle \(engines: c-chess-cli cutechess-cli.exe\)" \
+    $(routine)
+echo "/engines/new one/halogen" > "$FAKE_PS"
+fresh 1 "any program in the anchors' folder counts as an engine" "the machine is not idle \(engines: halogen\)" \
+    $(routine)
+echo /engines/alpha.exe > "$FAKE_PS"
+fresh 1 "the block's own anchor already running is named" \
+    "block alpha's own anchor is already running \(anchor: alpha.exe\), left by an earlier block" $(routine)
+: > "$FAKE_PS"
+FAKE_BETA_DIR=/elsewhere fresh 2 "anchors without a common folder are refused" \
+    "the anchors share no folder below the root" $(routine)
+holds "anchors without a common folder play no game" '[ "$(played)" -eq 0 ]'
+FAKE_ENGINES='C:\a' FAKE_BETA_DIR='C:\b' fresh 2 "anchors sharing only a drive are refused" \
+    "the anchors share no folder below the root" $(routine)
+printf 'gopls.exe\nCode.exe\nalphabet.exe\nlinker.exe\ngo_exe\nlatest.exe\n' > "$FAKE_PS"
 fresh 0 "other programs do not count as busy" "^PASS$" $(routine)
+holds "the process check prints no warning" '! grep -q "awk:" "$tmp/output"'
 : > "$FAKE_PS"
 FAKE_BUSY_AFTER=python.exe fresh 1 "a process that starts during a block stops the next" \
-    "the machine is not idle \(python.exe\); block beta-one and the rest" $(routine)
-holds "block.txt records the busy process at the end" \
-    'grep -Fxq "idle at start: yes" "$run_dir/alpha/block.txt" &&
-    grep -Fxq "idle at end: no: python.exe" "$run_dir/alpha/block.txt"'
+    "the machine is not idle \(tools: python.exe\); block beta-one and the rest" $(routine)
+holds "block.txt records the busy process at the end" 'grep -Fxq "at start: idle" "$run_dir/alpha/block.txt" &&
+    grep -Fxq "at end: tools: python.exe" "$run_dir/alpha/block.txt"'
 : > "$FAKE_PS"
 FAKE_BUSY_AFTER=alpha.exe fresh 1 "an anchor left running after its block stops the next" \
-    "the machine is not idle \(alpha.exe\); block beta-one and the rest" $(routine)
-holds "block.txt records the anchor left running" 'grep -Fxq "idle at end: no: alpha.exe" "$run_dir/alpha/block.txt"'
+    "the machine is not idle \(engines: alpha.exe\); block beta-one and the rest" $(routine)
+holds "block.txt records the anchor left running" 'grep -Fxq "at end: engines: alpha.exe" "$run_dir/alpha/block.txt"'
 : > "$FAKE_PS"
+FAKE_BUSY_AFTER=/engines/alpha.exe fresh 1 "the block's own anchor left running after it stops the next" \
+    "the machine is not idle \(engines: alpha.exe\); block beta-one and the rest" $(routine)
+holds "block.txt names the block's own anchor left running" \
+    'grep -Fxq "at end: anchor: alpha.exe" "$run_dir/alpha/block.txt"'
+: > "$FAKE_PS"
+FAKE_BUSY_AFTER=$own_stone fresh 1 "the run's own Stone left running after its block stops the next" \
+    "$own_stone_left Block beta-one and the rest" $(routine)
+holds "block.txt records the run's own Stone left running" \
+    'grep -Fxq "at end: stone: stone-$stone_short" "$run_dir/alpha/block.txt"'
+: > "$FAKE_PS"
+
+FAKE_DURING=stockfish.exe fresh 0 "an engine during a block does not stop the run" "^PASS$" $(routine)
+holds "a sample records the engine that ran during the block" \
+    'grep -Eq "^sample [^ ]+: engines: stockfish.exe$" "$run_dir/alpha/block.txt" &&
+    grep -Fxq "at end: idle" "$run_dir/alpha/block.txt"'
+holds "samples come every 60 one-second sleeps" 'awk "/^ps\$/ { if (n > 60) bad = 1; if (n == 60) full = 1; n = 0; next }
+    \$0 == \"sleep 1\" { n++; next } \$0 == \"late\" { next } { bad = 1 } END { exit bad || !full }" "$FAKE_SLEEPS"'
+holds "the sampler stops sleeping once the block has ended" '[ "$(grep -c "^late$" "$FAKE_SLEEPS")" -le 2 ]'
+printf '{"event":"tournament_finished","reason":"interrupted"}\n' > "$run_dir/alpha/events.ndjson"
+touch "$FAKE_STOP"
+FAKE_DURING=stockfish.exe run 0 "a stop file left by a killed run is cleared" "^PASS$" $(routine)
+holds "a stop file left by a killed run does not end the sampling" \
+    'grep -Eq "^sample [^ ]+: engines: stockfish.exe$" "$run_dir/alpha/block.txt" &&
+    [ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -ge 2 ]'
+FAKE_BLIND=1 fresh 0 "an empty process list during a block does not stop the run" "^PASS$" $(routine)
+holds "a sample records that no process was listed" \
+    'grep -Eq "^sample [^ ]+: unwatched$" "$run_dir/alpha/block.txt" && grep -Fxq "at end: idle" "$run_dir/alpha/block.txt"'
+FAKE_DURING=python.exe fresh 0 "a tool during a block does not stop the run" "^PASS$" $(routine)
+holds "a sample records the tool that ran during the block" \
+    'grep -Eq "^sample [^ ]+: tools: python.exe$" "$run_dir/alpha/block.txt"'
+FAKE_DURING=$(printf '%s\n/engines/alpha.exe\n/engines/Beta.exe\nfastchess' "$own_stone") fresh 0 \
+    "the block's own Stone, anchor and fastchess pass the samples" "^PASS$" $(routine)
+holds "each block's samples name only the other block's anchor" \
+    'grep "^sample " "$run_dir/alpha/block.txt" | grep -q ": engines: Beta.exe$" &&
+    ! grep "^sample " "$run_dir/alpha/block.txt" | grep -Ev ": (idle|engines: Beta.exe)$" | grep -q . &&
+    grep "^sample " "$run_dir/beta-one/block.txt" | grep -q ": engines: alpha.exe$" &&
+    ! grep "^sample " "$run_dir/beta-one/block.txt" | grep -Ev ": (idle|engines: alpha.exe)$" | grep -q .'
+FAKE_DURING=$(printf 'fastchess\nfastchess') fresh 0 "a second fastchess during a block" "^PASS$" $(routine)
+holds "a sample records the second fastchess" 'grep -Eq "^sample [^ ]+: engines: fastchess$" "$run_dir/alpha/block.txt"'
+FAKE_DURING=/engines/Beta.exe fresh 0 "another anchor during a block" "^PASS$" $(routine)
+holds "a sample records the other anchor" 'grep -Eq "^sample [^ ]+: engines: Beta.exe$" "$run_dir/alpha/block.txt"'
+cp "$tmp/fastchess" "$tmp/fastchess.exe"
+FAKE_DURING=$tmp/fastchess fresh 0 "fastchess.exe listed without .exe during a block" "^PASS$" --size routine \
+    "$tmp/fastchess.exe" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 "$run_dir"
+holds "the run's own fastchess listed without .exe passes the samples" \
+    '[ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -ge 2 ] &&
+    ! grep "^sample " "$run_dir/alpha/block.txt" | grep -v ": idle$" | grep -q .'
+FAKE_ENGINES='C:\engines' FAKE_DURING=/c/engines/alpha fresh 0 "an anchor on a drive listed in POSIX form" "^PASS$" \
+    $(routine)
+holds "the block's own anchor in POSIX form passes its samples and counts in the others" \
+    '! grep "^sample " "$run_dir/alpha/block.txt" | grep -v ": idle$" | grep -q . &&
+    grep "^sample " "$run_dir/beta-one/block.txt" | grep -q ": engines: alpha$"'
+FAKE_ENGINES=/c/engines FAKE_DURING='C:\engines\alpha.exe' fresh 0 "an anchor given in POSIX form" "^PASS$" \
+    $(routine)
+holds "the block's own anchor given in POSIX form passes its samples" \
+    '[ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -ge 2 ] &&
+    ! grep "^sample " "$run_dir/alpha/block.txt" | grep -v ": idle$" | grep -q .'
+FAKE_MOUNT=$tmp FAKE_DURING=$(printf 'M:\\mount\\run\\build\\stone-%s.exe\n%s' "$stone_short" "$own_stone") fresh 0 \
+    "the run's own Stone under a mount" "^PASS$" $(routine)
+holds "the run's own Stone under a mount passes the samples in either form" \
+    '[ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -ge 2 ] &&
+    ! grep "^sample " "$run_dir/alpha/block.txt" | grep -v ": idle$" | grep -q .'
+FAKE_DURING="/engines/new one/halogen" fresh 0 "a program in the anchors' folder during a block" "^PASS$" $(routine)
+holds "a sample records the program in the anchors' folder" \
+    'grep -Eq "^sample [^ ]+: engines: halogen$" "$run_dir/alpha/block.txt"'
 
 FAKE_PREPARE_STATUS=1 fresh 2 "a failed prepare is refused" "gauntlet prepare failed; no game was played" $(routine)
 FAKE_BUILD_STATUS=1 fresh 2 "a failed build is refused" "the Stone build failed" $(routine)
@@ -327,7 +484,7 @@ rm -rf "$run_dir"
 pid=$!
 waited=0
 while [ ! -e "$tmp/started" ] && [ "$waited" -lt 120 ] && kill -0 "$pid" 2> /dev/null; do
-    sleep 1
+    "$REAL_SLEEP" 1
     waited=$((waited + 1))
 done
 kill -INT -"$pid" 2> /dev/null
@@ -336,7 +493,26 @@ status=$?
 holds "Ctrl-C stops the gauntlet after the block in play" '[ "$status" -eq 1 ] && [ "$(played)" -eq 1 ] &&
     [ ! -e "$run_dir/beta-one" ]'
 holds "Ctrl-C still records the block's end" 'grep -q "^end " "$run_dir/alpha/block.txt"'
+holds "Ctrl-C stops the sampler before the block's end" 'tail -n 1 "$run_dir/alpha/block.txt" | grep -q "^fastchess exit " &&
+    ! sed -n "/^end /,\$p" "$run_dir/alpha/block.txt" | grep -q "^sample "'
 holds "Ctrl-C still prints the estimate" 'grep -q "^FAIL block alpha$" "$tmp/output"'
+
+rm -rf "$run_dir" "$tmp/started"
+(cd "$repo" && FAKE_STARTED="$tmp/started" && export FAKE_STARTED &&
+    exec perl -e 'setpgrp(0, 0); exec @ARGV or die' sh "$script" $(routine)) > "$tmp/output" 2>&1 &
+pid=$!
+waited=0
+while [ ! -e "$tmp/started" ] && [ "$waited" -lt 120 ]; do
+    "$REAL_SLEEP" 1
+    waited=$((waited + 1))
+done
+kill -KILL "$pid" 2> /dev/null
+wait "$pid"
+"$REAL_SLEEP" 3
+samples=$(grep -c "^sample " "$run_dir/alpha/block.txt")
+"$REAL_SLEEP" 3
+holds "the sampler stops when the gauntlet is killed" '[ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -eq "$samples" ]'
+kill -KILL -"$pid" 2> /dev/null
 
 rm -rf "$run_dir"
 : > "$FAKE_LOG"
