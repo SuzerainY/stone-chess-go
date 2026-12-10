@@ -10,7 +10,7 @@ import (
 func quiesceAt(t *testing.T, fen string, ply int) (int, int) {
 	t.Helper()
 	p := positionAfter(t, fen, "")
-	return NewSearcher(ignoreInfo, time.Now).quiesce(&p, ply, -Infinity, Infinity), eval.Evaluate(&p)
+	return NewSearcher(ignoreInfo, time.Now, testHashMB).quiesce(&p, ply, -Infinity, Infinity), eval.Evaluate(&p)
 }
 
 func TestQuiescenceStandsPatWhenNoCaptureHelps(t *testing.T) {

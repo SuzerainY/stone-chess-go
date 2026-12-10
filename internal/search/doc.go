@@ -2,8 +2,8 @@
 // with a quiescence search, over a board.Position, scored by eval.Evaluate.
 //
 // A Searcher is built once and reused. It holds one move list to generate
-// into, the ordered moves of every ply and the principal-variation tables,
-// so a search allocates nothing. Search makes and unmakes moves in the
+// into, the ordered moves of every ply, the principal-variation tables and
+// the transposition table, so a search allocates nothing. Search makes and unmakes moves in the
 // caller's position and leaves it exactly as it was. It reports each
 // completed depth through the function given to NewSearcher; Info.PV is a
 // view into the Searcher's table, valid only during that call. search knows
@@ -86,6 +86,32 @@
 // passed, and moves at once after a completed depth when the root has one
 // legal move or the score proves a mate for either side. Without pruning a
 // proven mate score is exact, so more search cannot change the move.
+//
+// Each Searcher owns a transposition table, sized in MB by NewSearcher and
+// ResizeHash: 16384 buckets of 64 bytes, one cache line, per MB, in one
+// pointer-free allocation that the garbage collector never scans. Callers
+// pass at least 1 MB; uci validates the Hash option. A bucket holds four
+// entries of two 64-bit words: the full Zobrist key, and a record packing the
+// move (bits 0-15), the score as an int16 (16-31), the depth (32-39), the
+// bound (40-41) and the generation (42-63). The bound says whether the score
+// is an upper bound, a lower bound, or both, which is exact. A key's bucket is
+// the high word of the key times the bucket count (bits.Mul64), so the high
+// bits of the key choose it, any count is uniform, and the size needs no
+// power of two.
+//
+// The table is aged and cleared by generation. Search advances it, so entries
+// from earlier searches stay live, and an entry's age is the number of
+// advances since it was stored. ClearHash advances it and raises the floor to
+// it: an entry is live only when its generation is at least the floor, so
+// every entry goes stale at once and the table is not touched. Phase 5 labels
+// positions with many small searchers, and wiping even a 16 MB table costs
+// more than a whole label. The generation is the top of the record, so
+// liveness is one comparison of the record with the floor, and a zeroed entry
+// is never live, because the first generation is 1. A stale entry is vacant:
+// replacement must treat it exactly as an empty one, so that a cleared table
+// searches like a new one; bench checks this. When the 22-bit generation
+// would wrap, after about four million advances, the table is wiped once, so
+// a stale entry never comes back to life.
 //
 // MaxPly is 128 so that 100 plies of game history plus the deepest search
 // fit in board's history ring; a test checks the sum.

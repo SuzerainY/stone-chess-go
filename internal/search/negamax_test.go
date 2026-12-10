@@ -79,7 +79,7 @@ func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 		for depth := 1; depth <= deepest; depth++ {
 			p := positionAfter(t, fen, "")
 			want := minimax(&p, depth, 0)
-			s := NewSearcher(ignoreInfo, time.Now)
+			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 			if got := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit}); got.Score != want {
 				t.Fatalf("depth %d on %q scores %d, minimax gives %d", depth, fen, got.Score, want)
 			}
@@ -103,7 +103,7 @@ func TestTerminalRulesRunInTheRoadmapOrder(t *testing.T) {
 
 func TestDepthZeroEntersQuiescence(t *testing.T) {
 	p := positionAfter(t, "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", "")
-	got := NewSearcher(ignoreInfo, time.Now).negamax(&p, 0, 1, -Infinity, Infinity, false)
+	got := NewSearcher(ignoreInfo, time.Now, testHashMB).negamax(&p, 0, 1, -Infinity, Infinity, false)
 	if want := quiescenceOracle(&p, 1); got != want || got <= eval.Evaluate(&p) {
 		t.Fatalf("depth 0 scores %d, want the quiescence score %d above the evaluation %d",
 			got, want, eval.Evaluate(&p))
@@ -142,7 +142,7 @@ func TestAMoveReachingBetaCutsOffItsSiblings(t *testing.T) {
 	var list board.MoveList
 	p.GenerateLegal(&list)
 	beta := depthOneScore(t, &p, list.Moves()[0].String())
-	s := NewSearcher(ignoreInfo, time.Now)
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	if score := s.moves(&p, 1, 0, beta-1, beta, false); score != beta || s.nodes != 1 {
 		t.Fatalf("the first move reaches beta %d, yet the node scores %d after %d children", beta, score, s.nodes)
 	}

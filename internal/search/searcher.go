@@ -42,10 +42,19 @@ type Searcher struct {
 	order     [MaxPly]moveOrder
 	pv        pvTable
 	previous  previousPV
+	tt        table
 }
 
-func NewSearcher(report func(Info), now func() time.Time) *Searcher {
-	return &Searcher{report: report, now: now}
+func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {
+	return &Searcher{report: report, now: now, tt: newTable(hashMB)}
+}
+
+func (s *Searcher) ResizeHash(mb int) {
+	s.tt = newTable(mb)
+}
+
+func (s *Searcher) ClearHash() {
+	s.tt.clear()
 }
 
 func (s *Searcher) ClearStop() {
@@ -59,6 +68,7 @@ func (s *Searcher) Stop() {
 func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
 	s.budget = s.limits.Time.budget(eval.Phase(p))
+	s.tt.advance()
 	p.GenerateLegal(&s.generated)
 	s.rootMoves = s.generated.Len()
 	var result Result

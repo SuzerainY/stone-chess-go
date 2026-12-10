@@ -9,6 +9,8 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
+const testHashMB = 1
+
 var suiteFENs = []string{
 	"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
 	"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
@@ -48,5 +50,5 @@ func ignoreInfo(Info) {}
 func searchTo(t testing.TB, fen, moves string, depth int) Result {
 	t.Helper()
 	p := positionAfter(t, fen, moves)
-	return NewSearcher(ignoreInfo, time.Now).Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
+	return NewSearcher(ignoreInfo, time.Now, testHashMB).Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
 }
