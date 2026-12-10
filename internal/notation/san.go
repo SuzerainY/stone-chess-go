@@ -60,7 +60,7 @@ func castleText(m chess.Move) string {
 
 func pawnText(p *board.Position, m chess.Move) string {
 	text := m.To().String()
-	if isCapture(p, m) {
+	if p.IsCapture(m) {
 		text = fileText(m.From()) + captureMark + text
 	}
 	if m.Kind() == chess.Promotion {
@@ -71,14 +71,10 @@ func pawnText(p *board.Position, m chess.Move) string {
 }
 
 func captureText(p *board.Position, m chess.Move) string {
-	if isCapture(p, m) {
+	if p.IsCapture(m) {
 		return captureMark
 	}
 	return ""
-}
-
-func isCapture(p *board.Position, m chess.Move) bool {
-	return m.Kind() == chess.EnPassant || p.PieceOn(m.To()) != chess.NoPiece
 }
 
 func disambiguation(p *board.Position, m chess.Move, legal []chess.Move) string {

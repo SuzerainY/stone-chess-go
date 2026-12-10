@@ -62,8 +62,10 @@ func TestMoveStringIsTheUCIForm(t *testing.T) {
 	}{
 		{NewMove(E2, E4, Normal), "e2e4"},
 		{NewMove(G8, F6, Normal), "g8f6"},
-		{NewMove(E1, G1, Castling), "e1g1"},
-		{NewMove(E8, C8, Castling), "e8c8"},
+		{NewMove(E1, H1, Castling), "e1g1"},
+		{NewMove(E1, A1, Castling), "e1c1"},
+		{NewMove(E8, H8, Castling), "e8g8"},
+		{NewMove(E8, A8, Castling), "e8c8"},
 		{NewMove(E5, D6, EnPassant), "e5d6"},
 		{NewPromotion(E7, E8, Queen), "e7e8q"},
 		{NewPromotion(B7, A8, Rook), "b7a8r"},
@@ -73,6 +75,25 @@ func TestMoveStringIsTheUCIForm(t *testing.T) {
 	for _, c := range cases {
 		if got := c.m.String(); got != c.want {
 			t.Errorf("%#04x.String() = %q, want %q", uint16(c.m), got, c.want)
+		}
+	}
+}
+
+func TestCastlingStringIsTheKingsDestinationWhereverKingAndRookStand(t *testing.T) {
+	cases := []struct {
+		king, rook Square
+		want       string
+	}{
+		{G1, H1, "g1g1"},
+		{B1, A1, "b1c1"},
+		{F1, G1, "f1g1"},
+		{C8, B8, "c8c8"},
+		{B8, H8, "b8g8"},
+		{G8, A8, "g8c8"},
+	}
+	for _, c := range cases {
+		if got := NewMove(c.king, c.rook, Castling).String(); got != c.want {
+			t.Errorf("king %v takes rook %v writes %q, want %q", c.king, c.rook, got, c.want)
 		}
 	}
 }

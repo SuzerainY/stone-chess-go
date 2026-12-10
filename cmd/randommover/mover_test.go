@@ -16,6 +16,7 @@ const (
 	uniformDraws  = 20_000
 	startMoves    = 20
 	uniformMargin = 0.15
+	castleDraws   = 400
 )
 
 var errClosed = errors.New("closed")
@@ -211,5 +212,27 @@ func TestRunReturnsTheWriteError(t *testing.T) {
 	err := newMover(strings.NewReader("isready\nisready\n"), closedWriter{}, testSeed).run()
 	if !errors.Is(err, errClosed) {
 		t.Fatalf("run = %v, want %v", err, errClosed)
+	}
+}
+
+func TestCastlesAreSentAsTheKingsMoveAndReadBack(t *testing.T) {
+	const fen = "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1"
+	after := map[string]string{
+		"e1g1": "r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1",
+		"e1c1": "r3k2r/8/8/8/8/8/8/2KR3R b kq - 1 1",
+	}
+	m := newTestMover(testSeed)
+	seen := map[string]bool{}
+	for range castleDraws {
+		seen[m.bestmove(t, "position fen "+fen)] = true
+	}
+	for move, want := range after {
+		if !seen[move] {
+			t.Errorf("never played %s in %d draws from %q", move, castleDraws, fen)
+		}
+		m.reply("position fen " + fen + " moves " + move)
+		if got := m.pos.FEN(); got != want {
+			t.Errorf("position after %s is %q, want %q", move, got, want)
+		}
 	}
 }

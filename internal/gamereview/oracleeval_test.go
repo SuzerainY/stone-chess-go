@@ -4,6 +4,8 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/uciclient"
 )
 
@@ -68,6 +70,28 @@ func TestTerminalPositionsScoreByTheirRule(t *testing.T) {
 		}
 		if got := ruleScore(&c.state); c.terminal && got != c.score {
 			t.Errorf("%s: ruleScore = %+v, want %+v", c.name, got, c.score)
+		}
+	}
+}
+
+func TestOracleMovesReadCastlesAsTheKingsMove(t *testing.T) {
+	p, err := board.ParseFEN("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		text string
+		want chess.Move
+		ok   bool
+	}{
+		{"e1g1", chess.NewMove(chess.E1, chess.H1, chess.Castling), true},
+		{"e1c1", chess.NewMove(chess.E1, chess.A1, chess.Castling), true},
+		{"e1h1", 0, false},
+		{"e1a1", 0, false},
+	}
+	for _, c := range cases {
+		if got, ok := legalMove(&p, c.text); got != c.want || ok != c.ok {
+			t.Errorf("legalMove(%q) = %v, %v; want %v, %v", c.text, got, ok, c.want, c.ok)
 		}
 	}
 }

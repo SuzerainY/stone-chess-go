@@ -236,11 +236,13 @@ type moveCoverage struct {
 
 func (c *moveCoverage) count(p *Position, m chess.Move) {
 	c.kinds[m.Kind()]++
-	captured := p.board[m.To()]
-	if m.Kind() == chess.Promotion && captured != chess.NoPiece {
+	if !p.IsCapture(m) {
+		return
+	}
+	if m.Kind() == chess.Promotion {
 		c.promotionCaptures++
 	}
-	if captured.Type() == chess.Rook && castlingRightsLost[m.To()] != NoCastling {
+	if p.board[m.To()].Type() == chess.Rook && p.layout.lost[m.To()] != NoCastling {
 		c.cornerRookCaptures++
 	}
 }

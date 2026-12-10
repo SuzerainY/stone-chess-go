@@ -37,7 +37,11 @@
 // to a queen first; quiet queen promotions; quiet moves; underpromotions,
 // capturing or not, last. En passant is a pawn taking a pawn. The key is a
 // sum of two table lookups, one by victim and attacker and one by move kind
-// and promotion, so ordering has no branch per class. Each move's key, its
+// and promotion, so ordering has no branch per class. A castling move is the
+// king taking its own rook on the board, so its kind key cancels the king
+// takes rook capture key and it orders as a quiet move. Any later rule that
+// asks whether a move is a capture uses board's IsCapture, never the
+// piece on the target. Each move's key, its
 // generation index and the move are packed into one integer, and the
 // largest is picked lazily before each move is searched, so a cut-off pays
 // only for the moves it searched, and moves with equal keys keep the order

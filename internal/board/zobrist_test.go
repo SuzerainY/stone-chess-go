@@ -60,6 +60,23 @@ func TestZobristNoneEntriesAreZero(t *testing.T) {
 	}
 }
 
+func TestStandardHashesStayPinned(t *testing.T) {
+	cases := []struct {
+		fen  string
+		hash uint64
+	}{
+		{startFEN, 0xd98a001a8524aedf},
+		{"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1", 0x8b4449ff77fe6386},
+		{"r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1", 0x51553ac8ce687d5f},
+		{"2kr3r/8/8/8/8/8/8/R3K2R w KQ - 1 2", 0x37bd10183a86ed74},
+	}
+	for _, c := range cases {
+		if got := mustParse(t, c.fen).hash; got != c.hash {
+			t.Errorf("%q hashes to %#016x, want %#016x", c.fen, got, c.hash)
+		}
+	}
+}
+
 func TestHashOfAnEmptyBoardWithWhiteToMoveIsZero(t *testing.T) {
 	p := emptyPosition()
 	if h := p.computeHash(); h != 0 {

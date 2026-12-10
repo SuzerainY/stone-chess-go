@@ -23,6 +23,7 @@ var orderFENs = []string{
 	"r1q1k3/1P6/3p1b2/8/4N3/8/5Q2/4K3 w - - 0 1",
 	"8/8/3k4/8/2pP4/8/8/4K3 b - d3 0 1",
 	"r3k3/1P6/8/8/3n4/8/6p1/4K2R b K - 0 1",
+	"r3k2r/8/8/3p4/4P3/8/8/R3K2R w KQkq - 0 1",
 }
 
 type orderSpec struct {
@@ -33,8 +34,8 @@ func victimOf(p *board.Position, m chess.Move) int {
 	if m.Kind() == chess.EnPassant {
 		return int(chess.Pawn)
 	}
-	if victim := p.PieceOn(m.To()); victim != chess.NoPiece {
-		return int(victim.Type())
+	if p.IsCapture(m) {
+		return int(p.PieceOn(m.To()).Type())
 	}
 	return -1
 }
@@ -98,6 +99,16 @@ func TestMovesAreOrderedByTheRoadmapThenByGeneration(t *testing.T) {
 	}
 	if slices.Contains(seen[:], 0) {
 		t.Fatalf("the positions miss an ordering class: %v", seen)
+	}
+}
+
+func TestCastlingOrdersAsAQuietMove(t *testing.T) {
+	p := positionAfter(t, orderFENs[3], "")
+	quiet := orderKey(&p, chess.NewMove(chess.E1, chess.F1, chess.Normal))
+	for _, m := range legalMoves(&p) {
+		if m.Kind() == chess.Castling && orderKey(&p, m) != quiet {
+			t.Errorf("%v orders with key %d, want %d like the quiet king move e1f1", m, orderKey(&p, m), quiet)
+		}
 	}
 }
 

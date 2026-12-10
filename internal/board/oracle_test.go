@@ -77,7 +77,7 @@ func (p *Position) oracleAppendMoves(moves []chess.Move, from, to chess.Square) 
 func (p *Position) oracleAppendCastling(moves []chess.Move) []chess.Move {
 	for _, c := range castlingRightsInFENOrder {
 		if p.castling&c.right != 0 && c.king.Color() == p.side && p.oracleCastlingPathClear(c) {
-			moves = append(moves, chess.NewMove(c.kingSquare, c.kingTarget, chess.Castling))
+			moves = append(moves, chess.NewMove(c.kingSquare, c.rookSquare, chess.Castling))
 		}
 	}
 	return moves
