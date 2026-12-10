@@ -179,3 +179,19 @@ func TestSearchStoresTheRootWithItsBestMoveAndExactScore(t *testing.T) {
 		}
 	}
 }
+
+func TestPerpetualThroughGameHistoryScoresADrawWithAPoisonedTable(t *testing.T) {
+	const fen, history, first, last = "5r1k/8/6Q1/8/8/3K4/1p6/q7 w - - 0 1", "g6h6 h8g8", 5, 12
+	var reports []depthReport
+	s := newReportingSearcher(&reports)
+	reportsTo(t, s, &reports, fen, "", first-1)
+	if reports[first-2].score >= Draw {
+		t.Fatalf("before the repetition is visible the start scores %d, want it stored as lost", reports[first-2].score)
+	}
+	reportsTo(t, s, &reports, fen, history, last)
+	for i, r := range reports[first-1:] {
+		if r.score != Draw {
+			t.Fatalf("after %s, depth %d: best %s scoring %d, want a draw", history, first+i, r.best, r.score)
+		}
+	}
+}
