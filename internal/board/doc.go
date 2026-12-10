@@ -7,7 +7,8 @@
 // square (chess.NoSquare when there is none) and the two clocks. It holds no
 // slices, so two positions compare with ==. The clocks are not part of the
 // hash. Pieces, Side and Occupancy give the evaluation the piece bitboards,
-// the side to move and the squares each colour occupies.
+// the side to move and the squares each colour occupies. Key gives the search
+// the hash, to index its transposition table.
 //
 // The castling layout is the geometry of each right, set when the position
 // is set up and never changed by a move: the king's and rook's squares and
