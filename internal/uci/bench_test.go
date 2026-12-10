@@ -10,8 +10,6 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-var nodesField = regexp.MustCompile(` nodes (\d+) `)
-
 func TestBench(t *testing.T) {
 	got := run(t, "bench\n")
 	if len(got) != 1 || !regexp.MustCompile(`^\d+ nodes \d+ nps$`).MatchString(got[0]) {
@@ -46,24 +44,5 @@ func TestBadBenchArgumentsAreRejectedWithOneInfoString(t *testing.T) {
 		return !strings.HasPrefix(line, "info string bench failed: ")
 	}) {
 		t.Fatalf("got %q, want two rejections", got)
-	}
-}
-
-func lastNodes(t *testing.T, lines []string) string {
-	t.Helper()
-	info := lines[len(lines)-2]
-	match := nodesField.FindStringSubmatch(info)
-	if match == nil {
-		t.Fatalf("output %q ends without an info line before its bestmove", lines)
-	}
-	return match[1]
-}
-
-func TestUcinewgameMakesTheNextSearchMatchAFreshEngine(t *testing.T) {
-	const fen = "position fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1\n"
-	fresh := run(t, fen+"go depth 4\n")
-	again := run(t, fen+"go depth 4\nucinewgame\n"+fen+"go depth 4\n")
-	if got, want := lastNodes(t, again), lastNodes(t, fresh); got != want {
-		t.Fatalf("after ucinewgame the search counts %s nodes, want a fresh engine's %s", got, want)
 	}
 }

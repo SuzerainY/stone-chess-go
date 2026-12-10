@@ -8,7 +8,10 @@ import (
 	"testing"
 )
 
-var errClosed = errors.New("closed")
+var (
+	errClosed  = errors.New("closed")
+	nodesField = regexp.MustCompile(` nodes (\d+) `)
+)
 
 type syncBuffer struct {
 	mu  sync.Mutex
@@ -98,5 +101,34 @@ func TestWriteErrorStopsTheLoop(t *testing.T) {
 	err := New(strings.NewReader("isready\nisready\n"), closedWriter{}).Run()
 	if !errors.Is(err, errClosed) {
 		t.Fatalf("Run() = %v, want %v", err, errClosed)
+	}
+}
+
+func lastNodes(t *testing.T, lines []string) string {
+	t.Helper()
+	info := lines[len(lines)-2]
+	match := nodesField.FindStringSubmatch(info)
+	if match == nil {
+		t.Fatalf("output %q ends without an info line before its bestmove", lines)
+	}
+	return match[1]
+}
+
+func searchToDepthFour(e engineOutput) []string {
+	const kiwipete = "position fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"
+	e.handle(kiwipete)
+	e.handle("go depth 4")
+	return e.await()
+}
+
+func TestUcinewgameMakesTheNextSearchMatchAFreshEngine(t *testing.T) {
+	fresh := searchToDepthFour(newEngine())
+	e := newEngine()
+	searchToDepthFour(e)
+	e.handle("ucinewgame")
+	e.out.buf.Reset()
+	again := searchToDepthFour(e)
+	if len(fresh) != 5 || len(again) != 5 || lastNodes(t, again) != lastNodes(t, fresh) {
+		t.Fatalf("after ucinewgame the search gives %q, want four depths as a fresh engine gives %q", again, fresh)
 	}
 }
