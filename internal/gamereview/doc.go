@@ -108,14 +108,20 @@
 // it replaces the pass loss: the recheck decides the class in both
 // directions, so a mistake can become a blunder and a blunder a mistake.
 // When line 1's and the played move's scores are decided by the rule below,
-// the loss counts as 0. A capped recheck is not comparable and the pass loss
-// stands. A move the pass flagged that ends under 10 is "reversed"; a move
-// the pass did not flag that ends under 10 gets no flag. summary.tsv's
-// recheck section counts the loss rechecks, the capped ones and their share,
-// and those whose class rose, fell or was reversed. If more than 15% are
-// capped, the next batch raises the cap to 50M nodes once and accepts the
-// share that remains; capped rows cost only comparability, since they keep
-// the pass class. A "mate_contradiction" is searched again the same way with
+// the loss counts as 0. A capped search is shallower and tends to miss a
+// deep refutation, so it understates the loss: a capped recheck may raise
+// the class at the usual thresholds, taking its own loss, but never lowers
+// or reverses it, and one whose scores are decided changes nothing; the
+// pass loss stands otherwise, and recheck_capped marks the row. Under a node
+// limit, the depth reported for each line is the depth of the iteration it
+// was last scored in, which can differ between MultiPV lines and can be an
+// unfinished iteration. A move the pass flagged that ends under 10 is
+// "reversed"; a move the pass did not flag that ends under 10 gets no flag.
+// summary.tsv's recheck section counts the loss rechecks, the capped ones,
+// the capped ones that raised a class and the capped share, and those whose
+// class rose, fell or was reversed. If more than 15% are capped, the next
+// batch raises the cap to 50M nodes once and accepts the share that
+// remains. A "mate_contradiction" is searched again the same way with
 // MultiPV 1, and only the oracle's score is replaced: the condition still
 // uses Stone's in-game depth, so a longer mate beyond that depth clears it.
 // Each recheck sends "ucinewgame" and its own MultiPV, so it never changes

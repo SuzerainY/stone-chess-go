@@ -155,6 +155,7 @@ low_clock	600+0	low_clock_mistakes	0
 low_clock	600+0	low_clock_blunders	0
 recheck	loss	rechecked	3
 recheck	loss	capped	0
+recheck	loss	capped_upgraded	0
 recheck	loss	upgraded	0
 recheck	loss	demoted	2
 recheck	loss	reversed	0

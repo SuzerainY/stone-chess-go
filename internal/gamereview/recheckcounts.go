@@ -8,11 +8,12 @@ const (
 )
 
 type recheckCounts struct {
-	rechecked int
-	capped    int
-	upgraded  int
-	demoted   int
-	reversed  int
+	rechecked      int
+	capped         int
+	cappedUpgraded int
+	upgraded       int
+	demoted        int
+	reversed       int
 }
 
 func (c *recheckCounts) count(r *review) {
@@ -21,13 +22,21 @@ func (c *recheckCounts) count(r *review) {
 		if !ok {
 			continue
 		}
-		c.rechecked++
-		if rc.capped {
-			c.capped++
-			continue
-		}
 		pass := r.swingOf(m).winLoss()
-		c.compare(lossRank(pass), lossRank(judgedLoss(r, m, pass)))
+		was, now := lossRank(pass), lossRank(judgedLoss(r, m, pass))
+		c.rechecked++
+		c.compare(was, now)
+		c.countCapped(rc.capped, now < was)
+	}
+}
+
+func (c *recheckCounts) countCapped(capped, upgraded bool) {
+	if !capped {
+		return
+	}
+	c.capped++
+	if upgraded {
+		c.cappedUpgraded++
 	}
 }
 
@@ -54,6 +63,7 @@ func recheckSummary(s *table, reviews []review) {
 	}{
 		{"rechecked", c.rechecked},
 		{"capped", c.capped},
+		{"capped_upgraded", c.cappedUpgraded},
 		{"upgraded", c.upgraded},
 		{"demoted", c.demoted},
 		{"reversed", c.reversed},
