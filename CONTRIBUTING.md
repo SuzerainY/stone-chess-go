@@ -173,7 +173,7 @@ Versions take the form **`vMAJOR.MINOR.PATCH`**, following [SemVer](https://semv
 
 | Part | Goes up when |
 |---|---|
-| **MAJOR** | `0` until the engine reaches the human-2700 line (≥ 2900 estimated CCRL Blitz, Roadmap Phase 6). **`v1.0.0` marks that milestone.** After 1.0, MAJOR goes up when the network architecture changes so that older nets no longer load. |
+| **MAJOR** | A milestone with written criteria (Roadmap section 3). **`v1.0.0`** is the first release with the Texel-tuned HCE and its draw scale factors. **`v2.0.0`** is the first release whose evaluation is an NNUE that beats the last HCE release. **`v3.0.0`** is the first release at the top-100 goal: ≥ 3550 estimated CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU. A MAJOR release passes the MINOR gate plus an exit-size gauntlet. Changes of network architecture are MINOR releases. |
 | **MINOR** | A release that **beats the previous release in testing** (section 7). |
 | **PATCH** | A fix-only release that makes no strength claim, such as a crash, UCI or time-loss fix. It must pass a non-regression test against the previous release. |
 
@@ -183,6 +183,7 @@ Versions take the form **`vMAJOR.MINOR.PATCH`**, following [SemVer](https://semv
   - a pseudo-version such as `0.4.1-0.20270102150405-abcdef123456` between tags;
   - a `+dirty` suffix when there are uncommitted changes.
 - **The first release, `v0.1.0`,** is cut when the engine first plays complete games on Lichess (Roadmap Phase 2).
+- **From `v2.0.0` on, the Go module path ends in the MAJOR version** (`/v2`, `/v3`), changed in its own PR before the MAJOR's first candidate. Go ignores a `v2` or later tag otherwise, and the binary would report the wrong version.
 
 ---
 

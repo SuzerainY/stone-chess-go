@@ -1,6 +1,6 @@
 # Stone Chess Roadmap
 
-Stone Chess is a UCI chess engine written in Go. It will play blitz and rapid on Lichess as a BOT account. The goal is **2700+ human-equivalent (FIDE) strength**, which is stronger than all but a handful of human grandmasters.
+Stone Chess is a UCI chess engine written in Go. It will play blitz and rapid on Lichess as a BOT account. The goal is **the top 100 of the CCRL Blitz and CCRL 40/15 rating lists on one CPU: ≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15**. On the way it passes **2700+ human-equivalent (FIDE) strength**, which is stronger than all but a handful of human grandmasters.
 
 This document lists what has to be true for the engine to reach that goal, in the order we should build it. Section 2 describes the pillars the engine rests on. Section 3 lists the phases, each with what to build, what to set up and exit criteria. A phase is done only when its exit criteria are met. Elo numbers are rough guides, not promises.
 
@@ -8,7 +8,7 @@ This document lists what has to be true for the engine to reach that goal, in th
 
 ## 1. Defining and measuring the goal
 
-### 1.1 What "2700+" means
+### 1.1 The goal, and what "2700+" means
 
 - **Headline target:** playing strength equal to a **2700 FIDE** human. This target is about real strength. A number on the Lichess site is not the goal.
 - **We have three rating scales, and they don't line up:**
@@ -27,8 +27,14 @@ This document lists what has to be true for the engine to reach that goal, in th
   - **Taken together: 2700 FIDE ≈ 2650–2850 CCRL Blitz.**
 - **Our targets:**
   - **Main measure:** estimated CCRL Blitz rating, from our own gauntlets against reference engines with published CCRL ratings.
-  - **"Human 2700 reached":** **≥ 2900 CCRL Blitz**, the top of the range above plus some margin.
-  - **Stretch goal:** **≥ 3000 CCRL Blitz**, the level Zahak reached in Go (below).
+  - **Goal: the top 100 of CCRL Blitz and CCRL 40/15, on one CPU.** On the December 2026 lists (single-CPU engines, best versions only), the 100th engine is rated 3530 on CCRL Blitz and 3467 on CCRL 40/15. The goal is pinned to **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15** on that scale, and the anchors' ratings are frozen from the same lists. The margin covers part of the systematic error between our gauntlet's conditions and CCRL's own testing.
+    - **One CPU, because that is what we can measure and gate on.** Lazy SMP (P3) still comes in Phase 6, so a multi-CPU Stone also enters the lists that mix in multi-CPU engines, where Zahak 9.x gained about 130 by going from 1 to 8 CPUs (table below).
+    - **The cutoff rises every year.** Being listed in the top 100 at the time is a confirmation, not the gate: CCRL's volunteer testers choose which engines to test and when.
+    - **CCRL 40/15** is a long time control on our hardware: a 40/15 gauntlet takes about 3–7 days of the 5800X. It runs at MAJOR releases and phase exits from Phase 6 on; CCRL Blitz stays the routine measure.
+  - **Milestones on the way:**
+    - **The human-2700 line: ≥ 2900 CCRL Blitz**, the top of the range above plus some margin. It is announced with the MINOR release that passes it.
+    - **≥ 3000 CCRL Blitz.**
+    - **About 3300 CCRL Blitz:** the strongest Go engine so far (Zahak, below).
   - **Lichess bot rating is for monitoring only.** At human-2700 strength, expect it to sit below the 2700–2900 band of the top bots, probably somewhere in the 2400s–2600s. That is an extrapolation, not a measurement. Use the rating to catch regressions and deployment problems, not to judge whether we met the goal.
   - **Direct human evidence:** if titled human players challenge the bot, our record against them is the closest test of human-equivalent strength. Record and report it, but expect too few games to prove much.
 - **Lichess leaderboard rules** (if we want to appear on it): at least 30 rated games, a rated game in the last week, and rating deviation under 75 ([source](https://lichess.org/team/leaderboards-of-bots-and-engines)).
@@ -47,7 +53,7 @@ This document lists what has to be true for the engine to reach that goal, in th
 | 9.x | 3278 | NNUE and search refined (3406 on 8 CPUs) |
 
 Takeaways:
-1. Go can reach our target. Zahak passed both our 2900 human-2700 line and our 3000 stretch goal on one core.
+1. Go can reach the human-2700 line. Zahak passed both 2900 and 3000 on one core. No Go engine has yet reached the top-100 goal, about 250 above Zahak's best.
 2. A strong hand-written evaluation tops out around 2700–2800. The jump to 3000+ came with NNUE.
 3. Most of the gain came from many small changes, each tested in engine-vs-engine matches.
 
@@ -169,9 +175,10 @@ Three jobs need compute:
 | 2 | First playable engine, live on Lichess | ~1600–1900 |
 | 3 | Test infrastructure | (method) |
 | 4 | Search core | ~2300–2500 |
-| 5 | Evaluation, first NNUE, dedicated bot host | ~2600–2850 (around human 2600–2700) |
-| 6 | Strength scaling | **≥ 2900 = human-2700 line; 3000+ stretch** |
+| 5 | Evaluation, first NNUE, dedicated bot host | ~2450–2650 with the tuned HCE (`v1.0.0`); ~2600–2850 with the first NNUE (`v2.0.0`) |
+| 6 | Strength scaling | **≥ 2900 = human-2700 line**, exit about 3200 |
 | 7 | Production on Lichess | Lichess rating stable and free of time losses |
+| 8 | Top 100 on CCRL | **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU** (`v3.0.0`) |
 
 ### Phase 0: Project foundation
 - **Set up:** install Go 1.27 on the 5800X. Create the Go module with `go 1.27` and the pinned `toolchain go1.27.x` line (P8). Set `GOAMD64=v3` in release builds.
@@ -285,16 +292,26 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
   - An experiment that checks the first teacher's effect for Stone: the same positions are labelled by the Phase 4 HCE and by the tuned HCE, two first nets are trained and compared by SPRT, and the comparison is repeated after one relabelling generation.
   - The first `(768→N)×2→1` net, trained with bullet on the 3070 and embedded with `go:embed`.
 - **Set up:** buy the mini PC, then move lichess-bot and the bot to it (P9). The 5800X now runs testing and data generation full time.
+- **Releases:** the first release with the Texel-tuned HCE and its draw scale factors is **`v1.0.0`**, the complete classical engine. The first release whose evaluation is an NNUE that beats the last HCE release is **`v2.0.0`**. Go ignores a `v2` tag unless the module path ends in `/v2`, so the module path changes in its own PR before `v2.0.0`'s first candidate.
 - **Exit criteria:** the NNUE beats the tuned HCE by SPRT; the bot plays rated games on the mini PC with no time losses; the gauntlet estimate is about 2600–2850 CCRL.
 
 ### Phase 6: Strength scaling
 - **Build:** bigger nets, king and output buckets, more and better data (adding self-play), AVX2 inference (P8), singular extensions, correction histories, SPSA tuning through OpenBench, Lazy SMP.
 - **Set up:** OpenBench; add testing capacity when testing limits progress (P9).
-- **Exit criteria:** gauntlet estimate **≥ 2900 CCRL Blitz** (the human-2700 line), released as **`v1.0.0`**. The stretch goal is 3000+.
+- **Exit criteria:** gauntlet estimate **about 3200 CCRL Blitz**, passing the human-2700 line (≥ 2900) on the way.
 
 ### Phase 7: Production on Lichess
 - **Build and set up:** Syzygy tablebases, pondering, an opening book, move overhead tuned per time control, and monitoring (P7).
 - **Exit criteria:** the bot plays rated blitz and rapid until its rating deviation qualifies for the leaderboard, with no time losses. Results against titled human players are recorded as supporting evidence of human-equivalent strength.
+
+### Phase 8: Top 100 on CCRL
+- **Build:**
+  - Larger nets: a first layer of 1024 or more, king input buckets with mirroring, output buckets and a multi-layer head, with an AVX2 inference kernel in archsimd or Go assembly behind a build tag (P8).
+  - Billions of our own positions over many generations, older data rescored by newer nets (P4).
+  - The modern search additions: continuation, capture and correction histories, multiple extensions and multicut, history pruning, node-based time management, and broad SPSA tuning.
+  - Syzygy probing, written in Go, before Stone is offered to CCRL.
+- **Set up:** testing capacity of several times one 5800X, through OpenBench workers or rented servers (P9). Gains near 3500 are a few Elo per change, so SPRT bounds narrow and each test needs many more games. Anchors between 3000 and 3550, each approved by the owner.
+- **Exit criteria:** gauntlet estimates **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15** on one CPU, on the December 2026 scale, released as **`v3.0.0`**; the release is offered to the CCRL testers.
 
 ---
 
@@ -309,6 +326,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 | One PC shared by the bot, testing and data generation (Phases 0–4) | Schedule the jobs; the bot plays in set time slots |
 | Lichess bot rating understates human-equivalent strength (bot ratings bunch together at the top) | Use the CCRL gauntlet as the measure; use the Lichess rating only to catch problems; use results against titled humans as supporting evidence |
 | Estimates of how CCRL maps to human ratings disagree | Aim for the top of the 2650–2850 range (≥ 2900), and update the line if better human-vs-engine data appears |
+| The top-100 goal is beyond any Go engine so far, and gains near 3500 come a few Elo at a time | Pin the goal to fixed numbers on a dated scale; keep the 2900, 3000 and 3300 milestones as checkpoints; add testing capacity before Phase 8 |
 | Not enough compute for data generation and testing | Bootstrap with public data; generate at fixed nodes; rent bare-metal or hourly CPU only when testing throughput limits progress |
 | Poor-quality training data | Filter positions; SPRT every dataset; log each net's data sources |
 | Experimental Go SIMD API changes | Keep it behind build tags, with a scalar fallback that is always tested; Go upgrades go through the same tests as engine changes |
