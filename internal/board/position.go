@@ -12,6 +12,7 @@ type Position struct {
 	ep       chess.Square
 	halfmove uint16
 	fullmove uint16
+	layout   castlingLayout
 	history  keyRing
 }
 
@@ -26,7 +27,7 @@ func newOccupancyMask() [chess.NoPiece + 1]chess.Bitboard {
 }
 
 func emptyPosition() Position {
-	p := Position{ep: chess.NoSquare, fullmove: 1}
+	p := Position{ep: chess.NoSquare, fullmove: 1, layout: standardLayout}
 	for sq := range chess.NoSquare {
 		p.board[sq] = chess.NoPiece
 	}

@@ -45,6 +45,7 @@ func newKindKeys() [chess.NumMoveKinds][chess.NoPieceType + 1]int {
 	keys[chess.Promotion][chess.Queen] = queenPromotionKey
 	for promoted := range chess.NoPieceType + 1 {
 		keys[chess.EnPassant][promoted] = mvvLva(chess.Pawn, chess.Pawn)
+		keys[chess.Castling][promoted] = -mvvLva(chess.Rook, chess.King)
 	}
 	return keys
 }

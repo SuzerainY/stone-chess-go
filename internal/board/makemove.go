@@ -48,6 +48,7 @@ func (p *Position) Make(m chess.Move) Undo {
 	case chess.EnPassant:
 		u.captured = p.makeEnPassant(moved, from, to)
 	case chess.Castling:
+		u.captured = chess.NoPiece
 		p.makeCastling(moved, from, to)
 	}
 	p.loseCastlingRights(from, to)
@@ -84,10 +85,22 @@ func (p *Position) makeEnPassant(pawn chess.Piece, from, to chess.Square) chess.
 }
 
 func (p *Position) makeCastling(king chess.Piece, from, to chess.Square) {
-	rook, r := chess.NewPiece(p.side, chess.Rook), castlingRookMoves[to]
-	p.move(king, from, to)
-	p.move(rook, r.from, r.to)
-	p.hash ^= keys.pieces[king][from] ^ keys.pieces[king][to] ^ keys.pieces[rook][r.from] ^ keys.pieces[rook][r.to]
+	rook, r := p.board[to], p.layout.ruleFor(to)
+	p.remove(from)
+	p.remove(to)
+	p.put(king, r.kingTarget)
+	p.put(rook, r.rookTarget)
+	p.hash ^= keys.pieces[king][from] ^ keys.pieces[king][r.kingTarget] ^
+		keys.pieces[rook][to] ^ keys.pieces[rook][r.rookTarget]
+}
+
+func (p *Position) unmakeCastling(from, to chess.Square) {
+	r := p.layout.ruleFor(to)
+	king, rook := p.board[r.kingTarget], p.board[r.rookTarget]
+	p.remove(r.kingTarget)
+	p.remove(r.rookTarget)
+	p.put(king, from)
+	p.put(rook, to)
 }
 
 func saturatingAdd(clock, n uint16) uint16 {
@@ -124,9 +137,7 @@ func (p *Position) Unmake(m chess.Move, u Undo) {
 		p.move(p.board[to], to, from)
 		p.put(u.captured, enPassantVictim(from, to))
 	case chess.Castling:
-		r := castlingRookMoves[to]
-		p.move(chess.NewPiece(p.side, chess.Rook), r.to, r.from)
-		p.move(p.board[to], to, from)
+		p.unmakeCastling(from, to)
 	}
 	p.castling, p.ep, p.halfmove, p.fullmove = u.castling, u.ep, u.halfmove, u.fullmove
 	p.hash = p.history.pop(u.ringKey)

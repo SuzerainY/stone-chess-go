@@ -40,6 +40,16 @@ var divideCases = []struct {
 		},
 	},
 	{
+		"castles as the king's move", "position fen 4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "go perft 1",
+		[]string{
+			"a1a2: 1", "a1a3: 1", "a1a4: 1", "a1a5: 1", "a1a6: 1", "a1a7: 1", "a1a8: 1",
+			"a1b1: 1", "a1c1: 1", "a1d1: 1",
+			"e1c1: 1", "e1d1: 1", "e1d2: 1", "e1e2: 1", "e1f1: 1", "e1f2: 1", "e1g1: 1",
+			"h1f1: 1", "h1g1: 1", "h1h2: 1", "h1h3: 1", "h1h4: 1", "h1h5: 1", "h1h6: 1", "h1h7: 1", "h1h8: 1",
+			"", "Nodes searched: 26",
+		},
+	},
+	{
 		"checkmated side has no root moves", "position startpos moves f2f3 e7e5 g2g4 d8h4", "go perft 2",
 		[]string{"", "Nodes searched: 0"},
 	},

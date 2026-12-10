@@ -13,7 +13,7 @@ func TestMoveListKeepsMovesInOrder(t *testing.T) {
 	var list MoveList
 	moves := []chess.Move{
 		chess.NewMove(chess.E2, chess.E4, chess.Normal),
-		chess.NewMove(chess.E1, chess.G1, chess.Castling),
+		chess.NewMove(chess.E1, chess.H1, chess.Castling),
 		chess.NewPromotion(chess.A7, chess.A8, chess.Knight),
 	}
 	for _, m := range moves {

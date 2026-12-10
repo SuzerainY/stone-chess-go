@@ -156,3 +156,41 @@ func TestBatchStartsNoMoreOraclesThanGames(t *testing.T) {
 		t.Errorf("%d oracles started for 6 games, want 6", got)
 	}
 }
+
+const castlesGame = `[Event "rated blitz game"]
+[Site "https://lichess.org/castles1"]
+[Date "2026.12.08"]
+[White "PrivateWhiteName"]
+[Black "PrivateBlackName"]
+[Result "*"]
+[GameId "castles1"]
+[UTCDate "2026.12.08"]
+[UTCTime "12:00:00"]
+[TimeControl "180+2"]
+[Termination "Unterminated"]
+[SetUp "1"]
+[FEN "r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1"]
+
+1. O-O { [%clk 0:02:58] } ( 1. O-O O-O-O { [%eval 0.10,12] } ) 1... O-O-O { [%clk 0:02:59] }
+2. Kh1 { [%clk 0:02:57] } ( 2. Kh1 Kb8 { [%eval 0.10,12] } ) 2... Kb8 { [%clk 0:02:58] } *
+`
+
+func TestBatchReviewsCastlesInStandardUCI(t *testing.T) {
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, "castles.pgn"), castlesGame)
+	run := fakeOracleRun(t, fakeNormal, scoresFile, 1)
+	out, err := batchInto(t, Selection{Paths: []string{dir}}, &run.oracle)
+	if err != nil {
+		t.Fatalf("Batch: %v", err)
+	}
+	history := "position fen r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1 moves e1g1 e8c8 g1h1"
+	if count(oracleLog(t, run), history) != 1 {
+		t.Errorf("oracle never received the castles as e1g1 and e8c8: want %q", history)
+	}
+	moves := readOutput(t, out, movesFile)
+	for _, want := range []string{"\te1g1\tO-O\t", "\te8c8\tO-O-O\t"} {
+		if !strings.Contains(moves, want) {
+			t.Errorf("%s has no row with %q", movesFile, want)
+		}
+	}
+}

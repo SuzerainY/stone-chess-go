@@ -62,8 +62,10 @@ func TestMoveStringIsTheUCIForm(t *testing.T) {
 	}{
 		{NewMove(E2, E4, Normal), "e2e4"},
 		{NewMove(G8, F6, Normal), "g8f6"},
-		{NewMove(E1, G1, Castling), "e1g1"},
-		{NewMove(E8, C8, Castling), "e8c8"},
+		{NewMove(E1, H1, Castling), "e1g1"},
+		{NewMove(E1, A1, Castling), "e1c1"},
+		{NewMove(E8, H8, Castling), "e8g8"},
+		{NewMove(E8, A8, Castling), "e8c8"},
 		{NewMove(E5, D6, EnPassant), "e5d6"},
 		{NewPromotion(E7, E8, Queen), "e7e8q"},
 		{NewPromotion(B7, A8, Rook), "b7a8r"},

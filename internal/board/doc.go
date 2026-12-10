@@ -3,11 +3,19 @@
 // A Position keeps the same pieces twice: a bitboard per piece and per
 // colour, and a mailbox giving the piece on each square, with chess.NoPiece
 // on empty squares. Both always agree. It also holds the side to move, the
-// castling rights as a 4-bit mask, the en passant square (chess.NoSquare
-// when there is none) and the two clocks. It holds no slices, so two
-// positions compare with ==. The clocks are not part of the hash. Pieces,
-// Side and Occupancy give the evaluation the piece bitboards, the side to
-// move and the squares each colour occupies.
+// castling rights as a 4-bit mask, the castling layout, the en passant
+// square (chess.NoSquare when there is none) and the two clocks. It holds no
+// slices, so two positions compare with ==. The clocks are not part of the
+// hash. Pieces, Side and Occupancy give the evaluation the piece bitboards,
+// the side to move and the squares each colour occupies.
+//
+// The castling layout is the geometry of each right, set when the position
+// is set up and never changed by a move: the king's and rook's squares and
+// targets, the squares that must be empty, the squares the king crosses, and
+// the rights lost when a move touches each square. Make, Unmake and the move
+// generator read castling only from it, so no code branches on where the
+// king and rooks start. ParseFEN and StartPosition set the standard layout,
+// and the rule for right i is the one whose bit is 1<<i.
 //
 // ParseFEN is the boundary where a position enters the engine. It rejects
 // anything malformed and any position that cannot arise in a game, wrapping
@@ -20,7 +28,10 @@
 // only, so the "." that NoPiece prints is not a piece.
 //
 // PieceOn reads the mailbox, so the search can see what a move captures and
-// what moves it.
+// what moves it. A castling move is the king taking its own rook, so the
+// mailbox shows a rook on its target. IsCapture is therefore the one rule for
+// a capture: an enemy piece on the target, or en passant. Never test the
+// target square for emptiness instead.
 //
 // FEN writes a position in the form ParseFEN produces: castling letters in
 // KQkq order, "-" for an empty field, and both clocks. Parsing what FEN
@@ -49,7 +60,13 @@
 //     applied, so a double push can block a check that a single push cannot;
 //   - en passant skips both masks. Each capturer is tested by
 //     epCaptureKeepsKingSafe with both pawns moved, the same test that decides
-//     whether the en passant square exists.
+//     whether the en passant square exists;
+//   - castling, out of check only, needs the right, every square of its
+//     layout's empty mask empty, and no square the king crosses, its target
+//     included, attacked with the castling rook lifted off the board. Lifting
+//     the rook finds a slider on the back rank that it was shielding the king
+//     from, which Chess960 layouts allow. A standard rook stands in the
+//     corner, with nothing beyond it, so there it changes nothing.
 //
 // GenerateNoisy fills the list with the moves quiescence searches: the legal
 // captures, en passant included, and the promotions to a queen, capturing or
@@ -92,10 +109,14 @@
 //     square changes nothing. put always needs an empty square;
 //   - pieces has a chess.NoPiece row that stays empty.
 //
-// Castling rights are cleared by a mask per square, applied to both the from
-// and to squares, so moving a king or rook, or capturing a rook on its corner,
-// drops the right. A castling move is the king's move, and the rook's move is
-// looked up by the king's target square. The halfmove clock is masked to zero
+// Castling rights are cleared by the layout's mask per square, applied to
+// both the from and to squares, so moving a king or rook, or capturing a rook
+// on its start square, drops the right. A castling move goes from the king's
+// square to its rook's, and the rook's square finds its rule: its lost mask is
+// that one right, and the right's bit index is the rule. Make lifts both
+// pieces before putting them on their targets, so it is right however the
+// squares overlap, even when the king does not move; it records no capture.
+// The halfmove clock is masked to zero
 // by a pawn move or a capture, and the fullmove number advances after Black's
 // move. Both clocks saturate at 65535 instead of wrapping, without a branch,
 // so every position written as FEN reads back equal and a halfmove clock past
@@ -113,9 +134,9 @@
 // bits, so it never wraps. A repetition reaches back at most FiftyMovePlies
 // (100) plies before the fifty-move rule ends the game, and only as far as
 // the plies played, because keys from before the position was set up were
-// never pushed. The ring makes a Position 2256 bytes, and copying one costs
-// about 30 ns, so the search must make and unmake one position in place
-// rather than copy it.
+// never pushed. The ring and the castling layout make a Position 2416 bytes,
+// and copying one costs about 30 ns, so the search must make and unmake one
+// position in place rather than copy it.
 //
 // InCheck reports whether the side to move is attacked. ParseFEN rejects a
 // position whose side not to move is in check, so that side never is.

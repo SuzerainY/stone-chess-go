@@ -90,7 +90,7 @@ func (p *Position) generate(list *MoveList, targets chess.Bitboard) {
 	p.addKnightMoves(list, &ks, nonKingTargets)
 	p.addSliderMoves(list, &ks, nonKingTargets)
 	p.addEnPassant(list)
-	p.addCastling(list, &ks, targets)
+	p.addCastling(list, &ks)
 }
 
 func (p *Position) addKingMoves(list *MoveList, ks *kingSafety, targets chess.Bitboard) {
@@ -161,27 +161,26 @@ func (p *Position) addEnPassant(list *MoveList) {
 	}
 }
 
-func (p *Position) addCastling(list *MoveList, ks *kingSafety, targets chess.Bitboard) {
+func (p *Position) addCastling(list *MoveList, ks *kingSafety) {
 	if ks.checkers != 0 {
 		return
 	}
+	occ := p.occupied()
 	first := castlingRightsPerColor * int(p.side)
-	for _, c := range castlingRightsInFENOrder[first : first+castlingRightsPerColor] {
-		if p.castlingAllowed(&c, targets) {
-			list.add(chess.NewMove(c.kingSquare, c.kingTarget, chess.Castling))
+	for i := first; i < first+castlingRightsPerColor; i++ {
+		if r := &p.layout.rules[i]; p.castling&(1<<i) != 0 && p.castlingAllowed(r, occ) {
+			list.add(chess.NewMove(r.king, r.rook, chess.Castling))
 		}
 	}
 }
 
-func (p *Position) castlingAllowed(c *castlingRight, targets chess.Bitboard) bool {
-	occ := p.occupied()
-	return p.castling&c.right != 0 && targets.Has(c.kingTarget) &&
-		chess.Between(c.kingSquare, c.rookSquare)&occ == 0 && !p.kingPathAttacked(c, occ)
+func (p *Position) castlingAllowed(r *castlingRule, occ chess.Bitboard) bool {
+	return r.mustBeEmpty&occ == 0 && !p.kingPathAttacked(r, occ^r.rook.Bitboard())
 }
 
-func (p *Position) kingPathAttacked(c *castlingRight, occ chess.Bitboard) bool {
+func (p *Position) kingPathAttacked(r *castlingRule, occ chess.Bitboard) bool {
 	them := p.colors[p.side.Other()]
-	for path := chess.Between(c.kingSquare, c.kingTarget) | c.kingTarget.Bitboard(); path != 0; {
+	for path := r.kingPath; path != 0; {
 		if p.attackersTo(path.PopLSB(), occ)&them != 0 {
 			return true
 		}

@@ -47,7 +47,21 @@ func (m Move) Promotion() PieceType {
 }
 
 func (m Move) String() string {
-	return m.From().String() + m.To().String() + m.promotionSuffix()
+	return m.From().String() + m.uciTarget().String() + m.promotionSuffix()
+}
+
+func (m Move) uciTarget() Square {
+	if m.Kind() != Castling {
+		return m.To()
+	}
+	return NewSquare(castlingKingFile(m.From(), m.To()), m.From().Rank())
+}
+
+func castlingKingFile(king, rook Square) File {
+	if rook > king {
+		return FileG
+	}
+	return FileC
 }
 
 func (m Move) promotionSuffix() string {

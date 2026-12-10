@@ -49,6 +49,10 @@
 // the kind in bits 12-13 and, for a promotion, the promoted piece in bits
 // 14-15, counted from the knight. The promoted piece is always a knight,
 // bishop, rook or queen, and the promotion bits are zero for every other
-// kind. A castling move is the king's move to g1, c1, g8 or c8, which is also
-// its UCI form.
+// kind. A castling move is the king taking its own rook: from the king's
+// square to the rook's, so every castle has a distinct encoding even when the
+// king already stands on its destination, as it can in Chess960. String is
+// the one UCI text of a move for every caller. It writes a castle as the
+// king's destination, as standard UCI does (e1g1, e8c8): the g file when the
+// rook is on the king's h side, the c file when it is on the a side.
 package chess

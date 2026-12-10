@@ -146,7 +146,7 @@ func isNoisy(p *Position, m chess.Move) bool {
 	if m.Kind() == chess.Promotion {
 		return m.Promotion() == chess.Queen
 	}
-	return p.PieceOn(m.To()) != chess.NoPiece || m.Kind() == chess.EnPassant
+	return p.IsCapture(m)
 }
 
 func crossCheckNoisy(t *testing.T, p *Position, legal []chess.Move, stats *crossCheckStats) {
@@ -186,6 +186,32 @@ func TestGenerateNoisyKeepsOnlyCapturesAndQueenPromotions(t *testing.T) {
 		slices.Sort(got)
 		if !slices.Equal(got, tt.want) {
 			t.Errorf("%s: noisy moves %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestNoisyAndQuietMovesSplitTheLegalMovesWhereCastlingIsLegal(t *testing.T) {
+	for _, fen := range []string{
+		castlingFEN,
+		blackCastlingFEN,
+		"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+		"1r2k3/8/8/8/8/8/8/R3K2R w KQ - 0 1",
+		"rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+	} {
+		p := mustParse(t, fen)
+		legal := slices.Sorted(slices.Values(legalMoves(&p)))
+		if !slices.ContainsFunc(legal, func(m chess.Move) bool { return m.Kind() == chess.Castling }) {
+			t.Fatalf("%q: no legal castling move to check", fen)
+		}
+		var list MoveList
+		p.GenerateNoisy(&list)
+		noisy := slices.Sorted(slices.Values(list.Moves()))
+		quiet := slices.DeleteFunc(slices.Clone(legal), func(m chess.Move) bool { return slices.Contains(noisy, m) })
+		if slices.ContainsFunc(noisy, func(m chess.Move) bool { return m.Kind() == chess.Castling }) {
+			t.Errorf("%q: noisy moves %v include castling", fen, noisy)
+		}
+		if got := slices.Sorted(slices.Values(slices.Concat(noisy, quiet))); !slices.Equal(got, legal) {
+			t.Errorf("%q: noisy %v and quiet %v do not make the legal moves %v", fen, noisy, quiet, legal)
 		}
 	}
 }
