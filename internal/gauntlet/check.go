@@ -17,13 +17,9 @@ const engineTimeout = 10 * time.Second
 var (
 	errSHA256Mismatch = errors.New("SHA-256 differs from the engine list")
 	errProtocolOption = errors.New("the gauntlet protocol requires")
-	errAnchorHash     = errors.New("every anchor plays with a 128 MB hash, and the engine list sets none")
 )
 
-var (
-	protocolHash    = Option{Name: "Hash", Value: "128"}
-	protocolOptions = [...]Option{protocolHash, {Name: "Threads", Value: "1"}}
-)
+var protocolOptions = [...]Option{{Name: "Hash", Value: "128"}, {Name: "Threads", Value: "1"}}
 
 func Check(ctx context.Context, r Roster, stoneExe string) error {
 	errs := []error{checkStone(ctx, r.Stone, stoneExe)}
@@ -46,9 +42,6 @@ func checkStone(ctx context.Context, s Stone, exe string) error {
 func checkAnchor(ctx context.Context, a *Anchor) error {
 	if err := checkSHA256(a.Path, a.SHA256); err != nil {
 		return fmt.Errorf("%s: %w", a.Name, err)
-	}
-	if optionValue(a.Options, protocolHash.Name) == "" {
-		return fmt.Errorf("%s: %w", a.Name, errAnchorHash)
 	}
 	if err := probe(ctx, a.Path, a.Options); err != nil {
 		return fmt.Errorf("%s: %w", a.Name, err)
