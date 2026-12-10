@@ -22,35 +22,37 @@ This document lists what has to be true for the engine to reach that goal, in th
 - **Our targets:**
   - **Main measure:** estimated CCRL Blitz rating, from our own gauntlets against reference engines with published CCRL ratings.
   - **Goal: the top 100 of CCRL Blitz and CCRL 40/15, on one CPU.** On the December 2026 lists (single-CPU engines, best versions only), the 100th engine is rated 3530 on CCRL Blitz and 3467 on CCRL 40/15. The goal is pinned to **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15** on that scale, and the anchors' ratings are frozen from the same lists. The margin covers part of the systematic error between our gauntlet's conditions and CCRL's own testing.
-    - **One CPU, because that is what we can measure and gate on.** Lazy SMP (P3) still comes in Phase 6, so a multi-CPU Stone also enters the lists that mix in multi-CPU engines, where Zahak 9.x gained about 130 by going from 1 to 8 CPUs (table below).
+    - **One CPU, because that is what we can measure and gate on.** Lazy SMP (P3) still comes in Phase 6, so a multi-CPU Stone also enters the lists that mix in multi-CPU engines, where Zahak 10.0 is 3333 on 1 CPU and 3441 on 8 CPUs on the December 2026 Blitz list.
     - **The cutoff rises every year.** Being listed in the top 100 at the time is a confirmation, not the gate: CCRL's volunteer testers choose which engines to test and when.
     - **CCRL 40/15** is a long time control on our hardware: a 40/15 gauntlet takes about 3–7 days of the 5800X. It runs at MAJOR releases and phase exits from Phase 6 on; CCRL Blitz stays the routine measure.
   - **Milestones on the way:**
     - **≥ 3000 CCRL Blitz.**
-    - **About 3300 CCRL Blitz:** the strongest Go engine so far (Zahak, below).
+    - **About 3360 CCRL Blitz:** Counter 5.5, the strongest Go engine on the December 2026 single-CPU lists (below).
   - **The Chess960 and Chess324 lists are side benefits, not goals.** Our goal, milestones and Lichess play are standard chess. On the December 2026 lists, the CCRL 40/2 FRC (Chess960) top 100 starts at about 3050 CCRL Blitz-equivalent, and the CCRL Chess324 list rates only invited engines, the weakest at about 3650. Being listed depends on the testers.
   - **Lichess bot rating is for monitoring only.** Bot ratings bunch together at the top, so it cannot track our CCRL progress. Use the rating to catch regressions and deployment problems, not to judge whether we met the goal.
 - **Lichess leaderboard rules** (if we want to appear on it): at least 30 rated games, a rated game in the last week, and rating deviation under 75 ([source](https://lichess.org/team/leaderboards-of-bots-and-engines)).
 
-### 1.2 Reference point: a Go engine has done this
+### 1.2 Reference point: Go engines on CCRL
 
-[Zahak](https://github.com/amanjpro/zahak) is a Go engine, archived in April 2026. Its CCRL Blitz history shows what is possible in Go and how fast strength grew:
+[Zahak](https://github.com/amanjpro/zahak) is a Go engine, archived in April 2026. Its versions' ratings on the CCRL Blitz list of 5 December 2026 show what is possible in Go and how fast strength grew:
 
 | Version | CCRL Blitz (1 CPU) | What changed |
 |---|---|---|
-| 0.2.1 | 1824 | Basic alpha-beta engine |
-| 1.0.0 | 2011 | |
-| 3.0 | 2407 | Mature search, hand-written evaluation (HCE) |
-| 5.0 | 2730 | Strong HCE and search |
-| 7.x | 2964 | **First NNUE replaces HCE** (small 769→128→1 net, ~58M self-play positions) |
-| 9.x | 3278 | NNUE and search refined (3406 on 8 CPUs) |
+| 0.2.1 | 1738 | Basic alpha-beta engine |
+| 1.0.0 | 1938 | |
+| 3.0 | 2363 | Mature search, hand-written evaluation (HCE) |
+| 5.0 | 2726 | Strong HCE and search |
+| 6.2 | 2826 | Last version without a net |
+| 7.1 | 2972 | **First NNUE replaces HCE** (small 769→128→1 net, ~58M self-play positions) |
+| 9.0 | 3291 | NNUE and search refined (3392 on 8 CPUs) |
+| 10.0 | 3333 | Its last version (3441 on 8 CPUs) |
 
 Takeaways:
-1. Go can pass 3000 CCRL Blitz. Zahak passed both 2900 and 3000 on one core. No Go engine has yet reached the top-100 goal, about 250 above Zahak's best.
-2. A strong hand-written evaluation tops out around 2700–2800. The jump to 3000+ came with NNUE.
+1. Go engines have been in the CCRL top 100. Zahak, Combusken and Counter all were in 2021–2023: for example Zahak 9.0 on 8 CPUs was #28 on CCRL Blitz in April 2022, and Zahak 8.0 on 1 CPU was #60 on CCRL 40/15 in November 2021. The #100 cutoff has since risen from about 2970 to about 3540 as NNUE engines filled the lists, so no Go engine is in today's top 100. The strongest on one CPU on the December 2026 lists is Counter 5.5, at 3360 CCRL Blitz, about 190 below our goal (Zahak 10.0 reaches 3441 on 8 CPUs).
+2. A hand-written evaluation is not a hard ceiling, but it is a slow road. On the 5 December 2026 list, the best hand-written Go versions are Combusken 1.4.0 at 3177 and Counter 4.0 at 3152, each after years of tuning, and Stockfish 11, the last Stockfish with a hand-written evaluation, is at 3563. Zahak's peaked at 2826 (6.2). Each engine's first release with a neural network then gained about 90–150 on one CPU: Zahak 6.2 to 7.1 +146, Counter 4.1 to 5.0 +145, Stockfish 11 to 12 +93. Those releases include other changes too, so the gains are not the net's alone.
 3. Most of the gain came from many small changes, each tested in engine-vs-engine matches.
 
-[chess-3](https://github.com/paulsonkoly/chess-3), another Go engine, reports 2793 CCRL at v2.0.
+Other Go engines: [Counter](https://github.com/ChizhovVadim/CounterGo), still developed and the strongest Go engine on one CPU on the December 2026 lists; [Combusken](https://github.com/mhib/combusken), archived in 2023; and [chess-3](https://github.com/paulsonkoly/chess-3), which reports 2793 CCRL at v2.0.
 
 ---
 
@@ -339,7 +341,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 | Home internet or power is unreliable for the bot | Watch for disconnects in the game logs; fall back to an EU VPS with dedicated cores (P9) |
 | One PC shared by the bot, testing and data generation (Phases 0–4) | Schedule the jobs; the bot plays in set time slots |
 | Lichess bot ratings bunch together at the top and don't track CCRL strength | Use the CCRL gauntlet as the measure; use the Lichess rating only to catch problems |
-| The top-100 goal is beyond any Go engine so far, and gains near 3500 come a few Elo at a time | Pin the goal to fixed numbers on a dated scale; keep the 3000 and 3300 milestones as checkpoints; add testing capacity before Phase 8 |
+| The goal is about 190 above the strongest Go engine on one CPU on today's lists, and gains near 3500 come a few Elo at a time | Pin the goal to fixed numbers on a dated scale; keep the 3000 and 3360 milestones as checkpoints; add testing capacity before Phase 8 |
 | Not enough compute for data generation and testing | Bootstrap with public data; generate at fixed nodes; spend the planned $50–100 a month on data-generation bursts first and on bare-metal testing capacity from Phase 6 (P9) |
 | Poor-quality training data | Filter positions; SPRT every dataset; log each net's data sources |
 | Experimental Go SIMD API changes | Keep it behind build tags, with a scalar fallback that is always tested; Go upgrades go through the same tests as engine changes |
@@ -353,6 +355,6 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 - [Lichess open database](https://database.lichess.org/): games for training data
 - [bullet](https://github.com/jw1912/bullet): NNUE trainer
 - [fastchess](https://github.com/Disservin/fastchess) and [OpenBench](https://github.com/AndyGrant/OpenBench): testing
-- [Zahak](https://github.com/amanjpro/zahak): an archived Go engine at 3278 CCRL, useful for ideas
+- [Zahak](https://github.com/amanjpro/zahak): an archived Go engine at 3333 CCRL Blitz on 1 CPU (December 2026), useful for ideas
 - [Go SIMD experiment](https://go.dev/blog/simd-experiment): `simd/archsimd`
 - Stockfish Discord `#engines-dev`: where most current engine-development discussion happens
