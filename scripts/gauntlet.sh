@@ -1,0 +1,204 @@
+#!/bin/sh
+# Plays the reference-engine gauntlet with fastchess, one block per anchor, and prints the CCRL Blitz estimate (CONTRIBUTING.md section 4). Usage: gauntlet.sh --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>
+
+set -f
+
+routine_pairs=125
+exit_pairs=200
+tc=75+0.6
+concurrency=7
+seed=2700
+busy='^(fastchess|stockfish.*|stone.*|gamereview.*|python[0-9.]*|go|golangci-lint|compile|link|.*\.test)(\.exe)?$'
+scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+. "$scripts/worktree-build.sh"
+
+usage() {
+    echo "usage: gauntlet.sh --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>" >&2
+    exit 2
+}
+
+refuse() {
+    echo "gauntlet: $1" >&2
+    exit 2
+}
+
+sha256_of() {
+    if command -v sha256sum > /dev/null; then
+        sha256sum "$1"
+    else
+        shasum -a 256 "$1"
+    fi | cut -d ' ' -f 1
+}
+
+now() {
+    date -u +%Y-%m-%dT%H:%M:%SZ
+}
+
+running() {
+    if ps -W > /dev/null 2>&1; then
+        ps -W | awk '{ sub(/\r$/, ""); name = $0; gsub(/.*[\\\/]/, "", name); print name }'
+    else
+        ps -A -o args= | awk '{ name = $1; sub(/.*\//, "", name); print name }'
+    fi
+}
+
+anchor_binaries() {
+    for slug in $(cat "$run/slugs.txt"); do
+        sed -n 's/^cmd=//p' "$run/args/anchor-$slug.args"
+    done | awk '{ gsub(/.*[\\\/]/, ""); print }'
+}
+
+busy_processes() {
+    names=$(running)
+    {
+        printf '%s\n' "$names" | grep -iE "$busy"
+        printf '%s\n' "$names" |
+            awk 'NR == FNR { anchor[tolower($0)] = 1; next } tolower($0) in anchor' "$run/build/anchor-binaries.txt" -
+    } | sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+
+idle_state() {
+    others=$(busy_processes)
+    if [ -z "$others" ]; then echo yes; else echo "no: $others"; fi
+}
+
+identity() {
+    printf 'stone %s\nbench %s\nstone-sha256 %s\nengines-sha256 %s\nbook-sha256 %s\nfastchess-sha256 %s\n' \
+        "$stone_commit" "$bench" "$(sha256_of "$stone")" "$(sha256_of "$engines")" "$(sha256_of "$book")" \
+        "$(sha256_of "$fastchess")"
+    printf 'size %s, %s pairs per anchor\ntc %s\nconcurrency %s\nseed %s\n' "$size" "$pairs" "$tc" "$concurrency" "$seed"
+}
+
+check_identities() {
+    for slug in $(cat "$run/slugs.txt"); do
+        if [ -f "$run/$slug/identity.txt" ] && ! cmp -s "$run/$slug/identity.txt" "$run/build/identity.txt"; then
+            echo "gauntlet: block $slug was played with a different identity; a run cannot change after it starts:" >&2
+            diff "$run/$slug/identity.txt" "$run/build/identity.txt" >&2
+            exit 2
+        fi
+    done
+}
+
+selected_slugs() {
+    if [ -z "$only_given" ]; then
+        cat "$run/slugs.txt"
+        return
+    fi
+    echo "$only" | tr ',' '\n' | grep -v '^$' | awk '!seen[$0]++'
+}
+
+check_selection() {
+    [ -n "$(selected_slugs)" ] || usage
+    for slug in $(selected_slugs); do
+        grep -Fxq "$slug" "$run/slugs.txt" ||
+            refuse "--only names $slug, which is not an anchor; the anchors are: $(tr '\n' ' ' < "$run/slugs.txt")"
+    done
+}
+
+state_of() {
+    awk -v slug="$1" '$1 == slug { print $2 }' "$run/build/blocks.txt"
+}
+
+refuse_stone_faults() {
+    faulted=$(awk '$2 == "stone-fault" { print $1 }' "$run/build/blocks.txt" | tr '\n' ' ' | sed 's/ $//')
+    [ -z "$faulted" ] && return
+    "$tool" estimate "$engines" "$run"
+    refuse "Stone faulted in block(s) $faulted: fix Stone and start a new run directory; this run cannot be replayed"
+}
+
+play() {
+    block=$1
+    dir="$run/$block"
+    if [ -e "$dir" ]; then
+        mkdir -p "$run/replaced" && mv "$dir" "$run/replaced/$block-$(date -u +%Y%m%dT%H%M%SZ)" || return 1
+    fi
+    mkdir -p "$dir" && cp "$run/build/identity.txt" "$dir/identity.txt" || return 1
+    printf 'start %s\nidle at start: %s\n' "$(now)" "$(idle_state)" > "$dir/block.txt"
+    set --
+    for file in "$run/args/stone.args" "$run/args/anchor-$block.args"; do
+        while IFS= read -r arg; do
+            set -- "$@" "$arg"
+        done < "$file"
+    done
+    {
+        "$fastchess" "$@" -each proto=uci tc="$tc" -openings file="$book" format=pgn order=random -srand "$seed" \
+            -games 2 -rounds "$pairs" -concurrency "$concurrency" -recover \
+            -pgnout file="$dir/games.pgn" append=false -events file="$dir/events.ndjson" \
+            -config outname="$dir/config.json" -log file="$dir/fastchess.log" level=warn append=false
+        echo $? > "$dir/fastchess-status"
+    } 2>&1 | tee "$dir/fastchess.txt"
+    printf 'end %s\nidle at end: %s\nfastchess exit %s\n' "$(now)" "$(idle_state)" "$(cat "$dir/fastchess-status")" \
+        >> "$dir/block.txt"
+}
+
+play_selected() {
+    for slug in $(selected_slugs); do
+        if [ "$(state_of "$slug")" = valid ]; then
+            echo "gauntlet: block $slug is valid; skipped"
+            continue
+        fi
+        others=$(busy_processes)
+        if [ -n "$others" ]; then
+            echo "gauntlet: the machine is not idle ($others); block $slug and the rest were not started"
+            return
+        fi
+        echo "gauntlet: playing block $slug, $pairs pairs at $tc"
+        play "$slug" || refuse "could not set up block $slug"
+        [ -z "$interrupted" ] || return
+    done
+}
+
+size=
+only=
+only_given=
+while [ $# -gt 0 ]; do
+    case $1 in
+        --size) [ $# -ge 2 ] || usage; size=$2; shift 2 ;;
+        --only) [ $# -ge 2 ] || usage; only=$2; only_given=1; shift 2 ;;
+        -*) usage ;;
+        *) break ;;
+    esac
+done
+[ $# -eq 5 ] || usage
+case $size in
+    routine) pairs=$routine_pairs ;;
+    exit) pairs=$exit_pairs ;;
+    *) usage ;;
+esac
+fastchess=$1
+book=$2
+engines=$3
+ref=$4
+run=$5
+[ -x "$fastchess" ] && [ -f "$book" ] && [ -f "$engines" ] || usage
+
+git rev-parse --show-toplevel > /dev/null 2>&1 || refuse "run it inside the repository"
+stone_commit=$(git rev-parse --verify --quiet "$ref^{commit}") || refuse "$ref names no commit"
+tool_commit=$(git rev-parse --verify HEAD) || refuse "HEAD names no commit"
+mkdir -p "$run/build" || exit 2
+fastchess=$(absolute "$fastchess") && book=$(absolute "$book") && engines=$(absolute "$engines") &&
+    run=$(absolute_dir "$run") || exit 2
+exe=$(go env GOEXE) || refuse "go is not on PATH"
+stone="$run/build/stone-$(git rev-parse --short=12 "$stone_commit")$exe"
+tool="$run/build/gauntlet-$(git rev-parse --short=12 "$tool_commit")$exe"
+
+build_ref "$stone_commit" ./cmd/stone "$stone" "$run/build/src-stone" || refuse "the Stone build failed"
+build_ref "$tool_commit" ./cmd/gauntlet "$tool" "$run/build/src-gauntlet" || refuse "the gauntlet tool build failed"
+bench=$(bench_nodes "$stone")
+echo "stone $(git rev-parse --short=12 "$stone_commit") bench $bench"
+
+"$tool" prepare "$engines" "$stone" "$run/args" > "$run/slugs.txt" || refuse "gauntlet prepare failed; no game was played"
+anchor_binaries > "$run/build/anchor-binaries.txt"
+check_selection
+identity > "$run/build/identity.txt"
+check_identities
+"$tool" blocks "$engines" "$run" > "$run/build/blocks.txt" || refuse "gauntlet blocks failed"
+refuse_stone_faults
+
+interrupted=
+trap 'interrupted=1' INT
+play_selected
+trap - INT
+
+"$tool" estimate "$engines" "$run" | tee "$run/estimate.txt"
+grep -qx PASS "$run/estimate.txt"

@@ -25,6 +25,8 @@ func TestBadCommandLinesAreRejected(t *testing.T) {
 		{"prepare with four arguments", []string{"prepare", "a", "b", "c", "d"}, errPrepare},
 		{"estimate with one argument", []string{"estimate", "engines.tsv"}, errEstimate},
 		{"estimate with three arguments", []string{"estimate", "a", "b", "c"}, errEstimate},
+		{"blocks with one argument", []string{"blocks", "engines.tsv"}, errBlocks},
+		{"blocks with three arguments", []string{"blocks", "a", "b", "c"}, errBlocks},
 	}
 	for _, c := range cases {
 		if err := run(context.Background(), c.args, &strings.Builder{}); !errors.Is(err, c.want) {
@@ -104,6 +106,29 @@ func TestPreparePassesOnTheEngineListError(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "engines.tsv")
 	var out strings.Builder
 	err := run(context.Background(), []string{"prepare", missing, "stone.exe", t.TempDir()}, &out)
+	if !errors.Is(err, os.ErrNotExist) || out.Len() != 0 {
+		t.Errorf("run = %v, printed %q; want ErrNotExist and nothing printed", err, out.String())
+	}
+}
+
+func TestBlocksPrintsEachBlocksState(t *testing.T) {
+	cases := map[string]string{"completed": "a valid\n", "interrupted": "a invalid the block ended with "}
+	for ending, want := range cases {
+		engines, runDir := oneAnchorRun(t, ending)
+		var out strings.Builder
+		if err := run(context.Background(), []string{"blocks", engines, runDir}, &out); err != nil {
+			t.Fatalf("ending %q: run = %v", ending, err)
+		}
+		if !strings.HasPrefix(out.String(), want) {
+			t.Errorf("ending %q: printed %q, want a line starting %q", ending, out.String(), want)
+		}
+	}
+}
+
+func TestBlocksPassesOnTheEngineListError(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "engines.tsv")
+	var out strings.Builder
+	err := run(context.Background(), []string{"blocks", missing, t.TempDir()}, &out)
 	if !errors.Is(err, os.ErrNotExist) || out.Len() != 0 {
 		t.Errorf("run = %v, printed %q; want ErrNotExist and nothing printed", err, out.String())
 	}

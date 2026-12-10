@@ -39,6 +39,16 @@ func TestSetOptionRefusesAnUnadvertisedOptionAndSendsNothing(t *testing.T) {
 	}
 }
 
+func TestHasOptionReportsTheAdvertisedOptionsWithoutCase(t *testing.T) {
+	e := newFake(t, handshake+quit)
+	cases := map[string]bool{"Hash": true, "hash": true, "MOVE OVERHEAD": true, "Threads": false, "": false}
+	for name, want := range cases {
+		if got := e.HasOption(name); got != want {
+			t.Errorf("HasOption(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
 func TestNewGameSendsUCINewGameAndWaitsUntilReady(t *testing.T) {
 	e := newFake(t, handshake+"expect ucinewgame\n"+ready+quit)
 	if err := e.NewGame(testContext(t)); err != nil {
