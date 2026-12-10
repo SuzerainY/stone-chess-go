@@ -62,9 +62,10 @@ case $1 in
         [ "${FAKE_PREPARE_STATUS:-0}" -eq 0 ] || exit "$FAKE_PREPARE_STATUS"
         mkdir -p "$4"
         printf -- '-engine\ncmd=%s\nname=Stone\n' "$3" > "$4/stone.args"
-        printf -- '-engine\ncmd=/engines/alpha.exe\nname=Alpha\noption.Hash=128\n' > "$4/anchor-alpha.args"
-        printf -- '-engine\ncmd=/engines/Beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
-            > "$4/anchor-beta-one.args"
+        printf -- '-engine\ncmd=%s/alpha.exe\nname=Alpha\noption.Hash=128\n' "${FAKE_ENGINES:-/engines}" \
+            > "$4/anchor-alpha.args"
+        printf -- '-engine\ncmd=%s/Beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
+            "${FAKE_BETA_DIR:-${FAKE_ENGINES:-/engines}}" > "$4/anchor-beta-one.args"
         printf 'alpha\nbeta-one\n'
         ;;
     blocks)
@@ -117,10 +118,10 @@ cat > "$tmp/bin/ps" <<'EOF'
 echo ps >> "$FAKE_SLEEPS"
 if [ "$1" = -W ]; then
     [ -z "$FAKE_NO_W" ] || exit 1
-    echo "      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND"
+    printf '      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND\r\n\r\n\n'
     while IFS= read -r name; do
         case $name in
-            */*) printf '     1236       1    1236       5680  pty0        197609 10:00:00 %s\n' "$name" ;;
+            */*|*:*) printf '     1236       1    1236       5680  pty0        197609 10:00:00 %s\n' "$name" ;;
             *) printf '     1234       0       0       5678  ?              0 10:00:00 C:\\Program Files\\Some Dir\\%s\n' \
                 "$name" ;;
         esac
@@ -140,7 +141,20 @@ cat > "$tmp/bin/sleep" <<'EOF'
 echo "sleep $*" >> "$FAKE_SLEEPS"
 EOF
 
-chmod +x "$tmp/bin/go" "$tmp/bin/ps" "$tmp/bin/sleep" "$FAKE_TOOL" "$tmp/fastchess"
+cat > "$tmp/bin/cygpath" <<'EOF'
+#!/bin/sh
+[ "$*" = "-m -f -" ] || exit 1
+awk 'BEGIN { mount = ENVIRON["FAKE_MOUNT"] }
+    $0 == "" { print "cygpath: can\047t convert empty path" > "/dev/stderr"; exit 1 }
+    {
+        gsub(/\\/, "/")
+        if (mount != "" && index($0, mount "/") == 1) $0 = "M:/mount" substr($0, length(mount) + 1)
+        if ($0 ~ /^\/[a-zA-Z]\//) $0 = toupper(substr($0, 2, 1)) ":" substr($0, 3)
+        print
+    }'
+EOF
+
+chmod +x "$tmp/bin/go" "$tmp/bin/ps" "$tmp/bin/sleep" "$tmp/bin/cygpath" "$FAKE_TOOL" "$tmp/fastchess"
 printf '[Event "book"]\n' > "$tmp/book.pgn"
 printf 'name\tccrl\n' > "$tmp/engines.tsv"
 : > "$FAKE_PS"
@@ -343,6 +357,21 @@ fresh 1 "the run's own Stone left running is named as a possible Stone bug" \
 echo "/elsewhere/stone-$stone_short" > "$FAKE_PS"
 fresh 1 "a Stone from another path counts as another engine" "the machine is not idle \(engines: stone-$stone_short\)" \
     $(routine)
+printf 'cutechess-cli.exe\nc-chess-cli\n' > "$FAKE_PS"
+fresh 1 "other match runners count as engines" "the machine is not idle \(engines: c-chess-cli cutechess-cli.exe\)" \
+    $(routine)
+echo "/engines/new one/halogen" > "$FAKE_PS"
+fresh 1 "any program in the anchors' folder counts as an engine" "the machine is not idle \(engines: halogen\)" \
+    $(routine)
+echo /engines/alpha.exe > "$FAKE_PS"
+fresh 1 "the block's own anchor already running is named" \
+    "block alpha's own anchor is already running \(anchor: alpha.exe\), left by an earlier block" $(routine)
+: > "$FAKE_PS"
+FAKE_BETA_DIR=/elsewhere fresh 2 "anchors without a common folder are refused" \
+    "the anchors share no folder below the root" $(routine)
+holds "anchors without a common folder play no game" '[ "$(played)" -eq 0 ]'
+FAKE_ENGINES='C:\a' FAKE_BETA_DIR='C:\b' fresh 2 "anchors sharing only a drive are refused" \
+    "the anchors share no folder below the root" $(routine)
 printf 'gopls.exe\nCode.exe\nalphabet.exe\nlinker.exe\ngo_exe\nlatest.exe\n' > "$FAKE_PS"
 fresh 0 "other programs do not count as busy" "^PASS$" $(routine)
 holds "the process check prints no warning" '! grep -q "awk:" "$tmp/output"'
@@ -355,6 +384,11 @@ holds "block.txt records the busy process at the end" 'grep -Fxq "at start: idle
 FAKE_BUSY_AFTER=alpha.exe fresh 1 "an anchor left running after its block stops the next" \
     "the machine is not idle \(engines: alpha.exe\); block beta-one and the rest" $(routine)
 holds "block.txt records the anchor left running" 'grep -Fxq "at end: engines: alpha.exe" "$run_dir/alpha/block.txt"'
+: > "$FAKE_PS"
+FAKE_BUSY_AFTER=/engines/alpha.exe fresh 1 "the block's own anchor left running after it stops the next" \
+    "the machine is not idle \(engines: alpha.exe\); block beta-one and the rest" $(routine)
+holds "block.txt names the block's own anchor left running" \
+    'grep -Fxq "at end: anchor: alpha.exe" "$run_dir/alpha/block.txt"'
 : > "$FAKE_PS"
 FAKE_BUSY_AFTER=$own_stone fresh 1 "the run's own Stone left running after its block stops the next" \
     "$own_stone_left Block beta-one and the rest" $(routine)
@@ -389,6 +423,30 @@ FAKE_DURING=$(printf 'fastchess\nfastchess') fresh 0 "a second fastchess during 
 holds "a sample records the second fastchess" 'grep -Eq "^sample [^ ]+: engines: fastchess$" "$run_dir/alpha/block.txt"'
 FAKE_DURING=/engines/Beta.exe fresh 0 "another anchor during a block" "^PASS$" $(routine)
 holds "a sample records the other anchor" 'grep -Eq "^sample [^ ]+: engines: Beta.exe$" "$run_dir/alpha/block.txt"'
+cp "$tmp/fastchess" "$tmp/fastchess.exe"
+FAKE_DURING=$tmp/fastchess fresh 0 "fastchess.exe listed without .exe during a block" "^PASS$" --size routine \
+    "$tmp/fastchess.exe" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 "$run_dir"
+holds "the run's own fastchess listed without .exe passes the samples" \
+    '[ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -ge 2 ] &&
+    ! grep "^sample " "$run_dir/alpha/block.txt" | grep -v ": idle$" | grep -q .'
+FAKE_ENGINES='C:\engines' FAKE_DURING=/c/engines/alpha fresh 0 "an anchor on a drive listed in POSIX form" "^PASS$" \
+    $(routine)
+holds "the block's own anchor in POSIX form passes its samples and counts in the others" \
+    '! grep "^sample " "$run_dir/alpha/block.txt" | grep -v ": idle$" | grep -q . &&
+    grep "^sample " "$run_dir/beta-one/block.txt" | grep -q ": engines: alpha$"'
+FAKE_ENGINES=/c/engines FAKE_DURING='C:\engines\alpha.exe' fresh 0 "an anchor given in POSIX form" "^PASS$" \
+    $(routine)
+holds "the block's own anchor given in POSIX form passes its samples" \
+    '[ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -ge 2 ] &&
+    ! grep "^sample " "$run_dir/alpha/block.txt" | grep -v ": idle$" | grep -q .'
+FAKE_MOUNT=$tmp FAKE_DURING=$(printf 'M:\\mount\\run\\build\\stone-%s.exe\n%s' "$stone_short" "$own_stone") fresh 0 \
+    "the run's own Stone under a mount" "^PASS$" $(routine)
+holds "the run's own Stone under a mount passes the samples in either form" \
+    '[ "$(grep -c "^sample " "$run_dir/alpha/block.txt")" -ge 2 ] &&
+    ! grep "^sample " "$run_dir/alpha/block.txt" | grep -v ": idle$" | grep -q .'
+FAKE_DURING="/engines/new one/halogen" fresh 0 "a program in the anchors' folder during a block" "^PASS$" $(routine)
+holds "a sample records the program in the anchors' folder" \
+    'grep -Eq "^sample [^ ]+: engines: halogen$" "$run_dir/alpha/block.txt"'
 
 FAKE_PREPARE_STATUS=1 fresh 2 "a failed prepare is refused" "gauntlet prepare failed; no game was played" $(routine)
 FAKE_BUILD_STATUS=1 fresh 2 "a failed build is refused" "the Stone build failed" $(routine)

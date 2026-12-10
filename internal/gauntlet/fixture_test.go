@@ -13,7 +13,7 @@ const (
 	testVersion = "fastchess 1.8.3"
 	startFEN    = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 	idleWatch   = "start 2026-12-09T20:00:00Z\nat start: idle\nsample 2026-12-09T20:00:00Z: idle\n" +
-		"end 2026-12-09T23:00:00Z\nat end: idle\nfastchess exit 0\n"
+		"end 2026-12-09T20:02:00Z\nat end: idle\nfastchess exit 0\n"
 )
 
 type playedGame struct {

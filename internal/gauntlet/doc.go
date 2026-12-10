@@ -60,17 +60,27 @@
 // script checks the machine before and after fastchess and samples it about
 // every 60 s while fastchess plays, the first sample as the block starts. A
 // state is "idle", or the classes it saw, each once, in the form
-// "stone: <names>; engines: <names>; tools: <names>". stone is the run's own
-// Stone binary, which only the checks report: it is still running after
-// fastchess, which waits for its engines to exit, has ended, so Stone may not
-// have exited on quit. engines are any other engine, any anchor's binary
-// other than the block's own, and a second fastchess. tools are Python, Go,
-// the compiler, linker, linter and Go tests. A block whose block.txt has no
-// sample or no end check, saw the run's own Stone, or saw an engine is
+// "stone: <names>; anchor: <names>; engines: <names>; tools: <names>". stone
+// is the run's own Stone binary and anchor the block's own anchor, which
+// only the checks report: either one still running after fastchess has
+// ended (fastchess waits for its engines to exit) did not exit on quit.
+// engines are any other engine, any anchor's binary other than the block's
+// own, any program in the anchors' common folder, and a second fastchess.
+// tools are Python, Go, the compiler, linker, linter and Go tests. The
+// script compares paths in the form cygpath -m gives, where it exists, and
+// paths and names in any case without a final ".exe": Windows lists native
+// programs started from a POSIX shell by their POSIX path, under its mounts
+// and without the ".exe". A block whose block.txt has no sample or no end
+// check, has two consecutive times among start, samples and end more than
+// three sampling intervals apart (sampling stopped, or the machine slept),
+// saw the run's own Stone or the block's own anchor, or saw an engine is
 // invalid and is replayed; the run's own Stone, if it happens again, asks
-// for Stone to be fixed. Tools only ask, in a REVIEW line, for the block's
-// games to be read before the result is published. Any other line makes
-// block.txt unreadable, naming its line.
+// for Stone to be fixed. The sampler ends before the end time is taken, so
+// the times are in order, and the one late sample a Ctrl-C may leave just
+// before the end counts like any other. Tools only ask, in a REVIEW line,
+// for the block's games to be read before the result is published. Any
+// other line, or a time in another form, makes block.txt unreadable, naming
+// its line.
 //
 // BlockStatuses judges each block on its own, for scripts/gauntlet.sh to
 // decide what to play: missing when it has no identity.txt; stone-fault when

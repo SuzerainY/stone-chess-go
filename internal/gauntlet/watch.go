@@ -12,24 +12,42 @@ import (
 )
 
 const (
-	BlockFile        = "block.txt"
-	idleState        = "idle"
-	classSeparator   = "; "
-	labelSeparator   = ": "
-	samplePrefix     = "sample "
-	sampleTimeLayout = "2006-01-02T15:04:05Z"
+	BlockFile       = "block.txt"
+	idleState       = "idle"
+	classSeparator  = "; "
+	labelSeparator  = ": "
+	samplePrefix    = "sample "
+	exitPrefix      = "fastchess exit "
+	timeLayout      = "2006-01-02T15:04:05Z"
+	sampleInterval  = 60 * time.Second
+	maxSamplingGap  = 3 * sampleInterval
+	replayThisBlock = "; replay this block"
+	missingSamples  = BlockFile + " has no sample of the machine during the block" + replayThisBlock
+	missingEndCheck = BlockFile + " has no end check" + replayThisBlock
+	samplingStopped = "sampling stopped: nothing was recorded from %s to %s, more than %v apart," +
+		" so the machine was not watched" + replayThisBlock
+	ownStoneLeft = "the run's own Stone (%s) was still running %s: did Stone not exit on quit?" +
+		" Replay this block, and if it happens again, fix Stone"
+	ownAnchorLeft   = "the block's own anchor (%s) was still running %s: it did not exit on quit" + replayThisBlock
+	otherEnginesRan = "other engines ran (%s), first %s, in %d of %d checks and samples:" +
+		" the machine was not idle" + replayThisBlock
+	toolsRan = "tools ran (%s), first %s, in %d of %d checks and samples;" +
+		" read the block's games for time losses and slow moves before publishing"
 )
 
 type watchClass uint8
 
 const (
 	ownStone watchClass = iota
+	ownAnchor
 	otherEngines
 	otherTools
 	numWatchClasses
 )
 
-var watchClasses = map[string]watchClass{"stone": ownStone, "engines": otherEngines, "tools": otherTools}
+var watchClasses = map[string]watchClass{
+	"stone": ownStone, "anchor": ownAnchor, "engines": otherEngines, "tools": otherTools,
+}
 
 var checkLines = [...]struct {
 	prefix string
@@ -40,13 +58,14 @@ var checkLines = [...]struct {
 	{"at end: ", "at the end check", true},
 }
 
-var recordPrefixes = [...]string{"start ", "end ", "fastchess exit "}
+var timePrefixes = [...]string{"start ", "end "}
 
 var (
 	errWatch      = errors.New("bad " + BlockFile)
 	errWatchLine  = errors.New(`want "start", "at start:", "sample <time>:", "end", "at end:" or "fastchess exit"`)
-	errWatchState = errors.New(`want "idle", or "stone", "engines" or "tools", then ": " and the names, joined by "; "`)
-	errSampleTime = errors.New("want the sample time in UTC, as " + sampleTimeLayout)
+	errWatchState = errors.New(`want "idle", or "stone", "anchor", "engines" or "tools", then ": " and the` +
+		` names, joined by "; "`)
+	errWatchTime = errors.New("want the time in UTC, as " + timeLayout)
 )
 
 type sighting struct {
@@ -59,6 +78,7 @@ type watch struct {
 	samples   int
 	looks     int
 	ended     bool
+	times     []time.Time
 	sightings [numWatchClasses]sighting
 }
 
@@ -98,10 +118,24 @@ func (w *watch) add(text string) error {
 	if rest, ok := strings.CutPrefix(text, samplePrefix); ok {
 		return w.addSample(rest)
 	}
-	if slices.ContainsFunc(recordPrefixes[:], func(p string) bool { return strings.HasPrefix(text, p) }) {
+	for _, prefix := range timePrefixes {
+		if stamp, ok := strings.CutPrefix(text, prefix); ok {
+			return w.addTime(stamp)
+		}
+	}
+	if strings.HasPrefix(text, exitPrefix) {
 		return nil
 	}
 	return errWatchLine
+}
+
+func (w *watch) addTime(stamp string) error {
+	t, err := time.Parse(timeLayout, stamp)
+	if err != nil {
+		return fmt.Errorf("%q: %w", stamp, errWatchTime)
+	}
+	w.times = append(w.times, t)
+	return nil
 }
 
 func (w *watch) addSample(rest string) error {
@@ -109,8 +143,8 @@ func (w *watch) addSample(rest string) error {
 	if !ok {
 		return errWatchLine
 	}
-	if _, err := time.Parse(sampleTimeLayout, stamp); err != nil {
-		return fmt.Errorf("%q: %w", stamp, errSampleTime)
+	if err := w.addTime(stamp); err != nil {
+		return err
 	}
 	w.samples++
 	return w.observe("in the sample at "+stamp, state)
@@ -149,29 +183,69 @@ func (s *sighting) see(when string, names []string) {
 
 func (w *watch) problems() []string {
 	var out []string
-	if w.samples == 0 {
-		out = append(out, BlockFile+" has no sample of the machine during the block; replay this block")
-	}
-	if !w.ended {
-		out = append(out, BlockFile+" has no end check; replay this block")
-	}
-	if s := w.sightings[ownStone]; s.count > 0 {
-		out = append(out, fmt.Sprintf("the run's own Stone (%s) was still running %s: did Stone not exit on"+
-			" quit? Replay this block, and if it happens again, fix Stone", strings.Join(s.names, " "), s.first))
-	}
-	if s := w.sightings[otherEngines]; s.count > 0 {
-		out = append(out, fmt.Sprintf("other engines ran (%s), first %s, in %d of %d checks and samples:"+
-			" the machine was not idle; replay this block", strings.Join(s.names, " "), s.first, s.count, w.looks))
+	for _, rule := range [...]func(*watch) string{
+		noSample, noEndCheck, samplingGap, ownStoneLeftRunning, ownAnchorLeftRunning, otherEnginesRunning,
+	} {
+		if problem := rule(w); problem != "" {
+			out = append(out, problem)
+		}
 	}
 	return out
 }
 
-func (w *watch) reviews() []string {
-	s := w.sightings[otherTools]
-	if s.count == 0 {
-		return nil
+func noSample(w *watch) string {
+	if w.samples > 0 {
+		return ""
 	}
-	return []string{fmt.Sprintf("tools ran (%s), first %s, in %d of %d checks and samples; read the block's"+
-		" games for time losses and slow moves before publishing", strings.Join(s.names, " "), s.first, s.count,
-		w.looks)}
+	return missingSamples
+}
+
+func noEndCheck(w *watch) string {
+	if w.ended {
+		return ""
+	}
+	return missingEndCheck
+}
+
+func samplingGap(w *watch) string {
+	for i := 1; i < len(w.times); i++ {
+		if w.times[i].Sub(w.times[i-1]) > maxSamplingGap {
+			return fmt.Sprintf(samplingStopped, w.times[i-1].Format(timeLayout), w.times[i].Format(timeLayout),
+				maxSamplingGap)
+		}
+	}
+	return ""
+}
+
+func ownStoneLeftRunning(w *watch) string {
+	return w.sightings[ownStone].describe(ownStoneLeft)
+}
+
+func ownAnchorLeftRunning(w *watch) string {
+	return w.sightings[ownAnchor].describe(ownAnchorLeft)
+}
+
+func (s *sighting) describe(format string) string {
+	if s.count == 0 {
+		return ""
+	}
+	return fmt.Sprintf(format, strings.Join(s.names, " "), s.first)
+}
+
+func otherEnginesRunning(w *watch) string {
+	return w.sightings[otherEngines].tally(otherEnginesRan, w.looks)
+}
+
+func (s *sighting) tally(format string, looks int) string {
+	if s.count == 0 {
+		return ""
+	}
+	return fmt.Sprintf(format, strings.Join(s.names, " "), s.first, s.count, looks)
+}
+
+func (w *watch) reviews() []string {
+	if review := w.sightings[otherTools].tally(toolsRan, w.looks); review != "" {
+		return []string{review}
+	}
+	return nil
 }
