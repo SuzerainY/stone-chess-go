@@ -1,6 +1,6 @@
 # Stone Chess Roadmap
 
-Stone Chess is a UCI chess engine written in Go. It will play blitz and rapid on Lichess as a BOT account. The goal is **the top 100 of the CCRL Blitz and CCRL 40/15 rating lists on one CPU: ≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15**. On the way it passes **2700+ human-equivalent (FIDE) strength**, which is stronger than all but a handful of human grandmasters.
+Stone Chess is a UCI chess engine written in Go. It will play blitz and rapid on Lichess as a BOT account. The goal is **the top 100 of the CCRL Blitz and CCRL 40/15 rating lists on one CPU: ≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15**.
 
 This document lists what has to be true for the engine to reach that goal, in the order we should build it. Section 2 describes the pillars the engine rests on. Section 3 lists the phases, each with what to build, what to set up and exit criteria. A phase is done only when its exit criteria are met. Elo numbers are rough guides, not promises.
 
@@ -8,23 +8,17 @@ This document lists what has to be true for the engine to reach that goal, in th
 
 ## 1. Defining and measuring the goal
 
-### 1.1 The goal, and what "2700+" means
+### 1.1 The goal, and how we measure it
 
-- **Headline target:** playing strength equal to a **2700 FIDE** human. This target is about real strength. A number on the Lichess site is not the goal.
-- **We have three rating scales, and they don't line up:**
-  1. **Human FIDE:** the target.
-  2. **Engine rating lists (CCRL Blitz):** what we measure ourselves against.
-  3. **Lichess BOT rating:** what the public sees.
+- **The goal is real strength, measured on the engine rating lists.** A number on the Lichess site is not the goal.
+- **We have two rating scales, and they don't line up:**
+  1. **Engine rating lists (CCRL Blitz and 40/15):** the goal, and what we measure ourselves against.
+  2. **Lichess BOT rating:** what the public sees.
 - **Lichess bot ratings bunch together at the top.** The [Computer Chess Index](https://computer-chess-index.github.io/cci/Lichess-CCI-Bots.html) ran the same engines both in controlled engine matches and on Lichess, rated in 2026. Its scale sets a random-move engine at 0, and it is not tied to CCRL, so only the gaps between engines carry over:
   - A Stockfish 18 bot rated 3521 on CCI plays about **2965–2995** on Lichess. The same engine weakened to 3031 CCI plays about **2590–2677**.
   - A Reckless 0.9 bot rated 3237–3460 CCI plays about **2718–2864** on Lichess.
   - The site's rough fit is `Lichess ≈ CCI / 1.82 + 1000`. **An engine gap of about 180 points shrinks to about 100 on Lichess.** The maintainer notes that this fit puts top engines near 3000 while top humans are near 2800, and that this doesn't add up ([discussion](https://github.com/computer-chess-index/cci/discussions/2)).
-  - **So bots playing at 2700–2900 on Lichess are modern NNUE engines far stronger than any human.** Their Lichess numbers greatly understate their human-equivalent strength. Most of their games are against other engines, so the human-scale gap never shows up in their ratings.
-- **Converting human ratings to engine ratings (rough):** published estimates disagree, and none is well tested.
-  - An engine at 2800–2900 CCRL scored about **2850 FIDE** against titled players, but in few games ([talkchess](https://talkchess.com/viewtopic.php?p=915806)).
-  - Larry Kaufman, a grandmaster and engine developer, considers CCRL conservative by FIDE standards, meaning CCRL ratings understate human-equivalent strength. One proposed fit puts **2800 FIDE ≈ 2800 CCRL** ([talkchess](https://talkchess.com/viewtopic.php?p=802475)).
-  - Engines also tend to score better against humans than against other engines.
-  - **Taken together: 2700 FIDE ≈ 2650–2850 CCRL Blitz.**
+  - **So bots playing at 2700–2900 on Lichess are modern NNUE engines far stronger than any human.** Their Lichess numbers compress real strength gaps, so a Lichess rating says little about an engine's CCRL strength.
 - **Our targets:**
   - **Main measure:** estimated CCRL Blitz rating, from our own gauntlets against reference engines with published CCRL ratings.
   - **Goal: the top 100 of CCRL Blitz and CCRL 40/15, on one CPU.** On the December 2026 lists (single-CPU engines, best versions only), the 100th engine is rated 3530 on CCRL Blitz and 3467 on CCRL 40/15. The goal is pinned to **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15** on that scale, and the anchors' ratings are frozen from the same lists. The margin covers part of the systematic error between our gauntlet's conditions and CCRL's own testing.
@@ -32,12 +26,10 @@ This document lists what has to be true for the engine to reach that goal, in th
     - **The cutoff rises every year.** Being listed in the top 100 at the time is a confirmation, not the gate: CCRL's volunteer testers choose which engines to test and when.
     - **CCRL 40/15** is a long time control on our hardware: a 40/15 gauntlet takes about 3–7 days of the 5800X. It runs at MAJOR releases and phase exits from Phase 6 on; CCRL Blitz stays the routine measure.
   - **Milestones on the way:**
-    - **The human-2700 line: ≥ 2900 CCRL Blitz**, the top of the range above plus some margin. It is announced with the MINOR release that passes it.
     - **≥ 3000 CCRL Blitz.**
     - **About 3300 CCRL Blitz:** the strongest Go engine so far (Zahak, below).
   - **The Chess960 and Chess324 lists are side benefits, not goals.** Our goal, milestones and Lichess play are standard chess. On the December 2026 lists, the CCRL 40/2 FRC (Chess960) top 100 starts at about 3050 CCRL Blitz-equivalent, and the CCRL Chess324 list rates only invited engines, the weakest at about 3650. Being listed depends on the testers.
-  - **Lichess bot rating is for monitoring only.** At human-2700 strength, expect it to sit below the 2700–2900 band of the top bots, probably somewhere in the 2400s–2600s. That is an extrapolation, not a measurement. Use the rating to catch regressions and deployment problems, not to judge whether we met the goal.
-  - **Direct human evidence:** if titled human players challenge the bot, our record against them is the closest test of human-equivalent strength. Record and report it, but expect too few games to prove much.
+  - **Lichess bot rating is for monitoring only.** Bot ratings bunch together at the top, so it cannot track our CCRL progress. Use the rating to catch regressions and deployment problems, not to judge whether we met the goal.
 - **Lichess leaderboard rules** (if we want to appear on it): at least 30 rated games, a rated game in the last week, and rating deviation under 75 ([source](https://lichess.org/team/leaderboards-of-bots-and-engines)).
 
 ### 1.2 Reference point: a Go engine has done this
@@ -54,7 +46,7 @@ This document lists what has to be true for the engine to reach that goal, in th
 | 9.x | 3278 | NNUE and search refined (3406 on 8 CPUs) |
 
 Takeaways:
-1. Go can reach the human-2700 line. Zahak passed both 2900 and 3000 on one core. No Go engine has yet reached the top-100 goal, about 250 above Zahak's best.
+1. Go can pass 3000 CCRL Blitz. Zahak passed both 2900 and 3000 on one core. No Go engine has yet reached the top-100 goal, about 250 above Zahak's best.
 2. A strong hand-written evaluation tops out around 2700–2800. The jump to 3000+ came with NNUE.
 3. Most of the gain came from many small changes, each tested in engine-vs-engine matches.
 
@@ -193,7 +185,7 @@ Three jobs need compute:
 | 3 | Test infrastructure | (method) |
 | 4 | Search core | ~2300–2500 |
 | 5 | Evaluation, first NNUE, dedicated bot host | ~2450–2650 with the tuned HCE (`v1.0.0`); ~2600–2850 with the first NNUE (`v2.0.0`) |
-| 6 | Strength scaling | **≥ 2900 = human-2700 line**, exit about 3200 |
+| 6 | Strength scaling | **≥ 3000** on the way, exit about 3200 |
 | 7 | Production on Lichess | Lichess rating stable and free of time losses |
 | 8 | Top 100 on CCRL | **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU** (`v3.0.0`) |
 
@@ -320,11 +312,11 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 ### Phase 6: Strength scaling
 - **Build:** bigger nets, king and output buckets, more and better data (adding self-play), AVX2 inference (P8), singular extensions, correction histories, SPSA tuning through OpenBench, Lazy SMP.
 - **Set up:** OpenBench; add testing capacity when testing limits progress (P9); the SPRT book calibration when its trigger fires (P6).
-- **Exit criteria:** gauntlet estimate **about 3200 CCRL Blitz**, passing the human-2700 line (≥ 2900) on the way.
+- **Exit criteria:** gauntlet estimate **about 3200 CCRL Blitz**, passing ≥ 3000 on the way.
 
 ### Phase 7: Production on Lichess
 - **Build and set up:** Syzygy tablebases, pondering, an opening book, move overhead tuned per time control, and monitoring (P7).
-- **Exit criteria:** the bot plays rated blitz and rapid until its rating deviation qualifies for the leaderboard, with no time losses. Results against titled human players are recorded as supporting evidence of human-equivalent strength.
+- **Exit criteria:** the bot plays rated blitz and rapid until its rating deviation qualifies for the leaderboard, with no time losses.
 
 ### Phase 8: Top 100 on CCRL
 - **Build:**
@@ -346,9 +338,8 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 | Time losses and disconnects on Lichess | Move overhead tuned per time control, stress tests at blitz with no increment, game-log monitoring, a dedicated bot host from Phase 5 |
 | Home internet or power is unreliable for the bot | Watch for disconnects in the game logs; fall back to an EU VPS with dedicated cores (P9) |
 | One PC shared by the bot, testing and data generation (Phases 0–4) | Schedule the jobs; the bot plays in set time slots |
-| Lichess bot rating understates human-equivalent strength (bot ratings bunch together at the top) | Use the CCRL gauntlet as the measure; use the Lichess rating only to catch problems; use results against titled humans as supporting evidence |
-| Estimates of how CCRL maps to human ratings disagree | Aim for the top of the 2650–2850 range (≥ 2900), and update the line if better human-vs-engine data appears |
-| The top-100 goal is beyond any Go engine so far, and gains near 3500 come a few Elo at a time | Pin the goal to fixed numbers on a dated scale; keep the 2900, 3000 and 3300 milestones as checkpoints; add testing capacity before Phase 8 |
+| Lichess bot ratings bunch together at the top and don't track CCRL strength | Use the CCRL gauntlet as the measure; use the Lichess rating only to catch problems |
+| The top-100 goal is beyond any Go engine so far, and gains near 3500 come a few Elo at a time | Pin the goal to fixed numbers on a dated scale; keep the 3000 and 3300 milestones as checkpoints; add testing capacity before Phase 8 |
 | Not enough compute for data generation and testing | Bootstrap with public data; generate at fixed nodes; spend the planned $50–100 a month on data-generation bursts first and on bare-metal testing capacity from Phase 6 (P9) |
 | Poor-quality training data | Filter positions; SPRT every dataset; log each net's data sources |
 | Experimental Go SIMD API changes | Keep it behind build tags, with a scalar fallback that is always tested; Go upgrades go through the same tests as engine changes |
