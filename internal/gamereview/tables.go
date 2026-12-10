@@ -28,20 +28,54 @@ var movesHeader = []string{
 
 var flagsHeader = []string{"game", "ply", "check", "value", "threshold"}
 
-func gamesTable(reviews []review) table {
-	t := table{name: gamesFile, header: gamesHeader}
+type gameColumns struct {
+	header []string
+	cells  func(r *review) []string
+}
+
+type moveColumns struct {
+	header []string
+	cells  func(r *review, m *move) []string
+}
+
+type layout struct {
+	games   []gameColumns
+	moves   []moveColumns
+	checks  []check
+	summary []summaryPart
+}
+
+var scanLayout = layout{
+	games:   []gameColumns{{gamesHeader, gameRow}},
+	moves:   []moveColumns{{movesHeader, moveRow}},
+	checks:  scanChecks,
+	summary: summaryParts,
+}
+
+func gamesTable(reviews []review, columns []gameColumns) table {
+	t := table{name: gamesFile}
+	for _, c := range columns {
+		t.header = append(t.header, c.header...)
+	}
 	for i := range reviews {
-		r := &reviews[i]
-		lastCP, lastMate := lastEvalCells(r)
-		t.add(
-			r.id, r.start.UTC().Format(isoLayout), colourNames[r.stone], opponentKind(r),
-			r.tags[eloTags[r.opponent()]], r.tags[eloTags[r.stone]], r.ratingAfter,
-			ratedText(r.tags[eventTag]), r.timeControl.text, r.result(), r.end, r.tags[terminationTag],
-			strconv.Itoa(len(r.moves)), strconv.Itoa(r.stoneMoveCount()), lastCP, lastMate,
-			r.tags[ecoTag], r.tags[openingTag], openingKey(r, openingPlies), openingKey(r, rollupPlies),
-		)
+		var row []string
+		for _, c := range columns {
+			row = append(row, c.cells(&reviews[i])...)
+		}
+		t.add(row...)
 	}
 	return t
+}
+
+func gameRow(r *review) []string {
+	lastCP, lastMate := lastEvalCells(r)
+	return []string{
+		r.id, r.start.UTC().Format(isoLayout), colourNames[r.stone], opponentKind(r),
+		r.tags[eloTags[r.opponent()]], r.tags[eloTags[r.stone]], r.ratingAfter,
+		ratedText(r.tags[eventTag]), r.timeControl.text, r.result(), r.end, r.tags[terminationTag],
+		strconv.Itoa(len(r.moves)), strconv.Itoa(r.stoneMoveCount()), lastCP, lastMate,
+		r.tags[ecoTag], r.tags[openingTag], openingKey(r, openingPlies), openingKey(r, rollupPlies),
+	}
 }
 
 func lastEvalCells(r *review) (string, string) {
@@ -52,12 +86,19 @@ func lastEvalCells(r *review) (string, string) {
 	return scoreCells(last.score)
 }
 
-func movesTable(reviews []review) table {
-	t := table{name: movesFile, header: movesHeader}
+func movesTable(reviews []review, columns []moveColumns) table {
+	t := table{name: movesFile}
+	for _, c := range columns {
+		t.header = append(t.header, c.header...)
+	}
 	for i := range reviews {
 		r := &reviews[i]
 		for j := range r.moves {
-			t.add(moveRow(r, &r.moves[j])...)
+			var row []string
+			for _, c := range columns {
+				row = append(row, c.cells(r, &r.moves[j])...)
+			}
+			t.add(row...)
 		}
 	}
 	return t

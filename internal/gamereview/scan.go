@@ -17,12 +17,19 @@ func Scan(sel Selection, out string) (int, error) {
 	if err := os.Mkdir(out, dirPerm); err != nil {
 		return 0, fmt.Errorf("output directory: %w", withoutPath(err))
 	}
-	for _, t := range scanTables(reviews) {
-		if err := t.write(out); err != nil {
-			return 0, err
-		}
+	if err := writeTables(out, reviews, &scanLayout); err != nil {
+		return 0, err
 	}
 	return len(reviews), nil
+}
+
+func writeTables(out string, reviews []review, l *layout) error {
+	for _, t := range tables(reviews, l) {
+		if err := t.write(out); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func selectReviews(sel Selection) ([]review, error) {
@@ -81,7 +88,10 @@ func checkSelected(sel Selection, n int) error {
 	}
 }
 
-func scanTables(reviews []review) []table {
-	flags := scanFlags(reviews)
-	return []table{gamesTable(reviews), movesTable(reviews), flagsTable(flags), summaryTable(reviews, flags)}
+func tables(reviews []review, l *layout) []table {
+	flags := reviewFlags(reviews, l.checks)
+	return []table{
+		gamesTable(reviews, l.games), movesTable(reviews, l.moves), flagsTable(flags),
+		summaryTable(reviews, flags, l.summary),
+	}
 }

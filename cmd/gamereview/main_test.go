@@ -2,7 +2,9 @@ package main
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -15,7 +17,8 @@ const games = "../../internal/gamereview/testdata/scan"
 func TestScanWritesItsTablesAndReportsTheCount(t *testing.T) {
 	var out strings.Builder
 	dir := filepath.Join(t.TempDir(), "out")
-	if err := run([]string{"scan", "-out", dir, "-since", "2026-12-01T00:00:00Z", games}, &out); err != nil {
+	args := []string{"scan", "-out", dir, "-since", "2026-12-01T00:00:00Z", games}
+	if err := run(t.Context(), args, &out); err != nil {
 		t.Fatalf("run: %v", err)
 	}
 	if got, want := out.String(), "scanned 6 games\n"; got != want {
@@ -41,18 +44,80 @@ func TestBadCommandLinesAreRejected(t *testing.T) {
 		want error
 	}{
 		{"no command", nil, errCommand},
-		{"unknown command", []string{"batch"}, errCommand},
+		{"unknown command", []string{"review"}, errCommand},
 		{"no -out", []string{"scan", games}, errOut},
 		{"no input", []string{"scan", "-out", "o"}, errInputs},
 	}
 	for _, c := range cases {
-		if err := run(c.args, &strings.Builder{}); !errors.Is(err, c.want) {
+		if err := run(t.Context(), c.args, &strings.Builder{}); !errors.Is(err, c.want) {
 			t.Errorf("%s: run = %v, want %v", c.name, err, c.want)
 		}
 	}
 	for _, args := range [][]string{{"scan", "-since", "yesterday", "-out", "o", games}, {"scan", "-bogus"}} {
-		if err := run(args, &strings.Builder{}); err == nil {
+		if err := run(t.Context(), args, &strings.Builder{}); err == nil {
 			t.Errorf("run(%q) succeeded", args)
 		}
+	}
+}
+
+func TestParseBatchReadsTheOracleAndItsDefaults(t *testing.T) {
+	a, err := parseBatch([]string{"-out", "o", "-oracle", "engine", "-option", "SyzygyPath=/tb", "-option", "X=", "g"})
+	want := gamereview.Oracle{
+		Path: "engine", Nodes: 1_000_000, Hash: 256, Jobs: 1,
+		Options: []gamereview.Option{{Name: "SyzygyPath", Value: "/tb"}, {Name: "X", Value: ""}},
+	}
+	if err != nil || a.out != "o" || !reflect.DeepEqual(a.oracle, want) || strings.Join(a.sel.Paths, ",") != "g" {
+		t.Errorf("parseBatch = %+v, %v; want oracle %+v", a, err, want)
+	}
+	a, err = parseBatch([]string{"-out", "o", "-oracle", "e", "-nodes", "5", "-hash", "64", "-jobs", "4", "g"})
+	if err != nil || a.oracle.Nodes != 5 || a.oracle.Hash != 64 || a.oracle.Jobs != 4 {
+		t.Errorf("parseBatch = %+v, %v; want nodes 5, hash 64, jobs 4", a.oracle, err)
+	}
+}
+
+func TestBadBatchCommandLinesAreRejected(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+		want error
+	}{
+		{"no oracle", []string{"-out", "o", "g"}, errOracle},
+		{"zero nodes", []string{"-out", "o", "-oracle", "e", "-nodes", "0", "g"}, errPositive},
+		{"zero hash", []string{"-out", "o", "-oracle", "e", "-hash", "0", "g"}, errPositive},
+		{"zero jobs", []string{"-out", "o", "-oracle", "e", "-jobs", "0", "g"}, errPositive},
+		{"option without =", []string{"-out", "o", "-oracle", "e", "-option", "Hash", "g"}, errOption},
+		{"option without a name", []string{"-out", "o", "-oracle", "e", "-option", "=1", "g"}, errOption},
+		{"no -out", []string{"-oracle", "e", "g"}, errOut},
+		{"no input", []string{"-out", "o", "-oracle", "e"}, errInputs},
+	}
+	for _, c := range cases {
+		if _, err := parseBatch(c.args); !errors.Is(err, c.want) {
+			t.Errorf("%s: parseBatch = %v, want %v", c.name, err, c.want)
+		}
+	}
+}
+
+func TestOptionRefusesWhatBatchOwnsInAnyCase(t *testing.T) {
+	cases := map[string]string{
+		"Threads=4": "use -jobs", "threads=1": "use -jobs", "HASH=64": "use -hash", "MultiPV=2": "batch sets it",
+	}
+	for option, instead := range cases {
+		_, err := parseBatch([]string{"-out", "o", "-oracle", "e", "-option", option, "g"})
+		if !errors.Is(err, errOwned) || !strings.Contains(err.Error(), instead) {
+			t.Errorf("-option %s: parseBatch = %v, want %v saying %q", option, err, errOwned, instead)
+		}
+	}
+}
+
+func TestBatchReportsAnOracleThatWillNotStart(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "out")
+	missing := filepath.Join(t.TempDir(), "no-such-engine")
+	err := run(t.Context(), []string{"batch", "-out", dir, "-oracle", missing, "-since", "2026-12-01T00:00:00Z", games},
+		&strings.Builder{})
+	if err == nil {
+		t.Fatal("run succeeded with a missing oracle")
+	}
+	if _, statErr := os.Stat(dir); !errors.Is(statErr, os.ErrNotExist) {
+		t.Errorf("output directory left behind: %v", statErr)
 	}
 }

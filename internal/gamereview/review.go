@@ -20,6 +20,7 @@ type review struct {
 	rules       ruleSet
 	end         string
 	ratingAfter string
+	oracle      []oracleEval
 	replay
 }
 
