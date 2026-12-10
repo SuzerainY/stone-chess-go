@@ -39,6 +39,7 @@ case $1 in
             echo '#!/bin/sh'
             echo '[ "$1" = bench ] || exit 2'
             echo 'count=$(cat "$0.count" 2> /dev/null || echo 0)'
+            echo 'echo "$*" >> "$0.args"'
             echo 'echo $((count + 1)) > "$0.count"'
             echo "echo \"$(cat name)\" >> \"\$FAKE_LOG\""
             echo "set -- $(cat nps)"
@@ -127,6 +128,12 @@ expect 0 "a clear speed-up passes" base "$tmp/out"
 contains "the trailer gives medians, gain, rounds, spreads and PGO" \
     "NPS: 6.20M → 6.85M (+10.5%), median of 7 interleaved rounds, spread 0.0%/0.0%, PGO off/off, "
 contains "the bench count is printed" "Bench: 13333455"
+if [ "$(sort -u "$tmp/out/stone-new.args")" = "bench" ]; then
+    echo "ok   a single process runs bench at its fingerprint hash"
+else
+    echo "FAIL a single process runs bench at its fingerprint hash: $(sort -u "$tmp/out/stone-new.args" | paste -s -d '|' -)"
+    failures=$((failures + 1))
+fi
 runs "a warm-up round, then the order reverses every other round" \
     "new base base new new base base new new base base new new base base new"
 
@@ -162,7 +169,13 @@ contains "the trailer names the control" "spread 0.0%/0.0%, control -0.3%, PGO o
 
 repository 6200000 6850000
 expect 0 "the concurrent mode passes" --concurrent 3 base "$tmp/out"
-contains "the trailer names the concurrency" "PGO off/off, 3 concurrent"
+contains "the trailer names the concurrency and the hash" "PGO off/off, 3 concurrent, hash 256 MB"
+if [ "$(sort -u "$tmp/out/stone-new.args")" = "bench 256" ]; then
+    echo "ok   concurrent runs bench with a 256 MB hash"
+else
+    echo "FAIL concurrent runs bench with a 256 MB hash: $(sort -u "$tmp/out/stone-new.args" | paste -s -d '|' -)"
+    failures=$((failures + 1))
+fi
 if [ "$(grep -c base "$FAKE_LOG")" -eq 24 ] && [ "$(grep -c new "$FAKE_LOG")" -eq 24 ]; then
     echo "ok   each concurrent round runs every build in parallel copies"
 else
