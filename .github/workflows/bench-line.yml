@@ -34,9 +34,11 @@ jobs:
       - name: Bench of the base
         id: base
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
         run: |
-          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          base=$(sh scripts/ci/base.sh "$EVENT" "$BEFORE")
+          git worktree add --detach "$RUNNER_TEMP/base" "$base"
           if [ -d "$RUNNER_TEMP/base/cmd/stone" ]; then
             (cd "$RUNNER_TEMP/base" && go build -o "$RUNNER_TEMP/stone-base" ./cmd/stone)
             nodes=$("$RUNNER_TEMP/stone-base" bench | awk '/ nodes / { n = $1 } END { print n }')

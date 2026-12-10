@@ -20,14 +20,7 @@ in_docs_lane() {
     return 1
 }
 
-case "$event" in
-    pull_request)
-        git rev-parse -q --verify HEAD^2 > /dev/null || full "HEAD is not the pull request's merge commit."
-        base=HEAD^1
-        ;;
-    push) base="$before" ;;
-    *) full "A $event run checks everything." ;;
-esac
+base=$(sh "$(dirname "$0")/base.sh" "$event" "$before") || full "With no base commit, everything is checked."
 
 changed=$(git diff --no-renames --name-only "$base" HEAD --) || full "git diff $base HEAD failed."
 [ -n "$changed" ] || full "No file changed."

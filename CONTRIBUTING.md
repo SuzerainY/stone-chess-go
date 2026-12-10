@@ -98,6 +98,7 @@ Trailers go at the end of the message, one per line, in `Key: value` form.
 | `Bench:` | **Every commit on `main`**, once the `bench` command exists (Roadmap Phase 0) | `Bench: 4372855` |
 | `STC:` | The bench count changed | `STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 8+0.08` |
 | `LTC:` | Search, pruning, time-management and `net` changes; any change that claims a gain at depth | `LTC: +9.80 ± 5.00 nElo, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 7012 games, 40+0.4` |
+| `Base bench:` | The bench count changed. `sprt.sh` prints it with its result; add it by hand for an OpenBench result, from the base build's bench count | `Base bench: 4310228` |
 | `NPS:` | `perf` commits | `NPS: 1.21M → 1.34M (+10.7%), median of 5 bench runs` |
 | `Net:` | `net` commits | `Net: stone-3f9a1c0e2b7d.nnue` |
 | `Data:` | `net` commits | `Data: lichess-2026-10 positions rescored at 5k nodes, 1.2B; self-play v0.7, 400M` |
@@ -114,6 +115,7 @@ to move has only pawns, and right after another null move.
 
 STC: +32.10 ± 9.80 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 2468 games, 8+0.08
 LTC: +28.40 ± 8.10 nElo, LLR 2.96 (-2.94, 2.94) [0.00, 5.00], 3104 games, 40+0.4
+Base bench: 4310228
 Bench: 4372855
 ```
 
@@ -144,6 +146,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 - While the engine is below about 2500 CCRL (up to Roadmap Phase 4), gainer bounds of `[0, 10]` are acceptable, because early gains are large and wider bounds give results faster.
 - **Running one:** `sh scripts/sprt.sh stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]` builds HEAD and the base with `GOAMD64=v3`, refuses uncommitted changes, plays the SPRT, checks the games for crashes, illegal moves and time losses, and prints the trailer. It tests a gainer at `[0, 10]`, allowed below about 2500 CCRL as above, and a non-regression change at `[-5, 0]`.
 - Copy the trailer from `sprt.sh`, or the result lines from OpenBench, exactly. Don't round them or retype them.
+- **The base the SPRT played against:** `sprt.sh` prints `Base bench: <nodes>`, the base build's bench count, after the trailer. Copy it too. For an OpenBench result, add the line by hand with the bench count of the test's base. When the bench count changed, CI requires the line and fails if it differs from the base branch's count, because then `main` has gained a change to the bench count since the SPRT and the result is stale. Rebase and rerun (section 5).
 - An SPRT that fails can't be rerun until it passes. Change the idea, then test again.
 
 **The gauntlet** estimates Stone's CCRL Blitz rating against reference engines with published CCRL ratings, the anchors (Roadmap P6). It is required at every MINOR release gate (section 7) and at each phase exit, and optional at a PATCH release gate. In Phase 4 it also runs whenever the SPRT gains passed since the last gauntlet add up to about +100 nElo, or a month has passed. After a switch to an unbalanced SPRT book, that +100 is multiplied by the nElo ratio of the calibration's STC time-odds probe, because the same change shows more nElo there. A gauntlet runs before the switch lands, so no sum spans two books. It runs again after any change of hardware, OS, fastchess or anchors.
@@ -262,7 +265,7 @@ Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes unde
 | **Repository rules** `internal/conventions` | Where Go code lives, the comment rule, `doc.go` in every package, the package layers, banned catch-all names ([AGENTS.md](AGENTS.md)) | Runs with `go test ./...` |
 | **Lint** [.golangci.yml](.golangci.yml) | golangci-lint, pinned in `tools/go.mod`: formatting, complexity limits, errors, exhaustive switches, forbidden calls | `go tool -modfile=tools/go.mod golangci-lint run ./...` |
 | **CI** `.github/workflows/ci.yml` | Lint, tests with the race detector, the deep perft set (`make perft-deep`), linux and windows builds. **Lanes** (`scripts/ci/lane.sh`): a change whose every file is under `docs/` or `.claude/`, or is a Markdown file at the root, and none is a `.go` file, `go.mod`, `go.sum` or under a `testdata/` directory, takes the docs lane, which skips these checks. Every other change, any error and an empty diff take the full lane. The required `ci` check passes only if the lane was chosen and every job passed, or was skipped in the docs lane (`scripts/ci/verdict.sh`). Main gets a full run every night. | Automatic |
-| **CI** `.github/workflows/bench-line.yml` | On every PR, including edits of its description, and every push to `main`: benches the head and the base, checks that the `Bench:` line matches the head's count, and requires an `STC:` line when the count differs from the base (`scripts/ci/check-bench.sh`). | Automatic |
+| **CI** `.github/workflows/bench-line.yml` | On every PR, including edits of its description, and every push to `main`: benches the head and the base, checks that the `Bench:` line matches the head's count, and, when the count differs from the base, requires an `STC:` line and a `Base bench:` line equal to the base's count (`scripts/ci/check-bench.sh`). The base is the merge ref's first parent for a PR and the previous commit for a push (`scripts/ci/base.sh`). | Automatic |
 | **CI** `.github/workflows/release.yml` | On a pushed `vX.Y.Z` tag: the release rules of section 7 (`scripts/ci/check-release.sh`), then the binaries, `SHA256SUMS` and the GitHub Release | Automatic |
 | **GitHub settings** (owner sets these once) | See the list below | GitHub repository settings |
 

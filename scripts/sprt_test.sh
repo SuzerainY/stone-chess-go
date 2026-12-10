@@ -145,6 +145,8 @@ run 0 "a passing gainer SPRT at STC passes" "^sprt STC gainer: PASS$" $(stc)
 rm "$repo/untracked"
 holds "the trailer is printed in CONTRIBUTING's format" \
     'grep -Fxq "STC: +18.20 ± 8.90 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 5240 games, 8+0.08" "$tmp/output"'
+holds "the base's bench count follows the trailer" \
+    '[ "$(awk '\''/^STC: / { getline; print; exit }'\'' "$tmp/output")" = "Base bench: 100" ]'
 holds "HEAD is built and benched" 'grep -Fxq "new $new_commit bench 200" "$tmp/output"'
 holds "the base is built and benched" 'grep -Fxq "base $base_commit bench 100" "$tmp/output"'
 argument "both sides are built for x86-64-v3" "go build -trimpath -o $tmp/out/stone-base ./cmd/stone GOAMD64=v3"
