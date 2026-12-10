@@ -136,7 +136,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 | **`perf`** | Bench count unchanged, plus an `NPS:` trailer from `scripts/nps-ab.sh` (below). A claim of 10% or more, or a change to the TT or net memory layout, the GC, time checks or goroutines, also needs a **gainer SPRT at STC**. |
 
 - **The first search** has no earlier engine to test against, so CI waives the `STC:` line only when the base branch's bench count is exactly 0. That PR carries the first search's evidence instead, set out in the [roadmap](docs/roadmap.md) (Phase 2).
-- **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), on the SPRT book named in the roadmap (Phase 2 and P6). Time controls: STC 8+0.08, LTC 40+0.4. `scripts/sprt-settings.sh` holds these settings and the allowed bounds; `sprt.sh` and CI both read it, so a change to them is made there.
+- **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), on the SPRT book named in the roadmap (Phase 2 and P6). Time controls: STC 8+0.08, LTC 40+0.4. Hash: both engines play with 16 MB at STC and 64 MB at LTC; a base from before the transposition table rejects the setting and plays on. `scripts/sprt-settings.sh` holds these settings and the allowed bounds; `sprt.sh` and CI both read it, so a change to them is made there.
 - **The SPRT book:**
   - A change's STC and LTC SPRTs are played on the same book. An SPRT started before a book switch finishes on the old book, and an SPRT that failed is never rerun on another book.
   - Results from different books are never compared or added together. A trailer that names no book was played on `8moves_v3.pgn`.

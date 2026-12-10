@@ -154,6 +154,7 @@ holds "the build worktrees are removed" '[ "$(git -C "$repo" worktree list | wc 
 argument "HEAD's build plays as New" "cmd=$tmp/out/stone-new"
 argument "the base build plays as Base" "cmd=$tmp/out/stone-base"
 argument "STC is 8+0.08" "tc=8+0.08"
+argument "both engines play STC with a 16 MB hash" "option.Hash=16"
 option "the SPRT starts with elo0" -sprt elo0=0
 argument "a gainer's elo1 is 10" "elo1=10"
 argument "alpha is 0.05" "alpha=0.05"
@@ -171,6 +172,7 @@ FAKE_NELO=-1.20 run 0 "a passing non-regression SPRT at LTC passes" "^sprt LTC n
     ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out" 3
 holds "a negative Elo keeps its sign" 'grep -q "^LTC: -1.20 ± 8.90 nElo, .*, 40+0.4$" "$tmp/output"'
 argument "LTC is 40+0.4" "tc=40+0.4"
+argument "both engines play LTC with a 64 MB hash" "option.Hash=64"
 option "a non-regression SPRT starts with elo0 at -5" -sprt elo0=-5
 argument "a non-regression SPRT's elo1 is 0" "elo1=0"
 option "the concurrency argument is passed on" -concurrency 3
