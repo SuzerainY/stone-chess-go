@@ -1,18 +1,20 @@
 #!/bin/sh
-# Checks the Bench line against the code, and the SPRT evidence when the count changed (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes>]
+# Checks the Bench line against the code, and the SPRT evidence when the count changed (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
 
 msg_file="$1"
 head_nodes="$2"
 base_nodes="$3"
+changed_files="$4"
 failures=0
 llr_bound=2.94
 gainer_bounds="0,5"
 nonreg_bounds="-5,0"
 early_gainer_bounds="0,10"
 allowed_bounds="$gainer_bounds $nonreg_bounds $early_gainer_bounds"
+ltc_paths_pattern='^(internal/search|nets)/'
 
 if [ ! -f "$msg_file" ] || [ -z "$head_nodes" ]; then
-    echo "usage: check-bench.sh <message-file> <head-nodes> [<base-nodes>]" >&2
+    echo "usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]" >&2
     exit 2
 fi
 
@@ -89,6 +91,13 @@ message | grep -Eq '^STC: ' ||
     refuse "The bench count changed ($base_nodes -> $head_nodes), so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4."
 
 message | sprt_results || failures=$((failures + 1))
+
+if [ ! -f "$changed_files" ]; then
+    refuse "CI has no list of the changed files, so it can't tell whether an LTC SPRT is required."
+elif ltc_paths=$(grep -E "$ltc_paths_pattern" "$changed_files"); then
+    message | grep -Eq '^LTC: ' ||
+        refuse "The bench count changed and the change touches $(echo "$ltc_paths" | head -n 1), so it needs an LTC SPRT as well. Add the 'LTC:' line (CONTRIBUTING.md section 4)."
+fi
 
 tested=$(trailer_values 'Base bench')
 [ -n "$tested" ] ||
