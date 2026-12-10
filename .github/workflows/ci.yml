@@ -1,4 +1,4 @@
-# Lint, test, build and check the PR's Bench line (CONTRIBUTING.md, sections 4 and 9).
+# Lint, test, build and check the PR's Bench line, with a docs lane that skips the code checks (CONTRIBUTING.md, sections 4 and 9).
 
 name: ci
 
@@ -7,12 +7,33 @@ on:
     types: [opened, edited, synchronize, reopened]
   push:
     branches: [main]
+  schedule:
+    - cron: '23 3 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  ci:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      lane: ${{ steps.lane.outputs.lane }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Choose the lane
+        id: lane
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: echo "lane=$(sh scripts/ci/lane.sh "$EVENT" "$BEFORE")" >> "$GITHUB_OUTPUT"
+
+  checks:
+    needs: changes
+    if: needs.changes.outputs.lane == 'full'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +56,18 @@ jobs:
 
       - name: Build release targets
         run: make release
+
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: tools/go.sum
 
       - name: Bench
         id: head
@@ -60,6 +93,7 @@ jobs:
           fi
 
       - name: Check the Bench line
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
         env:
           EVENT: ${{ github.event_name }}
           PR_TITLE: ${{ github.event.pull_request.title }}
@@ -75,3 +109,18 @@ jobs:
             printf '%s\n' "$COMMIT_MESSAGE" > "$msg"
           fi
           sh scripts/ci/check-bench.sh "$msg" "$HEAD_NODES" "$BASE_NODES"
+
+  ci:
+    needs: [changes, checks, bench]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+
+      - name: Check every job's result
+        env:
+          LANE: ${{ needs.changes.outputs.lane }}
+          NEEDS: ${{ toJSON(needs) }}
+        run: printf '%s' "$NEEDS" | jq -r 'to_entries[] | "\(.key)=\(.value.result)"' | sh scripts/ci/verdict.sh "$LANE"
