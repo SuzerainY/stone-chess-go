@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Stone is a UCI chess engine in Go, aiming for 2700 human-equivalent strength on Lichess. The plan is in [docs/roadmap.md](docs/roadmap.md); branches, commits, testing evidence and releases are in [CONTRIBUTING.md](CONTRIBUTING.md). These rules apply to every change, by people and agents alike, and the parts that can be checked are enforced by tests and lint.
+Stone is a UCI chess engine in Go, aiming for the top 100 of the CCRL Blitz and 40/15 rating lists on one CPU. The plan is in [docs/roadmap.md](docs/roadmap.md); branches, commits, testing evidence and releases are in [CONTRIBUTING.md](CONTRIBUTING.md). These rules apply to every change, by people and agents alike, and the parts that can be checked are enforced by tests and lint.
 
 ## Commands
 
