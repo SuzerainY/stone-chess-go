@@ -111,15 +111,15 @@ func TestProbeFindsAnEntryInAnySlotOfItsBucket(t *testing.T) {
 	for slot := range entriesPerBucket {
 		tt := newTable(1)
 		tt.put(&tt.bucket(key)[slot], key, want)
-		if got, ok := tt.probe(key); !ok || got&^generationMask != want {
-			t.Errorf("slot %d: probe = %#x, %v, want %#x", slot, got, ok, want)
+		if got := tt.probe(key); got&^generationMask != want {
+			t.Errorf("slot %d: probe = %#x, want %#x", slot, got, want)
 		}
 	}
 }
 
 func TestProbeMissesEmptyEntriesAndOtherKeys(t *testing.T) {
 	tt := newTable(1)
-	if _, ok := tt.probe(0); ok {
+	if tt.probe(0) != 0 {
 		t.Fatal("key 0 hits an empty entry")
 	}
 	const key = 0x9e3779b97f4a7c15
@@ -130,7 +130,7 @@ func TestProbeMissesEmptyEntriesAndOtherKeys(t *testing.T) {
 	if tt.bucket(key+1) != b {
 		t.Fatal("the test needs its keys in one bucket")
 	}
-	if _, ok := tt.probe(key); ok {
+	if tt.probe(key) != 0 {
 		t.Fatal("a key hits a full bucket of other keys")
 	}
 }
@@ -141,15 +141,15 @@ func TestClearMakesEveryEntryStaleWithoutTouchingTheTable(t *testing.T) {
 	tt.put(&tt.bucket(key)[0], key, newRecord(noMove, 0, 1, exactBound))
 	before := *tt.bucket(key)
 	tt.clear()
-	if _, ok := tt.probe(key); ok || tt.live(before[0]) {
+	if tt.probe(key) != 0 || tt.live(before[0]) {
 		t.Fatal("an entry from before the clear still hits")
 	}
 	if *tt.bucket(key) != before {
 		t.Fatal("clear wrote to the table")
 	}
 	tt.put(&tt.bucket(key)[1], key, newRecord(noMove, 0, 2, exactBound))
-	if got, ok := tt.probe(key); !ok || got.depth() != 2 {
-		t.Fatalf("probe after a new store = %#x, %v, want depth 2", got, ok)
+	if got := tt.probe(key); got.depth() != 2 {
+		t.Fatalf("probe after a new store = %#x, want depth 2", got)
 	}
 }
 
@@ -162,9 +162,9 @@ func TestAdvanceKeepsEntriesLiveAndAgesThem(t *testing.T) {
 	}
 	tt.put(&tt.bucket(key)[1], key+1, newRecord(noMove, 0, 1, exactBound))
 	b := tt.bucket(key)
-	if _, ok := tt.probe(key); !ok || tt.age(b[0]) != searches || tt.age(b[1]) != 0 {
+	if hit := tt.probe(key); hit == 0 || tt.age(b[0]) != searches || tt.age(b[1]) != 0 {
 		t.Fatalf("after %d searches: hit %v, ages %d and %d, want a hit aged %d and a new entry aged 0",
-			searches, ok, tt.age(b[0]), tt.age(b[1]), searches)
+			searches, hit != 0, tt.age(b[0]), tt.age(b[1]), searches)
 	}
 }
 
@@ -183,7 +183,7 @@ func TestGenerationWrapWipesTheTable(t *testing.T) {
 		t.Fatalf("after the wrap: bucket %v, generation %#x, floor %#x, want a wiped table at the first generation",
 			*tt.bucket(key), tt.generation, tt.floor)
 	}
-	if _, ok := tt.probe(key); ok {
+	if tt.probe(key) != 0 {
 		t.Fatal("an entry from before the wrap hits")
 	}
 }
@@ -215,8 +215,112 @@ func BenchmarkProbe(b *testing.B) {
 			}
 			var r record
 			for b.Loop() {
-				r, _ = tt.probe(rng.Next() ^ uint64(r))
+				r = tt.probe(rng.Next() ^ uint64(r))
 			}
 		})
+	}
+}
+
+const replacedKey = 0x9e3779b97f4a7c15
+
+var (
+	oldMove = chess.NewMove(chess.E2, chess.E4, chess.Normal)
+	newMove = chess.NewMove(chess.D2, chess.D4, chess.Normal)
+)
+
+func TestSameKeyOverwritesUnlessAMuchDeeperEntryFromThisSearchHoldsABound(t *testing.T) {
+	tests := []struct {
+		name        string
+		searches    int
+		oldDepth    int
+		newDepth    int
+		newBound    bound
+		overwritten bool
+	}{
+		{"deeper by the margin, this search, a lower bound", 0, 10, 10 - keptDepthMargin, lowerBound, false},
+		{"deeper by the margin, this search, an upper bound", 0, 10, 10 - keptDepthMargin, upperBound, false},
+		{"deeper by the margin, this search, exact", 0, 10, 10 - keptDepthMargin, exactBound, true},
+		{"deeper by less than the margin", 0, 10, 11 - keptDepthMargin, lowerBound, true},
+		{"deeper by the margin, an earlier search", 1, 10, 10 - keptDepthMargin, lowerBound, true},
+		{"shallower", 0, 3, 8, lowerBound, true},
+	}
+	for _, tt := range tests {
+		tb := newTable(1)
+		tb.store(replacedKey, newRecord(oldMove, 1, tt.oldDepth, exactBound))
+		for range tt.searches {
+			tb.advance()
+		}
+		tb.store(replacedKey, newRecord(newMove, 2, tt.newDepth, tt.newBound))
+		if got := tb.probe(replacedKey); (got.depth() == tt.newDepth) != tt.overwritten {
+			t.Errorf("%s: depth %d after the store, overwritten %v", tt.name, got.depth(), tt.overwritten)
+		}
+	}
+}
+
+func TestAnUpperBoundStoreKeepsTheMoveOfTheSameKey(t *testing.T) {
+	tb := newTable(1)
+	tb.store(replacedKey, newRecord(oldMove, 1, 3, lowerBound))
+	tb.store(replacedKey, newRecord(noMove, -5, 6, upperBound))
+	if got := tb.probe(replacedKey); got.move() != oldMove || got.depth() != 6 || got.bound() != upperBound {
+		t.Fatalf("record %#x: move %v depth %d bound %b, want %v at depth 6 as an upper bound",
+			got, got.move(), got.depth(), got.bound(), oldMove)
+	}
+	tb.store(replacedKey+1, newRecord(noMove, -5, 6, upperBound))
+	if got := tb.probe(replacedKey + 1); got.move() != noMove {
+		t.Fatalf("a new key's upper bound has move %v, want none", got.move())
+	}
+}
+
+func fillBucket(tb *table, depths, generations []int) *bucket {
+	b := tb.bucket(replacedKey)
+	for slot := range b {
+		tb.generation = record(generations[slot]+1) << generationShift
+		tb.put(&b[slot], replacedKey+uint64(slot)+1, newRecord(noMove, 0, depths[slot], exactBound))
+	}
+	return b
+}
+
+func TestANewKeyEvictsTheLowestDepthLessEightTimesTheAge(t *testing.T) {
+	tests := []struct {
+		name        string
+		depths      []int
+		generations []int
+		evicted     int
+	}{
+		{"the shallowest of one search", []int{9, 4, 7, 4}, []int{3, 3, 3, 3}, 1},
+		{"an old deep entry", []int{20, 9, 9, 9}, []int{0, 3, 3, 3}, 0},
+		{"a deep entry one search old, beaten by depth", []int{20, 9, 10, 11}, []int{2, 3, 3, 3}, 1},
+		{"equal worth, the first slot", []int{10, 2, 10, 2}, []int{2, 3, 3, 3}, 0},
+	}
+	for _, tt := range tests {
+		tb := newTable(1)
+		b := fillBucket(&tb, tt.depths, tt.generations)
+		tb.store(replacedKey, newRecord(newMove, 0, 1, exactBound))
+		if b[tt.evicted].key != replacedKey {
+			t.Errorf("%s: the new key went to another slot than %d: %#v", tt.name, tt.evicted, *b)
+		}
+	}
+}
+
+func TestAClearedTableStoresWhereANewTableDoes(t *testing.T) {
+	cleared := newTable(1)
+	fillBucket(&cleared, []int{1, 2, 3, 4}, []int{0, 0, 0, 0})
+	cleared.clear()
+	fresh := newTable(1)
+	fresh.advance()
+	cleared.advance()
+	for i := range entriesPerBucket + 1 {
+		if cleared.bucket(replacedKey+uint64(i)*7) != cleared.bucket(replacedKey) {
+			t.Fatal("the test needs its keys in one bucket")
+		}
+		r := newRecord(newMove, i, 8-i, exactBound)
+		cleared.store(replacedKey+uint64(i)*7, r)
+		fresh.store(replacedKey+uint64(i)*7, r)
+	}
+	b, want := cleared.bucket(replacedKey), fresh.bucket(replacedKey)
+	for slot := range b {
+		if b[slot].key != want[slot].key || b[slot].data&^generationMask != want[slot].data&^generationMask {
+			t.Fatalf("slot %d holds %#v after a clear, want %#v as in a new table", slot, b[slot], want[slot])
+		}
 	}
 }

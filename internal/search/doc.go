@@ -3,16 +3,17 @@
 //
 // A Searcher is built once and reused. It holds one move list to generate
 // into, the ordered moves of every ply, the principal-variation tables and
-// the transposition table, so a search allocates nothing. Search makes and unmakes moves in the
-// caller's position and leaves it exactly as it was. It reports each
-// completed depth through the function given to NewSearcher; Info.PV is a
-// view into the Searcher's table, valid only during that call. search knows
-// nothing of UCI or of the clock.
+// the transposition table, so a search allocates nothing. Search makes and
+// unmakes moves in the caller's position and leaves it exactly as it was. It
+// reports each completed depth through the function given to NewSearcher;
+// Info.PV is a view into the Searcher's table, valid only during that call.
+// search knows nothing of UCI or of the clock.
 //
 // Every node below the root, quiescence nodes included, runs the checks in
 // the order of docs/roadmap.md, Phase 2: the ply limit (MaxPly, where the
-// position is evaluated), then board's IsDraw, then the moves. A main-search
-// node at depth 0 is a quiescence node. A side with no legal move in the
+// position is evaluated), then board's IsDraw, then, in the main search, the
+// transposition table, then the moves. A main-search node at depth 0 is a
+// quiescence node. A side with no legal move in the
 // main search is mated, scoring -Mate plus the ply, or stalemated, scoring
 // Draw. The root is never asked IsDraw, so it always returns a searched move
 // when one exists; Result.Best is the zero move only when the root has no
@@ -31,8 +32,9 @@
 // search time, within measurement noise, and checks through quiet evasions
 // are scored by the same rules as the main search.
 //
-// Moves are searched in the roadmap's order: the previous iteration's
-// principal-variation move along that variation; captures by MVV-LVA (most
+// Moves are searched in the roadmap's order: the transposition table's move;
+// the previous iteration's principal-variation move along that variation,
+// second when the two differ; captures by MVV-LVA (most
 // valuable victim, then least valuable attacker), with captures that promote
 // to a queen first; quiet queen promotions; quiet moves; underpromotions,
 // capturing or not, last. En passant is a pawn taking a pawn. The key is a
@@ -40,16 +42,19 @@
 // and promotion, so ordering has no branch per class. A castling move is the
 // king taking its own rook on the board, so its kind key cancels the king
 // takes rook capture key and it orders as a quiet move. Any later rule that
-// asks whether a move is a capture uses board's IsCapture, never the
-// piece on the target. Each move's key, its
-// generation index and the move are packed into one integer, and the
-// largest is picked lazily before each move is searched, so a cut-off pays
-// only for the moves it searched, and moves with equal keys keep the order
-// of generation. Of moves that score the same, the first searched is kept.
+// asks whether a move is a capture uses board's IsCapture, never the piece
+// on the target. Each move's key, its generation index and the move are
+// packed into one integer, and the largest is picked lazily before each move
+// is searched, so a cut-off pays only for the moves it searched, and moves
+// with equal keys keep the order of generation. The table's and the
+// variation's moves only raise the key of a generated legal move that equals
+// them, so a move from a colliding entry is never made. Of moves that score
+// the same, the first searched is kept.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to
-// it.
+// it. A transposition-table cutoff ends a line early, so a reported variation
+// can be shorter than the depth.
 //
 // Search deepens one ply at a time up to Limits.Depth, at most MaxPly.
 // Depth 1 always completes. From depth 2 on, a node limit is checked at
@@ -84,8 +89,11 @@
 // function given to NewSearcher, so tests drive time without sleeping. A
 // timed search starts a new depth only before half the soft limit has
 // passed, and moves at once after a completed depth when the root has one
-// legal move or the score proves a mate for either side. Without pruning a
-// proven mate score is exact, so more search cannot change the move.
+// legal move, or when the score is a mate for the side to move and the
+// variation, played out on the board, ends in checkmate at exactly that
+// distance. Table cutoffs make mate scores inexact, so only a mate the
+// variation shows is trusted, and a score of being mated never ends the
+// search early: a longer search may find a longer defence.
 //
 // Each Searcher owns a transposition table, sized in MB by NewSearcher and
 // ResizeHash: 16384 buckets of 64 bytes, one cache line, per MB, in one
@@ -112,6 +120,36 @@
 // searches like a new one; bench checks this. When the 22-bit generation
 // would wrap, after about four million advances, the table is wiped once, so
 // a stale entry never comes back to life.
+//
+// The main search uses the table at every node, the root included; quiescence
+// neither probes nor stores. A miss reads as the zero record: no move, depth
+// 0 and no bound, so it can neither cut nor order. The rules:
+//   - a mate score is stored as its distance from the node and read back as
+//     its distance from the root, by adding or taking away the ply;
+//   - a node below the root, past its ply-limit and IsDraw checks, returns the
+//     stored score when the entry is at least as deep, and the bound is exact,
+//     a lower bound at or above beta, or an upper bound at or below alpha. The
+//     root never cuts;
+//   - the key leaves out the halfmove clock and the game history, so the table
+//     is not trusted for a cutoff at a clock of 90 or more, for a mate further
+//     away than the fifty-move rule allows from this clock, or when
+//     board's Repeated says the position occurred before: its score may have
+//     been found on a path where the repetition did not exist. Without this a
+//     perpetual check scored as lost at depth 5, through the root's own entry
+//     reached again in the tree. The entry's move is still ordered first;
+//   - after the move loop the node stores its best move and score, with the
+//     bound taken from the alpha it was called with: no move above that alpha
+//     is an upper bound, one at or above beta a lower bound, and anything else
+//     exact. An interrupted node returns before storing, so a draw from an
+//     abort never enters the table;
+//   - an entry for the same key is overwritten, keeping its move when the new
+//     store has none (an upper bound), unless it is from this search, at least
+//     4 plies deeper, and the new store is not exact. A new key evicts the
+//     entry with the lowest depth less 8 times its age, a vacant one first,
+//     and of equal ones the first.
+//
+// The table is cleared only by ClearHash, which uci calls on ucinewgame, never
+// between the moves of a game.
 //
 // MaxPly is 128 so that 100 plies of game history plus the deepest search
 // fit in board's history ring; a test checks the sum.

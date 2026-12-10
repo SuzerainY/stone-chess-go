@@ -12,6 +12,7 @@ const (
 	queenPromotionKey = 128
 	captureKey        = 256
 	pvKey             = 4096
+	tableKey          = pvKey + 1
 	victimWeight      = 8
 	keyBias           = 2048
 	keyShift          = 32
@@ -61,13 +62,16 @@ type moveOrder struct {
 	count   int
 }
 
-func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv chess.Move) {
+func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move) {
 	o.count = len(moves)
 	entries := o.entries[:len(moves)]
 	for i, m := range moves {
 		key := orderKey(p, m)
 		if m == pv {
 			key = pvKey
+		}
+		if m == tableMove {
+			key = tableKey
 		}
 		entries[i] = uint64(key+keyBias)<<keyShift | uint64(board.MaxMoves-1-i)<<indexShift | uint64(m)
 	}

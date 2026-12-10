@@ -125,10 +125,16 @@ func TestUcinewgameMakesTheNextSearchMatchAFreshEngine(t *testing.T) {
 	fresh := searchToDepthFour(newEngine())
 	e := newEngine()
 	searchToDepthFour(e)
+	e.out.buf.Reset()
+	kept := searchToDepthFour(e)
 	e.handle("ucinewgame")
 	e.out.buf.Reset()
-	again := searchToDepthFour(e)
-	if len(fresh) != 5 || len(again) != 5 || lastNodes(t, again) != lastNodes(t, fresh) {
-		t.Fatalf("after ucinewgame the search gives %q, want four depths as a fresh engine gives %q", again, fresh)
+	cleared := searchToDepthFour(e)
+	if len(fresh) != 5 || len(cleared) != 5 || lastNodes(t, cleared) != lastNodes(t, fresh) {
+		t.Fatalf("after ucinewgame the search gives %q, want four depths as a fresh engine gives %q", cleared, fresh)
+	}
+	if lastNodes(t, kept) == lastNodes(t, fresh) {
+		t.Fatalf("a second search without ucinewgame counts %s nodes like a fresh engine; the table was lost",
+			lastNodes(t, kept))
 	}
 }

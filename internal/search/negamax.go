@@ -2,6 +2,7 @@ package search
 
 import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
@@ -12,7 +13,11 @@ func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPV 
 	if score, done := s.enter(p, ply); done {
 		return score
 	}
-	return s.moves(p, depth, ply, alpha, beta, onPV)
+	hit := s.tt.probe(p.Key())
+	if score, cut := tableCutoff(p, hit, depth, ply, alpha, beta); cut {
+		return score
+	}
+	return s.moves(p, depth, ply, alpha, beta, onPV, hit.move())
 }
 
 func (s *Searcher) enter(p *board.Position, ply int) (int, bool) {
@@ -34,15 +39,15 @@ func terminal(p *board.Position, ply int) (int, bool) {
 	return 0, false
 }
 
-func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bool) int {
+func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bool, tableMove chess.Move) int {
 	p.GenerateLegal(&s.generated)
 	if s.generated.Len() == 0 {
 		return noMoveScore(p, ply)
 	}
 	pv := s.previous.moveAt(ply, onPV)
 	order := &s.order[ply]
-	order.fill(p, s.generated.Moves(), pv)
-	best := -Infinity
+	order.fill(p, s.generated.Moves(), pv, tableMove)
+	best, bestMove, alphaIn := -Infinity, noMove, alpha
 	for i := range order.count {
 		m := order.next(i)
 		u := p.Make(m)
@@ -58,12 +63,13 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 		if score <= alpha {
 			continue
 		}
-		alpha = score
+		alpha, bestMove = score, m
 		s.pv.update(ply, m)
 		if alpha >= beta {
 			break
 		}
 	}
+	s.tt.store(p.Key(), newRecord(bestMove, toTable(best, ply), depth, boundOf(best, alphaIn, beta)))
 	return best
 }
 

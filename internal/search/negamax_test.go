@@ -143,7 +143,7 @@ func TestAMoveReachingBetaCutsOffItsSiblings(t *testing.T) {
 	p.GenerateLegal(&list)
 	beta := depthOneScore(t, &p, list.Moves()[0].String())
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	if score := s.moves(&p, 1, 0, beta-1, beta, false); score != beta || s.nodes != 1 {
+	if score := s.moves(&p, 1, 0, beta-1, beta, false, noMove); score != beta || s.nodes != 1 {
 		t.Fatalf("the first move reaches beta %d, yet the node scores %d after %d children", beta, score, s.nodes)
 	}
 }

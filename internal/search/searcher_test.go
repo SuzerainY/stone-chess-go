@@ -178,12 +178,14 @@ func TestStopFromAnotherGoroutineEndsTheSearchBeforeItsLimits(t *testing.T) {
 
 func TestSearchAndClearHashAllocateNothing(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	p := positionAfter(t, suiteFENs[1], "")
 	timed := TimeControl{Mode: MoveTime, MoveTime: time.Hour, Start: time.Now()}
-	for _, limits := range []Limits{{Depth: 3, Nodes: NoNodeLimit}, {Depth: 3, Nodes: NoNodeLimit, Time: timed}} {
-		if allocs := testing.AllocsPerRun(5, func() { s.ClearHash(); s.Search(&p, &limits) }); allocs != 0 {
-			t.Fatalf("clearing the hash and a depth-3 search with time control %+v allocate %v times",
-				limits.Time, allocs)
+	for _, fen := range []string{suiteFENs[1], "3k4/8/4K3/8/8/8/8/7R w - - 0 1"} {
+		p := positionAfter(t, fen, "")
+		for _, limits := range []Limits{{Depth: 3, Nodes: NoNodeLimit}, {Depth: 3, Nodes: NoNodeLimit, Time: timed}} {
+			if allocs := testing.AllocsPerRun(5, func() { s.ClearHash(); s.Search(&p, &limits) }); allocs != 0 {
+				t.Fatalf("%q: clearing the hash and a depth-3 search with time control %+v allocate %v times",
+					fen, limits.Time, allocs)
+			}
 		}
 	}
 }
@@ -358,7 +360,6 @@ func TestTimedSearchesMoveAtOnceWhenTheMoveIsDecided(t *testing.T) {
 	}{
 		{"one legal move", "7k/8/8/8/8/6N1/5PPP/r5K1 w - - 0 1", 1},
 		{"a proven mate", "3k4/8/4K3/8/8/8/8/7R w - - 0 1", 3},
-		{"being mated", "5rk1/5p1p/5PpQ/8/8/8/6PP/6K1 b - - 0 1", 2},
 	}
 	const untimedDepth = 5
 	for _, tt := range tests {
@@ -368,6 +369,40 @@ func TestTimedSearchesMoveAtOnceWhenTheMoveIsDecided(t *testing.T) {
 			t.Fatalf("%s: timed search stops at depth %d and untimed at %d, want %d and %d",
 				tt.name, timed.Depth, untimed.Depth, tt.decided, untimedDepth)
 		}
+	}
+}
+
+func TestBeingMatedDoesNotEndATimedSearch(t *testing.T) {
+	const depth = 6
+	limits := moveTimeLimits(time.Hour, clockBase)
+	limits.Depth = depth
+	got := searchOnNodeClock(t, "5rk1/5p1p/5PpQ/8/8/8/6PP/6K1 b - - 0 1", limits)
+	if moves, mate := MateIn(got.Score); got.Depth != depth || !mate || moves >= 0 {
+		t.Fatalf("depth %d scoring %d, want depth %d scoring a mate against the side to move",
+			got.Depth, got.Score, depth)
+	}
+}
+
+func TestAMateScoreWithoutAMatingPVDoesNotEndATimedSearch(t *testing.T) {
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	p := positionAfter(t, "3k4/8/4K3/8/8/8/8/7R w - - 0 1", "")
+	s.Search(&p, &Limits{Depth: 3, Nodes: NoNodeLimit})
+	if !s.provenMate(&p, Mate-3) {
+		t.Fatal("the mate in 2 is not proven by its PV")
+	}
+	for _, score := range []int{Mate - 1, Mate - 5, MateBound - 1, -Mate + 2} {
+		if s.provenMate(&p, score) {
+			t.Errorf("a PV mating in 3 plies proves the score %d", score)
+		}
+	}
+	before := p
+	for i, text := range []string{"h1h2", "d8c8", "h2h3"} {
+		s.pv.moves[0][i] = legalMove(t, &p, text)
+		p.Make(s.pv.moves[0][i])
+	}
+	p = before
+	if s.provenMate(&p, Mate-3) || p != before {
+		t.Fatal("a three-ply PV that does not mate proves the mate, or the check changed the position")
 	}
 }
 

@@ -10,7 +10,8 @@ import (
 )
 
 const (
-	pvClass = iota
+	tableClass = iota
+	pvClass
 	queenPromotingCaptureClass
 	captureClass
 	quietQueenPromotionClass
@@ -40,13 +41,15 @@ func victimOf(p *board.Position, m chess.Move) int {
 	return -1
 }
 
-func specOf(p *board.Position, m, pv chess.Move) orderSpec {
+func specOf(p *board.Position, m, pv, tableMove chess.Move) orderSpec {
 	spec := orderSpec{victim: victimOf(p, m)}
 	capture := spec.victim >= 0
 	if capture {
 		spec.attacker = int(p.PieceOn(m.From()).Type())
 	}
 	switch {
+	case m == tableMove:
+		spec.class = tableClass
 	case m == pv:
 		spec.class = pvClass
 	case m.Kind() == chess.Promotion && m.Promotion() != chess.Queen:
@@ -63,9 +66,9 @@ func specOf(p *board.Position, m, pv chess.Move) orderSpec {
 	return spec
 }
 
-func ordered(p *board.Position, moves []chess.Move, pv chess.Move) []chess.Move {
+func ordered(p *board.Position, moves []chess.Move, pv, tableMove chess.Move) []chess.Move {
 	var order moveOrder
-	order.fill(p, moves, pv)
+	order.fill(p, moves, pv, tableMove)
 	got := make([]chess.Move, order.count)
 	for i := range got {
 		got[i] = order.next(i)
@@ -73,10 +76,10 @@ func ordered(p *board.Position, moves []chess.Move, pv chess.Move) []chess.Move 
 	return got
 }
 
-func roadmapOrder(p *board.Position, moves []chess.Move, pv chess.Move) []chess.Move {
+func roadmapOrder(p *board.Position, moves []chess.Move, pv, tableMove chess.Move) []chess.Move {
 	want := slices.Clone(moves)
 	slices.SortStableFunc(want, func(a, b chess.Move) int {
-		x, y := specOf(p, a, pv), specOf(p, b, pv)
+		x, y := specOf(p, a, pv, tableMove), specOf(p, b, pv, tableMove)
 		return cmp.Or(cmp.Compare(x.class, y.class), cmp.Compare(y.victim, x.victim),
 			cmp.Compare(x.attacker, y.attacker))
 	})
@@ -88,13 +91,13 @@ func TestMovesAreOrderedByTheRoadmapThenByGeneration(t *testing.T) {
 	for _, fen := range slices.Concat(suiteFENs, orderFENs) {
 		p := positionAfter(t, fen, "")
 		moves := legalMoves(&p)
-		pv := moves[len(moves)/2]
-		got, want := ordered(&p, moves, pv), roadmapOrder(&p, moves, pv)
+		pv, tableMove := moves[len(moves)/2], moves[len(moves)/3]
+		got, want := ordered(&p, moves, pv, tableMove), roadmapOrder(&p, moves, pv, tableMove)
 		if !slices.Equal(got, want) {
 			t.Fatalf("%q: ordered %v, want %v", fen, got, want)
 		}
 		for _, m := range moves {
-			seen[specOf(&p, m, pv).class]++
+			seen[specOf(&p, m, pv, tableMove).class]++
 		}
 	}
 	if slices.Contains(seen[:], 0) {
@@ -114,7 +117,19 @@ func TestCastlingOrdersAsAQuietMove(t *testing.T) {
 
 func TestWithoutAPVMoveTheOrderStartsWithTheBestCapture(t *testing.T) {
 	p := positionAfter(t, orderFENs[0], "")
-	if got := ordered(&p, legalMoves(&p), noMove)[0].String(); got != "b7c8q" {
+	if got := ordered(&p, legalMoves(&p), noMove, noMove)[0].String(); got != "b7c8q" {
 		t.Fatalf("first move %s, want b7c8q, the queen-promoting capture of the queen", got)
+	}
+}
+
+func TestTableMoveRanksFirstAndThePVMoveSecond(t *testing.T) {
+	p := positionAfter(t, orderFENs[0], "")
+	moves := legalMoves(&p)
+	pv, tableMove := moves[len(moves)-1], moves[len(moves)-2]
+	if got := ordered(&p, moves, pv, tableMove); got[0] != tableMove || got[1] != pv {
+		t.Fatalf("order starts %v, want the table move %v then the PV move %v", got[:2], tableMove, pv)
+	}
+	if got := ordered(&p, moves, pv, pv); got[0] != pv || got[1].String() != "b7c8q" {
+		t.Fatalf("order starts %v, want %v once, then the best capture", got[:2], pv)
 	}
 }

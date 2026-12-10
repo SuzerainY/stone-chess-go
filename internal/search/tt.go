@@ -1,6 +1,7 @@
 package search
 
 import (
+	"math"
 	"math/bits"
 
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
@@ -24,14 +25,19 @@ const (
 	boundMask       = 1<<(generationShift-boundShift) - 1
 	oneGeneration   = record(1) << generationShift
 	generationMask  = ^(oneGeneration - 1)
+
+	keptDepthMargin = 4
+	agePenalty      = 8
+	vacantWorth     = math.MinInt
 )
 
 type bound uint8
 
 const (
-	upperBound bound = 1 << iota
-	lowerBound
-	exactBound = upperBound | lowerBound
+	noBound    bound = 0
+	upperBound bound = 1
+	lowerBound bound = 2
+	exactBound       = upperBound | lowerBound
 )
 
 type record uint64
@@ -79,14 +85,62 @@ func (t *table) bucket(key uint64) *bucket {
 	return &t.buckets[index]
 }
 
-func (t *table) probe(key uint64) (record, bool) {
+func (t *table) probe(key uint64) record {
 	b := t.bucket(key)
+	if i, ok := t.find(b, key); ok {
+		return b[i].data
+	}
+	return 0
+}
+
+func (t *table) find(b *bucket, key uint64) (int, bool) {
 	for i := range b {
 		if b[i].key == key && t.live(b[i]) {
-			return b[i].data, true
+			return i, true
 		}
 	}
 	return 0, false
+}
+
+func (t *table) store(key uint64, r record) {
+	b := t.bucket(key)
+	if i, ok := t.find(b, key); ok {
+		t.update(&b[i], r)
+		return
+	}
+	t.put(&b[t.victim(b)], key, r)
+}
+
+func (t *table) update(e *entry, r record) {
+	if t.keeps(*e, r) {
+		return
+	}
+	if r.move() == noMove {
+		r |= record(e.data.move())
+	}
+	t.put(e, e.key, r)
+}
+
+func (t *table) keeps(old entry, r record) bool {
+	return old.data&generationMask == t.generation && old.data.depth() >= r.depth()+keptDepthMargin &&
+		r.bound() != exactBound
+}
+
+func (t *table) victim(b *bucket) int {
+	lowest := 0
+	for i := 1; i < len(b); i++ {
+		if t.worth(b[i]) < t.worth(b[lowest]) {
+			lowest = i
+		}
+	}
+	return lowest
+}
+
+func (t *table) worth(e entry) int {
+	if !t.live(e) {
+		return vacantWorth
+	}
+	return e.data.depth() - agePenalty*t.age(e)
 }
 
 func (t *table) live(e entry) bool {

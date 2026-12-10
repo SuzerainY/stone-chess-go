@@ -1,6 +1,7 @@
 package search
 
 import (
+	"slices"
 	"sync/atomic"
 	"time"
 
@@ -42,6 +43,7 @@ type Searcher struct {
 	order     [MaxPly]moveOrder
 	pv        pvTable
 	previous  previousPV
+	undo      [MaxPly]board.Undo
 	tt        table
 }
 
@@ -79,7 +81,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 			break
 		}
 		result = s.complete(depth, score)
-		if s.settled(score) || s.overdue(s.budget.soft/2) {
+		if s.settled(p, score) || s.overdue(s.budget.soft/2) {
 			break
 		}
 	}
@@ -90,7 +92,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 func (s *Searcher) root(p *board.Position, depth int) int {
 	s.nodes++
 	s.pv.clear(0)
-	return s.moves(p, depth, 0, -Infinity, Infinity, true)
+	return s.moves(p, depth, 0, -Infinity, Infinity, true, s.tt.probe(p.Key()).move())
 }
 
 func (s *Searcher) complete(depth, score int) Result {
@@ -119,7 +121,23 @@ func (s *Searcher) overdue(limit time.Duration) bool {
 	return s.budget.timed && s.now().Sub(s.limits.Time.Start) >= limit
 }
 
-func (s *Searcher) settled(score int) bool {
-	_, mate := MateIn(score)
-	return s.budget.timed && (s.rootMoves <= 1 || mate)
+func (s *Searcher) settled(p *board.Position, score int) bool {
+	return s.budget.timed && (s.rootMoves <= 1 || s.provenMate(p, score))
+}
+
+func (s *Searcher) provenMate(p *board.Position, score int) bool {
+	line := s.pv.line()
+	return score >= MateBound && len(line) == Mate-score && s.endsInMate(p, line)
+}
+
+func (s *Searcher) endsInMate(p *board.Position, line []chess.Move) bool {
+	for i, m := range line {
+		s.undo[i] = p.Make(m)
+	}
+	p.GenerateLegal(&s.generated)
+	mated := s.generated.Len() == 0 && p.InCheck()
+	for i, m := range slices.Backward(line) {
+		p.Unmake(m, s.undo[i])
+	}
+	return mated
 }
