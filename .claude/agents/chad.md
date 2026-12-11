@@ -59,9 +59,9 @@ Angela briefs you. You start with no other context. If the brief is missing some
 
 ## Environment notes
 
-- On the Windows development machine there is no `make` and no Python. Run `go` commands directly in Git Bash.
-- Go is installed at `C:\Program Files\Go\bin`. Add it to `PATH` if `go` is not found.
-- If `go test` fails with "An Application Control policy has blocked this file", Windows Smart App Control has blocked the test binary. This is not a test failure. Set `GOTMPDIR` to a different temporary folder and rerun. Report any package that stays blocked as unverified.
+- If `go` is not on `PATH`, add your Go install's `bin` directory.
+- On Windows, run commands in Git Bash. If `make` is missing, run the Makefile's `go` and `sh` commands directly.
+- Facts about one machine, such as install paths and OS settings, go in local memory outside the repository (`.claude/agent-memory-local/`), not here.
 
 ## Memory
 
