@@ -1,12 +1,13 @@
 // Package eval owns the static evaluation: a score in centipawns from the
 // side to move's view, computed from scratch for each position. The values
-// are Phase 2's hand-written rules, and Phase 5 replaces them with NNUE.
+// are Phase 2's hand-written rules, with Phase 4's passed-pawn term, and
+// Phase 5 replaces them with NNUE.
 //
 // Evaluate runs in a fixed order, and the reference values in the tests pin
 // it:
 //  1. White's middlegame and endgame sums: material and placement from the
 //     piece-square tables, plus the bishop pair for each side that has
-//     bishops on both colours;
+//     bishops on both colours, plus the passed pawns;
 //  2. the taper between them by a game phase from material: knight and
 //     bishop 1, rook 2, queen 4, capped at 24 so extra promoted pieces
 //     cannot push it past the middlegame;
@@ -28,6 +29,18 @@
 // Every division truncates toward zero, never shifts, because truncation is
 // symmetric under negation: a position and its colour-flipped mirror score
 // the same for the side to move, and the tests check it.
+//
+// A pawn is passed when no enemy pawn stands ahead of it on its own or an
+// adjacent file, and no own pawn stands ahead of it on its file. Its stop
+// square is the square in front; it is free when empty and not adjacent to
+// the enemy king. With a the relative rank less 2 and A = a(a+1)/2, a passer
+// scores 4A in the middlegame and 10 + 6A in the endgame, a free one A and 3A
+// more, and from the fourth rank 4(rank - 3) times 2 min(dE, 5) - min(dO, 5)
+// in the endgame, where dE and dO are the enemy and own kings' king-move
+// distances to the stop square. The values come from that formula, not from
+// tuning, and Phase 5's Texel tuning re-fits them. Each side's pawns are seen
+// from White's side of the board, Black's by a byte swap, so one table by
+// square and fills toward the first rank serve both colours.
 //
 // The piece-square tables hold material and placement together, indexed by
 // piece and square, with each piece's phase weight beside them. They are
