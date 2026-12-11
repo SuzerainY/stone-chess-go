@@ -28,18 +28,32 @@ Calls for the public site (stone-chess-web), roadmap and bios, 2026-12-07:
   Smart App Control blocks with no override. Left exact Windows wording to Chad.
 
 - Hero live Lichess stats + live board (planned 2026-12-07): hide the rating number while the API says prov (2373 at
-  RD 392 after 2 rated games sat next to "2700"); show only blitz/rapid with games > 0; prefix every rating
+  RD 392 after 2 rated games sat next to the goal number); show only blitz/rapid with games > 0; prefix every rating
   "Lichess"; no W/D/L in the hero; board from Stone's side; result from `winner`, never from `status` alone.
   I wrongly flagged 23/25 casual games as a config problem: rated matchmaking had already merged (PR #43); check git
   log before judging bot config from API counts. Chad found the anon game stream delays 3 plies (clocks static,
   whole seconds); I accepted static clocks, "half-moves" not "moves" in the label, no chessops, idle = fixed area.
 - Live-board review (2026-12-08, branch feat/live-lichess): changed my earlier OK of "2493?" on the bot's own player
-  row: Stone's provisional per-game ratings ran 3001?/2623?/2493? in its first rated games, so a "3001?" beside the
-  2700 target is the misreading the tiles avoid. Bot row: no number while provisional; opponents keep "1727?".
+  row: Stone's provisional per-game ratings ran 3001?/2623?/2493? in its first rated games, so a "3001?" beside a goal
+  number is the misreading the tiles avoid. Bot row: no number while provisional; opponents keep "1727?".
   Real game ios3RyxX screenshot showed a white rook gliding c6->a8 over b7 (a multi-ply jump at game end animated as
   one move): animate only single-ply steps. Asked for coordinates on (flipped board + square-named aria-label), no
   "½–½" for unknownFinish, "is playing" not "started" in the join-mid-game announcement.
 
+- Lichess bot bio (2026-12-08): lila UserForm caps bio at 400 chars and 10 \p{So}/emoji symbols (checked in source).
+  Browser textareas may send CRLF, so budget 2 chars per line break. My bio: no Elo, the challenge window written as
+  "3-15 min + 0-10 s increment" (config min_base 180..max_base 900 is all blitz/rapid), "1 thread" (Stone's only UCI
+  option is Move Overhead), "not 24/7" instead of a schedule, optional "Run by: @" line left for the owner.
+
+- Goal-change copy (2026-12-09, top-100 goal): the target is pinned, not "estimated" (only Stone's own numbers are
+  estimates); no human-equivalent line in copy (retired 2026-12-09, [[goal-top100-versioning]]); never imply a CCRL listing (testers choose);
+  tagline names "CCRL Blitz and 40/15" (bare "CCRL lists" includes FRC/324, which are not goals); site Phase 5 had
+  said labels come from "Lichess's published evaluations", wrong since #63. Phase 3: exit met by the letter, but no
+  baseline gauntlet had run and the gauntlet-sampling branch was unmerged: advised keeping it "In progress" until
+  v0.1.0's estimate is published. Check whether Angela/owner kept that.
+
 **Why:** public text is read by engine developers and titled players who check claims.
 **How to apply:** reuse these rules for README, release notes and any later site copy; see whether the owner kept the
 title line and whether anyone objected. Related: [[review-process-judgments]].
+
+**About section reframe (2026-12-09):** The owner wants About = one goal line + what makes Stone special; ratings live in the roadmap section. My calls: never say a change must "beat" main (non-regression SPRTs only show "not worse") -> "passing SPRT"; "no Go engine has reached" - I called it true; WRONG, Go engines were CCRL top 100 in 2021-23 (see [[go-engines-ccrl-history]]); Stone-only labels is standard practice in top engines (Stormphrax etc.), so present it as "its own", never as unique; "every decision in the roadmap" overstated (decisions also live in CONTRIBUTING, AGENTS.md, PRs) -> "plan public"; "not on CCRL / estimates" caveat belongs where numbers are, i.e. roadmap section, not About.
