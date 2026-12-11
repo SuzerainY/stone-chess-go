@@ -36,14 +36,14 @@ jobs:
           ./stone bench | tee "$RUNNER_TEMP/bench.txt"
           echo "nodes=$(awk '/ nodes / { n = $1 } END { print n }' "$RUNNER_TEMP/bench.txt")" >> "$GITHUB_OUTPUT"
 
-      - name: Check the release tag
+      - name: Check the release tag and write its message as the notes
         env:
           NODES: ${{ steps.bench.outputs.nodes }}
         run: sh scripts/ci/check-release.sh "$TAG" origin/main "$NODES" "$RUNNER_TEMP/notes.md"
 
       - name: Build the binaries
         run: |
-          make release
+          make release VERSION="$TAG"
           sh scripts/ci/check-pgo.sh dist/stone-*
           (cd dist && sha256sum -- stone-* > SHA256SUMS)
 
