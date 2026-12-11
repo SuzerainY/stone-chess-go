@@ -15,7 +15,7 @@ metadata:
 Measure: win within 50-move rule, max halfmove clock, plies between zeroing moves; bar 95% on the first four.
 Pitfall I hit: hand-made Q FENs easily give "opposite check" or a rook skewer; always TB-check them.
 
-**Gauntlet first set (owner approved, files in Code/gauntlet outside the repo, see engines.md there):**
+**Gauntlet first set (owner approved, files in a gauntlet folder outside the repo, see engines.md there):**
 Rustic Alpha 3.0.0 1793, Halogen 3.0 1991, MinimalChess 0.5 2212, Halogen 6 2410, Leorik 2.1 2568 (CCRL Blitz,
 list of 2026-12-05). Spare: Rustic Alpha 1 (1550) / 2 (1720) in the same zip. Next for late Phase 4: Zahak 5.0 2726.
 Stash has the ideal version ladder but no binaries. My pre-gauntlet guess for v0.1.0: 1600-1900 CCRL Blitz.

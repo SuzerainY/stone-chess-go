@@ -11,7 +11,7 @@
 - [Eval cost](eval-cost.md) — Evaluate 54 ns from scratch; phase fused into sum saved 4.9 ns; incremental rejected; MG/EG taper mutant pitfall
 - [Search testing pitfalls](search-testing-pitfalls.md) — stop tests need node caps; equivalent alpha-beta mutants; PV zero value; core 11.0 Mnps
 - [Quiescence cost](quiescence-cost.md) — qsearch profile shares; IsDraw in qsearch ~1%; slice param cost GenerateLegal 2.5%; multi-queen depth 1 is 252k nodes
-- [fastchess local](fastchess-local.md) — 1.8.3 path; tc in seconds (3+0 = 1 ms floor); absolute engine cmd; PGN shows +dirty stamp
+- [fastchess local](fastchess-local.md) — 1.8.3 passed by path; tc in seconds (3+0 = 1 ms floor); absolute engine cmd; PGN shows +dirty stamp
 - [Next.js site toolchain](nextjs-site-toolchain.md) — AGENTS.md; tsc; CDP; vitest 3 + vite 6; Suspense hides no-JS; route-cache stale; chessground
 - [Windows download trust](windows-download-trust.md) — MOTW exe runs with no SmartScreen via CreateProcess; Defender clean; SAC blocks, no override
 - [lichess-bot local](lichess-bot-local.md) — a31b965 venv; move_overhead stacks; offline validation; infisical shim; log-review method, session 1 and 2 lag, parser pitfall
