@@ -97,6 +97,7 @@ No TODOs, no commented-out code, no `//nolint`. Non-Go files (YAML, shell, Makef
 
 **Performance**
 - The search allocates nothing on the heap. Tests check this with `testing.AllocsPerRun`.
+- Hot functions stay within the compiler's inline budget without PGO. `hotFunctions` in [internal/conventions/inline_test.go](internal/conventions/inline_test.go) names them, from the bench profile, and the test fails when one stops inlining. Restructure the function; remove it from the list only when a profile shows it is no longer hot.
 - Back speed claims with bench NPS figures ([CONTRIBUTING.md](CONTRIBUTING.md), section 4).
 
 ## Tests
