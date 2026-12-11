@@ -348,7 +348,7 @@ holds "a busy machine plays no game" '[ "$(played)" -eq 0 ]'
 holds "a busy machine still gets the estimate" 'grep -q "^FAIL$" "$tmp/output"'
 printf 'python3\ngo\n' > "$FAKE_PS"
 FAKE_NO_W=1 fresh 1 "plain process names are checked too" "the machine is not idle \(tools: go python3\)" $(routine)
-printf '/usr/bin/python3 /home/bot/lichess-bot.py\n/usr/lib/go/pkg/tool/linux_amd64/compile -o a.a\n' > "$FAKE_PS"
+printf '/usr/bin/python3 /opt/lichess-bot/lichess-bot.py\n/usr/lib/go/pkg/tool/linux_amd64/compile -o a.a\n' > "$FAKE_PS"
 FAKE_NO_W=1 fresh 1 "plain commands are named by their program, not their arguments" \
     "the machine is not idle \(tools: compile python3\)" $(routine)
 printf 'compile.exe\nlink.exe\n' > "$FAKE_PS"

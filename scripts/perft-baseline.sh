@@ -22,13 +22,7 @@ Start position d6, bulk counting|position startpos|go perft 6|119060324|2"
 
 samples=$(mktemp -d)
 trap 'rm -rf "$samples"' EXIT
-
-case $(uname -s) in
-    Linux) platform=linux ;;
-    Darwin) platform=macos ;;
-    MINGW* | MSYS* | CYGWIN*) platform=windows ;;
-    *) platform=other ;;
-esac
+. "$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/machine.sh"
 
 fail() {
     echo "perft-baseline: $*" >&2
@@ -37,46 +31,6 @@ fail() {
 
 build_setting() {
     go version -m "$exe" | awk -v key="$1" '$1 == "build" && index($2, key "=") == 1 { print substr($2, length(key) + 2) }'
-}
-
-pin_to_core() {
-    case $platform in
-        linux)
-            taskset -cp "$core" $$ > /dev/null && echo "logical CPU $core (taskset)" && return
-            ;;
-        windows)
-            powershell.exe -NoProfile -Command \
-                "(Get-Process -Id $(cat /proc/$$/winpid)).ProcessorAffinity = $((1 << core))" < /dev/null \
-                && echo "logical CPU $core (ProcessorAffinity)" && return
-            ;;
-        macos | other) ;;
-    esac
-    echo "not pinned"
-}
-
-cpu_name() {
-    case $platform in
-        linux) sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo | head -n 1 ;;
-        macos) sysctl -n machdep.cpu.brand_string ;;
-        windows) powershell.exe -NoProfile -Command "(Get-CimInstance Win32_Processor).Name" < /dev/null | tr -d '\r' ;;
-        other) uname -m ;;
-    esac
-}
-
-os_build() {
-    case $platform in
-        linux | other) uname -sr ;;
-        macos) echo "macOS $(sw_vers -productVersion)" ;;
-        windows) cmd //c ver | tr -d '\r' | sed '/^$/d' ;;
-    esac
-}
-
-power_plan() {
-    case $platform in
-        linux) cat "/sys/devices/system/cpu/cpu$core/cpufreq/scaling_governor" 2> /dev/null || echo unknown ;;
-        windows) powercfg //getactivescheme | tr -d '\r' | sed -n 's/.*(\(.*\)).*/\1/p' ;;
-        macos | other) echo unknown ;;
-    esac
 }
 
 run_once() {
@@ -123,7 +77,7 @@ report() {
 [ "$(build_setting vcs.modified)" = false ] || fail "$exe was not built from a clean, committed tree"
 [ -n "$(build_setting GOAMD64)" ] || fail "$exe is not an amd64 build"
 
-pinned=$(pin_to_core)
+pinned=$(pin_to_core "$core")
 run_round 0
 round=0
 while [ $round -lt $runs ]; do
@@ -157,7 +111,7 @@ cat << EOF
 ### $(date -u +%Y-%m-%d), $(echo "$revision" | cut -c 1-7)
 
 - Build: commit $revision, $(go version "$exe" | awk '{ print $2 }'), GOAMD64=$(build_setting GOAMD64), -trimpath=$(build_setting -trimpath), PGO ${pgo:-off}
-- Machine: $cpu, $(os_build), power plan $(power_plan), pinned to $pinned
+- Machine: $cpu, $(os_build), power plan $(power_plan "$core"), pinned to $pinned
 - Method: one warm-up round, then $runs rounds running the cases in turn, each run in a new process after a ${pause_seconds} s pause
 
 | Case | Nodes per perft | Perfts per run | Times per run (ms) | Median Mnps | Spread |

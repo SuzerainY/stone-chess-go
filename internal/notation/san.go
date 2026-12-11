@@ -20,7 +20,7 @@ const (
 	sanSuffixes     = "+#!?"
 )
 
-var ErrNoSuchMove = errors.New("no legal move has this SAN")
+var ErrNoSuchMove = errors.New("no legal move is written this way")
 
 func SAN(p *board.Position, m chess.Move) string {
 	var list board.MoveList
