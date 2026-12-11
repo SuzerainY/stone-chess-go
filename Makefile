@@ -6,15 +6,20 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LINT    := go tool -modfile=tools/go.mod golangci-lint
 BUILD   := go build -trimpath
 
-.PHONY: build check lint fmt test perft-deep perft-baseline bench release clean
+.PHONY: build check lint vet fmt test perft-deep perft-baseline bench release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
 
-check: lint test perft-deep
+check: lint vet test perft-deep
 
 lint:
 	$(LINT) run ./...
+
+vet:
+	go vet ./...
+	GOOS=darwin GOARCH=arm64 go vet ./...
+	GOOS=darwin GOARCH=arm64 go build ./...
 
 fmt:
 	$(LINT) fmt ./...
