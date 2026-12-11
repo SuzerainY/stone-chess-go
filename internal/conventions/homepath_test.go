@@ -1,6 +1,7 @@
 package conventions
 
 import (
+	"bytes"
 	"errors"
 	"io/fs"
 	"os"
@@ -55,7 +56,14 @@ func homePathsIn(t *testing.T, file string) []homePathMatch {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if isBinary(src) {
+		return nil
+	}
 	return homePaths(string(src))
+}
+
+func isBinary(src []byte) bool {
+	return bytes.IndexByte(src, 0) >= 0
 }
 
 func homePaths(src string) []homePathMatch {
@@ -124,6 +132,16 @@ func TestHomeDirectoryPathsAreReportedByLine(t *testing.T) {
 	got := homePaths(src)
 	if len(got) != 2 || got[0].line != 2 || got[1].line != 4 {
 		t.Errorf("homePaths gives %v, want lines 2 and 4", got)
+	}
+}
+
+func TestABinaryTrackedFileIsSkipped(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "data.bin")
+	if err := os.WriteFile(file, []byte("\x00"+joined("/", "~", "src")+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := homePathsIn(t, file); got != nil {
+		t.Errorf("a binary file gives %v, want nothing", got)
 	}
 }
 

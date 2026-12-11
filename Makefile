@@ -5,8 +5,9 @@ GOAMD64 ?= v3
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LINT    := go tool -modfile=tools/go.mod golangci-lint
 BUILD   := go build -trimpath
+PGO_RUNS ?= 20
 
-.PHONY: build check lint vet fmt test perft-deep perft-baseline bench release clean
+.PHONY: build check lint vet fmt test perft-deep perft-baseline bench pgo release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
@@ -29,6 +30,7 @@ test:
 	sh scripts/ci/base_test.sh
 	sh scripts/ci/check-bench_test.sh
 	sh scripts/ci/changed-files_test.sh
+	sh scripts/ci/check-pgo_test.sh
 	sh scripts/ci/check-release_test.sh
 	sh scripts/ci/lane_test.sh
 	sh scripts/ci/verdict_test.sh
@@ -50,6 +52,12 @@ perft-baseline: build
 
 bench: build
 	./$(EXE) bench
+
+pgo:
+	tmp=$$(mktemp -d) && GOAMD64=$(GOAMD64) go test -trimpath -o "$$tmp/" -run '^$$' -bench '^BenchmarkRun$$' \
+		-benchtime $(PGO_RUNS)x -cpuprofile "$$tmp/cpu.pprof" ./internal/bench && \
+	go run ./cmd/pgoclean "$$tmp/cpu.pprof" cmd/stone/default.pgo; \
+	status=$$?; rm -rf "$$tmp"; exit $$status
 
 release:
 	mkdir -p dist

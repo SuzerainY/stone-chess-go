@@ -219,28 +219,29 @@ Versions take the form **`vMAJOR.MINOR.PATCH`**, following [SemVer](https://semv
 A release happens only after these steps pass, in this order:
 
 1. **Stop the Lichess bot** gracefully ([README](README.md#stop)), so that the gate's games have the machine to themselves.
-2. **Tag a candidate:** `vX.Y.Z-rc.1` on the tip of `main`. `main` is then frozen until the release tag: the changelog PR in step 4 is the only merge.
-3. **Run the gate** on the candidate's build:
+2. **Refresh the PGO profile:** run `make pgo` on the tip of `main` and commit `cmd/stone/default.pgo` in a `build` PR. Its description carries the output of `scripts/nps-ab.sh` against `main`, once on one process and once with `--concurrent 7` (section 4). Merge it unless a run shows the new profile slower by more than 2%; then keep the old one.
+3. **Tag a candidate:** `vX.Y.Z-rc.1` on the tip of `main`. `main` is then frozen until the release tag: the changelog PR in step 5 is the only merge.
+4. **Run the gate** on the candidate's build:
    - **Strength test against the previous release:**
      - **MINOR:** gainer SPRT at **LTC**, bounds `[0, 5]`, against the previous release's tag.
      - **PATCH:** non-regression SPRT at STC, bounds `[-5, 0]`.
    - **Gauntlet**, required for MINOR and optional for PATCH: `sh scripts/gauntlet.sh --size routine`, or `--size exit` when the release closes a phase, against the reference engines (section 4), to update the estimated CCRL Blitz rating (Roadmap P6).
    - **Stress test:** at least 500 games at a short time control with no increment (such as 10+0), with **zero** crashes, illegal moves or time losses. The games of the strength test and the gauntlet must also have none.
-4. **Changelog:** a PR that changes only `CHANGELOG.md`. It adds a section in the format below, with the gate's figures. Because it is the only merge during the freeze, its commit differs from the candidate only in `CHANGELOG.md`, and its `Bench:` line matches the candidate's.
-5. **Tag the release:** only after the owner says "release it", the team tags the changelog's commit and pushes the tag with plain git. The tag is annotated, and its message is the changelog section, saved to a file:
+5. **Changelog:** a PR that changes only `CHANGELOG.md`. It adds a section in the format below, with the gate's figures. Because it is the only merge during the freeze, its commit differs from the candidate only in `CHANGELOG.md`, and its `Bench:` line matches the candidate's.
+6. **Tag the release:** only after the owner says "release it", the team tags the changelog's commit and pushes the tag with plain git. The tag is annotated, and its message is the changelog section, saved to a file:
    ```sh
    git tag -a --cleanup=verbatim -F <section-file> vX.Y.Z <commit>
    git push origin vX.Y.Z
    ```
    `--cleanup=verbatim` keeps the section's `##` headings, which git otherwise strips as comments. Pushing the tag ends the freeze.
-6. **Pushing the tag publishes the GitHub Release.** The `release` workflow (`.github/workflows/release.yml`) first runs `scripts/ci/check-release.sh`, which checks that:
+7. **Pushing the tag publishes the GitHub Release.** The `release` workflow (`.github/workflows/release.yml`) first runs `scripts/ci/check-release.sh`, which checks that:
    - the tag is annotated and its commit is on `main`;
    - the only change since the latest candidate is `CHANGELOG.md`;
    - the `Bench:` lines of the candidate's and the release's commits both match the bench of the built binary;
    - the tag message is the version's section of `CHANGELOG.md`.
 
-   It then builds the linux/amd64 and windows/amd64 binaries with `make release` (`GOAMD64=v3`, and PGO from `cmd/stone/default.pgo` once that profile exists). It publishes them with a `SHA256SUMS` file, and uses the changelog section, which names the embedded net, as the release notes. If a check fails, nothing is published: delete the tag, fix the problem, and tag again.
-7. **Deploy:** restart the Lichess bot on the new binary. Then watch the first games for errors.
+   It then builds the linux/amd64 and windows/amd64 binaries with `make release` (`GOAMD64=v3`, with PGO from `cmd/stone/default.pgo`), and `scripts/ci/check-pgo.sh` checks that every binary was built with the profile. It publishes them with a `SHA256SUMS` file, and uses the changelog section, which names the embedded net, as the release notes. If a check fails, nothing is published: delete the tag, fix the problem, and tag again.
+8. **Deploy:** restart the Lichess bot on the new binary. Then watch the first games for errors.
 
 If any step fails, the freeze ends: fix the problem on `main`, then start again from step 2 with the next candidate, `-rc.2`.
 

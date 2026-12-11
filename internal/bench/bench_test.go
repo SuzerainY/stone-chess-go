@@ -66,3 +66,11 @@ func TestBenchCountIsTheFingerprint(t *testing.T) {
 		t.Fatalf("a fresh Searcher per position counts %d nodes, want the reused Searcher's %d", fresh, fingerprint)
 	}
 }
+
+func BenchmarkRun(b *testing.B) {
+	for b.Loop() {
+		if _, err := Run(); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
