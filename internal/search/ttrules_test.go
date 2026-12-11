@@ -195,3 +195,47 @@ func TestPerpetualThroughGameHistoryScoresADrawWithAPoisonedTable(t *testing.T) 
 		}
 	}
 }
+
+func TestAMateKeepsItsExactDistanceAsTheClockRisesWithOneTable(t *testing.T) {
+	const depth = 6
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	for _, tt := range []struct{ halfmove, want int }{
+		{0, Mate - 5}, {50, Mate - 5}, {80, Mate - 5}, {90, Mate - 5}, {94, Mate - 5}, {95, Mate - 5}, {96, Draw},
+	} {
+		p := positionAfter(t, fmt.Sprintf(lateRookMate, tt.halfmove), "")
+		if got := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit}); got.Score != tt.want {
+			t.Fatalf("at clock %d: score %d, want %d", tt.halfmove, got.Score, tt.want)
+		}
+	}
+}
+
+func TestAWonScoreFallsWithTheClockAndTheTableAgreesFromClock90(t *testing.T) {
+	warm := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	previous := Infinity
+	for _, halfmove := range []int{0, 40, 80, 90} {
+		cold, kept := coldAndWarmRookEnding(t, warm, halfmove)
+		t.Logf("clock %d: cold %d, warm %d, warm - cold %d", halfmove, cold, kept, kept-cold)
+		if cold >= previous || cold <= 0 {
+			t.Fatalf("at clock %d: cold score %d, want 0 < score < %d", halfmove, cold, previous)
+		}
+		if halfmove >= untrustedHalfmove && kept != cold {
+			t.Fatalf("at clock %d: warm score %d, want the cold score %d", halfmove, kept, cold)
+		}
+		previous = cold
+	}
+	if cold, kept := coldAndWarmRookEnding(t, warm, 95); cold != Draw || kept != Draw {
+		t.Fatalf("at clock 95, with no mate before the fifty-move rule: cold %d, warm %d, want draws", cold, kept)
+	}
+}
+
+func coldAndWarmRookEnding(t *testing.T, warm *Searcher, halfmove int) (int, int) {
+	t.Helper()
+	const (
+		rookEnding = "8/8/8/3k4/8/8/8/R3K3 w - - %d 1"
+		depth      = 6
+	)
+	p := positionAfter(t, fmt.Sprintf(rookEnding, halfmove), "")
+	limits := Limits{Depth: depth, Nodes: NoNodeLimit}
+	cold := NewSearcher(ignoreInfo, time.Now, testHashMB).Search(&p, &limits).Score
+	return cold, warm.Search(&p, &limits).Score
+}
