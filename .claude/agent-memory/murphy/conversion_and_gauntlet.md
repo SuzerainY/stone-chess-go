@@ -22,4 +22,4 @@ Stash has the ideal version ladder but no binaries. My pre-gauntlet guess for v0
 
 **Why:** baseline to check my strength guess and the conversion weakness against measurement.
 **How to apply:** when the first gauntlet result arrives, record how far off my guess was. Related:
-[[release-v010-review]], [[first-search-evidence-review]], [[review-process-judgments]].
+[[gauntlet-protocol]], [[release-v010-review]], [[first-search-evidence-review]], [[review-process-judgments]].

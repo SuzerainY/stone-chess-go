@@ -20,7 +20,7 @@ Lessons from scaffolding the stone-chess-web site (Next 16.5.1, React 19.3, shad
 - **`next/og` default font is Geist Regular** (bundled), the site's face, but 400 weight only.
 - **Headless Edge has a minimum window width of about 500 px**: `--window-size=390` clips the right side on any page, `main` included. Screenshot at 520 or more, or emulate a device: CDP `Emulation.setDeviceMetricsOverride` (width 390, mobile true) works, and `Emulation.setEmulatedMedia` with `prefers-color-scheme: dark` switches next-themes' system theme.
 - **Computed styles need CDP, not `--dump-dom`.** Start Edge `--headless=new --remote-debugging-port=N --user-data-dir=<scratch>`, PUT `/json/new`, and drive it from `node --experimental-websocket` (Node 20.16 has no global WebSocket without it): `Runtime.evaluate` with `getComputedStyle`, `Page.captureScreenshot`. Deleting the rule in-page gives a negative control (button cursor: pointer with the rule, default without).
-- **`git push` of a site branch from Chad was denied by the auto-mode classifier** (2026-12-07), even with Angela's go relayed. Commits stay on the local branch (worktree refs are shared), and Angela or the owner pushes. Don't retry another way.
+- **`git push` of a site branch from Chad was denied by the auto-mode classifier** (2026-12-07), even with Angela's go relayed. Commits stay on the local branch (worktree refs are shared), and Angela or the owner pushes. Don't retry another way. On 2026-12-10 a push of a non-main site branch, with the owner's authorisation stated in Angela's brief, went through.
 - **Line-ending check:** `git ls-files --eol <files>` (`i/lf`) proves the committed blobs are LF; `grep -c $'\r'` inside `"$(...)"` gave a false count of every line.
 - **The working copy is CRLF** (`core.autocrlf=true`), so multi-line string replacement in a node script fails to match. Use the Edit tool.
 
@@ -36,3 +36,5 @@ Lessons from scaffolding the stone-chess-web site (Next 16.5.1, React 19.3, shad
 
 **Why:** each of these cost a build-and-check loop the first time.
 **How to apply:** check this list before upgrading or adding to the site, and before running `next dev` in a clean tree.
+- **Node is 22.23.5 / npm 10.9.9 as of 2026-12-09** (was 20.16). `npm ci` in a fresh worktree took 52 s; EBADENGINE warnings remain.
+- **TaskStop on a backgrounded `npx next start` kills only the shell**; the node server keeps the port, the next `next start` dies with EADDRINUSE, and curl silently gets the OLD build (and it was running during the rebuild: the route-cache trap above). Start servers, then kill by port owner (`Get-NetTCPConnection -LocalPort N` → `Stop-Process`), and confirm the served `<meta name="description">` matches the new copy before screenshotting (2026-12-09).

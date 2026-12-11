@@ -96,6 +96,16 @@ option() {
     fi
 }
 
+no_argument() {
+    if grep -q -- "$2" "$FAKE_LOG"; then
+        echo "FAIL $1: an argument matches \"$2\""
+        sed 's/^/     /' "$FAKE_LOG"
+        failures=$((failures + 1))
+    else
+        echo "ok   $1"
+    fi
+}
+
 lines() {
     if [ "$(grep -c . "$2")" -eq "$3" ]; then
         echo "ok   $1"
@@ -108,7 +118,7 @@ lines() {
 suite() {
     case $1 in
         first-search | elo) echo "$1 $tmp/fastchess $tmp/stone $tmp/randommover $tmp/out" ;;
-        stress) echo "$1 $tmp/fastchess $tmp/stone $tmp/book.pgn $tmp/out" ;;
+        stress | stress-1mb) echo "$1 $tmp/fastchess $tmp/stone $tmp/book.pgn $tmp/out" ;;
         conversion) echo "$1 $tmp/fastchess $tmp/stone $tmp/endgamestarts $tmp/out" ;;
     esac
 }
@@ -150,6 +160,19 @@ argument "stress plays each line with both colours" "-repeat"
 argument "stress plays 10+0" "tc=10+0"
 option "stress plays 250 rounds" -rounds 250
 option "the concurrency argument is passed on" -concurrency 3
+no_argument "stress plays at the default Hash" "^option\.Hash="
+lines "stress plays 500 games" "$tmp/out/stress.ndjson" 1001
+
+passed "stress at 1 MB passes when every game ends normally" "evidence stress-1mb: PASS" $(suite stress-1mb)
+argument "stress at 1 MB sets the Hash to 1 MB" "option.Hash=1"
+option "stress at 1 MB plays 75 rounds" -rounds 75
+argument "stress at 1 MB plays each line with both colours" "-repeat"
+argument "stress at 1 MB plays 10+0" "tc=10+0"
+option "stress at 1 MB seeds the book order" -srand 20261207
+option "stress at 1 MB runs at the default concurrency" -concurrency 7
+lines "stress at 1 MB plays 150 games" "$tmp/out/stress-1mb.ndjson" 301
+FAKE_TERMINATION=time_forfeit failed "stress at 1 MB fails on a time loss" "^FAIL crash, illegal move or time loss" \
+    $(suite stress-1mb)
 
 FAKE_TERMINATION=time_forfeit failed "stress fails on a time loss" "^FAIL crash, illegal move or time loss" $(suite stress)
 FAKE_STATUS=1 failed "stress fails when fastchess fails" "^FAIL fastchess exited with status 1" $(suite stress)

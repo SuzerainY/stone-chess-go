@@ -3,6 +3,8 @@ package regression
 import (
 	"fmt"
 	"io"
+	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
@@ -10,7 +12,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/notation"
 )
 
-const reportHeader = "id\ttag\tkind\tmoves\tplayed\tresult\n"
+const reportHeader = "id\ttag\tkind\tmoves\tplayed\tresult\tdepth\n"
 
 var resultWords = map[bool]string{true: "solved", false: "failed"}
 
@@ -31,7 +33,7 @@ func row(r Result) string {
 	e := r.entry
 	cells := []string{
 		e.id, e.tag.String(), e.kind.String(), sanList(&e.position, e.moves), notation.SAN(&e.position, r.played),
-		resultWords[r.solved()],
+		resultWords[r.solved()], strconv.Itoa(r.depth),
 	}
 	return strings.Join(cells, "\t") + "\n"
 }
@@ -60,5 +62,17 @@ func summary(results []Result) string {
 			groups = append(groups, fmt.Sprintf("%s %d/%d", t, solved[t], total[t]))
 		}
 	}
-	return fmt.Sprintf("Suite: %d/%d (%s)", all, len(results), strings.Join(groups, ", "))
+	return fmt.Sprintf("Suite: %d/%d (%s)%s", all, len(results), strings.Join(groups, ", "), depthSummary(results))
+}
+
+func depthSummary(results []Result) string {
+	if len(results) == 0 {
+		return ""
+	}
+	depths := make([]int, len(results))
+	for i, r := range results {
+		depths[i] = r.depth
+	}
+	slices.Sort(depths)
+	return fmt.Sprintf(", depth %d-%d, median %d", depths[0], depths[len(depths)-1], depths[(len(depths)-1)/2])
 }

@@ -8,6 +8,7 @@ max_rounds=50000
 scripts="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 checks="$scripts/check-games.sh"
 . "$scripts/worktree-build.sh"
+. "$scripts/machine.sh"
 . "$scripts/sprt-settings.sh"
 
 usage() {
@@ -55,8 +56,10 @@ fastchess=$(absolute "$fastchess") && book=$(absolute "$book") && out=$(absolute
 exe=$(go env GOEXE) || refuse "go is not on PATH"
 
 build() {
-    build_ref "$2" ./cmd/stone "$out/stone-$1$exe" "$out/src-$1" &&
-        echo "$1 $(git rev-parse --short=12 "$2") bench $(bench_nodes "$out/stone-$1$exe")"
+    build_ref "$2" ./cmd/stone "$out/stone-$1$exe" "$out/src-$1" "$out/stone-$1.pgo" &&
+        echo "$1 $(git rev-parse --short=12 "$2") bench $(bench_nodes "$out/stone-$1$exe")" \
+            "sha256 $(sha256_of "$out/stone-$1$exe"), fresh PGO profile stone-$1.pgo," \
+            "$wb_profile_runs bench runs at $idle_busy_cores busy cores"
 }
 
 { build new "$new_commit" && build base "$base_commit"; } > "$out/builds.txt" || refuse "the build failed"

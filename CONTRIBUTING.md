@@ -133,7 +133,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 | **Bench count unchanged** | None beyond CI. CI checks that the bench count matches `main`. |
 | **Bench count changed, claims a gain** (most `feat`, `tune`, `net`) | **Gainer SPRT at STC**, bounds `[0, 5]` Elo. Search, pruning, time and `net` changes also need a **gainer SPRT at LTC** with the same bounds. |
 | **Bench count changed, no gain claimed** (bug fixes, simplifications that remove code) | **Non-regression SPRT at STC**, bounds `[-5, 0]`. A change to `internal/search/` or `nets/` also needs one at LTC. |
-| **`perf`** | Bench count unchanged, plus an `NPS:` trailer from `scripts/nps-ab.sh` (below). A claim of 10% or more, or a change to the TT or net memory layout, the GC, time checks or goroutines, also needs a **gainer SPRT at STC**. |
+| **`perf`** | Bench count unchanged, plus an `NPS:` trailer from `scripts/nps-ab.sh` (below). A claim of 10% or more, or a change to the TT or net memory layout, the GC, time checks or goroutines, also needs a **gainer SPRT at STC**. A setup-cost move (below) has its own evidence instead. |
 
 - **The first search** has no earlier engine to test against, so CI waives the `STC:` line only when the base branch's bench count is exactly 0. That PR carries the first search's evidence instead, set out in the [roadmap](docs/roadmap.md) (Phase 2).
 - **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), on the SPRT book named in the roadmap (Phase 2 and P6). Time controls: STC 8+0.08, LTC 40+0.4. Hash: both engines play with 16 MB at STC and 64 MB at LTC; a base from before the transposition table rejects the setting and plays on. `scripts/sprt-settings.sh` holds these settings and the allowed bounds; `sprt.sh` and CI both read it, so a change to them is made there.
@@ -145,6 +145,10 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 - **SPRT model:** normalized Elo (nElo), with pentanomial statistics. Each opening is played twice, once with each colour, and the two games count as one pair. The bounds, and the Elo in the `STC:` and `LTC:` trailers, are in nElo.
 - While the engine is below about 2500 CCRL (up to Roadmap Phase 4), gainer bounds of `[0, 10]` are acceptable, because early gains are large and wider bounds give results faster. They are `sprt_early_gainer_bounds` in `scripts/sprt-settings.sh`, which CI accepts and `sprt.sh` uses for a gainer. The PR that closes Phase 4 removes them from the allowed bounds and moves `sprt.sh`'s gainer to `[0, 5]`.
 - **Running one:** `sh scripts/sprt.sh stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]` builds HEAD and the base with `GOAMD64=v3`, refuses uncommitted changes, plays the SPRT, checks the games for crashes, illegal moves and time losses, and prints the trailer. It tests a gainer at `[0, 10]`, allowed below about 2500 CCRL as above, and a non-regression change at `[-5, 0]`.
+- **Each side's PGO profile is fresh:** a committed `cmd/stone/default.pgo` fits the code it was recorded on, so code a change adds or moves would run without its help while the base's runs with it, and the SPRT would favour the base. Before the games start, `sprt.sh` records a profile for each side: it compiles that commit's `internal/bench` tests, waits until the machine is idle, and records the CPU profile of `BenchmarkRun` over 20 runs (`PGO_RUNS`), as `make pgo` records the committed one, then builds with it.
+  - **Idle** means two consecutive 10-second samples with under half a core in use. After 10 minutes without that, `sprt.sh` refuses.
+  - A commit without `BenchmarkRun` can't be profiled, so `sprt.sh` refuses it as a base.
+  - A build from a fresh profile can't be rebuilt from its commit alone, so the output directory keeps both profiles (`stone-new.pgo`, `stone-base.pgo`) and both binaries, and `builds.txt` records each binary's SHA-256 and the load when its profile was recorded.
 - Copy the trailer from `sprt.sh`, or the result lines from OpenBench, exactly. Don't round them or retype them.
 - **What CI reads from the trailers:** when the bench count changed, every `STC:` and `LTC:` line must contain `LLR <llr> (<lower>, <upper>) [<elo0>, <elo1>]`, as `sprt.sh` prints it, and the time control as a whole item: `8+0.08` on an `STC:` line, `40+0.4` on an `LTC:` line. The LLR must be at least the upper bound, the LLR bounds must be `(-2.94, 2.94)`, and the Elo bounds must be `[0, 5]`, `[-5, 0]`, or `[0, 10]` while it is allowed. So a failed SPRT can't be a trailer: describe it in the PR's text instead. OpenBench's result lines will need their own case in this check when OpenBench is set up.
 - **When CI requires an `LTC:` line:** when the bench count changed and the change touches a file under `internal/search/` (search, pruning and time management) or `nets/`, as `git diff --no-renames` lists the files (`scripts/ci/changed-files.sh`). Review checks the other changes that need one, such as a change outside those paths that claims a gain at depth.
@@ -154,7 +158,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 **Speed** is measured by comparing two builds' `stone bench` on one machine, at the same time:
 
 ```sh
-sh scripts/nps-ab.sh [--concurrent <processes>] <base-ref> <out-dir> [control-ref]
+sh scripts/nps-ab.sh [--concurrent <processes>] [--fresh-pgo] <base-ref> <out-dir> [control-ref]
 ```
 
 - **What it does:** it builds HEAD, the base and the optional control with `GOAMD64=v3` and `-trimpath`, and refuses uncommitted changes. It runs one warm-up round, then 7 rounds (`NPS_ROUNDS`, at least 7). Each round runs every build once, and the order is reversed every other round, so drift in clock speed and temperature falls on every build alike. The shell and its runs are pinned to one logical CPU (`NPS_CORE`, default 2).
@@ -165,7 +169,17 @@ sh scripts/nps-ab.sh [--concurrent <processes>] <base-ref> <out-dir> [control-re
 - **Run it on an idle machine,** with no SPRT, gauntlet, engine, build or test running.
 - **Placement control, for gains under 2%:** moving unchanged hot code shifts bench speed by 1–2%, so a small gain can be code placement. The control is the base plus a change to cold code only, such as a longer error message, given as `control-ref`. It is measured in the same interleaved rounds, and the gain must be at least twice the control's change in either direction.
 - **Footprint check:** a change that grows the memory or code footprint also runs `--concurrent 7`, and both `NPS:` lines go in the description. This covers a TT or table size, new lookup tables, net weights, and large code growth, PGO included. The 7 bench processes, unpinned, share the L3 cache the way 7 concurrent SPRT games do. A gain that holds for one process can vanish there. It runs `stone bench 256`, a 256 MB hash, so the table is far larger than the cache, as in games; a base from before the transposition table ignores the size.
+- **Setup-cost moves:** a `perf` change whose only effect is to move a one-time cost, such as allocating, zeroing or first touching memory, out of timed search into setup (engine start, `setoption`, or `bench` before its timer) proves itself with the following, instead of the trailer and SPRT rules above, and needs no SPRT whatever the trailer's size:
+  - the bench count unchanged;
+  - the `--concurrent 7` `NPS:` trailer, with the 1-process run's medians beside it. That run may be neutral and print no trailer, but HEAD's median must not be below the base's by more than the larger of the two spreads;
+  - `isready` timed from `setoption name Hash` to `readyok`, before and after, as the median of at least 5 runs, at 16 MB (the default and STC), 64 MB (LTC), 128 MB (gauntlet), 256 MB (Lichess) and 1 GB, which must answer in under 1 s;
+  - a test that `isready` is answered only after the moved setup has finished, so its cost lands before the clock starts;
+  - if it touches allocation or the table itself, `scripts/evidence.sh stress` (500 games of Stone against itself at 10+0, default Hash) and `scripts/evidence.sh stress-1mb` (150 such games at 1 MB), with no crash, illegal move or time loss.
+
+  It covers no change to code reached from `Search`, to `internal/bench`, to what memory is used (its size or layout), to the GC or to goroutines: each of those keeps its own rule. It shares its PR with no other `perf` change, and the PR claims no Elo. Review checks the diff against these limits; CI checks only the bench count.
 - **The PGO profile:** each build uses the `cmd/stone/default.pgo` committed with it, if any, and the trailer names each side's profile by its blob. A PR that regenerates the profile says so.
+  - With `--fresh-pgo`, each build gets a fresh profile, recorded the way `sprt.sh` records one, and the trailer names it `fresh@` and the first 7 hex digits of its SHA-256. Use it for a `perf` change that moves hot code, which the committed profile doesn't fit.
+  - **Profile noise:** `nps-ab.sh --fresh-pgo HEAD <out-dir> HEAD` builds HEAD three times, each from its own fresh profile, and measures them interleaved. Each build's median is printed before the claim checks, which then fail, as they should for identical code. The spread of those medians across runs is the noise a fresh profile adds.
 - **Microbenchmarks** support a claim but don't replace the trailer. Compare `go test -bench <name> -count=10` outputs with `go tool -modfile=tools/go.mod benchstat old.txt new.txt`.
 
 **The gauntlet** estimates Stone's CCRL Blitz rating against reference engines with published CCRL ratings, the anchors (Roadmap P6). It is required at every MINOR release gate (section 7) and at each phase exit, and optional at a PATCH release gate. In Phase 4 it also runs whenever the SPRT gains passed since the last gauntlet add up to about +100 nElo, or a month has passed. After a switch to an unbalanced SPRT book, that +100 is multiplied by the nElo ratio of the calibration's STC time-odds probe, because the same change shows more nElo there. A gauntlet runs before the switch lands, so no sum spans two books. It runs again after any change of hardware, OS, fastchess or anchors.
@@ -219,40 +233,41 @@ Versions take the form **`vMAJOR.MINOR.PATCH`**, following [SemVer](https://semv
 A release happens only after these steps pass, in this order:
 
 1. **Stop the Lichess bot** gracefully ([README](README.md#stop)), so that the gate's games have the machine to themselves.
-2. **Tag a candidate:** `vX.Y.Z-rc.1` on the tip of `main`. `main` is then frozen until the release tag: the changelog PR in step 4 is the only merge.
-3. **Run the gate** on the candidate's build:
+2. **Refresh the PGO profile:** run `make pgo` on the tip of `main` and commit `cmd/stone/default.pgo` in a `build` PR. Its description carries the output of `scripts/nps-ab.sh` against `main`, once on one process and once with `--concurrent 7` (section 4). Merge it unless a run shows the new profile slower by more than 2%; then keep the old one.
+3. **Tag a candidate:** `vX.Y.Z-rc.1` on the tip of `main`. `main` is then frozen: no merges until the release tag.
+4. **Run the gate** on the candidate's build:
    - **Strength test against the previous release:**
      - **MINOR:** gainer SPRT at **LTC**, bounds `[0, 5]`, against the previous release's tag.
      - **PATCH:** non-regression SPRT at STC, bounds `[-5, 0]`.
    - **Gauntlet**, required for MINOR and optional for PATCH: `sh scripts/gauntlet.sh --size routine`, or `--size exit` when the release closes a phase, against the reference engines (section 4), to update the estimated CCRL Blitz rating (Roadmap P6).
    - **Stress test:** at least 500 games at a short time control with no increment (such as 10+0), with **zero** crashes, illegal moves or time losses. The games of the strength test and the gauntlet must also have none.
-4. **Changelog:** a PR that changes only `CHANGELOG.md`. It adds a section in the format below, with the gate's figures. Because it is the only merge during the freeze, its commit differs from the candidate only in `CHANGELOG.md`, and its `Bench:` line matches the candidate's.
-5. **Tag the release:** only after the owner says "release it", the team tags the changelog's commit and pushes the tag with plain git. The tag is annotated, and its message is the changelog section, saved to a file:
+5. **Tag the release:** only after the owner says "release it", the team writes the release notes to a file, in the format below with the gate's figures, and tags the latest candidate's commit with them. The tag is annotated, its message is the notes, and it is pushed with plain git:
    ```sh
-   git tag -a --cleanup=verbatim -F <section-file> vX.Y.Z <commit>
+   git tag -a --cleanup=verbatim -F <notes-file> vX.Y.Z 'vX.Y.Z-rc.N^{commit}'
    git push origin vX.Y.Z
    ```
-   `--cleanup=verbatim` keeps the section's `##` headings, which git otherwise strips as comments. Pushing the tag ends the freeze.
+   `--cleanup=verbatim` keeps the notes' `##` headings, which git otherwise strips as comments. `^{commit}` tags the candidate's commit, not its tag. Pushing the tag ends the freeze.
 6. **Pushing the tag publishes the GitHub Release.** The `release` workflow (`.github/workflows/release.yml`) first runs `scripts/ci/check-release.sh`, which checks that:
-   - the tag is annotated and its commit is on `main`;
-   - the only change since the latest candidate is `CHANGELOG.md`;
-   - the `Bench:` lines of the candidate's and the release's commits both match the bench of the built binary;
-   - the tag message is the version's section of `CHANGELOG.md`.
+   - the tag is annotated, tags a commit and its commit is on `main`;
+   - the tag points to the same commit as the latest candidate;
+   - that commit's `Bench:` line matches the bench of the built binary;
+   - the tag message starts with `## [X.Y.Z]` and has a `### Strength` heading, which a tag made without `--cleanup=verbatim` lacks.
 
-   It then builds the linux/amd64 and windows/amd64 binaries with `make release` (`GOAMD64=v3`, and PGO from `cmd/stone/default.pgo` once that profile exists). It publishes them with a `SHA256SUMS` file, and uses the changelog section, which names the embedded net, as the release notes. If a check fails, nothing is published: delete the tag, fix the problem, and tag again.
+   It then builds the linux/amd64 and windows/amd64 binaries with `make release VERSION=vX.Y.Z` (`GOAMD64=v3`, with PGO from `cmd/stone/default.pgo`), and `scripts/ci/check-pgo.sh` checks that every binary was built with the profile. The version is pinned to the release tag because the candidate's tag is on the same commit. It publishes the binaries with a `SHA256SUMS` file, and uses the tag message, which names the embedded net, as the release notes. If a check fails, nothing is published: delete the tag, fix the problem, and tag again.
 7. **Deploy:** restart the Lichess bot on the new binary. Then watch the first games for errors.
+8. **Record the strength:** a `docs` PR adds the release's row to the release strength table in the [roadmap](docs/roadmap.md) (section 3), with the figures from its notes.
 
 If any step fails, the freeze ends: fix the problem on `main`, then start again from step 2 with the next candidate, `-rc.2`.
 
-### Changelog format
-`CHANGELOG.md` follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with a strength section first:
+### Release notes format
+The release notes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), with a strength section first:
 
 ```markdown
 ## [0.5.0] - 2027-03-14
 
 ### Strength
-- vs v0.4.0: +48.2 ± 7.3 Elo at LTC (SPRT passed, 3120 games)
-- Estimated CCRL Blitz: ~2480 (gauntlet, 4000 games)
+- vs v0.4.0: +48.2 ± 7.3 nElo at LTC (SPRT passed, 3120 games)
+- Estimated CCRL Blitz: 2480 ± 22 (our gauntlet, 1,600 games, 95%; not a CCRL rating; the ± leaves out systematic error)
 - Net: stone-3f9a1c0e2b7d.nnue
 
 ### Added
@@ -283,7 +298,7 @@ Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes unde
 | **CI** `.github/workflows/pr-title.yml` | PR title, using the same script as the hook | Automatic |
 | **Repository rules** `internal/conventions` | Where Go code lives, the comment rule, `doc.go` in every package, the package layers, banned catch-all names ([AGENTS.md](AGENTS.md)) | Runs with `go test ./...` |
 | **Lint** [.golangci.yml](.golangci.yml) | golangci-lint, pinned in `tools/go.mod`: formatting, complexity limits, errors, exhaustive switches, forbidden calls | `go tool -modfile=tools/go.mod golangci-lint run ./...` |
-| **CI** `.github/workflows/ci.yml` | Lint, tests with the race detector, the deep perft set (`make perft-deep`), linux and windows builds. **Lanes** (`scripts/ci/lane.sh`): a change whose every file is under `docs/` or `.claude/`, or is a Markdown file at the root, and none is a `.go` file, `go.mod`, `go.sum` or under a `testdata/` directory, takes the docs lane, which skips these checks. Every other change, any error and an empty diff take the full lane. The required `ci` check passes only if the lane was chosen and every job passed, or was skipped in the docs lane (`scripts/ci/verdict.sh`). Main gets a full run every night. | Automatic |
+| **CI** `.github/workflows/ci.yml` | Lint; `go vet` for linux/amd64 and darwin/arm64, and a darwin/arm64 build, so pure-Go fallbacks of amd64 assembly build (`make vet`); tests with the race detector, the deep perft set (`make perft-deep`), linux and windows builds. **Lanes** (`scripts/ci/lane.sh`): a change whose every file is under `docs/` or `.claude/`, or is a Markdown file at the root, and none is a `.go` file, `go.mod`, `go.sum` or under a `testdata/` directory, takes the docs lane, which skips these checks. Every other change, any error and an empty diff take the full lane. The required `ci` check passes only if the lane was chosen and every job passed, or was skipped in the docs lane (`scripts/ci/verdict.sh`). Main gets a full run every night. | Automatic |
 | **CI** `.github/workflows/bench-line.yml` | On every PR, including edits of its description, and every push to `main`: benches the head and the base, checks that the `Bench:` line matches the head's count, and, when the count differs from the base, requires a passing `STC:` line with allowed bounds (section 4), an `LTC:` line too if it touches `internal/search/` or `nets/`, and a `Base bench:` line equal to the base's count (`scripts/ci/check-bench.sh`). The base is the merge ref's first parent for a PR and the previous commit for a push (`scripts/ci/base.sh`). | Automatic |
 | **CI** `.github/workflows/release.yml` | On a pushed `vX.Y.Z` tag: the release rules of section 7 (`scripts/ci/check-release.sh`), then the binaries, `SHA256SUMS` and the GitHub Release | Automatic |
 | **GitHub settings** (owner sets these once) | See the list below | GitHub repository settings |

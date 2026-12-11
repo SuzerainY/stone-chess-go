@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs nps-ab.sh in a throwaway repository against a fake go whose builds print scripted bench results, and checks its refusals, order, verdicts and trailer. Usage: nps-ab_test.sh
+# Runs nps-ab.sh in a throwaway repository against a fake go whose builds print scripted bench results, with a fake sleep and CPU times, and checks its refusals, order, verdicts, profiles and trailer. Usage: nps-ab_test.sh
 
 script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/nps-ab.sh"
 tmp=$(mktemp -d)
@@ -7,6 +7,9 @@ trap 'rm -rf "$tmp"' EXIT
 failures=0
 repo="$tmp/repo"
 FAKE_LOG="$tmp/log"
+FAKE_TEST_BINARY="$tmp/fake-bench.test"
+MACHINE_STAT="$tmp/stat"
+FAKE_LOADS="$tmp/loads"
 NPS_CORE=0
 GIT_CONFIG_GLOBAL=/dev/null
 GIT_CONFIG_NOSYSTEM=1
@@ -14,7 +17,7 @@ GIT_AUTHOR_NAME=test
 GIT_AUTHOR_EMAIL=test@example.com
 GIT_COMMITTER_NAME=test
 GIT_COMMITTER_EMAIL=test@example.com
-export FAKE_LOG NPS_CORE GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME
+export FAKE_LOG FAKE_TEST_BINARY MACHINE_STAT FAKE_LOADS NPS_CORE GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME
 export GIT_COMMITTER_EMAIL
 
 mkdir -p "$tmp/bin"
@@ -26,15 +29,28 @@ case $1 in
         [ "$2" = -m ] && shift
         echo "$2: go1.27.4"
         [ "$1" = -m ] || exit 0
-        [ -s "$2.pgo" ] && printf '\tbuild\t-pgo=%s\n' "$(cat "$2.pgo")"
+        [ -s "$2.buildinfo" ] && printf '\tbuild\t-pgo=%s\n' "$(cat "$2.buildinfo")"
         printf '\tbuild\tGOAMD64=%s\n' "$GOAMD64"
         ;;
-    build)
+    test)
         while [ $# -gt 0 ]; do
             [ "$1" = -o ] && out=$2
             shift
         done
-        [ -f cmd/stone/default.pgo ] && echo default.pgo > "$out.pgo"
+        sed "s/NAME/$(cat name)/" "$FAKE_TEST_BINARY" > "$out"
+        chmod +x "$out"
+        ;;
+    build)
+        pgo=
+        while [ $# -gt 0 ]; do
+            case $1 in
+                -o) out=$2 ;;
+                -pgo=*) pgo=${1#-pgo=} ;;
+            esac
+            shift
+        done
+        [ -f cmd/stone/default.pgo ] && echo default.pgo > "$out.buildinfo"
+        [ -z "$pgo" ] || basename "$pgo" > "$out.buildinfo"
         {
             echo '#!/bin/sh'
             echo '[ "$1" = bench ] || exit 2'
@@ -52,14 +68,34 @@ case $1 in
         ;;
 esac
 EOF
-chmod +x "$tmp/bin/go"
+cat > "$FAKE_TEST_BINARY" <<'EOF'
+#!/bin/sh
+if [ "$1" = -test.list ]; then
+    [ -f benchmark-run ] && echo BenchmarkRun
+    exit 0
+fi
+while [ $# -gt 1 ]; do
+    [ "$1" = -test.cpuprofile ] && echo "profile of NAME, $$" > "$2"
+    shift
+done
+EOF
+cat > "$tmp/bin/sleep" <<'EOF'
+#!/bin/sh
+awk -v s="$1" '/^cpu / { busy = $2; idle = $5 } END { printf "cpu %d 0 0 %d\n", busy, idle + 400 * s }' \
+    "$MACHINE_STAT" > "$MACHINE_STAT.next"
+cat "$MACHINE_STAT.next" >> "$MACHINE_STAT"
+EOF
+chmod +x "$tmp/bin/go" "$tmp/bin/sleep"
+printf 'cpu 100 0 0 900\ncpu0 0\ncpu1 0\ncpu2 0\ncpu3 0\n' > "$MACHINE_STAT"
 PATH="$tmp/bin:$PATH"
 
 commit() {
     printf '%s\n' "$1" > "$repo/name"
     printf '%s\n' "$2" > "$repo/nps"
     printf '%s\n' "${3:-13333455}" > "$repo/bench-nodes"
-    git -C "$repo" add name nps bench-nodes && git -C "$repo" commit -q -m "build $1"
+    mkdir -p "$repo/internal/bench"
+    touch "$repo/internal/bench/benchmark-run"
+    git -C "$repo" add name nps bench-nodes internal && git -C "$repo" commit -q -m "build $1"
 }
 
 repository() {
@@ -190,6 +226,41 @@ git -C "$repo" add cmd/stone/default.pgo && git -C "$repo" commit -q -m "build: 
 expect 0 "a build with a committed profile passes" base "$tmp/out"
 contains "the profile is named by its blob" \
     "PGO off/default.pgo@$(git -C "$repo" rev-parse --short=7 HEAD:cmd/stone/default.pgo)"
+
+short_digest() {
+    (. "$(dirname "$script")/worktree-build.sh" && sha256_of "$1" | cut -c 1-7)
+}
+
+repository 6200000 6850000
+expect 0 "a run with fresh profiles passes" --fresh-pgo base "$tmp/out"
+contains "the trailer names each fresh profile by its SHA-256" \
+    "PGO fresh@$(short_digest "$tmp/out/stone-base.pgo")/fresh@$(short_digest "$tmp/out/stone-new.pgo"), "
+contains "each build's line names its fresh profile" "PGO fresh@$(short_digest "$tmp/out/stone-new.pgo"): median"
+contains "the method names the fresh profiles" \
+    "the order reversed every other round; fresh PGO profiles of 20 bench runs, recorded at idle"
+if grep -q "^profile of new, " "$tmp/out/stone-new.pgo" && grep -q "^profile of base, " "$tmp/out/stone-base.pgo"; then
+    echo "ok   each build's profile is kept, recorded from its own commit"
+else
+    echo "FAIL each build's profile is kept, recorded from its own commit"
+    failures=$((failures + 1))
+fi
+
+repository 6200000 6850000
+expect 0 "fresh profiles and the concurrent mode combine" --fresh-pgo --concurrent 3 base "$tmp/out"
+contains "the concurrent trailer names the fresh profiles" "/fresh@$(short_digest "$tmp/out/stone-new.pgo"), 3 concurrent"
+expect 0 "the options combine in either order" --concurrent 3 --fresh-pgo base "$tmp/out"
+contains "the options in either order give fresh profiles" "/fresh@$(short_digest "$tmp/out/stone-new.pgo"), 3 concurrent"
+
+repository 6850000 6850000
+expect 4 "the profile-noise run of HEAD against itself makes no claim" --fresh-pgo HEAD "$tmp/out" HEAD
+if [ "$(grep -c '^[a-z]* [0-9a-f]*, go1.27.4, PGO fresh@[0-9a-f]*: median 6.85M nps' "$tmp/output")" -eq 3 ] &&
+    [ "$(sort -u "$tmp/out"/stone-*.pgo | wc -l | tr -d ' ')" -eq 3 ]; then
+    echo "ok   the profile-noise run prints each of three fresh profiles' median"
+else
+    echo "FAIL the profile-noise run prints each of three fresh profiles' median"
+    sed 's/^/     /' "$tmp/output"
+    failures=$((failures + 1))
+fi
 
 [ "$failures" -eq 0 ] && echo "nps-ab: all tests passed"
 [ "$failures" -eq 0 ]
