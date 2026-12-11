@@ -48,7 +48,7 @@ func stringEntry(s string) []byte {
 func TestRunWritesTheCleanedProfile(t *testing.T) {
 	dir := t.TempDir()
 	in, out := filepath.Join(dir, "cpu.pprof"), filepath.Join(dir, "default.pgo")
-	writeProfile(t, in, stringEntry("/home/someone/bench.test"))
+	writeProfile(t, in, stringEntry("/tmp/go-build1/bench.test"))
 	if err := run([]string{in, out}); err != nil {
 		t.Fatal(err)
 	}

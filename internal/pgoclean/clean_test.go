@@ -75,12 +75,12 @@ func cleaned(t *testing.T, raw []byte) []byte {
 
 func TestCleanKeepsOnlyTheLastElementOfAbsolutePaths(t *testing.T) {
 	tests := []struct{ in, want string }{
-		{`C:\Users\someone\AppData\Local\Temp\go-build1\b001\bench.test.exe`, "bench.test.exe"},
-		{`c:/Users/someone/stone/bench.test.exe`, "bench.test.exe"},
-		{"/home/someone/go-build1/b001/bench.test", "bench.test"},
-		{"/Users/someone/bench.test", "bench.test"},
+		{`C:\Windows\Temp\go-build1\b001\bench.test.exe`, "bench.test.exe"},
+		{`c:/tmp/stone/bench.test.exe`, "bench.test.exe"},
+		{"/tmp/go-build1/b001/bench.test", "bench.test"},
+		{"/var/folders/xy/T/go-build1/b001/bench.test", "bench.test"},
 		{`\\server\share\bench.test.exe`, "bench.test.exe"},
-		{`C:\Users\someone\bench.test.exe2026-12-10 00:47:22 -0600 CST`, "bench.test.exe2026-12-10 00:47:22 -0600 CST"},
+		{`C:\Windows\Temp\bench.test.exe2026-12-10 00:47:22 -0600 CST`, "bench.test.exe2026-12-10 00:47:22 -0600 CST"},
 		{`C:\WINDOWS\SYSTEM32\ntdll.dll`, "ntdll.dll"},
 		{trimmedSourceFile, trimmedSourceFile},
 		{"runtime/proc.go", "runtime/proc.go"},
@@ -101,7 +101,7 @@ func TestCleanCopiesEveryOtherFieldUnchanged(t *testing.T) {
 	var raw []byte
 	for _, f := range [][]byte{
 		bytesField(sampleTypeField, string(varintField(1, 2))),
-		bytesField(mappingField, `C:\Users\someone\bench.test.exe`),
+		bytesField(mappingField, `C:\Windows\Temp\bench.test.exe`),
 		stringTableOf("", "cpu", "nanoseconds"),
 		varintField(timeNanosField, 1<<62),
 		fixedField(timeNanosField, wireFixed64, fixed64Size),
@@ -140,8 +140,8 @@ func TestCleanRejectsInputThatIsNotGzipped(t *testing.T) {
 }
 
 func FuzzCleaningTwiceChangesNothing(f *testing.F) {
-	f.Add(stringTableOf(`C:\Users\someone\bench.test.exe`, "cpu"))
-	f.Add(append(varintField(timeNanosField, 7), bytesField(mappingField, "/home/x")...))
+	f.Add(stringTableOf(`C:\Windows\Temp\bench.test.exe`, "cpu"))
+	f.Add(append(varintField(timeNanosField, 7), bytesField(mappingField, "/tmp/x")...))
 	f.Fuzz(func(t *testing.T, raw []byte) {
 		once, err := cleanMessage(raw)
 		if err != nil {

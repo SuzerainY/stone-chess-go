@@ -7,7 +7,7 @@
 // top-level message, a repeated string. Clean copies every other field byte
 // for byte and rewrites only the strings that start with an absolute path,
 // "/" or "\" or a drive letter, to what follows their last separator:
-// "C:\Users\x\bench.test.exe" becomes "bench.test.exe". The table's indices
+// "C:\Windows\Temp\bench.test.exe" becomes "bench.test.exe". The table's indices
 // don't change, so every reference into it stays valid. go build reads only
 // function names, lines and sample weights from the profile, so the result
 // optimises exactly as the original does. A build with -trimpath already
