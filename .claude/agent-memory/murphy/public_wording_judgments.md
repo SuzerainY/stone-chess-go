@@ -52,6 +52,15 @@ Calls for the public site (stone-chess-web), roadmap and bios, 2026-12-07:
   baseline gauntlet had run and the gauntlet-sampling branch was unmerged: advised keeping it "In progress" until
   v0.1.0's estimate is published. Check whether Angela/owner kept that.
 
+- Phase 3 done / Phase 4 current copy (2026-12-11, first estimate 1732 +-23): engine code v0.1.0..0400a26 differs only
+  by the castling refactor (#80), so "puts v0.1.0 at" is honest; Phase 3 detail says "v0.1.0's engine" to match the
+  roadmap. Don't publish the +41 PGO SPRT figure (early-stop artefact) or my +-30-50 systematic guess; say "more nodes
+  per second" not bare "faster"; write "75 s + 0.6 s" (site uses minutes elsewhere). "Each target is a phase's exit
+  criterion" is false for the v1.0.0 band and "passing 3000" -> "ratings each phase sets out to reach, not forecasts";
+  "Targets are estimated ratings" reads as "targets are estimates": fixed in the same change. "Ready for Chess960"
+  overclaims (needs FEN/UCI_Chess960/perft, Phase 5). A "Done so far" list after "Each change is kept only if it passes
+  SPRT" implies the castling refactor passed one -> "Each change to its play". Check what the owner kept.
+
 **Why:** public text is read by engine developers and titled players who check claims.
 **How to apply:** reuse these rules for README, release notes and any later site copy; see whether the owner kept the
 title line and whether anyone objected. Related: [[review-process-judgments]].

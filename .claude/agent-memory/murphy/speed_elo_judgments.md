@@ -40,3 +40,17 @@ with scalar as bit-identical reference. (2) asm rule on whole bench (share >= 5%
 not kernel gap. (3) Phase 4 layouts (TT entry, Undo, picker) designed for speed now; PGO largest free item.
 (4) concurrency check only for memory-footprint changes, incl. new lookup tables and big code-size growth.
 PGO profile: bench-derived OK (deterministic), validate once vs a game-derived profile on game NPS.
+
+**PGO STC SPRT (2026-12-11, 25fdd84 vs 0400a26, base exe byte-identical to the gauntlet Stone):** +41.03 +-21.34
+nElo (24.3 Elo) at 1018 games, [0,10]. Stop arithmetic predicts ~40 printed at that SE: an early-stop artefact, not
+evidence of a big gain. My prediction for 11% NPS (conc. 7): ~18-28 nElo (z ~1.6 vs observed). nElo/Elo here 1.69.
+Counted +41 (mechanical: reported value; the bias fires the +100 trigger early, the safe direction). Raised with
+chad: the committed profile is refreshed only at release gates, so in SPRTs new code paths run unprofiled while old
+hot paths are PGO-optimised: a bias against the new side, maybe 1-3% NPS (= 2-5 nElo, half a [0,10] window), worst
+for features that replace hot code (picker, TT). Check it on the first Phase 4 bench-changing PR (nps-ab: committed
+vs own fresh profile); record what chad measured.
+Same day I ACCEPTED chad's better fix over my measure-then-decide: sprt.sh records a fresh bench profile per side
+every run (~1 min each), matches what ships. Profile-sampling noise is a per-RUN offset (one draw per side), not
+per-game noise: ~1.7 nElo per 1% NPS here, so SD <= ~0.5% NPS is fine; measure it before small-effect SPRTs
+(draw scaling, passer), not before the TT (+100-200 est). TT SPRT may run on the committed profile; if it fails,
+rerun with the tool before concluding. Agreed chad's general non-match CPU check: REVIEW above 0.5 core, settle wait.
