@@ -188,7 +188,7 @@ Three jobs need compute:
 |---|---|---|
 | 0 | Project foundation | — |
 | 1 | Chess core | — |
-| 2 | First playable engine, live on Lichess | ~1600–1900 |
+| 2 | First playable engine, live on Lichess | ~1600–1900; measured 1732 ± 23 (`v0.1.0`) |
 | 3 | Test infrastructure | (method) |
 | 4 | Search core | ~2300–2500 |
 | 5 | Evaluation, first NNUE, dedicated bot host | ~2450–2650 with the tuned HCE (`v1.0.0`); ~2600–2850 with the first NNUE (`v2.0.0`) |
@@ -285,6 +285,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
   6. The reference-engine gauntlet script.
   7. The regression position suite (P6), at the start of Phase 4, once about 30 vetted positions exist.
 - **Exit criteria:** an SPRT run and a gauntlet can each be started with one command. From here on, every change that claims to add strength goes through SPRT.
+- **Result:** Phase 3 closed with the first gauntlet. `v0.1.0`'s engine is estimated at **1732 ± 23 CCRL Blitz** (95%, covering the games and the anchors' rating errors), from 1,000 games in December 2026 at 75+0.6 against Rustic Alpha 2, Rustic Alpha 3.0.0, Halogen 3.0 and Blunder 4.0.0, rated 1615 to 1991 on CCRL Blitz. It was measured on `main` at 0400a26, which has the same search, evaluation and bench count as `v0.1.0`. It is our own estimate, not a CCRL rating, and the ± leaves out systematic error, such as the time control's estimated speed factor. Later gauntlets are compared with it.
 
 ### Phase 4: Search core
 - **Build:** TT, full move ordering, PVS, null-move pruning, LMR, RFP, futility pruning, LMP, SEE pruning, aspiration windows, better time management (P3, P5).
@@ -294,7 +295,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 - **Draw scaling near the 50-move rule** (the first exception in the Phase 2 Bench rule), right after the TT and before any training data is labelled. In the v0.1.0 stress test Stone drew a won rook-and-three-pawns ending against a rook by the fifty-move rule without pushing a pawn, and it scored a KBB vs KN ending about +390 for 54 moves although the tablebase shows no win within the fifty-move rule. Scaling makes such scores honest and pushes the search toward the pawn moves and captures that make progress. The TT key leaves out the halfmove clock, the same compromise other engines accept.
 - **A passed-pawn term** (the second exception in the Phase 2 Bench rule), right after the TT. Stone's piece-square tables reward every pawn advance alike, so v0.1.0 underrated its opponents' passed pawns and misjudged pawn races and pawn endings: the commonest cause of its lost and drawn endings on Lichess. Races also need the depth the TT brings; the term doesn't replace search.
 - **Better time management**, starting with an iteration predictor, any time after the TT: once three iterations have completed, a new one starts only if the elapsed time is under half the soft limit and the elapsed time plus the predicted cost of the iteration (the larger of the last two iterations' node ratios) stays within the hard limit. Depth 1 always completes. Stone v0.1.0 spent 11.7% of its thinking time on iterations it then discarded, up to 52 s of an early move's 55 s at 15+2.
-- **Exit criteria:** every feature passed SPRT, and search changes also passed LTC; the gauntlet estimate is about 2300–2500 CCRL.
+- **Exit criteria:** every feature passed SPRT, and search changes also passed LTC; the gauntlet estimate is about 2300–2500 CCRL, about 570–770 above `v0.1.0`.
 
 ### Phase 5: Evaluation, first NNUE, dedicated bot host
 - **Build:**
