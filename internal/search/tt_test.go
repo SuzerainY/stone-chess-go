@@ -2,6 +2,7 @@ package search
 
 import (
 	"math"
+	"os"
 	"reflect"
 	"strconv"
 	"testing"
@@ -35,6 +36,44 @@ func TestHashSizeSetsTheTableBytes(t *testing.T) {
 		}
 		if addr := reflect.ValueOf(&tt.buckets[0]).Pointer(); addr%bucketBytes != 0 {
 			t.Errorf("a %d MB table starts at %#x, not on a %d-byte cache line", mb, addr, bucketBytes)
+		}
+	}
+}
+
+func TestANewTableIsVacant(t *testing.T) {
+	tt := newTable(1)
+	for i := range tt.buckets {
+		for slot, e := range tt.buckets[i] {
+			if tt.live(e) {
+				t.Fatalf("bucket %d slot %d of a new table is live: %#v", i, slot, e)
+			}
+		}
+	}
+}
+
+func TestFaultInWritesEveryPageTheTableSpans(t *testing.T) {
+	const marker = math.MaxUint64
+	page := uintptr(os.Getpagesize())
+	tt := newTable(3)
+	for i := range tt.buckets {
+		for slot := range tt.buckets[i] {
+			tt.buckets[i][slot].key = marker
+		}
+	}
+	tt.faultIn()
+	written := map[uintptr]bool{}
+	for i := range tt.buckets {
+		for slot := range tt.buckets[i] {
+			if tt.buckets[i][slot].key != marker {
+				written[reflect.ValueOf(&tt.buckets[i][slot]).Pointer()/page] = true
+			}
+		}
+	}
+	first := reflect.ValueOf(&tt.buckets[0]).Pointer() / page
+	last := (reflect.ValueOf(&tt.buckets[len(tt.buckets)-1]).Pointer() + bucketBytes - 1) / page
+	for p := first; p <= last; p++ {
+		if !written[p] {
+			t.Fatalf("page %d of the table's %d pages of %d bytes was not written", p-first, last-first+1, page)
 		}
 	}
 }

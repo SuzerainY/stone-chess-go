@@ -107,6 +107,16 @@
 // bits of the key choose it, any count is uniform, and the size needs no
 // power of two.
 //
+// A new table is faulted in where it is made: one zero entry is written in
+// every 4 KB, the smallest page of any supported OS, so the OS maps every
+// page then, during setoption Hash or before bench's timer starts, and not
+// on first touch inside a timed search. Go does not touch fresh memory from
+// the OS, so without this a 256 MB table took 65,536 page faults inside the
+// search. A zero entry is vacant, so the table still searches like a new
+// one. It costs about 0.1 s per GB on a Ryzen 7 5800X under Windows. Memory
+// the OS refuses ends the process in Go's runtime, which no Go code can turn
+// into an error.
+//
 // The table is aged and cleared by generation. Search advances it, so entries
 // from earlier searches stay live, and an entry's age is the number of
 // advances since it was stored. ClearHash advances it and raises the floor to

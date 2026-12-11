@@ -17,6 +17,8 @@ const (
 	bucketBytes      = 64
 	entriesPerBucket = 4
 	bucketsPerMB     = bytesPerMB / bucketBytes
+	smallestPageSize = 4 << 10
+	bucketsPerPage   = smallestPageSize / bucketBytes
 
 	scoreShift      = 16
 	depthShift      = 32
@@ -77,7 +79,15 @@ type table struct {
 }
 
 func newTable(mb int) table {
-	return table{buckets: make([]bucket, mb*bucketsPerMB), generation: oneGeneration, floor: oneGeneration}
+	t := table{buckets: make([]bucket, mb*bucketsPerMB), generation: oneGeneration, floor: oneGeneration}
+	t.faultIn()
+	return t
+}
+
+func (t *table) faultIn() {
+	for i := 0; i < len(t.buckets); i += bucketsPerPage {
+		t.buckets[i][0] = entry{}
+	}
 }
 
 func (t *table) bucket(key uint64) *bucket {
