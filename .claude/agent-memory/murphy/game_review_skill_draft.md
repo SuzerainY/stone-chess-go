@@ -1,6 +1,6 @@
 ---
 name: game-review-skill-draft
-description: My 2026-12-07 draft of the game-review skill (definitions of contradiction and correct budget) plus chad's v1 computability limits - apply when the skill lands
+description: My 2026-12-07 draft of the game-review skill, chad's v1 computability limits, and my 2026-12-08 settled answers on his gamereview design - apply when the skill is rewritten
 metadata:
   type: project
 ---
@@ -30,6 +30,63 @@ report template and finding flow. Thresholds are in [[review-process-judgments]]
 **Why:** the skill must state what v1 can and cannot compute, or reviews will misclassify time and draw cases.
 **How to apply:** when the skill PR is drafted, mark items 1-2 as manual until the log PR, and word item 4 as
 "investigate". Related: [[review-process-judgments]], [[release-v010-review]].
+
+## My answers to chad's gamereview design (2026-12-08), sent via Angela; apply to the skill rewrite
+
+- **Lichess win% (verified in scalachess source 2026-12-08):** server side clamps cp to +-1000 and maps any
+  mate to +-1000 (97.5%); the browser UI instead maps mate N to (21-min(10,N))*100 cp. Use the server rule.
+  Keep raw mate columns: the mate-depth contradiction needs them.
+- **Decided skip:** skip only if min(before,after) > +400 or max(before,after) < -400, Stone POV, clamped.
+  Same skip applies to eval blindness (both engines >400 for the same side is not blindness).
+- **Reversed:** recheck after ucinewgame; best from multipv 2; played-move score = its multipv line if in top 2,
+  else `go depth D searchmoves <played>` on the same root, D = depth line 1 reached in the multipv-2 run
+  (chad's correction, accepted 2026-12-08: my `nodes 10M searchmoves` gave the played move all the nodes, so
+  it was searched deeper than the lines it is compared with). played == best => loss 0.
+  Reversed iff recheck win% loss < 10; a blunder rechecked at 10-20 becomes a mistake.
+- **Hard limit:** chad's "2/5 clock + 50 ms" bound is nearly useless (3x soft binds almost always: 3+2 at
+  150 s left, hard 18.6 s vs bound 60 s). Asked for an exported pure hard-limit function in search, phase from
+  eval.Phase; 50 ms tolerance; clock/inc/overhead from the log's go and setoption lines. Also flag a loss on time
+  with no bestmove after the last go.
+- **Mate contradiction depth:** Stone mates in N needs depth >= 2N-1; Stone is mated in N needs 2N (my draft
+  wrongly said 2N-1 for both). Exact until Phase 4 pruning; then "investigate". Same-depth replay must match
+  exactly until Phase 4 (no TT, no killers/history, only completed iterations are used).
+- **Depth collapse** must exclude single legal move and mate scores (Stone stops at once on those).
+- **Ambiguities:** depth by eval.Phase buckets 17-24/9-16/0-8 per time control, median and p10; opening key
+  colour + 6 plies with a 2-ply rollup (1...Nc6 pattern lives there), ECO tag extra; opening flag after Stone's
+  move at fullmove <= 12; clock at move N = Stone's %clk after its move N, with n games reaching it.
+- **Asked to add (cheap):** mate_contradiction check, no_progress check (oracle >= +300 and halfmove >= 40),
+  material signature column, oracle and Stone PV columns, -option passthrough on batch (Syzygy).
+- **Chad accepted (2026-12-08):** exported `TimeControl.HardLimit(phase)` and `uci.ParseGo`; order batch ->
+  replay -> log reader with my exception; depth_collapse exclusions. RatingDiff exists only in rated games.
+- **draw_from_winning rule (2026-12-08, replaces "last eval >= +150"):** for any drawn end (threefold, fifty,
+  stalemate, insufficient), window = Stone's moves from the earlier of (its 10th-last move) and (the first
+  position after the last capture or pawn move); flag if Stone's own eval >= +150 (or a Stone mate) on 3+ moves
+  in the window; record the first. Why: Stone sees a rule draw a few moves early so its last eval is ~0, and
+  deeper Phase 4 search will see it earlier still; the reversible-run window is depth-proof. Tested on the
+  103-game scan: fires on 4dgMgvZb (45 hits) and kfRGChxU (46), silent on S1BcP8nP/ph4ENVM3/JFt1D8bG
+  (max 65/0/0). Complements the oracle no_progress check: 4dgMgvZb's wrong-bishop phase is an oracle draw,
+  so only Stone's own eval exposes it.
+- **mate_contradiction recheck (5b, 2026-12-08):** accepted chad's rule: rerun the position before the move at
+  10M after ucinewgame with the full history; the hit stands if the same side still mates within Stone's in-game
+  depth (2N-1 Stone mates, 2N Stone mated, new N), or the oracle still finds no mate for a mate Stone reported;
+  otherwise `reversed`. multipv 1 is enough. Not a contradiction when Stone's N is shorter than the oracle's
+  (the oracle may not report the shortest mate). From Phase 4 these hits are "investigate", not bugs.
+- **rule_draw (5a):** covers all four draw rules (insufficient material included). value = the oracle's eval from
+  Stone's side at the START of the draw_from_winning window, not 10 plies before the end: at the end the oracle
+  also sees the 50-move horizon and scores ~0, the same flaw as Stone's last eval; at the window start the
+  halfmove clock is 0, so the eval shows whether the material was winning when the run began.
+- **low_clock (5a, 2026-12-08):** it is context for the time class (was a mistake made in time trouble?), not a
+  finding, so it left flags.tsv (277 flags in 103 games swamped the summary). Now a moves.tsv column plus the
+  summary share and count of mistakes/blunders made under it, and the first such ply per game in games.tsv.
+  Definition made increment-aware: clock at the start of the move < base/10 AND < 5 x increment (base/10 alone
+  when increment is 0): at 180+2 Stone sits under 18 s on the increment with a ~2 s budget, which is not trouble.
+- **Scan PR 3 review (2026-12-08):** 4dgMgvZb's last move (ply 267 Kc3) made threefold AND fifty at once (3rd
+  occurrence of the position from plies 176/180); scan says only "fifty" -> end column must list every rule
+  that holds. Depth stats must drop single-legal-move and mate exits (all 228 depth<=4 moves are those).
+  Lichess PGNs show Stone's first rated rating as 3000 (initial value, real data, not a tool bug).
+- **PR order:** batch before the log reader unless a time loss/overrun shows up; copy auto_logs now regardless
+  (7-day deletion). Reason: the regression suite needs ~30 vetted positions before Phase 4.
+- **Oracle:** 1M nodes, 10M recheck, 1 thread, hash kept within a game: all kept. Never run during a bot session.
 
 ## Full draft SKILL.md (commands are placeholders until cmd/gamereview exists)
 
