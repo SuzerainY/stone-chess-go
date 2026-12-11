@@ -15,16 +15,17 @@ type Result struct {
 	Elapsed time.Duration
 }
 
-func Run() (Result, error) {
+func Run(hashMB int) (Result, error) {
 	boards, err := parsePositions()
 	if err != nil {
 		return Result{}, err
 	}
-	s := search.NewSearcher(ignoreInfo, time.Now)
+	s := search.NewSearcher(ignoreInfo, time.Now, hashMB)
 	limits := search.Limits{Depth: Depth, Nodes: search.NoNodeLimit}
 	start := time.Now()
 	var nodes uint64
 	for i := range boards {
+		s.ClearHash()
 		nodes += s.Search(&boards[i], &limits).Nodes
 	}
 	return Result{Nodes: nodes, Elapsed: time.Since(start)}, nil

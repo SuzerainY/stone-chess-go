@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 13_333_455
+const fingerprint = 5_103_694
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
@@ -47,14 +47,14 @@ func freshSearcherNodes(t *testing.T) uint64 {
 	var nodes uint64
 	for i := range boards {
 		limits := search.Limits{Depth: Depth, Nodes: search.NoNodeLimit}
-		nodes += search.NewSearcher(ignoreInfo, time.Now).Search(&boards[i], &limits).Nodes
+		nodes += search.NewSearcher(ignoreInfo, time.Now, search.DefaultHashMB).Search(&boards[i], &limits).Nodes
 	}
 	return nodes
 }
 
 func TestBenchCountIsTheFingerprint(t *testing.T) {
-	first, errFirst := Run()
-	second, errSecond := Run()
+	first, errFirst := Run(search.DefaultHashMB)
+	second, errSecond := Run(search.DefaultHashMB)
 	if errFirst != nil || errSecond != nil {
 		t.Fatal(errFirst, errSecond)
 	}
@@ -69,7 +69,7 @@ func TestBenchCountIsTheFingerprint(t *testing.T) {
 
 func BenchmarkRun(b *testing.B) {
 	for b.Loop() {
-		if _, err := Run(); err != nil {
+		if _, err := Run(search.DefaultHashMB); err != nil {
 			b.Fatal(err)
 		}
 	}

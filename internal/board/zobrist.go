@@ -47,3 +47,7 @@ func (p *Position) computeHash() uint64 {
 func sideKey(c chess.Color) uint64 {
 	return keys.side * uint64(c)
 }
+
+func (p *Position) Key() uint64 {
+	return p.hash
+}

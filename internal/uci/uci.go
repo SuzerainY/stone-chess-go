@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/bench"
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 	"github.com/SuzerainY/stone-chess-go/internal/version"
@@ -21,6 +20,7 @@ type Engine struct {
 	now      func() time.Time
 	pos      board.Position
 	overhead time.Duration
+	hashMB   int
 	searcher *search.Searcher
 	running  *searchRun
 	quit     bool
@@ -37,8 +37,9 @@ func New(r io.Reader, w io.Writer) *Engine {
 func newEngineWithClock(r io.Reader, w io.Writer, now func() time.Time) *Engine {
 	in := bufio.NewScanner(r)
 	in.Buffer(make([]byte, 0, bufio.MaxScanTokenSize), maxLineBytes)
-	e := &Engine{in: in, out: w, now: now, pos: board.StartPosition(), overhead: defaultOverhead}
-	e.searcher = search.NewSearcher(e.report, now)
+	e := &Engine{in: in, out: w, now: now, pos: board.StartPosition(), hashMB: hashOption.initial}
+	e.setOverhead(overheadOption.initial)
+	e.searcher = search.NewSearcher(e.report, now, e.hashMB)
 	return e
 }
 
@@ -61,12 +62,15 @@ func (e *Engine) handle(line string) {
 func (e *Engine) dispatch(name string, args []string) {
 	switch name {
 	case "uci":
-		e.send("id name "+version.Full(), "id author "+version.Author, overheadOption, "uciok")
+		e.send("id name "+version.Full(), "id author "+version.Author)
+		e.send(optionLines()...)
+		e.send("uciok")
 	case "isready":
 		e.send("readyok")
 	case "ucinewgame":
 		e.finishSearch()
 		e.pos = board.StartPosition()
+		e.searcher.ClearHash()
 	case "setoption":
 		e.finishSearch()
 		e.setOption(args)
@@ -79,20 +83,11 @@ func (e *Engine) dispatch(name string, args []string) {
 		e.stopSearch()
 	case "bench":
 		e.finishSearch()
-		e.bench()
+		e.bench(args)
 	case "quit":
 		e.finishSearch()
 		e.quit = true
 	}
-}
-
-func (e *Engine) bench() {
-	r, err := bench.Run()
-	if err != nil {
-		e.send("info string bench failed: " + err.Error())
-		return
-	}
-	e.send(r.String())
 }
 
 func (e *Engine) send(lines ...string) {

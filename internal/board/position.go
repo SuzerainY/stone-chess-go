@@ -76,3 +76,7 @@ func (p *Position) Occupancy(c chess.Color) chess.Bitboard {
 func (p *Position) PieceOn(sq chess.Square) chess.Piece {
 	return p.board[sq]
 }
+
+func (p *Position) Halfmove() int {
+	return int(p.halfmove)
+}

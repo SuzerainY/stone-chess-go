@@ -8,7 +8,10 @@ import (
 	"testing"
 )
 
-var errClosed = errors.New("closed")
+var (
+	errClosed  = errors.New("closed")
+	nodesField = regexp.MustCompile(` nodes (\d+) `)
+)
 
 type syncBuffer struct {
 	mu  sync.Mutex
@@ -51,6 +54,7 @@ func TestHandshake(t *testing.T) {
 	want := []*regexp.Regexp{
 		regexp.MustCompile(`^id name Stone \S+$`),
 		regexp.MustCompile(`^id author .+$`),
+		regexp.MustCompile(`^option name Hash type spin default 16 min 1 max 32768$`),
 		regexp.MustCompile(`^option name Move Overhead type spin default 100 min 0 max 5000$`),
 		regexp.MustCompile(`^uciok$`),
 		regexp.MustCompile(`^readyok$`),
@@ -93,16 +97,44 @@ func TestQuitStopsReading(t *testing.T) {
 	}
 }
 
-func TestBench(t *testing.T) {
-	got := run(t, "bench\n")
-	if len(got) != 1 || !regexp.MustCompile(`^\d+ nodes \d+ nps$`).MatchString(got[0]) {
-		t.Fatalf("got %q, want one '<n> nodes <n> nps' line", got)
-	}
-}
-
 func TestWriteErrorStopsTheLoop(t *testing.T) {
 	err := New(strings.NewReader("isready\nisready\n"), closedWriter{}).Run()
 	if !errors.Is(err, errClosed) {
 		t.Fatalf("Run() = %v, want %v", err, errClosed)
+	}
+}
+
+func lastNodes(t *testing.T, lines []string) string {
+	t.Helper()
+	info := lines[len(lines)-2]
+	match := nodesField.FindStringSubmatch(info)
+	if match == nil {
+		t.Fatalf("output %q ends without an info line before its bestmove", lines)
+	}
+	return match[1]
+}
+
+func searchToDepthFour(e engineOutput) []string {
+	const kiwipete = "position fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"
+	e.handle(kiwipete)
+	e.handle("go depth 4")
+	return e.await()
+}
+
+func TestUcinewgameMakesTheNextSearchMatchAFreshEngine(t *testing.T) {
+	fresh := searchToDepthFour(newEngine())
+	e := newEngine()
+	searchToDepthFour(e)
+	e.out.buf.Reset()
+	kept := searchToDepthFour(e)
+	e.handle("ucinewgame")
+	e.out.buf.Reset()
+	cleared := searchToDepthFour(e)
+	if len(fresh) != 5 || len(cleared) != 5 || lastNodes(t, cleared) != lastNodes(t, fresh) {
+		t.Fatalf("after ucinewgame the search gives %q, want four depths as a fresh engine gives %q", cleared, fresh)
+	}
+	if lastNodes(t, kept) == lastNodes(t, fresh) {
+		t.Fatalf("a second search without ucinewgame counts %s nodes like a fresh engine; the table was lost",
+			lastNodes(t, kept))
 	}
 }

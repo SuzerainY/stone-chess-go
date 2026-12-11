@@ -116,3 +116,18 @@ func TestHashChangesWithEveryPartButNotWithTheClocks(t *testing.T) {
 		t.Error("the clocks change the hash")
 	}
 }
+
+func TestKeyIsTheIncrementalHashAndIgnoresMoveOrder(t *testing.T) {
+	viaKnights := mustParse(t, startFEN)
+	viaPawns := mustParse(t, startFEN)
+	for _, text := range []string{"g1f3", "g8f6", "e2e4", "e7e5"} {
+		viaKnights.Make(findMove(t, &viaKnights, text))
+	}
+	for _, text := range []string{"e2e4", "e7e5", "g1f3", "g8f6"} {
+		viaPawns.Make(findMove(t, &viaPawns, text))
+	}
+	if viaKnights.Key() != viaKnights.computeHash() || viaKnights.Key() != viaPawns.Key() {
+		t.Fatalf("keys %#016x and %#016x, want both %#016x",
+			viaKnights.Key(), viaPawns.Key(), viaKnights.computeHash())
+	}
+}

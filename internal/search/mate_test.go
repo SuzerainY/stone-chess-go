@@ -3,6 +3,7 @@ package search
 import (
 	"slices"
 	"testing"
+	"time"
 )
 
 var mateSuite = []struct {
@@ -47,20 +48,38 @@ var mateSuite = []struct {
 	{"m3-08", "8/8/8/8/8/8/R3K3/7k w - - 0 1", 3, []string{"e2f2"}},
 }
 
-func TestMateInNIsFoundAtDepthTwoNMinusOneAndHoldsAtTwoNPlusOne(t *testing.T) {
+type depthReport struct {
+	score int
+	best  string
+}
+
+func reportsTo(t *testing.T, s *Searcher, reports *[]depthReport, fen, moves string, depth int) {
+	t.Helper()
+	*reports = (*reports)[:0]
+	p := positionAfter(t, fen, moves)
+	s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
+}
+
+func newReportingSearcher(reports *[]depthReport) *Searcher {
+	return NewSearcher(func(info Info) {
+		*reports = append(*reports, depthReport{info.Score, info.PV[0].String()})
+	}, time.Now, testHashMB)
+}
+
+func TestMateInNIsExactFromDepthTwoNMinusOneWithOneTableForTheSuite(t *testing.T) {
+	const extraDepth = 2
+	var reports []depthReport
+	s := newReportingSearcher(&reports)
 	for _, row := range mateSuite {
-		t.Run(row.id, func(t *testing.T) {
-			found := 2*row.moves - 1
-			got := searchTo(t, row.fen, "", found)
-			if !slices.Contains(row.first, got.Best.String()) || got.Score != Mate-found {
-				t.Fatalf("depth %d: best %v scoring %d, want one of %v scoring %d",
-					found, got.Best, got.Score, row.first, Mate-found)
+		found := 2*row.moves - 1
+		reportsTo(t, s, &reports, row.fen, "", found+extraDepth)
+		for i, r := range reports {
+			depth := i + 1
+			exact := r.score == Mate-found && slices.Contains(row.first, r.best)
+			if r.score > Mate-found || depth >= found && !exact {
+				t.Fatalf("%s depth %d: best %s scoring %d, want mate in %d by one of %v from depth %d and never sooner",
+					row.id, depth, r.best, r.score, row.moves, row.first, found)
 			}
-			deeper := searchTo(t, row.fen, "", found+2)
-			if moves, mate := MateIn(deeper.Score); moves != row.moves || !mate {
-				t.Fatalf("depth %d scores %d, mate in %d (%v), want mate in %d",
-					found+2, deeper.Score, moves, mate, row.moves)
-			}
-		})
+		}
 	}
 }

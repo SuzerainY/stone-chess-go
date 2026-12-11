@@ -210,6 +210,58 @@ func TestRepetitionScanReachesBackOnlyAsFarAsTheClockAndThePliesPlayed(t *testin
 	}
 }
 
+func TestRepeatedFindsAnEarlierOccurrenceWithinReach(t *testing.T) {
+	tests := []struct {
+		name, moves string
+		want        bool
+	}{
+		{"the set-up position", "", false},
+		{"once round the knight shuffle", knightShuffle, true},
+		{"a pawn move after the shuffle", knightShuffle + " e2e4", false},
+		{"half the shuffle", "g1f3 g8f6", false},
+	}
+	for _, tt := range tests {
+		p := positionAfter(t, startFEN, tt.moves)
+		if got := p.Repeated(); got != tt.want || p.IsDraw(0) {
+			t.Errorf("%s: Repeated() = %v and IsDraw(0) = %v, want %v and false", tt.name, got, p.IsDraw(0), tt.want)
+		}
+	}
+	if p := positionAfter(t, "4k1n1/8/8/8/8/8/8/R3K1N1 w - - 97 80", knightShuffle); p.Repeated() {
+		t.Error("a position at the fifty-move limit counts as repeated")
+	}
+}
+
+func TestRepeatedLooksBackLikeTheRepetitionRule(t *testing.T) {
+	tests := []struct {
+		name     string
+		halfmove uint16
+		plies    uint64
+		want     bool
+	}{
+		{"keys from before the setup", 60, 0, false},
+		{"three plies since a pawn move or capture", 3, 200, false},
+		{"four plies since a pawn move or capture", 4, 200, true},
+		{"three plies since the setup", 60, 3, false},
+		{"one earlier key four plies back", 60, 4, true},
+		{"one earlier key in reach, before the root", 60, 5, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := mustParse(t, "4k3/8/8/8/8/8/8/R3K3 w - - 0 80")
+			for i := range p.history.keys {
+				p.history.keys[i] = p.hash
+			}
+			p.halfmove, p.history.plies = tt.halfmove, tt.plies
+			if got := p.Repeated(); got != tt.want {
+				t.Fatalf("Repeated() with clock %d and %d plies = %v, want %v", tt.halfmove, tt.plies, got, tt.want)
+			}
+			if got := p.IsDraw(HistoryKeys); got != tt.want {
+				t.Fatalf("IsDraw with every earlier key inside the tree = %v, want %v like Repeated", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestIsDrawAllocatesNothing(t *testing.T) {
 	positions := []Position{
 		positionAfter(t, startFEN, knightShuffle+" g1f3"),

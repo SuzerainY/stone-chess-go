@@ -55,6 +55,8 @@ var hotFunctions = []string{
 	"board.(*Position).repetition",
 	"search.(*moveOrder).next",
 	"search.orderKey",
+	"search.(*table).probe",
+	"search.(*table).find",
 }
 
 type inlineVerdict struct {
