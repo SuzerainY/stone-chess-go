@@ -18,7 +18,12 @@
 //     knight also rewards driving it to a corner of the bishop's colour;
 //  4. the drawish scale: the score is quartered when the side it favours
 //     has no pawns and leads by at most a bishop's endgame value in pieces;
-//  5. the sign for the side to move, then the tempo, 10 tapered by phase.
+//  5. the sign for the side to move, then the tempo, 10 tapered by phase;
+//  6. the fifty-move scale: the score times (200 - halfmove clock) / 200,
+//     with the clock capped at board.FiftyMovePlies, so the score is halved
+//     at the fifty-move limit and the search prefers the pawn moves and
+//     captures that reset the clock. Evaluate never returns a mate score, so
+//     mates are never scaled.
 //
 // Every division truncates toward zero, never shifts, because truncation is
 // symmetric under negation: a position and its colour-flipped mirror score

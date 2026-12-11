@@ -11,7 +11,7 @@ func Evaluate(p *board.Position) int {
 	pieces := tables.sum(p, chess.WhitePawn, chess.WhiteKing)
 	ph := gamePhase(pieces)
 	white := scaleDrawish(p, whiteScore(p, pieces, ph))
-	return white*whiteSign[p.Side()] + tempo(ph)
+	return scaleFiftyMove(white*whiteSign[p.Side()]+tempo(ph), p.Halfmove())
 }
 
 func whiteScore(p *board.Position, pieces sums, ph int) int {
