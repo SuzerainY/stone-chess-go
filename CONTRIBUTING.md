@@ -174,7 +174,7 @@ sh scripts/nps-ab.sh [--concurrent <processes>] [--fresh-pgo] <base-ref> <out-di
   - the `--concurrent 7` `NPS:` trailer, with the 1-process run's medians beside it. That run may be neutral and print no trailer, but HEAD's median must not be below the base's by more than the larger of the two spreads;
   - `isready` timed from `setoption name Hash` to `readyok`, before and after, as the median of at least 5 runs, at 16 MB (the default and STC), 64 MB (LTC), 128 MB (gauntlet), 256 MB (Lichess) and 1 GB, which must answer in under 1 s;
   - a test that `isready` is answered only after the moved setup has finished, so its cost lands before the clock starts;
-  - if it touches allocation or the table itself, the stress match that `scripts/evidence.sh stress` plays, 500 games of Stone against itself at 10+0, at the default Hash and again at 1 MB, with no crash, illegal move or time loss.
+  - if it touches allocation or the table itself, `scripts/evidence.sh stress` (500 games of Stone against itself at 10+0, default Hash) and `scripts/evidence.sh stress-1mb` (150 such games at 1 MB), with no crash, illegal move or time loss.
 
   It covers no change to code reached from `Search`, to `internal/bench`, to what memory is used (its size or layout), to the GC or to goroutines: each of those keeps its own rule. It shares its PR with no other `perf` change, and the PR claims no Elo. Review checks the diff against these limits; CI checks only the bench count.
 - **The PGO profile:** each build uses the `cmd/stone/default.pgo` committed with it, if any, and the trailer names each side's profile by its blob. A PR that regenerates the profile says so.
