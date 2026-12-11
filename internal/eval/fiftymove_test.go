@@ -1,6 +1,9 @@
 package eval
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 func TestFiftyMoveScaleShrinksTheScoreWithTheHalfmoveClock(t *testing.T) {
 	tests := []struct {
@@ -28,13 +31,21 @@ func TestFiftyMoveScaleShrinksTheScoreWithTheHalfmoveClock(t *testing.T) {
 	}
 }
 
-func TestEvaluateScalesTheWholeScoreByTheHalfmoveClock(t *testing.T) {
-	const (
-		fresh = "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 4"
-		aged  = "r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 60 4"
-	)
-	p, q := mustParse(t, fresh), mustParse(t, aged)
-	if got, want := Evaluate(&q), scaleFiftyMove(Evaluate(&p), 60); got != want {
-		t.Fatalf("Evaluate at halfmove 60 = %d, want %d, the score at halfmove 0 scaled", got, want)
+func TestEvaluateIsTheClockZeroScoreScaledByTheHalfmoveClock(t *testing.T) {
+	positions := []string{
+		"8/8/8/3k4/8/8/8/R3K3 w - - %d 1",
+		"r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - %d 1",
+		"r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - %d 4",
+	}
+	for _, format := range positions {
+		fresh := mustParse(t, fmt.Sprintf(format, 0))
+		base := Evaluate(&fresh)
+		for _, halfmove := range []int{0, 1, 50, 99, 100, 150} {
+			p := mustParse(t, fmt.Sprintf(format, halfmove))
+			want := base * (200 - min(halfmove, 100)) / 200
+			if got := Evaluate(&p); got != want {
+				t.Errorf("Evaluate(%q) = %d, want %d from %d at clock 0", p.FEN(), got, want, base)
+			}
+		}
 	}
 }
