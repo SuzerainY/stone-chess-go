@@ -74,6 +74,8 @@ Everything else is said with names, types and tests:
 
 No TODOs, no commented-out code, no `//nolint`. Non-Go files (YAML, shell, Makefile) have at most a one-line purpose comment.
 
+Go assembly (`.s` files) follows the Go rule: its only comments are `//go:build` lines. `#define` names constants, and arguments keep the names of their Go declaration, such as `a_base+0(FP)`.
+
 ## Code standards
 
 **Design the edge cases away; don't branch on them.**
@@ -98,6 +100,13 @@ No TODOs, no commented-out code, no `//nolint`. Non-Go files (YAML, shell, Makef
 **Performance**
 - The search allocates nothing on the heap. Tests check this with `testing.AllocsPerRun`.
 - Back speed claims with bench NPS figures ([CONTRIBUTING.md](CONTRIBUTING.md), section 4).
+
+**Assembly** ([roadmap](docs/roadmap.md), P8)
+- Hand-written assembly replaces a Go kernel only when the kernel is at least 5% of the bench CPU profile, the projected bench gain (its share × (1 − 1/speed-up)) is at least 3%, and what it computes is frozen: for a net kernel, the current release net's architecture, unchanged through one retraining generation. The one exception is a stub of a few instructions that Go cannot emit, such as the transposition table's prefetch.
+- `<concept>_amd64.s` holds the assembly and `<concept>_amd64.go` its declarations, each marked `//go:noescape` so its arguments stay on the stack. The Go version keeps its own name in `<concept>.go`, and `<concept>_other.go` (`//go:build !amd64`) uses it on every other architecture, so arm64 builds, such as macOS on Apple silicon, need no assembly. Assembly that needs more than x86-64-v1, such as AVX2, builds under `//go:build amd64.v3` instead, with `!amd64.v3` on the fallback, and its tests run with `GOAMD64=v3`.
+- A fuzz test beside it, seeded with the edge cases, checks that the assembly and the Go version agree bit for bit. A stub with no result, such as a prefetch, has a test that calls it.
+- `go vet ./...` passes: its asmdecl check holds the assembly's argument names, offsets and frame size to the Go declaration. The lint does not run that check.
+- Each lands as its own `perf` change, with the evidence CONTRIBUTING.md section 4 asks of one: the `NPS:` trailer from `scripts/nps-ab.sh`, and an STC SPRT where that section requires it. A kernel's description also gives its profile share and projected gain.
 
 ## Tests
 
