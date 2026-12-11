@@ -1,8 +1,8 @@
 # Stone Chess
 
-Stone is a UCI chess engine written in Go. It is built to play blitz and rapid on Lichess as a BOT, and aims for the top 100 of the CCRL Blitz and 40/15 rating lists on one CPU. See the [roadmap](docs/roadmap.md) for the plan and the current phase.
+Stone is a UCI chess engine written in Go. It is built to play blitz and rapid on Lichess as a BOT, and aims for the top 100 of the CCRL Blitz and 40/15 rating lists on one CPU.
 
-**Status:** Roadmap Phase 2. The engine plays complete games and is being set up on Lichess.
+Check out [stonechess.com](https://stonechess.com) to keep up to date.
 
 ## Building
 
