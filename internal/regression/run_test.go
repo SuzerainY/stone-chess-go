@@ -56,6 +56,29 @@ func TestRunRejectsABestMoveThatIsNotLegal(t *testing.T) {
 	}
 }
 
+func TestRunKeepsTheDepthOfTheLastScoredLine(t *testing.T) {
+	suite := parse(t, startEPD)
+	info := "send info depth 1 score cp 10 nodes 20 pv d2d4\n" +
+		"send info depth 9 score cp 30 nodes 900 pv d2d4\n" +
+		"send info depth 10 currmove e2e4 currmovenumber 1\n"
+	engine := useFakeEngine(t, fakeHandshake+fakeSearchSending(startFEN, "d2d4", info)+quitStep)
+	results, err := Run(t.Context(), engine, suite)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if results[0].depth != 9 {
+		t.Errorf("depth %d, want 9 from the last scored line", results[0].depth)
+	}
+}
+
+func TestRunRejectsAnEngineThatReportsNoDepth(t *testing.T) {
+	suite := parse(t, startEPD)
+	engine := useFakeEngine(t, fakeHandshake+fakeSearchSending(startFEN, "d2d4", "")+quitStep)
+	if _, err := Run(t.Context(), engine, suite); !errors.Is(err, errEngineDepth) {
+		t.Errorf("Run with no info line: %v, want errEngineDepth", err)
+	}
+}
+
 func TestRunReportsAnEngineThatExits(t *testing.T) {
 	suite := parse(t, startEPD)
 	engine := useFakeEngine(t, fakeHandshake)

@@ -31,8 +31,14 @@
 // run deterministic: on one thread the engine searches the same tree on any
 // machine, so the same binary always gives the same results, and two runs'
 // reports can be compared line by line. A bestmove that is not a legal move
-// is an error, never a result. WriteReport writes one tab-separated row per
-// entry (id, tag, kind, the listed moves, the move played, solved or failed)
-// and then the summary line, "Suite: <solved>/<entries> (<tag> <solved>/<n>,
-// ...)", with the tags in the order above and only those the suite uses.
+// is an error, never a result. Each result keeps the depth reached: the depth
+// of the last scored info line before the bestmove. A search with no scored
+// line is an error, because the depth explains a result: a fixed node budget
+// reaches different depths as the engine changes. WriteReport writes one
+// tab-separated row per entry (id, tag, kind, the listed moves, the move
+// played, solved or failed, the depth), the depth last so the earlier columns
+// keep their places, and then the summary line, "Suite: <solved>/<entries>
+// (<tag> <solved>/<n>, ...), depth <min>-<max>, median <median>", with the
+// tags in the order above and only those the suite uses, and the lower middle
+// depth as the median of an even count.
 package regression
