@@ -60,24 +60,27 @@ Stone plays on Lichess as a BOT account through [lichess-bot](https://github.com
 
 ### Start
 
-The bot plays release binaries. After each release, download its Windows binary and `SHA256SUMS` from the GitHub Release into a folder outside this repository, named by `STONE_RELEASES`. Check the hash, and start the bot from there. A release binary's `id name` carries the bare version, with no `+dirty`, and its bench count is the release commit's `Bench:` line:
+The bot plays release binaries. After each release, download the binary for the bot machine's system (Windows or Linux; there is no macOS release) and `SHA256SUMS` from the GitHub Release into a folder outside this repository, named by `STONE_RELEASES`. Check the hash, and start the bot from there. A release binary's `id name` carries the bare version, with no `+dirty`, and its bench count is the release commit's `Bench:` line:
 
 ```sh
 v=v0.1.0
+stone=stone-$v-windows-amd64-v3.exe                     # stone-$v-linux-amd64-v3 on Linux
 releases=${STONE_RELEASES:?set STONE_RELEASES to a folder outside this repository}
 url=https://github.com/SuzerainY/stone-chess-go/releases/download/$v
 mkdir -p "$releases" && (cd "$releases" &&
-    curl -fsSLO "$url/stone-$v-windows-amd64-v3.exe" && curl -fsSL -o "SHA256SUMS-$v" "$url/SHA256SUMS" &&
-    grep "stone-$v-windows" "SHA256SUMS-$v" | sha256sum -c)
-sh scripts/bot-start.sh <lichess-bot-dir> "$releases/stone-$v-windows-amd64-v3.exe" <bench-nodes> <infisical-project-id>
+    curl -fsSLO "$url/$stone" && curl -fsSL -o "SHA256SUMS-$v" "$url/SHA256SUMS" &&
+    grep "[ *]$stone\$" "SHA256SUMS-$v" | sha256sum -c && chmod +x "$stone")
+sh scripts/bot-start.sh <lichess-bot-dir> "$releases/$stone" <bench-nodes> <infisical-project-id>
 ```
 
-To try a build that isn't released, build it from a clean commit with `go build -o stone.exe ./cmd/stone`, take the bench count from that commit's `Bench:` line, and pass `./stone.exe` instead.
+Without `sha256sum`, as on macOS, check the hash with `shasum -a 256 -c` instead.
+
+To try a build that isn't released, build it from a clean commit with `go build -o stone$(go env GOEXE) ./cmd/stone`, take the bench count from that commit's `Bench:` line, and pass `./stone$(go env GOEXE)` instead.
 
 `bot-start.sh` does the following, in order:
 1. **CLI check:** it refuses to start unless `infisical --version` runs.
 2. **One bot at a time:** it refuses to start while another bot holds the lock.
-3. **Copies:** it copies the engine and the configuration into `<lichess-bot-dir>/stone-chess/`, so rebuilding `stone.exe` doesn't touch the running bot.
+3. **Copies:** it copies the engine and the configuration into `<lichess-bot-dir>/stone-chess/`, so rebuilding Stone doesn't touch the running bot.
 4. **Bench check:** it runs `bench` on the copy and refuses to start unless the node count matches.
 5. **Runs lichess-bot under `infisical run`,** which passes the token in the environment.
 
