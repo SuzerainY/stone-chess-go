@@ -18,4 +18,8 @@
 // reads the same "<nodes> nodes <nps> nps" line, so TestString pins its format.
 // A test pins the count itself, so a change that alters it must update the
 // test and the Bench line together.
+//
+// BenchmarkRun is the workload of a fresh PGO profile: scripts/worktree-build.sh
+// records its CPU profile for each side of an SPRT, so the profile weights code
+// the way the bench does, and refuses a commit that lacks it.
 package bench
