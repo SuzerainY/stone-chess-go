@@ -1,5 +1,5 @@
 #!/bin/sh
-# Measures the bench speed of HEAD against a base commit, interleaved, and prints the NPS trailer (CONTRIBUTING.md section 4). Usage: nps-ab.sh [--concurrent <processes>] <base-ref> <out-dir> [control-ref]
+# Measures the bench speed of HEAD against a base commit, interleaved, and prints the NPS trailer (CONTRIBUTING.md section 4). Usage: nps-ab.sh [--concurrent <processes>] [--fresh-pgo] <base-ref> <out-dir> [control-ref]
 
 min_rounds=7
 footprint_hash_mb=256
@@ -15,7 +15,7 @@ scripts="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 . "$scripts/machine.sh"
 
 usage() {
-    echo "usage: nps-ab.sh [--concurrent <processes>] <base-ref> <out-dir> [control-ref]" >&2
+    echo "usage: nps-ab.sh [--concurrent <processes>] [--fresh-pgo] <base-ref> <out-dir> [control-ref]" >&2
     exit 2
 }
 
@@ -30,14 +30,24 @@ fail() {
 }
 
 concurrent=0
-if [ "${1-}" = --concurrent ]; then
-    [ $# -ge 2 ] || usage
-    concurrent=$2
-    shift 2
-    case $concurrent in
-        '' | 0 | 1 | *[!0-9]*) usage ;;
+fresh=0
+while :; do
+    case ${1-} in
+        --concurrent)
+            [ $# -ge 2 ] || usage
+            concurrent=$2
+            shift 2
+            case $concurrent in
+                '' | 0 | 1 | *[!0-9]*) usage ;;
+            esac
+            ;;
+        --fresh-pgo)
+            fresh=1
+            shift
+            ;;
+        *) break ;;
     esac
-fi
+done
 [ $# -eq 2 ] || [ $# -eq 3 ] || usage
 base=$1
 out=$2
@@ -72,6 +82,10 @@ binary() {
     echo "$out/stone-$1$exe"
 }
 
+fresh_profile() {
+    [ "$fresh" -eq 0 ] || echo "$out/stone-$1.pgo"
+}
+
 profile() {
     setting=$(go version -m "$(binary "$1")" | awk '$1 == "build" && index($2, "-pgo=") == 1 { print substr($2, 6) }')
     case $setting in
@@ -79,6 +93,7 @@ profile() {
         default.pgo | */cmd/stone/default.pgo)
             echo "default.pgo@$(git rev-parse --short=7 --verify --quiet "$(commit_of "$1"):cmd/stone/default.pgo")"
             ;;
+        stone-*.pgo) echo "fresh@$(sha256_of "$out/$setting" | cut -c 1-7)" ;;
         *) echo "$setting" ;;
     esac
 }
@@ -150,7 +165,7 @@ above() {
 }
 
 for name in $names; do
-    build_ref "$(commit_of "$name")" ./cmd/stone "$(binary "$name")" "$out/src-$name" ||
+    build_ref "$(commit_of "$name")" ./cmd/stone "$(binary "$name")" "$out/src-$name" "$(fresh_profile "$name")" ||
         refuse "the $name build failed"
     rm -f "$out/samples-$name"
 done
@@ -167,7 +182,9 @@ while [ $round -le "$rounds" ]; do
 done
 
 echo "Machine: $(cpu_name | sed 's/[[:space:]]*$//'), $(os_build), power plan $(power_plan "$core"), $placement"
-echo "Method: one warm-up round, then $rounds rounds, each running every build once, the order reversed every other round"
+method="one warm-up round, then $rounds rounds, each running every build once, the order reversed every other round"
+[ "$fresh" -eq 0 ] || method="$method; fresh PGO profiles of $wb_profile_runs bench runs, recorded at idle"
+echo "Method: $method"
 noisy=0
 for name in $names; do
     set -- $(stats "$name")
