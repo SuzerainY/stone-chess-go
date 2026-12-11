@@ -8,12 +8,13 @@ Stone is a UCI chess engine in Go, aiming for the top 100 of the CCRL Blitz and 
 |---|---|
 | Test, including the repository rules | `go test ./...` |
 | Lint, including the format check | `go tool -modfile=tools/go.mod golangci-lint run ./...` |
+| Vet, here and for arm64 | `go vet ./...` and `GOOS=darwin GOARCH=arm64 go vet ./...` |
 | Format | `go tool -modfile=tools/go.mod golangci-lint fmt ./...` |
 | Build | `go build -o stone ./cmd/stone` (`stone.exe` on Windows) |
 | Bench | `./stone bench` |
 | Everything CI runs (Linux, macOS) | `make check` |
 
-A change is finished when tests and lint pass with zero findings. CI runs the same commands.
+A change is finished when tests, vet and lint pass with zero findings. CI runs the same commands.
 
 ## Layout
 
