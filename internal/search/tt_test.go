@@ -237,9 +237,9 @@ func TestSearchAdvancesTheGenerationAndResizeReplacesTheTable(t *testing.T) {
 	}
 	const mb = 2
 	s.ResizeHash(mb)
-	if len(s.tt.buckets) != mb*bucketsPerMB || s.tt.generation != oneGeneration {
-		t.Fatalf("after resizing: %d buckets at generation %#x, want a new %d MB table", len(s.tt.buckets),
-			s.tt.generation, mb)
+	if len(s.tt.buckets) != mb*bucketsPerMB || s.tt.generation != oneGeneration || s.HashMB() != mb {
+		t.Fatalf("after resizing: %d buckets, %d MB, at generation %#x, want a new %d MB table",
+			len(s.tt.buckets), s.HashMB(), s.tt.generation, mb)
 	}
 }
 

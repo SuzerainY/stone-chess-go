@@ -55,7 +55,9 @@
 // default, range and setter, and is advertised in the reply to "uci":
 //   - "setoption name Hash value <MB>" sizes the transposition table, 1 to
 //     search.MaxHashMB and search.DefaultHashMB by default. A new size is a
-//     new, empty table;
+//     new, empty table, made and faulted in before the next command is read,
+//     so a following "isready" is answered only once it is ready and its
+//     cost lands before any clock starts;
 //   - "setoption name Move Overhead value <ms>" sets the Move Overhead, 0 to
 //     5000 ms and 100 by default.
 //

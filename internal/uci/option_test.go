@@ -84,6 +84,30 @@ func TestSetOptionChangesTheOptionOrKeepsItWithOneInfoString(t *testing.T) {
 	}
 }
 
+type readyWatcher struct {
+	engine      *Engine
+	hashAtReady []int
+}
+
+func (w *readyWatcher) Write(p []byte) (int, error) {
+	if strings.Contains(string(p), "readyok") {
+		w.hashAtReady = append(w.hashAtReady, w.engine.searcher.HashMB())
+	}
+	return len(p), nil
+}
+
+func TestIsReadyIsAnsweredAfterSetOptionHasMadeTheNewTable(t *testing.T) {
+	const mb = 3
+	w := &readyWatcher{}
+	w.engine = New(strings.NewReader("setoption name Hash value 3\nisready\nquit\n"), w)
+	if err := w.engine.Run(); err != nil {
+		t.Fatalf("Run() = %v", err)
+	}
+	if !slices.Equal(w.hashAtReady, []int{mb}) {
+		t.Fatalf("the table held %v MB when readyok was sent, want [%d]", w.hashAtReady, mb)
+	}
+}
+
 func FuzzSetOption(f *testing.F) {
 	for _, s := range []string{"name Move Overhead value 30", "name Hash value 64", "name x value", ""} {
 		f.Add(s)

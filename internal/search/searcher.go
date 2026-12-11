@@ -55,6 +55,10 @@ func (s *Searcher) ResizeHash(mb int) {
 	s.tt = newTable(mb)
 }
 
+func (s *Searcher) HashMB() int {
+	return len(s.tt.buckets) / bucketsPerMB
+}
+
 func (s *Searcher) ClearHash() {
 	s.tt.clear()
 }
