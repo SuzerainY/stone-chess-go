@@ -44,6 +44,7 @@ jobs:
       - name: Build the binaries
         run: |
           make release
+          sh scripts/ci/check-pgo.sh dist/stone-*
           (cd dist && sha256sum -- stone-* > SHA256SUMS)
 
       - name: Publish the release

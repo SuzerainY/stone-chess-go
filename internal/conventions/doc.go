@@ -8,7 +8,10 @@
 //
 // The home-directory rule reads the files git tracks, so it needs git. Files
 // git ignores, such as personal settings and local agent memory, may hold
-// machine paths.
+// machine paths. It reads text only: a file holding a NUL byte is binary, as
+// git judges it, and a match in compressed bytes is noise. The committed PGO
+// profile, which is binary, has its own test: it decompresses the profile and
+// checks that it names no user directory.
 //
 // The inlining rule reads the compiler's own verdicts from
 // go build -gcflags=-m=2 on the hot functions' packages, so it needs the go

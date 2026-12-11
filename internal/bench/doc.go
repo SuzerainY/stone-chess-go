@@ -19,7 +19,9 @@
 // A test pins the count itself, so a change that alters it must update the
 // test and the Bench line together.
 //
-// BenchmarkRun is the workload of a fresh PGO profile: scripts/worktree-build.sh
-// records its CPU profile for each side of an SPRT, so the profile weights code
-// the way the bench does, and refuses a commit that lacks it.
+// BenchmarkRun is the workload of every PGO profile, so a profile weights code
+// the way the bench does. record_profile in scripts/worktree-build.sh records
+// its CPU profile, for "make pgo" and cmd/stone/default.pgo, and for each side
+// the match scripts build with a fresh profile. A commit without it can't be
+// profiled.
 package bench

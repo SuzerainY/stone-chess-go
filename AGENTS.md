@@ -12,6 +12,7 @@ Stone is a UCI chess engine in Go, aiming for the top 100 of the CCRL Blitz and 
 | Format | `go tool -modfile=tools/go.mod golangci-lint fmt ./...` |
 | Build | `go build -o stone ./cmd/stone` (`stone.exe` on Windows) |
 | Bench | `./stone bench` |
+| Refresh the PGO profile (release gate) | `make pgo` |
 | Everything CI runs (Linux, macOS) | `make check` |
 
 A change is finished when tests, vet and lint pass with zero findings. CI runs the same commands.
