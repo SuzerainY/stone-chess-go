@@ -48,6 +48,9 @@ jobs:
       - name: Lint
         run: make lint
 
+      - name: Vet, and build for darwin/arm64
+        run: make vet
+
       - name: Test
         run: make test
 

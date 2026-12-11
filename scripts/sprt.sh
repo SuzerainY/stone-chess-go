@@ -8,6 +8,7 @@ max_rounds=50000
 scripts="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 checks="$scripts/check-games.sh"
 . "$scripts/worktree-build.sh"
+. "$scripts/machine.sh"
 . "$scripts/sprt-settings.sh"
 
 usage() {
@@ -30,8 +31,8 @@ out=$6
 concurrency=${7:-$default_concurrency}
 
 case $length in
-    stc) tc=$sprt_stc_tc label=STC ;;
-    ltc) tc=$sprt_ltc_tc label=LTC ;;
+    stc) tc=$sprt_stc_tc hash=$sprt_stc_hash label=STC ;;
+    ltc) tc=$sprt_ltc_tc hash=$sprt_ltc_hash label=LTC ;;
     *) usage ;;
 esac
 case $kind in
@@ -55,19 +56,21 @@ fastchess=$(absolute "$fastchess") && book=$(absolute "$book") && out=$(absolute
 exe=$(go env GOEXE) || refuse "go is not on PATH"
 
 build() {
-    build_ref "$2" ./cmd/stone "$out/stone-$1$exe" "$out/src-$1" &&
-        echo "$1 $(git rev-parse --short=12 "$2") bench $(bench_nodes "$out/stone-$1$exe")"
+    build_ref "$2" ./cmd/stone "$out/stone-$1$exe" "$out/src-$1" "$out/stone-$1.pgo" &&
+        echo "$1 $(git rev-parse --short=12 "$2") bench $(bench_nodes "$out/stone-$1$exe")" \
+            "sha256 $(sha256_of "$out/stone-$1$exe"), fresh PGO profile stone-$1.pgo," \
+            "$wb_profile_runs bench runs at $idle_busy_cores busy cores"
 }
 
 { build new "$new_commit" && build base "$base_commit"; } > "$out/builds.txt" || refuse "the build failed"
 cat "$out/builds.txt"
 seed=$(date +%s)
-echo "$label $kind: tc $tc, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency"
+echo "$label $kind: tc $tc, hash $hash MB, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency"
 
 trap ':' INT
 {
     "$fastchess" -engine cmd="$out/stone-new$exe" name=New -engine cmd="$out/stone-base$exe" name=Base \
-        -each proto=uci tc="$tc" -openings file="$book" format=pgn order=random -srand "$seed" \
+        -each proto=uci tc="$tc" option.Hash="$hash" -openings file="$book" format=pgn order=random -srand "$seed" \
         -games 2 -rounds "$max_rounds" -sprt $bounds $errors model=normalized -report penta=true \
         -concurrency "$concurrency" -pgnout file="$out/sprt.pgn" append=false -events file="$out/sprt.ndjson" \
         -config outname="$out/sprt-config.json" -log file="$out/sprt.log" level=warn append=false

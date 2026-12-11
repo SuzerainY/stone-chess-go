@@ -16,6 +16,12 @@
 // Matching against the generator means the parser holds no rules of its own
 // about which moves are legal. Both leave the position as they found it.
 //
+// ParseUCI reads a move as another engine writes it in UCI, such as the
+// "bestmove" of an engine a tool runs: it returns the legal move whose text
+// is equal, so promotions are in lower case, castling is the king's two-square
+// move, and "0000" is never a move. A text no legal move has wraps
+// ErrNoSuchMove, as for SAN.
+//
 // ParseGames reads any number of games from PGN text. Tag pairs come first,
 // outside any variation, and a tag after a game's moves or result starts the
 // next game. A closing brace or bracket without its opening one is an error,

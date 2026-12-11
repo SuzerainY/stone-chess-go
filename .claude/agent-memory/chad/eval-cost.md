@@ -1,6 +1,6 @@
 ---
 name: eval-cost
-description: Measured cost of the Phase 2 from-scratch evaluation (54 ns), what moved it, and the incremental trade-off numbers
+description: Measured cost of the Phase 2 evaluation (54 ns), what moved it, fifty-move scale +1 ns, incremental trade-off
 metadata:
   type: project
 ---
@@ -15,3 +15,5 @@ Mutation pitfall: adding the same term to both MG and EG before the taper equals
 
 **Why:** eval cost decides the search's NPS until NNUE. These are the baseline numbers for any eval `perf` PR.
 **How to apply:** compare any eval change against 54 ns on this sample; measure interleaved. See [[movegen-cost]], [[make-unmake-cost]].
+
+The fifty-move scale (score × (200 − min(clock, 100)) / 200, inlined, one imul plus a magic-number division) costs about 1 ns: 54.2 against 53.2 ns, medians of 5 (2026-12-10). Bench NPS 7.11 against 7.22 Mnps with different trees, within placement noise.

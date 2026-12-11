@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs sprt.sh in a throwaway repository against a fake go and a fake fastchess, and checks its builds, arguments, trailer and verdicts. Usage: sprt_test.sh
+# Runs sprt.sh in a throwaway repository against a fake go, sleep, CPU times and fastchess, and checks its builds, fresh profiles, arguments, trailer and verdicts. Usage: sprt_test.sh
 
 script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/sprt.sh"
 tmp=$(mktemp -d)
@@ -7,13 +7,16 @@ trap 'rm -rf "$tmp"' EXIT
 failures=0
 repo="$tmp/repo"
 FAKE_LOG="$tmp/log"
+FAKE_TEST_BINARY="$tmp/fake-bench.test"
+MACHINE_STAT="$tmp/stat"
+FAKE_LOADS="$tmp/loads"
 GIT_CONFIG_GLOBAL=/dev/null
 GIT_CONFIG_NOSYSTEM=1
 GIT_AUTHOR_NAME=test
 GIT_AUTHOR_EMAIL=test@example.com
 GIT_COMMITTER_NAME=test
 GIT_COMMITTER_EMAIL=test@example.com
-export FAKE_LOG GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+export FAKE_LOG FAKE_TEST_BINARY MACHINE_STAT FAKE_LOADS GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/go" <<'EOF'
@@ -21,6 +24,14 @@ cat > "$tmp/bin/go" <<'EOF'
 printf '%s\n' "go $* GOAMD64=$GOAMD64" >> "$FAKE_LOG"
 case $1 in
     env) echo "" ;;
+    test)
+        while [ $# -gt 0 ]; do
+            [ "$1" = -o ] && out=$2
+            shift
+        done
+        sed "s/NODES/$(cat bench-nodes)/" "$FAKE_TEST_BINARY" > "$out"
+        chmod +x "$out"
+        ;;
     build)
         while [ $# -gt 0 ]; do
             [ "$1" = -o ] && out=$2
@@ -32,6 +43,28 @@ case $1 in
         ;;
 esac
 EOF
+
+cat > "$FAKE_TEST_BINARY" <<'EOF'
+#!/bin/sh
+echo "bench.test $*" >> "$FAKE_LOG"
+if [ "$1" = -test.list ]; then
+    [ -f benchmark-run ] && echo BenchmarkRun
+    exit 0
+fi
+while [ $# -gt 1 ]; do
+    [ "$1" = -test.cpuprofile ] && echo "profile of NODES" > "$2"
+    shift
+done
+EOF
+
+cat > "$tmp/bin/sleep" <<'EOF'
+#!/bin/sh
+awk -v used="$(cat "$FAKE_LOADS")" -v s="$1" '/^cpu / { busy = $2; idle = $5 }
+    END { printf "cpu %d 0 0 %d\n", busy + used * s, idle + 400 * s - used * s }' "$MACHINE_STAT" > "$MACHINE_STAT.next"
+cat "$MACHINE_STAT.next" >> "$MACHINE_STAT"
+EOF
+printf 'cpu 100 0 0 900\ncpu0 0\ncpu1 0\ncpu2 0\ncpu3 0\n' > "$MACHINE_STAT"
+echo 0 > "$FAKE_LOADS"
 
 cat > "$tmp/fastchess" <<'EOF'
 #!/bin/sh
@@ -65,13 +98,19 @@ OUT
 exit "${FAKE_STATUS:-0}"
 EOF
 
-chmod +x "$tmp/bin/go" "$tmp/fastchess"
+chmod +x "$tmp/bin/go" "$tmp/bin/sleep" "$tmp/fastchess"
 printf '[Event "book"]\n' > "$tmp/book.pgn"
 PATH="$tmp/bin:$PATH"
 
 git init -q -b main "$repo"
+echo 50 > "$repo/bench-nodes"
+mkdir -p "$repo/internal/bench"
+touch "$repo/internal/bench/bench_test.go"
+git -C "$repo" add bench-nodes internal && git -C "$repo" commit -q -m ancient
+git -C "$repo" tag ancient
 echo 100 > "$repo/bench-nodes"
-git -C "$repo" add bench-nodes && git -C "$repo" commit -q -m base
+touch "$repo/internal/bench/benchmark-run"
+git -C "$repo" add bench-nodes internal && git -C "$repo" commit -q -m base
 base_commit=$(git -C "$repo" rev-parse --short=12 HEAD)
 echo 200 > "$repo/bench-nodes"
 git -C "$repo" commit -q -am new
@@ -124,6 +163,10 @@ holds() {
     fi
 }
 
+digest() {
+    (. "$(dirname "$script")/worktree-build.sh" && sha256_of "$1")
+}
+
 stc() {
     echo "stc gainer $tmp/fastchess $tmp/book.pgn main~1 $tmp/out"
 }
@@ -147,13 +190,26 @@ holds "the trailer is printed in CONTRIBUTING's format" \
     'grep -Fxq "STC: +18.20 ± 8.90 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 5240 games, 8+0.08" "$tmp/output"'
 holds "the base's bench count follows the trailer" \
     '[ "$(awk '\''/^STC: / { getline; print; exit }'\'' "$tmp/output")" = "Base bench: 100" ]'
-holds "HEAD is built and benched" 'grep -Fxq "new $new_commit bench 200" "$tmp/output"'
-holds "the base is built and benched" 'grep -Fxq "base $base_commit bench 100" "$tmp/output"'
-argument "both sides are built for x86-64-v3" "go build -trimpath -o $tmp/out/stone-base ./cmd/stone GOAMD64=v3"
+holds "HEAD is built and benched, with its binary's SHA-256 and its profile" 'grep -Fxq "new $new_commit bench 200 \
+sha256 $(digest "$tmp/out/stone-new"), fresh PGO profile stone-new.pgo, 20 bench runs at 0.00 busy cores" \
+"$tmp/output"'
+holds "the base is built and benched, with its binary's SHA-256 and its profile" 'grep -Fxq "base $base_commit bench 100 \
+sha256 $(digest "$tmp/out/stone-base"), fresh PGO profile stone-base.pgo, 20 bench runs at 0.00 busy cores" \
+"$tmp/output"'
+holds "the build lines are kept" 'grep -q "^new $new_commit bench 200 sha256 " "$tmp/out/builds.txt"'
+argument "HEAD is built for x86-64-v3 from its own fresh profile" \
+    "go build -trimpath -pgo=$tmp/out/stone-new.pgo -o $tmp/out/stone-new ./cmd/stone GOAMD64=v3"
+argument "the base is built for x86-64-v3 from its own fresh profile" \
+    "go build -trimpath -pgo=$tmp/out/stone-base.pgo -o $tmp/out/stone-base ./cmd/stone GOAMD64=v3"
+holds "HEAD's profile is kept, recorded from HEAD" '[ "$(cat "$tmp/out/stone-new.pgo")" = "profile of 200" ]'
+holds "the base's profile is kept, recorded from the base" '[ "$(cat "$tmp/out/stone-base.pgo")" = "profile of 100" ]'
+holds "both profiles are recorded before the games start" '[ "$(awk '\''/-test.cpuprofile/ { last = NR }
+    $0 == "-engine" && !first { first = NR } END { print (last < first) + 0 }'\'' "$FAKE_LOG")" = 1 ]'
 holds "the build worktrees are removed" '[ "$(git -C "$repo" worktree list | wc -l)" -eq 1 ]'
 argument "HEAD's build plays as New" "cmd=$tmp/out/stone-new"
 argument "the base build plays as Base" "cmd=$tmp/out/stone-base"
 argument "STC is 8+0.08" "tc=8+0.08"
+argument "both engines play STC with a 16 MB hash" "option.Hash=16"
 option "the SPRT starts with elo0" -sprt elo0=0
 argument "a gainer's elo1 is 10" "elo1=10"
 argument "alpha is 0.05" "alpha=0.05"
@@ -171,6 +227,7 @@ FAKE_NELO=-1.20 run 0 "a passing non-regression SPRT at LTC passes" "^sprt LTC n
     ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out" 3
 holds "a negative Elo keeps its sign" 'grep -q "^LTC: -1.20 ± 8.90 nElo, .*, 40+0.4$" "$tmp/output"'
 argument "LTC is 40+0.4" "tc=40+0.4"
+argument "both engines play LTC with a 64 MB hash" "option.Hash=64"
 option "a non-regression SPRT starts with elo0 at -5" -sprt elo0=-5
 argument "a non-regression SPRT's elo1 is 0" "elo1=0"
 option "the concurrency argument is passed on" -concurrency 3
@@ -185,6 +242,12 @@ unset FAKE_ENDING FAKE_MESSAGE
 FAKE_TERMINATION=time_forfeit run 1 "a time loss fails even when H1 is accepted" "^FAIL crash, illegal move or time loss" $(stc)
 FAKE_STATUS=1 run 1 "a failed fastchess fails" "^FAIL fastchess exited with status 1" $(stc)
 FAKE_BUILD_STATUS=1 run 2 "a failed build is refused" "the build failed" $(stc)
+run 2 "a base without BenchmarkRun is refused" "has no BenchmarkRun in internal/bench to profile" \
+    stc gainer "$tmp/fastchess" "$tmp/book.pgn" ancient "$tmp/out"
+echo 120 > "$FAKE_LOADS"
+run 2 "a machine that stays busy is refused" "machine: still busy after 600 s" $(stc)
+holds "a busy machine plays no game" '! grep -qx -- -engine "$FAKE_LOG"'
+echo 0 > "$FAKE_LOADS"
 
 run 0 "relative paths are accepted" "^sprt STC gainer: PASS$" stc gainer ../fastchess ../book.pgn main~1 ../out
 argument "a relative book path is made absolute" "file=$tmp/book.pgn"

@@ -19,4 +19,19 @@
 - [Review process judgments](review_process_judgments.md) — 2026-12-07 review thresholds, replay classification, EPD suite, PR order; verify after first batches
 - [v0.1.0 release review](release_v010_review.md) — stress stats baseline; won R+3P v R drawn by 50-move rule (FEN)
 - [Conversion FENs and gauntlet set](conversion_and_gauntlet.md) — TB-verified conversion test FENs; approved CCRL anchor engines 1793-2568
-- [Game review skill draft](game_review_skill_draft.md) — full draft SKILL.md, my bug/time definitions, chad's v1 limits (log-only checks, 1 s clocks)
+- [Game review skill draft](game_review_skill_draft.md) — full draft SKILL.md, chad's v1 limits, my 2026-12-08 answers on his design (win% clamp, hard limit, PR order)
+- [Rated day-1 check](rated_day1_check.md) — 79 rated bot games: clean bug scan, lag p99 414, POST-retry double game, Black 4...Qe4+ hole, wrong-bishop, blitz ~1870
+- [Gauntlet protocol](gauntlet_protocol.md) — CCRL gauntlet rules; baseline 0400a26 = ~1735, MC uppercase-promo bug, A1 re-centre call
+- [NNUE data labelling](nnue_data_labelling.md) — 2026-12-09: Stone-only labels, half Lichess/half self-play, self-play WDL; no top-tier HCE first, adjudication/halfmove guards
+- [SPRT reading](sprt_reading.md) — stop-point Elo = f(stopping time); main-vs-main +13 was chance: slot diagnostic +0.99 ±9.63, no bias
+- [Review batch 1](review_batch1.md) — 2026-12-09 first gamereview batch: rates baseline, recheck-only-lowers bug, rounding/cap rulings, roadmap calls
+- [Top-100 goal and versioning](goal_top100_versioning.md) — 2026-12-09: top-100 is the only goal (human-2700 retired), realism, pin numbers, v1/v2 split
+- [Day-2 games](day2_games.md) — 2026-12-09 40 games: flat ratings, losses via passed pawns, king safety, horizon tactics; 1.Nc3 always
+- [UHO book trigger](uho_book_trigger.md) — 2026-12-09: calibrate at 60% LTC game draws, switch on measured gain; DrawRatio != draw rate
+- [CI and PR process guardrails](ci_process_guardrails.md) — 2026-12-09: fast lane, bench-unchanged play gap (I was wrong), STC trailer LLR hole, pins
+- [Variants and budget](variants_and_budget.md) — 2026-12-09: CCRL FRC/324/DFRC lists verified, variant data mix/timing, rented-compute priorities
+- [Go engines on CCRL history](go_engines_ccrl_history.md) — Wayback proof Zahak/Combusken/Counter were top 100 in 2021-23; cutoff rose ~2970->3540; my claim was wrong
+- [TT rules Phase 4](tt_rules_phase4.md) — 2026-12-10 TT rules for chad, clock-96 KRK warm-TT test, PV/qsearch/hash calls, +100-200 est
+- [Regression suite sourcing](regression_suite_sourcing.md) — vetting bars, reference settings, batch-1 entries and rejects, CPU-load limit
+- [Speed vs Elo](speed_elo_judgments.md) — 2026-12-10: Elo/doubling per phase (SF wiki data), perf measurement rules, AVX2 inference top, asm traps
+- [Phase 4 eval exceptions](phase4_eval_exceptions.md) — 2026-12-10 scaling rule + passer formula/constants, verified FENs with term values, estimates to check

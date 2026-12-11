@@ -1,19 +1,37 @@
 - [Dev machine toolchain](dev-machine-toolchain.md) — GOAMD64 v1 locally (set v3 for NPS); v3 runtime CPU check exits 1, no SIGILL; SAC off
-- [Stacked branches after squash](stacked-branch-squash-merges.md) — add/add conflicts on merging main; verify superset, take ours
+- [Stacked branches after squash](stacked-branch-squash-merges.md) — add/add conflicts on merging main; take ours; merge-tree check vs moved main
 - [Magic search cost](magic-search-cost.md) — search 183 ms at startup vs 1.2 ms from stored factors; value-typed table lookup 2.3–2.4 ns
 - [Table loads not folded](go-compiler-table-loads.md) — var array lookups stay memory loads even with constant index (Shift)
 - [Test loops in PopLSB order](test-loops-in-poplsb-order.md) — early-return bitboard loops need the deciding piece at LSB and above
 - [Make/unmake cost](make-unmake-cost.md) — 17.2 ns/move, 18.5 with saturating clocks (Undo field 0.8, adds 0.6); copy-make lost; padding rejected
 - [History ring Phase 2 constraints](history-ring-phase2-constraints.md) — ring covers 100+max ply; 50-move before rep scan; plies = ring count (free)
 - [Movegen cost](movegen-cost.md) — Between table 0.46 vs 2.52 ns; GenerateLegal 104 ns; trial perft Mnps; MoveList zeroing candidate
-- [Go test pitfalls](go-test-pitfalls.md) — -run no-match exits 0; t.Helper in hot recursion; non-compiling mutants; edge fuzz seeds; sum-not-XOR fingerprints
-- [Shell measurement pitfalls](shell-measurement-pitfalls.md) — awk printf > is redirection; here-doc subst; winpid pinning; hook scopes; dash in Git Bash; PATH /c/
-- [Eval cost](eval-cost.md) — Evaluate 54 ns from scratch; phase fused into sum saved 4.9 ns; incremental rejected; MG/EG taper mutant pitfall
-- [Search testing pitfalls](search-testing-pitfalls.md) — stop tests need node caps; equivalent alpha-beta mutants; PV zero value; core 11.0 Mnps
+- [Go test pitfalls](go-test-pitfalls.md) — -run no-match exits 0; sed mutants; fuzz seeds, minimise stalls; TestMain fakes; flag.Func; no -race; golden-section tol; ScanLines drops CR
+- [Shell measurement pitfalls](shell-measurement-pitfalls.md) — heredoc halves \; grep -iF aborts; awk -v eats \.; ps -W paths need cygpath; python writes CRLF; bare cat hangs
+- [Eval cost](eval-cost.md) — Evaluate 54 ns; phase fused saved 4.9 ns; fifty-move scale +1 ns; incremental rejected; taper mutant pitfall
+- [Search testing pitfalls](search-testing-pitfalls.md) — stop tests need node caps; wait on events, not sleeps; equivalent alpha-beta mutants; PV zero value; core 11.0 Mnps
 - [Quiescence cost](quiescence-cost.md) — qsearch profile shares; IsDraw in qsearch ~1%; slice param cost GenerateLegal 2.5%; multi-queen depth 1 is 252k nodes
-- [fastchess local](fastchess-local.md) — 1.8.3 path; tc in seconds (3+0 = 1 ms floor); absolute engine cmd; PGN shows +dirty stamp
-- [Next.js site toolchain](nextjs-site-toolchain.md) — AGENTS.md; tsc; CDP; vitest 3 + vite 6; Suspense hides no-JS; route-cache stale; chessground
+- [fastchess local](fastchess-local.md) — 1.8.3 passed by path; tc in seconds; absolute cmd; +dirty stamp; nonreg STC ~3 h; no slot bias (2026-12-09 diagnostic)
+- [Next.js site toolchain](nextjs-site-toolchain.md) — AGENTS.md; tsc; CDP; vitest 3 + vite 6; Suspense hides no-JS; route-cache stale; orphan next start; Node 22; chessground
 - [Windows download trust](windows-download-trust.md) — MOTW exe runs with no SmartScreen via CreateProcess; Defender clean; SAC blocks, no override
-- [lichess-bot local](lichess-bot-local.md) — a31b965 venv; move_overhead stacks; offline validation; infisical shim; log-review method, session 1 and 2 lag, parser pitfall
+- [lichess-bot local](lichess-bot-local.md) — a31b965 venv; overhead; offline checks; Infisical path; log anchors; lag; rating band; duplicate challenges
+- [gamereview oracle cost](gamereview-oracle-cost.md) — 103 games 2,980 s at 16 jobs; bench nps overstates; searchmoves recheck unbounded (405M)
+- [Keep the machine quiet during measurements](feedback-quiet-machine.md) — ask Angela before any engine/build/test while an SPRT or slot run is on; stop own background tasks
 - [Work in a separate worktree](feedback-separate-worktree.md) — keep the main checkout on main; others run git there
 - [Lichess live API](lichess-public-api-live.md) — CORS *, status may lack game id (current-game fallback), 3-ply delay, burst, embeds not live
+- [Gauntlet PR 5 design](gauntlet-pr5-design.md) — stone-fault state, idle list, Hash/Threads in Go, PR B block.txt sampling format and rules
+- [NNUE training data facts](nnue-training-data-facts.md) — Lichess eval DB, bullet formats, d6/d7 cost, no zstd; published bootstraps (material, random init)
+- [Go v2+ version stamping](go-major-version-stamping.md) — v2.0.0 tag ignored without /v2 module path: binary says 1.0.0 (tested 1.27.4)
+- [archsimd NNUE coverage](archsimd-nnue-coverage.md) — 1.27.4 pmaddwd, pmaddubsw, min/max; AVX2 packs and VNNI absent; AVX-512 VPMOVUSWB present
+- [Rented compute prices](rented-compute-prices.md) — Hetzner AX42 €99+49, auction from €76.70, CCX; c7a.4xl spot $0.30/h (2026-12-09)
+- [Code placement noise](code-placement-noise.md) — unchanged hot code moved shifts stone bench 1-2%; control experiment; castling refactor numbers
+- [Opening book facts](opening-book-facts.md) — UHO 4852 and 8moves hashes/sizes; fastchess unknown suffix plays startpos; DrawRatio is pairs
+- [CI wall time](ci-wall-time.md) — race bench test sets Test time; deep perft normaliser; skipped=success; --no-renames; no paths: filter; no jq locally
+- [Go compiler on hot code](go-compiler-hot-code.md) — budget 80, PGO 2000, asm call 1.1 ns, PGO +10.4%; -m=2 cached 0.13 s; lint skips asmdecl
+- [NNUE kernel cost](nnue-kernel-cost.md) — 1024 add-sub: scalar 790, SWAR 437, archsimd 49, asm 27 ns; SCReLU 2770 vs 130; LEAQ not folded
+- [TT prefetch cost](tt-prefetch-cost.md) — asm prefetch halves dependent miss with ≥15 ns work; TT probe ~65 ns even at 16 MB (TLB)
+- [Go engines' NNUE](go-engines-nnue-impl.md) — Zahak, Counter: float32 nets, asm kernels, Zahak -B and C→asm
+- [Gauntlet anchor quirks](gauntlet-anchor-quirks.md) — MinimalChess uppercase promotions; Blunder ignores depth/stop; block 86–114 min; anchor-swap import
+- [Regression suite facts](regression-suite-facts.md) — 38 entries 28 s; 5M nodes deterministic; 13/38 pre-TT, 9/38 with TT; ucinewgame clears TT
+- [TT graph history](tt-graph-history.md) — root entry broke perpetual at d5; no cutoff on Repeated(); IsDraw refactor cost 1 ns; bench 5,103,694
+- [Passer eval cost](passer-eval-cost.md) — per-pawn masks 30 ns vs White-view fills 11 ns; NPS −7.6%; kept table hides clock scaling below 90
