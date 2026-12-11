@@ -14,15 +14,11 @@ GIT_COMMITTER_NAME=test
 GIT_COMMITTER_EMAIL=test@example.com
 export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
-printf '## [0.1.0] - 2026-12-08\n\n### Added\n- First release\n' > "$tmp/section"
-printf '# Changelog\n\n' > "$tmp/changelog"
-cat "$tmp/section" >> "$tmp/changelog"
-printf '\n## [0.0.9] - 2026-12-01\n\n### Added\n- Older\n' >> "$tmp/changelog"
-printf '# Changelog\n\n' > "$tmp/changelog-refs"
-cat "$tmp/section" >> "$tmp/changelog-refs"
-printf '\n[0.1.0]: https://example.com/v0.1.0\n[0.0.9]: https://example.com/v0.0.9\n' >> "$tmp/changelog-refs"
-cp "$tmp/section" "$tmp/section-refs"
-printf '\n[0.1.0]: https://example.com/v0.1.0\n' >> "$tmp/section-refs"
+printf '## [0.1.0] - 2026-12-08\n\n### Strength\n- Gauntlet\n\n### Added\n- First release\n' > "$tmp/notes-ok"
+printf '## [0.0.9] - 2026-12-08\n\n### Strength\n- Gauntlet\n' > "$tmp/notes-other-version"
+printf 'Release\n\n## [0.1.0] - 2026-12-08\n\n### Strength\n- Gauntlet\n' > "$tmp/notes-text-first"
+printf '## [0.1.0] - 2026-12-08\n\n### Added\n- First release\n' > "$tmp/notes-no-strength"
+printf '## [0.1.0] - 2026-12-08\n\n### Strengths\n- Gauntlet\n' > "$tmp/notes-strength-misspelt"
 
 commit() {
     printf '%s\n' "$2" > "$repo/$1"
@@ -33,26 +29,14 @@ candidate() {
     git -C "$repo" tag -a -m "candidate" "$1"
 }
 
-changelog() {
-    cp "${2:-$tmp/changelog}" "$repo/CHANGELOG.md"
-    git -C "$repo" add CHANGELOG.md && git -C "$repo" commit -q -m "docs: changelog" -m "Bench: ${1:-123}"
-}
-
 release() {
-    git -C "$repo" tag -a --cleanup=verbatim -F "$tmp/section" v0.1.0
+    git -C "$repo" tag -a --cleanup=verbatim -F "${2:-$tmp/notes-ok}" v0.1.0 "${1:-HEAD}"
 }
 
 new_repo() {
     rm -rf "$repo"
     git init -q -b main "$repo"
-    commit engine.go one 123
-}
-
-standard() {
-    new_repo
-    candidate v0.1.0-rc.1
-    changelog
-    release
+    commit engine.go one "${1:-123}"
 }
 
 expect() {
@@ -75,108 +59,84 @@ check() {
     expect "$1" "$2" v0.1.0 main 123 "$tmp/notes"
 }
 
-standard
-expect 2 "no arguments prints usage"
-expect 2 "an empty bench prints usage" v0.1.0 main "" "$tmp/notes"
-check 0 "a release that follows every rule passes"
-if cmp -s "$tmp/notes" "$tmp/section"; then
-    echo "ok   the notes are the changelog section"
-else
-    echo "FAIL the notes are not the changelog section"
-    failures=$((failures + 1))
-fi
-expect 1 "a candidate tag is not a release tag" v0.1.0-rc.1 main 123 "$tmp/notes"
-expect 1 "a bench that differs from the Bench lines fails" v0.1.0 main 124 "$tmp/notes"
+message_case() {
+    new_repo
+    candidate v0.1.0-rc.1
+    release HEAD "$1"
+    check 1 "$2"
+}
 
 new_repo
 candidate v0.1.0-rc.1
-changelog
+release
+expect 2 "no arguments prints usage"
+expect 2 "an empty bench prints usage" v0.1.0 main "" "$tmp/notes"
+check 0 "a release on the candidate's commit passes"
+if cmp -s "$tmp/notes" "$tmp/notes-ok"; then
+    echo "ok   the notes are the tag message"
+else
+    echo "FAIL the notes are not the tag message"
+    failures=$((failures + 1))
+fi
+expect 1 "a candidate tag is not a release tag" v0.1.0-rc.1 main 123 "$tmp/notes"
+expect 1 "a bench that differs from the Bench line fails" v0.1.0 main 124 "$tmp/notes"
+
+new_repo
+candidate v0.1.0-rc.1
 git -C "$repo" tag v0.1.0
 check 1 "a lightweight tag fails"
 
 new_repo
 candidate v0.1.0-rc.1
-changelog
-git -C "$repo" tag -a -F "$tmp/section" v0.1.0
+git -C "$repo" tag -a -F "$tmp/notes-ok" v0.1.0
 check 1 "a tag message stripped of its ## lines fails"
+
+message_case "$tmp/notes-other-version" "a tag message that starts with another version's heading fails"
+message_case "$tmp/notes-text-first" "a tag message with text before its heading fails"
+message_case "$tmp/notes-no-strength" "a tag message with no Strength heading fails"
+message_case "$tmp/notes-strength-misspelt" "a tag message whose Strength heading is misspelt fails"
 
 new_repo
 candidate v0.1.0-rc.1
-changelog
-git -C "$repo" tag -a -m "release" v0.1.0
-check 1 "a tag message that is not the changelog section fails"
+git -C "$repo" -c advice.nestedTag=false tag -a --cleanup=verbatim -F "$tmp/notes-ok" v0.1.0 v0.1.0-rc.1
+check 1 "a release tag of the candidate tag, not its commit, fails"
 
 new_repo
-changelog
 release
 check 1 "a release without a candidate fails"
 
 new_repo
 candidate v0.1.0-rc.1
+commit fix.go two 123
 release
-check 1 "a release on the candidate itself, with no changelog, fails"
+check 1 "a release on a commit after the candidate fails"
 
 new_repo
 candidate v0.1.0-rc.1
 commit fix.go two 123
-changelog
-release
-check 1 "a code change after the candidate fails"
+candidate v0.1.0-rc.2
+release v0.1.0-rc.1^{commit}
+check 1 "a release on an earlier candidate's commit fails"
 
 new_repo
 candidate v0.1.0-rc.2
 commit fix.go two 123
 candidate v0.1.0-rc.10
-changelog
 release
 check 0 "the latest candidate by version, rc.10 after rc.2, is the one compared"
 
-new_repo
+new_repo 999
 candidate v0.1.0-rc.1
-changelog 999
 release
 check 1 "a release commit whose Bench line differs fails"
 
-rm -rf "$repo"
-git init -q -b main "$repo"
-commit engine.go one 999
-candidate v0.1.0-rc.1
-changelog 123
-release
-check 1 "a candidate whose Bench line differs fails"
-
 new_repo
-candidate v0.1.0-rc.1
 git -C "$repo" switch -q -c side
-changelog
+commit fix.go two 123
+candidate v0.1.0-rc.1
 release
 git -C "$repo" switch -q main
 check 1 "a release commit that is not on main fails"
-
-new_repo
-candidate v0.1.0-rc.1
-printf '# Changelog\n\n## [0.0.9] - 2026-12-01\n' > "$repo/CHANGELOG.md"
-git -C "$repo" add CHANGELOG.md && git -C "$repo" commit -q -m "docs: changelog" -m "Bench: 123"
-release
-check 1 "a changelog without the release's section fails"
-
-new_repo
-candidate v0.1.0-rc.1
-changelog 123 "$tmp/changelog-refs"
-release
-check 0 "a last section followed by link references passes"
-if cmp -s "$tmp/notes" "$tmp/section"; then
-    echo "ok   the notes leave out the link references"
-else
-    echo "FAIL the notes are not the section without its link references"
-    failures=$((failures + 1))
-fi
-
-new_repo
-candidate v0.1.0-rc.1
-changelog 123 "$tmp/changelog-refs"
-git -C "$repo" tag -a --cleanup=verbatim -F "$tmp/section-refs" v0.1.0
-check 1 "a tag message that includes the link references fails"
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures case(s) failed"

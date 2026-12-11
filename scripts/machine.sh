@@ -1,4 +1,4 @@
-# Sourced by the speed scripts: names the platform, pins the shell and its children to one logical CPU, and describes the machine.
+# Sourced by the speed scripts: names the platform, pins the shell and its children to one logical CPU, describes the machine and waits for it to be idle.
 
 case $(uname -s) in
     Linux) platform=linux ;;
@@ -6,6 +6,11 @@ case $(uname -s) in
     MINGW* | MSYS* | CYGWIN*) platform=windows ;;
     *) platform=other ;;
 esac
+proc_stat=${MACHINE_STAT:-/proc/stat}
+idle_limit_cores=0.5
+idle_sample_seconds=10
+idle_samples_needed=2
+idle_wait_seconds=600
 
 pin_to_core() {
     case $platform in
@@ -45,4 +50,49 @@ power_plan() {
         windows) powercfg //getactivescheme | tr -d '\r' | sed -n 's/.*(\(.*\)).*/\1/p' ;;
         macos | other) echo unknown ;;
     esac
+}
+
+cpu_times() {
+    awk '/^cpu / { busy = 0; total = 0; for (i = 2; i <= NF && i <= 9; i++) total += $i
+            idle = $5 + (NF >= 6 ? $6 : 0); busy = total - idle }
+        /^cpu[0-9]/ { cpus++ }
+        END { if (total > 0 && cpus > 0) print busy, total, cpus; else exit 1 }' "$proc_stat"
+}
+
+busy_cores() {
+    if [ -r "$proc_stat" ]; then
+        mc_before=$(cpu_times) && sleep "$1" && mc_after=$(cpu_times) || return 1
+        echo "$mc_before $mc_after" | awk '$5 > $2 { printf "%.2f\n", $6 * ($4 - $1) / ($5 - $2); ok = 1 } END { exit !ok }'
+        return
+    fi
+    case $platform in
+        macos)
+            top -l 2 -s "$1" -n 0 | awk -v cpus="$(sysctl -n hw.logicalcpu)" '
+                /^CPU usage:/ { idle = $7; sub(/%/, "", idle); seen++ }
+                END { if (seen == 2) printf "%.2f\n", cpus * (100 - idle) / 100; else exit 1 }'
+            ;;
+        linux | windows | other) return 1 ;;
+    esac
+}
+
+below() {
+    awk -v a="$1" -v b="$2" 'BEGIN { exit !(a < b) }'
+}
+
+wait_until_idle() {
+    mc_quiet=0
+    mc_waited=0
+    while [ "$mc_waited" -lt "$idle_wait_seconds" ]; do
+        idle_busy_cores=$(busy_cores "$idle_sample_seconds") || {
+            echo "machine: the busy CPU time could not be measured" >&2
+            return 1
+        }
+        mc_waited=$((mc_waited + idle_sample_seconds))
+        mc_quiet=$((mc_quiet + 1))
+        below "$idle_busy_cores" "$idle_limit_cores" || mc_quiet=0
+        [ "$mc_quiet" -lt "$idle_samples_needed" ] || return 0
+    done
+    echo "machine: still busy after $idle_wait_seconds s, $idle_busy_cores cores in use at the last sample;" \
+        "wait for the machine to be idle, under $idle_limit_cores of a core in use, and run it again" >&2
+    return 1
 }

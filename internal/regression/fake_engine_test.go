@@ -62,7 +62,11 @@ func useFakeEngine(t *testing.T, script string) string {
 }
 
 func fakeSearch(fen, bestmove string) string {
+	return fakeSearchSending(fen, bestmove, "send info depth 1 score cp 10 nodes 20 pv "+bestmove+"\n")
+}
+
+func fakeSearchSending(fen, bestmove, info string) string {
 	return "expect ucinewgame\nexpect isready\nsend readyok\n" +
 		"expect position fen " + fen + "\nexpect go nodes 5000000\n" +
-		"send info depth 1 score cp 10 nodes 20 pv " + bestmove + "\nsend bestmove " + bestmove + "\n"
+		info + "send bestmove " + bestmove + "\n"
 }
