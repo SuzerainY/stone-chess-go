@@ -39,6 +39,8 @@ train/             (Phase 5) bullet training configuration
 
 Packages marked with a phase are created in that phase, not before. Go code lives only under `cmd/` and `internal/`. Tools are not part of the engine: the engine never imports them, and they never change the bench count.
 
+Nothing in the repository is tied to one machine. It holds no home-directory paths, and anything outside it, such as fastchess, an opening book or a releases folder, is passed in as an argument or an environment variable.
+
 ## Architecture
 
 Packages form layers. A package imports only packages below it, and the standard library. There are no third-party Go dependencies.

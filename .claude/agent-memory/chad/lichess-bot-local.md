@@ -5,7 +5,7 @@ metadata:
   type: reference
 ---
 
-lichess-bot is at `~/Documents/Code/lichess-bot`, pinned to a31b965 (2026.11.22.1), with a venv of Python 3.14 (`venv/Scripts/python.exe`). Its git tags stop at 1.1.3 from 2018, so it is pinned by commit.
+lichess-bot is a clone outside the repository, passed to bot-start.sh by path, pinned to a31b965 (2026.11.22.1), with a venv of Python 3.14 (`venv/Scripts/python.exe`). Its git tags stop at 1.1.3 from 2018, so it is pinned by commit.
 
 Behaviour read from the code at a31b965:
 - **`move_overhead`** (top level, ms; 1000 if missing, 2000 in the sample config) is subtracted from our clock, plus the time since the opponent's move, before `go`. It stacks on Stone's own `Move Overhead`, so our template sets it to 0.
@@ -29,7 +29,7 @@ Behaviour read from the code at a31b965:
 
 **Offline validation:** a scratch Python script, run with `-I` in the venv, can call `lib.config.load_config` and `lib.engine_wrapper.create_engine` directly after `sys.path.insert(0, lichess_bot_dir)`. That starts Stone and sends the options without touching the network. Running `lichess-bot.py` itself would call Lichess right after the engine check.
 
-**Infisical CLI:** 0.45.15, from npm, at `/c/nvm4w/nodejs`.
+**Infisical CLI:** 0.45.15, from npm, under nvm-windows.
 - **The broken Git Bash shim:** it runs a 0-byte placeholder `bin/infisical` next to `bin/infisical.exe`. bash fails with 126 ("Permission denied"); dash runs the empty file and exits 0, silently. Call `bin/infisical.exe` directly; bot-start.sh takes it as `INFISICAL`.
 - **PowerShell** drops `--` when calling the `.cmd` shim, which itself passes `%*` intact.
 - **`--command`** seems to run through `cmd /C` on Windows.

@@ -1,11 +1,11 @@
 ---
 name: fastchess-local
-description: Local fastchess 1.8.3 binary path, and how it treats EPD openings and engine logs (checked 2026-12-07)
+description: fastchess 1.8.3, passed to scripts by path, and how it treats EPD openings and engine logs (checked 2026-12-07)
 metadata:
   type: reference
 ---
 
-fastchess 1.8.3 (MIT) is at `~/Documents/Code/fastchess/fastchess-windows-x86-64/fastchess.exe`. It is not on PATH and is never committed or referenced from the repo.
+fastchess 1.8.3 (MIT), the Windows x86-64 build, lives outside the repository and is passed to scripts by path. It is not on PATH and is never committed or referenced from the repo.
 
 What was checked on 2026-12-07 (PRs 8 and 9):
 - `-openings file=x.epd format=epd` passes each line verbatim to `position fen`. Full six-field FEN lines work, and the 50-move rule counts from their halfmove clock: KRK games ended "Draw by fifty moves rule".
