@@ -196,6 +196,12 @@ Three jobs need compute:
 | 7 | Production on Lichess | Lichess rating stable and free of time losses |
 | 8 | Top 100 on CCRL | **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU** (`v3.0.0`) |
 
+**Release strength:** one row per release, added by a `docs` PR after its tag (CONTRIBUTING section 7). The SPRT and gauntlet figures are our own measurements, normally from the release gate; a row says when and on what build otherwise. The gauntlet figure is our estimate on the CCRL Blitz scale, not a CCRL rating: its ± (95%) covers the games and the anchors' rating errors and leaves out systematic error, such as the time control's speed factor, the narrow anchor pool, and our play without tablebases or adjudication. We have no 40/15 estimate yet. The published columns show — until CCRL testers rate the release, and then let us check our estimate against CCRL. A published cell gives the rating, its ±, the number of games and the date it was read, for example `1745 ± 30 (412 games, read 2027-01-15)`. Corrections are made by PR.
+
+| Version | Date | SPRT vs previous release (LTC nElo ±, games) | Gauntlet CCRL Blitz estimate (±) | Net | CCRL Blitz (published) | CCRL 40/15 (published) |
+|---|---|---|---|---|---|---|
+| `v0.1.0` | 2026-12-07 | none (first release) | 1732 ± 23 (measured 2026-12-11 on main at 0400a26, same bench as v0.1.0) | none (hand-written eval) | — | — |
+
 ### Phase 0: Project foundation
 - **Set up:** install Go 1.27 on the 5800X. Create the Go module with `go 1.27` and the pinned `toolchain go1.27.x` line (P8). Set `GOAMD64=v3` in release builds.
 - **Build:** the project layout and code rules in [AGENTS.md](../AGENTS.md), enforced by golangci-lint and the `internal/conventions` tests; CI (lint, tests, and a check that each commit's `Bench:` line matches the code); a `bench` command; release builds for linux/amd64 and windows/amd64, stamped with their version from git.
