@@ -196,6 +196,12 @@ Three jobs need compute:
 | 7 | Production on Lichess | Lichess rating stable and free of time losses |
 | 8 | Top 100 on CCRL | **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU** (`v3.0.0`) |
 
+**Release strength:** one row per release, added by a `docs` PR after its tag (CONTRIBUTING section 7). The SPRT and gauntlet figures are our own, from the release gate. The published columns show — until CCRL testers rate the release; they check our estimates against CCRL. Corrections are made by PR.
+
+| Version | Date | SPRT vs previous release | Gauntlet CCRL Blitz estimate (±) | Net | CCRL Blitz (published) | CCRL 40/15 (published) |
+|---|---|---|---|---|---|---|
+| `v0.1.0` | 2026-12-07 | none (first release) | 1732 ± 23 (measured 2026-12-11) | none (hand-written eval) | — | — |
+
 ### Phase 0: Project foundation
 - **Set up:** install Go 1.27 on the 5800X. Create the Go module with `go 1.27` and the pinned `toolchain go1.27.x` line (P8). Set `GOAMD64=v3` in release builds.
 - **Build:** the project layout and code rules in [AGENTS.md](../AGENTS.md), enforced by golangci-lint and the `internal/conventions` tests; CI (lint, tests, and a check that each commit's `Bench:` line matches the code); a `bench` command; release builds for linux/amd64 and windows/amd64, stamped with their version from git.
