@@ -23,8 +23,15 @@ record_profile() {
             return 1
             ;;
     esac
-    wb_bench_test="$(absolute_dir "$1")/bench.test$(go env GOEXE)"
+    wb_bench_test="$(absolute_dir "$(dirname -- "$2")")/bench.test$(go env GOEXE)"
     (cd "$1" && GOAMD64=v3 go test -c -trimpath -o "$wb_bench_test" ./internal/bench) || return 1
+    profile_bench "$1" "$2"
+    wb_profiled=$?
+    rm -f "$wb_bench_test"
+    return "$wb_profiled"
+}
+
+profile_bench() {
     (cd "$1/internal/bench" && "$wb_bench_test" -test.list '^BenchmarkRun$') | tr -d '\r' | grep -qx BenchmarkRun || {
         echo "build: $(git -C "$1" rev-parse --short=12 HEAD) has no BenchmarkRun in internal/bench to profile" >&2
         return 1

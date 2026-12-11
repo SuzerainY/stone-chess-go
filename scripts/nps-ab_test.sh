@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 failures=0
 repo="$tmp/repo"
 FAKE_LOG="$tmp/log"
-FAKE_TEST_BINARY="$tmp/bench.test"
+FAKE_TEST_BINARY="$tmp/fake-bench.test"
 MACHINE_STAT="$tmp/stat"
 FAKE_LOADS="$tmp/loads"
 NPS_CORE=0

@@ -8,7 +8,7 @@ trap 'rm -rf "$tmp"' EXIT
 failures=0
 repo="$tmp/repo"
 FAKE_LOG="$tmp/log"
-FAKE_TEST_BINARY="$tmp/bench.test"
+FAKE_TEST_BINARY="$tmp/fake-bench.test"
 MACHINE_STAT="$tmp/stat"
 FAKE_LOADS="$tmp/loads"
 GIT_CONFIG_GLOBAL=/dev/null
@@ -147,13 +147,23 @@ check "a fresh-profile build succeeds" "$(fresh main~1)" "idle at 0.00"
 check "the profile is the named commit's" "$(cat "$tmp/fresh.pgo")" "profile of 100"
 check "the binary is built from that profile" "$(tail -n 1 "$tmp/fresh")" "# built with profile of 100"
 check "it compiles the bench tests, checks for BenchmarkRun, waits for idle, profiles 20 runs, then builds" \
-    "$(cat "$FAKE_LOG")" "go test -c -trimpath -o $tmp/tree/bench.test ./internal/bench GOAMD64=v3 in tree
+    "$(cat "$FAKE_LOG")" "go test -c -trimpath -o $tmp/bench.test ./internal/bench GOAMD64=v3 in tree
 bench.test -test.list ^BenchmarkRun$
 sleep 10
 sleep 10
 bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 20x -test.cpuprofile $tmp/fresh.pgo
 go build -trimpath -pgo=$tmp/fresh.pgo -o $tmp/fresh ./cmd/stone GOAMD64=v3 in tree"
 check "the worktree is removed after a fresh-profile build" "$(worktrees)" 1
+check "the bench test binary beside the profile is removed" "$([ -e "$tmp/bench.test" ] && echo kept)" ""
+
+rm -f "$tmp/checkout.pgo"
+: > "$FAKE_LOG"
+git -C "$repo" worktree add -q --detach "$tmp/checkout" main~1
+(cd "$tmp/checkout" && . "$helpers" && . "$machine" && record_profile . "$tmp/checkout.pgo")
+check "a profile is recorded in a checkout, as make pgo does" "$(cat "$tmp/checkout.pgo")" "profile of 100"
+check "a checkout gets no bench test binary" "$(git -C "$tmp/checkout" status --porcelain)" ""
+check "the profile of a checkout is recorded at idle too" "$(grep -c '^sleep 10$' "$FAKE_LOG")" 2
+git -C "$repo" worktree remove --force "$tmp/checkout"
 
 PGO_RUNS=5 fresh main > /dev/null
 check "PGO_RUNS sets the number of profiled bench runs" "$(grep -c -- '-test.benchtime 5x' "$FAKE_LOG")" 1
@@ -166,6 +176,7 @@ check "a commit without BenchmarkRun is refused by name" "$(fresh ancient 2>&1)"
     "build: $(git -C "$repo" rev-parse --short=12 ancient) has no BenchmarkRun in internal/bench to profile"
 check "a commit without BenchmarkRun is never built" "$([ -e "$tmp/fresh" ] && echo built)" ""
 check "a commit without BenchmarkRun leaves no worktree" "$(worktrees)" 1
+check "a commit without BenchmarkRun leaves no bench test binary" "$([ -e "$tmp/bench.test" ] && echo kept)" ""
 
 echo 120 > "$FAKE_LOADS"
 fresh main > /dev/null 2> "$tmp/busy"
