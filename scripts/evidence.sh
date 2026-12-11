@@ -1,5 +1,5 @@
 #!/bin/sh
-# Plays the Phase 2 evidence matches with fastchess and checks their rules. Usage: evidence.sh first-search|stress|conversion <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]
+# Plays the Phase 2 evidence matches with fastchess and checks their rules. Usage: evidence.sh first-search|stress|stress-1mb|conversion <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]
 
 set -f
 
@@ -10,7 +10,7 @@ starts_per_ending=50
 checks="$(dirname "$0")/check-games.sh"
 
 usage() {
-    echo "usage: evidence.sh first-search|stress|conversion <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]" >&2
+    echo "usage: evidence.sh first-search|stress|stress-1mb|conversion <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]" >&2
     exit 2
 }
 
@@ -63,11 +63,19 @@ first_search() {
     [ "$fast" -eq 0 ] && [ "$blitz" -eq 0 ]
 }
 
-stress() {
-    play stress 500 clean \
+stress_match() {
+    play "$1" $(($2 * 2)) clean \
         -engine cmd="$stone" name=Stone-A -engine cmd="$stone" name=Stone-B \
-        -each proto=uci tc=10+0 -openings file="$input" format=pgn order=random -srand "$book_seed" \
-        -rounds 250 -repeat
+        -each proto=uci tc=10+0 $3 -openings file="$input" format=pgn order=random -srand "$book_seed" \
+        -rounds "$2" -repeat
+}
+
+stress() {
+    stress_match stress 250
+}
+
+stress_1mb() {
+    stress_match stress-1mb 75 option.Hash=1
 }
 
 conversion() {
@@ -83,6 +91,7 @@ conversion() {
 case $suite in
     first-search) first_search ;;
     stress) stress ;;
+    stress-1mb) stress_1mb ;;
     conversion) conversion ;;
     *) usage ;;
 esac
