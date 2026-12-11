@@ -258,8 +258,8 @@ The release notes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ## [0.5.0] - 2027-03-14
 
 ### Strength
-- vs v0.4.0: +48.2 ± 7.3 Elo at LTC (SPRT passed, 3120 games)
-- Estimated CCRL Blitz: ~2480 (gauntlet, 4000 games)
+- vs v0.4.0: +48.2 ± 7.3 nElo at LTC (SPRT passed, 3120 games)
+- Estimated CCRL Blitz: 2480 ± 22 (our gauntlet, 1,600 games, 95%; not a CCRL rating; the ± leaves out systematic error)
 - Net: stone-3f9a1c0e2b7d.nnue
 
 ### Added
