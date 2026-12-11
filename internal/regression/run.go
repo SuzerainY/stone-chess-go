@@ -16,11 +16,15 @@ const (
 	closeWait   = 10 * time.Second
 )
 
-var errEngineMove = errors.New("engine's bestmove is not a legal move")
+var (
+	errEngineMove  = errors.New("engine's bestmove is not a legal move")
+	errEngineDepth = errors.New("engine reported no scored depth before its bestmove")
+)
 
 type Result struct {
 	entry  *Entry
 	played chess.Move
+	depth  int
 }
 
 func (r Result) solved() bool {
@@ -42,28 +46,31 @@ func Run(ctx context.Context, enginePath string, suite []Entry) ([]Result, error
 func searchSuite(ctx context.Context, e *uciclient.Engine, suite []Entry) ([]Result, error) {
 	results := make([]Result, len(suite))
 	for i := range suite {
-		played, err := searchEntry(ctx, e, &suite[i])
+		r, err := searchEntry(ctx, e, &suite[i])
 		if err != nil {
 			return nil, fmt.Errorf("entry %q: %w", suite[i].id, err)
 		}
-		results[i] = Result{entry: &suite[i], played: played}
+		results[i] = r
 	}
 	return results, nil
 }
 
-func searchEntry(ctx context.Context, e *uciclient.Engine, entry *Entry) (chess.Move, error) {
+func searchEntry(ctx context.Context, e *uciclient.Engine, entry *Entry) (Result, error) {
 	if err := e.NewGame(ctx); err != nil {
-		return 0, err
+		return Result{}, err
 	}
 	r, err := e.Search(ctx, uciclient.Position{FEN: entry.position.FEN()}, uciclient.Nodes(searchNodes))
 	if err != nil {
-		return 0, err
+		return Result{}, err
 	}
 	played, err := notation.ParseUCI(&entry.position, r.BestMove)
 	if err != nil {
-		return 0, fmt.Errorf("%w: %w", errEngineMove, err)
+		return Result{}, fmt.Errorf("%w: %w", errEngineMove, err)
 	}
-	return played, nil
+	if len(r.Lines) == 0 {
+		return Result{}, errEngineDepth
+	}
+	return Result{entry: entry, played: played, depth: r.Lines[0].Depth}, nil
 }
 
 func closeEngine(ctx context.Context, e *uciclient.Engine) error {

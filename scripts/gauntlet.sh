@@ -30,14 +30,6 @@ refuse() {
     exit 2
 }
 
-sha256_of() {
-    if command -v sha256sum > /dev/null; then
-        sha256sum "$1"
-    else
-        shasum -a 256 "$1"
-    fi | cut -d ' ' -f 1
-}
-
 now() {
     date -u +%Y-%m-%dT%H:%M:%SZ
 }
