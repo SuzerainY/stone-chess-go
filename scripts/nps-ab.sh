@@ -2,6 +2,7 @@
 # Measures the bench speed of HEAD against a base commit, interleaved, and prints the NPS trailer (CONTRIBUTING.md section 4). Usage: nps-ab.sh [--concurrent <processes>] <base-ref> <out-dir> [control-ref]
 
 min_rounds=7
+footprint_hash_mb=256
 rounds=${NPS_ROUNDS:-$min_rounds}
 core=${NPS_CORE:-2}
 max_spread_percent=2
@@ -83,13 +84,13 @@ profile() {
 }
 
 bench_once() {
-    "$(binary "$1")" bench | tr -d '\r' | awk '/^[0-9]+ nodes [0-9]+ nps$/ { print $1, $3 }'
+    "$(binary "$1")" bench $2 | tr -d '\r' | awk '/^[0-9]+ nodes [0-9]+ nps$/ { print $1, $3 }'
 }
 
 bench_concurrent() {
     k=0
     while [ $k -lt "$concurrent" ]; do
-        bench_once "$1" > "$out/concurrent-$k" &
+        bench_once "$1" "$footprint_hash_mb" > "$out/concurrent-$k" &
         k=$((k + 1))
     done
     wait
@@ -198,6 +199,6 @@ else
 fi
 case $concurrent in
     0) where=$placement ;;
-    *) where="$concurrent concurrent" ;;
+    *) where="$concurrent concurrent, hash $footprint_hash_mb MB" ;;
 esac
 echo "NPS: $(mnps "$median_base") → $(mnps "$median_new") ($gain%), $evidence, PGO $(profile base)/$(profile new), $where"
