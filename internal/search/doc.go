@@ -13,9 +13,9 @@
 // Every node below the root, quiescence nodes included, runs the checks in
 // the order of docs/roadmap.md, Phase 2: the ply limit (MaxPly, where the
 // position is evaluated), then board's IsDraw, then, in the main search, the
-// transposition table, then the moves. A main-search node at depth 0 is a
-// quiescence node. A side with no legal move in the
-// main search is mated, scoring -Mate plus the ply, or stalemated, scoring
+// transposition table, the null move, then the moves. A main-search node at
+// depth 0 is a quiescence node. A side with no legal move in the main search
+// is mated, scoring -Mate plus the ply, or stalemated, scoring
 // Draw. The root is never asked IsDraw, so it always returns a searched move
 // when one exists; Result.Best is the zero move only when the root has no
 // legal move. Mate scores count from the root, so a shorter mate scores
@@ -67,6 +67,23 @@
 // Killers are cleared when a search starts, because a ply's killers in the
 // last search belong to positions two plies away; the history is kept
 // through a game and cleared by NewGame.
+//
+// Null-move pruning runs at a main-search node after the table and before
+// the moves: the side to move passes, and if a search of the position with
+// the other side to move, reduced by R = 3 + depth/3 and with a window just
+// at beta, still scores at least beta, the node fails high on that score
+// without searching a move. It is tried only when every condition holds,
+// checked cheapest first: depth at least 3; the node was not itself
+// reached by a null move, which a flag per ply records, set and cleared
+// around the null search so that ordinary moves never write it; the halfmove
+// clock is below 90, where the table is still trusted, because the null move
+// restarts the clock and would hide the fifty-move horizon and turn table
+// cutoffs back on in its subtree; beta is not a mate score; the side to move
+// has a piece besides its king and pawns, since in a pawn ending passing is
+// often better than any move (zugzwang); the side to move is not in check;
+// and its static evaluation is at least beta. A mate found after passing is
+// not a proof, so such a score fails high at beta. A null-move cutoff stores
+// nothing in the table.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to

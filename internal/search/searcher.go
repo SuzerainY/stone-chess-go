@@ -45,6 +45,7 @@ type Searcher struct {
 	previous  previousPV
 	undo      [MaxPly]board.Undo
 	killers   [MaxPly]killerPair
+	afterNull [MaxPly + 1]bool
 	history   historyTable
 	tt        table
 }

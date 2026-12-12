@@ -83,3 +83,14 @@ func TestMateInNIsExactFromDepthTwoNMinusOneWithOneTableForTheSuite(t *testing.T
 		}
 	}
 }
+
+func TestTimedSearchesMoveAtOnceOnEveryProvenMateOfTheSuite(t *testing.T) {
+	for _, row := range mateSuite {
+		found := 2*row.moves - 1
+		got := searchOnNodeClock(t, row.fen, moveTimeLimits(time.Hour, clockBase))
+		if got.Depth != found || got.Score != Mate-found || !slices.Contains(row.first, got.Best.String()) {
+			t.Errorf("%s: a timed search stops at depth %d, %v scoring %d; want depth %d, one of %v, mate in %d",
+				row.id, got.Depth, got.Best, got.Score, found, row.first, row.moves)
+		}
+	}
+}
