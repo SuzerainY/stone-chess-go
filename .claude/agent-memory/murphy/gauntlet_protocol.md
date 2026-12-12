@@ -1,6 +1,6 @@
 ---
 name: gauntlet-protocol
-description: My CCRL gauntlet protocol (2026-12-08) for Phase 3 step 6 - anchor-selection rule, scaled TC from CCRL's SF10 bench, concurrency 7, 400 games/engine, ML fit with sandwich SE plus anchor error, validity rules, cadence
+description: My CCRL gauntlet protocol (2026-12-08) plus the FINAL v0.1.0 baseline (2026-12-11, 1732 +-23) - anchor rule, TC, size, fit, validity, cadence, measured games/hour and draw rates
 metadata:
   type: project
 ---
@@ -122,6 +122,30 @@ CCRL; C++ unsigned wrap when 0.95t<1000 ms -> think forever), TSCP 1608 (xboard,
 Approved chad's optionless-anchor rule (2026-12-10): advertised Hash/Threads forced 128/1; neither -> no options, but
 engines.md must state the source-verified reason (no TT / single thread); never applies to Stone. How to find bands: CCRL `cgi/compare_engines.cgi?family=<Name>&print=Rating+list`; the full list page truncates.
 
+**Baseline FINAL (2026-12-11, run baseline-0400a26-b, A2/A3/H3.0/Blunder 4.0.0): 1732.3 +-22.9 (games-only
++-20.7), s = 0.936; I APPROVED it as the v0.1.0 baseline.** Block perfs 1717/1750/1741/1724, z^2 sum ~1.7 on 3 df.
+Blunder (non-Rustic) landed 1724 vs the 3-Rustic-ish fit ~1735: no visible style bias. Anchor SE came out ~5 (as
+predicted). Recorded as my note asked: f still UNMEASURED (SF10 never run; 75+0.6 = estimated 1.6). Games/hour at
+conc. 7: 131 (H3) / 133 (A3) / 134 (A2) / 140 (Blunder, spends less time); 1000 games = 7.4 h (I predicted 7-7.5).
+Game draw rates: A2 20.0%, A3 18.8%, H3 12.0%, Blunder 13.6%, all 16.1%. Guesses: 1850 (protocol) and 1870
+(Lichess-derived) were 120-140 HIGH; Lichess-to-CCRL mapping overrates Stone; Phase 2 band 1600-1900 held; my
+3-block ~1735 was right. Every block: Stone min clock 0.45-0.48 s, 12-16 games/block under 3 s, max move 6.57 s, mean
+depth 7.6-7.8 (anchors: Blunder 6.9, A2 9.7, A3 10.6, H3 14.8). Blown wins (Stone >= +3 then L or D) 7/8/8/15 per
+block. Blunder block games: g3 29.gxf3? -> Qh4-g3+/Qxh3+ Rd2 mate (king safety, depth 7); g87 two queens vs Q+N,
+king walked Kh6-g5-h4 into Ng2+/Nf4+ perpetual; g94 Stone KQ vs KR (no pawns, 77...Qxh4 to 127) drawn by 50-move
+rule (no TB, conversion bias vs CCRL). Night 2026-12-10: MsMpEng (Defender) ran ~15% of a core all through the
+Blunder block but ~1.4% in the SPRT after it, plus a ~1.2-core spike in the block's first 4 min (fresh worktrees);
+the sampler does not see it; impact < 1 Elo, no invalidity. Baseline exe = main 0400a26 (v0.1.0 search/eval +
+castling refactor #80, same bench), NOT the released v0.1.0 binary: say "v0.1.0's engine".
+Phase 4 now needs +570-770 for 2300-2500; my realistic band ~2150-2400 (estimate): advised keep the band, add the
+needed-gain sentence, revisit at the first Phase 4 gauntlet.
+
 **Why:** the baseline every Phase 4 change is judged against. **How to apply:** after the first run, record the
 measured f, real games/hour, the draw rate per anchor and how far my 1850 guess was off; adjust the size table.
 Related: [[conversion-and-gauntlet]], [[rated-day1-check]].
+
+**Post-TT gauntlet rulings (2026-12-11, for Sun 2026-12-13):** Chad's fresh-profile-in-gauntlet.sh = "what ships"
+only if the profile-noise item passes (fresh builds within 0.5% NPS); else back to the make-pgo build PR. Anchors
+pinned (Angela kept Blunder: protocol reads "current estimate" = measured 1732): A2, A3, Blunder 4.0.0, H3.0, H6;
+1,250 games ~9.5 h; I did not object. MinimalChess dropped by owner 2026-12-10 (illegal upper-case promotions). Pool gap 2000-2400:
+source an approved ~2150-2300 anchor before the next gauntlet. My centre ~1950-2050 (self-play TT gain overstates).

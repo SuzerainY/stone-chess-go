@@ -1,6 +1,6 @@
 ---
 name: go-compiler-hot-code
-description: go1.27.4 inliner/PGO/alignment/asm-ABI facts, measured PGO gain (+10.4%), -m=2 inline report caching and costs, lint lacks asmdecl (2026-12-10)
+description: go1.27.4 inliner/PGO/alignment/asm-ABI facts, measured PGO gain (+10.4%), -m=2 inline report, lint lacks asmdecl, profile staleness check, check-bench STC skip (2026-12-11)
 metadata:
   type: reference
 ---
@@ -23,9 +23,15 @@ Committing a PGO profile (2026-12-10, PR build/pgo-default-profile):
 - A pprof from `go test -cpuprofile` holds absolute paths. `-trimpath` removes the source paths, but the mapping still names the test binary where `go test` ran it (GOTMPDIR, the user's Temp on Windows, so the account name). DLL mappings are generic C:\WINDOWS paths.
 - `go test -o <dir>/` copies the binary there but still runs it from the build cache.
 - With `-trimpath` and an auto-selected `default.pgo`, `go version -m` shows `build -pgo=default.pgo`.
+- Is a committed profile stale after a merge? If `git diff --stat <profile's base> HEAD` touches no engine package, it is exact. To check names, `go tool pprof -raw default.pgo` prints a Locations section with full function names; grep each hotFunctions entry as `<module>/internal/<pkg>.<name>` exactly (2026-12-11: all 44 present).
+- A text regex over every tracked file hits the gzipped profile by chance (a tilde-slash pair in compressed bytes, 2026-12-11); the home-path rule now skips files holding a NUL byte.
+- Builds are reproducible: at 25fdd84 with go1.27.4, `make build`'s and `make release`'s windows commands gave the exact SPRT binary from worktree-build.sh (SHA-256 6eaa41b4…). Same commit, toolchain, -trimpath and GOAMD64 means the same bytes, so "ship = tested" can be proved by hash.
+- PGO bias in A/B builds: both sides auto-use their own tree's committed default.pgo, so code a PR adds runs without profile help while the base fits its profile exactly. Adopted 2026-12-11 (tools/sprt-fresh-pgo): record_profile gives each SPRT side a fresh profile, recorded at idle, and make pgo uses the same function. A 20-run profile takes about 36 s on the 5800X. Not yet measured: the NPS spread between fresh profiles of one commit (`nps-ab.sh --fresh-pgo HEAD out HEAD`).
+- `scripts/ci/check-bench.sh` exits before parsing `STC:` when base and head bench match, so an unchanged-bench PR's STC line is never validated by CI. To check one, rerun with the description's `Bench:` line and head set to another count.
 
 Inline report and assembly tooling (2026-12-10, go1.27.4, test/inlined-hot-functions):
 - `go build -gcflags=-m=2` output is replayed from the build cache on a hit, byte-identical, so a test that parses it costs 0.13 s warm; 3.5 s with an empty GOCACHE (std deps compile). Header lines `# <importpath>` precede each package's diagnostics; paths print as `internal\chess/x.go` on Windows.
 - `-m=2` gives `can inline F with cost N as: ...` and `cannot inline F: <reason>`; `-m=1` has no costs. PGO raises "can inline" for hot functions, so check with `-pgo=off`.
 - Costs of the 44 hot helpers were identical for linux/windows/darwin amd64, darwin/arm64 and GOAMD64=v3. Near budget: orderKey 76, GenerateLegal 70, repetition 65, InCheck 64; TT `probe` 78 at 4ef1e13.
 - golangci-lint (pinned in tools/go.mod) does not report asmdecl findings: a wrong `b_base+32(FP)` failed `go vet` and passed the lint. `go test`'s vet subset skips asmdecl too, so asm needs an explicit `go vet ./...`.
+- Bench profiles on Windows show 2.2–2.9% under `runtime.morestack → newstack → gopreempt_m → goschedImpl → wakep → startm → semawakeup` (main 2.2%, TT branch 2.9%, 2026-12-11): sysmon preempts the one long-running search goroutine every 10 ms and the requeue wakes an idle M. 290 ms over ~1460 preemptions is ~200 µs each, implausible for SetEvent, so it may be a Windows profiler artifact. Unverified; check on Linux or with GOMAXPROCS=1 before treating it as a perf lead.
