@@ -70,7 +70,7 @@ func (e *Engine) dispatch(name string, args []string) {
 	case "ucinewgame":
 		e.finishSearch()
 		e.pos = board.StartPosition()
-		e.searcher.ClearHash()
+		e.searcher.NewGame()
 	case "setoption":
 		e.finishSearch()
 		e.setOption(args)

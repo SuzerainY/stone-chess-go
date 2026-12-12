@@ -34,7 +34,8 @@ func (s *Searcher) captures(p *board.Position, ply, alpha, beta int) int {
 
 func (s *Searcher) quiesceMoves(p *board.Position, ply, alpha, beta, best int) int {
 	order := &s.order[ply]
-	order.fill(p, s.generated.Moves(), noMove, noMove)
+	quiet := s.quietOrderAt(p, ply)
+	order.fill(p, s.generated.Moves(), noMove, noMove, &quiet)
 	for i := range order.count {
 		m := order.next(i)
 		u := p.Make(m)

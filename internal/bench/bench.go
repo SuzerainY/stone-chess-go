@@ -25,7 +25,7 @@ func Run(hashMB int) (Result, error) {
 	start := time.Now()
 	var nodes uint64
 	for i := range boards {
-		s.ClearHash()
+		s.NewGame()
 		nodes += s.Search(&boards[i], &limits).Nodes
 	}
 	return Result{Nodes: nodes, Elapsed: time.Since(start)}, nil

@@ -44,6 +44,8 @@ type Searcher struct {
 	pv        pvTable
 	previous  previousPV
 	undo      [MaxPly]board.Undo
+	killers   [MaxPly]killerPair
+	history   historyTable
 	tt        table
 }
 
@@ -55,8 +57,9 @@ func (s *Searcher) ResizeHash(mb int) {
 	s.tt = newTable(mb)
 }
 
-func (s *Searcher) ClearHash() {
+func (s *Searcher) NewGame() {
 	s.tt.clear()
+	s.history = historyTable{}
 }
 
 func (s *Searcher) ClearStop() {
@@ -69,6 +72,7 @@ func (s *Searcher) Stop() {
 
 func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
+	s.killers = [MaxPly]killerPair{}
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()
 	p.GenerateLegal(&s.generated)
