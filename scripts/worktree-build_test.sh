@@ -146,12 +146,12 @@ fresh() {
 check "a fresh-profile build succeeds" "$(fresh main~1)" "idle at 0.00"
 check "the profile is the named commit's" "$(cat "$tmp/fresh.pgo")" "profile of 100"
 check "the binary is built from that profile" "$(tail -n 1 "$tmp/fresh")" "# built with profile of 100"
-check "it compiles the bench tests, checks for BenchmarkRun, waits for idle, profiles 20 runs, then builds" \
+check "it compiles the bench tests, checks for BenchmarkRun, waits for idle, profiles 60 runs, then builds" \
     "$(cat "$FAKE_LOG")" "go test -c -trimpath -o $tmp/bench.test ./internal/bench GOAMD64=v3 in tree
 bench.test -test.list ^BenchmarkRun$
 sleep 10
 sleep 10
-bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 20x -test.cpuprofile $tmp/fresh.pgo
+bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 60x -test.cpuprofile $tmp/fresh.pgo
 go build -trimpath -pgo=$tmp/fresh.pgo -o $tmp/fresh ./cmd/stone GOAMD64=v3 in tree"
 check "the worktree is removed after a fresh-profile build" "$(worktrees)" 1
 check "the bench test binary beside the profile is removed" "$([ -e "$tmp/bench.test" ] && echo kept)" ""
@@ -196,7 +196,7 @@ check "recording a profile alone builds nothing and waits for idle" "$(cat "$FAK
 bench.test -test.list ^BenchmarkRun$
 sleep 10
 sleep 10
-bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 20x -test.cpuprofile $tmp/kept.pgo"
+bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 60x -test.cpuprofile $tmp/kept.pgo"
 check "the worktree is removed after a profile is recorded" "$(worktrees)" 1
 check "recording a profile alone leaves no bench test binary" "$([ -e "$tmp/bench.test" ] && echo kept)" ""
 in_repo profile_ref ancient "$tmp/tree" "$tmp/ancient.pgo" 2> /dev/null
