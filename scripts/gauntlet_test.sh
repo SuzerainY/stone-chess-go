@@ -317,9 +317,9 @@ profile_steps="go test -c -trimpath -o $run_dir/build/bench.test ./internal/benc
 bench.test -test.list ^BenchmarkRun\$
 sleep 10
 sleep 10
-bench.test -test.run ^\$ -test.bench ^BenchmarkRun\$ -test.benchtime 20x -test.cpuprofile $run_dir/build/recording.pgo
+bench.test -test.run ^\$ -test.bench ^BenchmarkRun\$ -test.benchtime 60x -test.cpuprofile $run_dir/build/recording.pgo
 $stone_build"
-holds "Stone's profile is recorded at idle from 20 bench runs, then Stone is built from it for x86-64-v3" \
+holds "Stone's profile is recorded at idle from 60 bench runs, then Stone is built from it for x86-64-v3" \
     '[ "$(grep -v "^go env " "$FAKE_LOG" | head -n 6)" = "$profile_steps" ]'
 holds "the run keeps the profile of Stone's commit" '[ "$(cat "$profile")" = "profile of 100" ]'
 holds "the Stone built is the one from that profile" \
@@ -327,9 +327,9 @@ holds "the Stone built is the one from that profile" \
 holds "the recording and the bench test binary are not left behind" \
     '[ ! -e "$run_dir/build/recording.pgo" ] && [ ! -e "$run_dir/build/bench.test" ]'
 holds "the profile's note records its bench runs, the load and the time" 'grep -Eqx \
-    "stone-$stone_short\.pgo: 20 bench runs at 0\.00 busy cores, recorded [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z" \
+    "stone-$stone_short\.pgo: 60 bench runs at 0\.00 busy cores, recorded [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z" \
     "$profile.txt"'
-holds "the profile's note is printed" 'grep -Fq "PGO profile stone-$stone_short.pgo: 20 bench runs at 0.00 busy cores" \
+holds "the profile's note is printed" 'grep -Fq "PGO profile stone-$stone_short.pgo: 60 bench runs at 0.00 busy cores" \
     "$tmp/output"'
 argument "the gauntlet tool is built from HEAD" \
     "go build -trimpath -o $run_dir/build/gauntlet-$tool_short ./cmd/gauntlet GOAMD64=v3"
@@ -365,7 +365,7 @@ holds "identity.txt names the files by SHA-256" \
     '[ "$(grep -Ec "^(stone|profile|engines|book|fastchess)-sha256 [0-9a-f]{64}$" "$run_dir/alpha/identity.txt")" -eq 5 ]'
 holds "identity.txt names the kept profile by its SHA-256 and its bench runs" \
     'grep -Fxq "profile-sha256 $(digest "$profile")" "$run_dir/alpha/identity.txt" &&
-    grep -Fxq "profile-runs 20" "$run_dir/alpha/identity.txt"'
+    grep -Fxq "profile-runs 60" "$run_dir/alpha/identity.txt"'
 holds "block.txt records the start and end in UTC" '[ "$(grep -Ec \
     "^(start|end) [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" "$run_dir/alpha/block.txt")" -eq 2 ]'
 holds "block.txt records an idle machine at both checks" \
@@ -442,7 +442,7 @@ echo 0 > "$FAKE_LOADS"
 rm -rf "$run_dir"
 mkdir -p "$run_dir/build"
 echo "cut short" > "$run_dir/build/recording.pgo"
-echo "stone-$stone_short.pgo: 20 bench runs at 0.00 busy cores, recorded 2026-01-01T00:00:00Z" > "$profile.txt"
+echo "stone-$stone_short.pgo: 60 bench runs at 0.00 busy cores, recorded 2026-01-01T00:00:00Z" > "$profile.txt"
 run 0 "a profile whose recording was cut short is recorded again" "^PASS$" $(routine)
 holds "the profile recorded again replaces what was cut short" \
     '[ "$(cat "$profile")" = "profile of 100" ] && [ ! -e "$run_dir/build/recording.pgo" ] &&

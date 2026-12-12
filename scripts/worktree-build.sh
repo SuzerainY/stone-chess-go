@@ -1,6 +1,6 @@
 # Sourced by the match scripts: builds a commit in a temporary git worktree for x86-64-v3, with a fresh PGO profile or a kept one on request, records a commit's profile, reads its bench, hashes files and makes paths absolute.
 
-wb_profile_runs=${PGO_RUNS:-20}
+wb_profile_runs=${PGO_RUNS:-60}
 
 build_ref() {
     open_tree "$1" "$4" || return 1
