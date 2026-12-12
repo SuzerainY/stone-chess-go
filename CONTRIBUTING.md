@@ -205,6 +205,7 @@ sh scripts/gauntlet.sh --size routine|exit [--only <slug>[,<slug>...]] <fastches
 - **PR description = the commit body plus trailers.** When the PR is squash-merged, the description becomes the commit message on `main`.
 - **Squash merge only.** Each PR becomes exactly one commit on `main`, so `main`'s history is a list of tested changes.
 - **Before merging, rebase on `main`** if `main` has moved. An SPRT result is only valid against the `main` it was tested against. If `main` gained a strength change in the meantime, rerun the test.
+- **Before a PR is handed over for merging, update it from current `main` and rerun `stone bench`**, correct its `Bench:` line, and if the base's bench count has changed, rerun its SPRT so that its `Base bench:` line names the new base; PRs that change the bench count are handed over one at a time.
 - **Docs-only and tooling PRs** also go through a PR, and also need a `Bench:` line. A docs-only PR takes CI's docs lane, which skips the code checks (section 9); the `bench-line` check still runs. If the line is missing, its error message gives the number to add.
 - **Don't add `Co-authored-by:` lines to the description.** GitHub adds them itself from the branch commits when it squash-merges.
 
