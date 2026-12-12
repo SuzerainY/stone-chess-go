@@ -2,8 +2,9 @@
 // with a quiescence search, over a board.Position, scored by eval.Evaluate.
 //
 // A Searcher is built once and reused. It holds one move list to generate
-// into, the ordered moves of every ply, the principal-variation tables and
-// the transposition table, so a search allocates nothing. Search makes and
+// into, the ordered moves and the killer moves of every ply, the history
+// table, the principal-variation tables and the transposition table, so a
+// search allocates nothing. Search makes and
 // unmakes moves in the caller's position and leaves it exactly as it was. It
 // reports each completed depth through the function given to NewSearcher;
 // Info.PV is a view into the Searcher's table, valid only during that call.
@@ -36,8 +37,9 @@
 // the previous iteration's principal-variation move along that variation,
 // second when the two differ; captures by MVV-LVA (most
 // valuable victim, then least valuable attacker), with captures that promote
-// to a queen first; quiet queen promotions; quiet moves; underpromotions,
-// capturing or not, last. En passant is a pawn taking a pawn. The key is a
+// to a queen first; quiet queen promotions; the ply's first killer move,
+// then its second; the other quiet moves by their history, highest first;
+// underpromotions, capturing or not, last. En passant is a pawn taking a pawn. The key is a
 // sum of two table lookups, one by victim and attacker and one by move kind
 // and promotion, so ordering has no branch per class. A castling move is the
 // king taking its own rook on the board, so its kind key cancels the king
@@ -50,6 +52,21 @@
 // variation's moves only raise the key of a generated legal move that equals
 // them, so a move from a colliding entry is never made. Of moves that score
 // the same, the first searched is kept.
+//
+// A quiet move is one that neither captures nor promotes; castling is quiet.
+// The two lookups give every quiet move, and only a quiet move, the key 0,
+// and only then are the killers and the history asked. When a quiet move
+// causes a beta cutoff in the main search, it becomes the ply's first killer
+// and the first becomes the second, unless it is the first already. Its
+// history entry, indexed by the side to move and its from and to squares,
+// is rewarded by delta = min(depth squared, 400), and every quiet move
+// searched before it at that node is penalised by the same delta. An entry
+// moves by 32 delta less entry times |delta| / 512, so it stays within
+// ±16384, below the killers' keys. A capture's cutoff changes neither.
+// Quiescence orders its quiet evasions the same way and teaches nothing.
+// Killers are cleared when a search starts, because a ply's killers in the
+// last search belong to positions two plies away; the history is kept
+// through a game and cleared by NewGame.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to
@@ -109,7 +126,7 @@
 //
 // The table is aged and cleared by generation. Search advances it, so entries
 // from earlier searches stay live, and an entry's age is the number of
-// advances since it was stored. ClearHash advances it and raises the floor to
+// advances since it was stored. NewGame advances it and raises the floor to
 // it: an entry is live only when its generation is at least the floor, so
 // every entry goes stale at once and the table is not touched. Phase 5 labels
 // positions with many small searchers, and wiping even a 16 MB table costs
@@ -148,8 +165,9 @@
 //     entry with the lowest depth less 8 times its age, a vacant one first,
 //     and of equal ones the first.
 //
-// The table is cleared only by ClearHash, which uci calls on ucinewgame, never
-// between the moves of a game.
+// The table and the history are cleared only by NewGame, which uci calls on
+// ucinewgame and bench before each position, never between the moves of a
+// game.
 //
 // MaxPly is 128 so that 100 plies of game history plus the deepest search
 // fit in board's history ring; a test checks the sum.

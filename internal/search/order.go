@@ -8,13 +8,14 @@ import (
 const noMove chess.Move = 0
 
 const (
-	underpromotionKey = -1024
-	queenPromotionKey = 128
-	captureKey        = 256
-	pvKey             = 4096
+	quietKey          = 0
+	queenPromotionKey = 1 << 15
+	captureKey        = 1 << 16
+	underpromotionKey = -(1 << 17)
+	pvKey             = 1 << 18
 	tableKey          = pvKey + 1
 	victimWeight      = 8
-	keyBias           = 2048
+	keyBias           = 1 << 18
 	keyShift          = 32
 	indexShift        = 16
 )
@@ -62,11 +63,14 @@ type moveOrder struct {
 	count   int
 }
 
-func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move) {
+func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move, quiet *quietOrder) {
 	o.count = len(moves)
 	entries := o.entries[:len(moves)]
 	for i, m := range moves {
 		key := orderKey(p, m)
+		if key == quietKey {
+			key = quiet.key(m)
+		}
 		if m == pv {
 			key = pvKey
 		}
@@ -75,6 +79,10 @@ func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove ch
 		}
 		entries[i] = uint64(key+keyBias)<<keyShift | uint64(board.MaxMoves-1-i)<<indexShift | uint64(m)
 	}
+}
+
+func (o *moveOrder) searched(i int) chess.Move {
+	return chess.Move(o.entries[i])
 }
 
 func (o *moveOrder) next(i int) chess.Move {

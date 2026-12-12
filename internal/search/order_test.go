@@ -68,7 +68,7 @@ func specOf(p *board.Position, m, pv, tableMove chess.Move) orderSpec {
 
 func ordered(p *board.Position, moves []chess.Move, pv, tableMove chess.Move) []chess.Move {
 	var order moveOrder
-	order.fill(p, moves, pv, tableMove)
+	order.fill(p, moves, pv, tableMove, noQuietOrder())
 	got := make([]chess.Move, order.count)
 	for i := range got {
 		got[i] = order.next(i)

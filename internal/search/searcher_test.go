@@ -176,14 +176,14 @@ func TestStopFromAnotherGoroutineEndsTheSearchBeforeItsLimits(t *testing.T) {
 	}
 }
 
-func TestSearchAndClearHashAllocateNothing(t *testing.T) {
+func TestSearchAndNewGameAllocateNothing(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	timed := TimeControl{Mode: MoveTime, MoveTime: time.Hour, Start: time.Now()}
 	for _, fen := range []string{suiteFENs[1], "3k4/8/4K3/8/8/8/8/7R w - - 0 1"} {
 		p := positionAfter(t, fen, "")
 		for _, limits := range []Limits{{Depth: 3, Nodes: NoNodeLimit}, {Depth: 3, Nodes: NoNodeLimit, Time: timed}} {
-			if allocs := testing.AllocsPerRun(5, func() { s.ClearHash(); s.Search(&p, &limits) }); allocs != 0 {
-				t.Fatalf("%q: clearing the hash and a depth-3 search with time control %+v allocate %v times",
+			if allocs := testing.AllocsPerRun(5, func() { s.NewGame(); s.Search(&p, &limits) }); allocs != 0 {
+				t.Fatalf("%q: a new game and a depth-3 search with time control %+v allocate %v times",
 					fen, limits.Time, allocs)
 			}
 		}

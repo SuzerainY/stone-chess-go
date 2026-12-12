@@ -46,7 +46,8 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 	}
 	pv := s.previous.moveAt(ply, onPV)
 	order := &s.order[ply]
-	order.fill(p, s.generated.Moves(), pv, tableMove)
+	quiet := s.quietOrderAt(p, ply)
+	order.fill(p, s.generated.Moves(), pv, tableMove, &quiet)
 	best, bestMove, alphaIn := -Infinity, noMove, alpha
 	for i := range order.count {
 		m := order.next(i)
@@ -66,11 +67,27 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 		alpha, bestMove = score, m
 		s.pv.update(ply, m)
 		if alpha >= beta {
+			s.learnCutoff(p, order, i, depth, ply)
 			break
 		}
 	}
 	s.tt.store(p.Key(), newRecord(bestMove, toTable(best, ply), depth, boundOf(best, alphaIn, beta)))
 	return best
+}
+
+func (s *Searcher) learnCutoff(p *board.Position, order *moveOrder, cut, depth, ply int) {
+	m := order.searched(cut)
+	if !isQuiet(p, m) {
+		return
+	}
+	s.killers[ply].add(m)
+	delta := historyDelta(depth)
+	s.history.reward(p.Side(), m, delta)
+	for i := range cut {
+		if tried := order.searched(i); isQuiet(p, tried) {
+			s.history.reward(p.Side(), tried, -delta)
+		}
+	}
 }
 
 func noMoveScore(p *board.Position, ply int) int {
