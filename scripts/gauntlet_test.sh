@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs gauntlet.sh in a throwaway repository against a fake go, gauntlet tool, fastchess and ps, and checks its blocks, arguments, identity and refusals. Usage: gauntlet_test.sh
+# Runs gauntlet.sh in a throwaway repository against a fake go, bench test, CPU times, gauntlet tool, fastchess and ps, and checks its profile, blocks, arguments, identity and refusals. Usage: gauntlet_test.sh
 
 script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/gauntlet.sh"
 tmp=$(mktemp -d)
@@ -12,6 +12,9 @@ FAKE_TOOL="$tmp/fake-gauntlet"
 FAKE_PS="$tmp/ps-list"
 FAKE_SLEEPS="$tmp/sleeps"
 FAKE_STOP="$run_dir/build/sampler.stop"
+FAKE_TEST_BINARY="$tmp/fake-bench.test"
+MACHINE_STAT="$tmp/stat"
+FAKE_LOADS="$tmp/loads"
 REAL_SLEEP=$(command -v sleep)
 GIT_CONFIG_GLOBAL=/dev/null
 GIT_CONFIG_NOSYSTEM=1
@@ -19,8 +22,8 @@ GIT_AUTHOR_NAME=test
 GIT_AUTHOR_EMAIL=test@example.com
 GIT_COMMITTER_NAME=test
 GIT_COMMITTER_EMAIL=test@example.com
-export FAKE_LOG FAKE_TOOL FAKE_PS FAKE_SLEEPS FAKE_STOP REAL_SLEEP GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME \
-    GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+export FAKE_LOG FAKE_TOOL FAKE_PS FAKE_SLEEPS FAKE_STOP FAKE_TEST_BINARY MACHINE_STAT FAKE_LOADS REAL_SLEEP \
+    GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/go" <<'EOF'
@@ -28,13 +31,28 @@ cat > "$tmp/bin/go" <<'EOF'
 printf '%s\n' "go $* GOAMD64=$GOAMD64" >> "$FAKE_LOG"
 case $1 in
     env) echo "" ;;
-    build)
-        while [ $# -gt 1 ]; do
+    test)
+        while [ $# -gt 0 ]; do
             [ "$1" = -o ] && out=$2
             shift
         done
+        sed "s/NODES/$(cat bench-nodes)/" "$FAKE_TEST_BINARY" > "$out"
+        chmod +x "$out"
+        ;;
+    build)
+        pgo=
+        while [ $# -gt 1 ]; do
+            case $1 in
+                -o) out=$2 ;;
+                -pgo=*) pgo=${1#-pgo=} ;;
+            esac
+            shift
+        done
         case $1 in
-            ./cmd/stone) printf '#!/bin/sh\necho "%s nodes 1000 nps"\n' "$(cat bench-nodes)" > "$out" ;;
+            ./cmd/stone)
+                printf '#!/bin/sh\necho "%s nodes 1000 nps"\n' "$(cat bench-nodes)" > "$out"
+                [ -z "$pgo" ] || printf '# built with %s\n' "$(cat "$pgo")" >> "$out"
+                ;;
             ./cmd/gauntlet) cp "$FAKE_TOOL" "$out" ;;
         esac
         chmod +x "$out"
@@ -42,6 +60,21 @@ case $1 in
         ;;
 esac
 EOF
+
+cat > "$FAKE_TEST_BINARY" <<'EOF'
+#!/bin/sh
+echo "bench.test $*" >> "$FAKE_LOG"
+if [ "$1" = -test.list ]; then
+    [ -f benchmark-run ] && echo BenchmarkRun
+    exit 0
+fi
+while [ $# -gt 1 ]; do
+    [ "$1" = -test.cpuprofile ] && echo "profile of NODES" > "$2"
+    shift
+done
+EOF
+printf 'cpu 100 0 0 900\ncpu0 0\ncpu1 0\ncpu2 0\ncpu3 0\n' > "$MACHINE_STAT"
+echo 0 > "$FAKE_LOADS"
 
 cat > "$FAKE_TOOL" <<'EOF'
 #!/bin/sh
@@ -143,6 +176,13 @@ EOF
 
 cat > "$tmp/bin/sleep" <<'EOF'
 #!/bin/sh
+if [ "$1" != 1 ]; then
+    echo "sleep $1" >> "$FAKE_LOG"
+    awk -v used="$(cat "$FAKE_LOADS")" -v s="$1" '/^cpu / { busy = $2; idle = $5 }
+        END { printf "cpu %d 0 0 %d\n", busy + used * s, idle + 400 * s - used * s }' "$MACHINE_STAT" > "$MACHINE_STAT.next"
+    cat "$MACHINE_STAT.next" >> "$MACHINE_STAT"
+    exit 0
+fi
 [ ! -e "$FAKE_STOP" ] || echo late >> "$FAKE_SLEEPS"
 echo "sleep $*" >> "$FAKE_SLEEPS"
 EOF
@@ -173,8 +213,14 @@ printf 'name\tccrl\n' > "$tmp/engines.tsv"
 PATH="$tmp/bin:$PATH"
 
 git init -q -b main "$repo"
+echo 50 > "$repo/bench-nodes"
+mkdir -p "$repo/internal/bench"
+touch "$repo/internal/bench/bench_test.go"
+git -C "$repo" add bench-nodes internal && git -C "$repo" commit -q -m ancient
+git -C "$repo" tag ancient
 echo 100 > "$repo/bench-nodes"
-git -C "$repo" add bench-nodes && git -C "$repo" commit -q -m stone
+touch "$repo/internal/bench/benchmark-run"
+git -C "$repo" add bench-nodes internal && git -C "$repo" commit -q -m stone
 stone_commit=$(git -C "$repo" rev-parse HEAD)
 stone_short=$(git -C "$repo" rev-parse --short=12 HEAD)
 echo 200 > "$repo/bench-nodes"
@@ -243,6 +289,10 @@ routine() {
     echo "--size routine $tmp/fastchess $tmp/book.pgn $tmp/engines.tsv main~1 $run_dir"
 }
 
+digest() {
+    (. "${script%/*}/worktree-build.sh" && sha256_of "$1")
+}
+
 run 2 "no arguments print usage" "usage"
 run 2 "a missing size prints usage" "usage" "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 "$run_dir"
 run 2 "an unknown size prints usage" "usage" --size long "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 \
@@ -261,7 +311,26 @@ run 2 "an unknown Stone commit prints its name" "nosuchref names no commit" --si
 
 fresh 0 "a full routine gauntlet plays every block and passes" "^PASS$" $(routine)
 holds "Stone is built at the named commit and benched" 'grep -Fxq "stone $stone_short bench 100" "$tmp/output"'
-argument "Stone is built for x86-64-v3" "go build -trimpath -o $run_dir/build/stone-$stone_short ./cmd/stone GOAMD64=v3"
+profile="$run_dir/build/stone-$stone_short.pgo"
+stone_build="go build -trimpath -pgo=$profile -o $run_dir/build/stone-$stone_short ./cmd/stone GOAMD64=v3"
+profile_steps="go test -c -trimpath -o $run_dir/build/bench.test ./internal/bench GOAMD64=v3
+bench.test -test.list ^BenchmarkRun\$
+sleep 10
+sleep 10
+bench.test -test.run ^\$ -test.bench ^BenchmarkRun\$ -test.benchtime 20x -test.cpuprofile $run_dir/build/recording.pgo
+$stone_build"
+holds "Stone's profile is recorded at idle from 20 bench runs, then Stone is built from it for x86-64-v3" \
+    '[ "$(grep -v "^go env " "$FAKE_LOG" | head -n 6)" = "$profile_steps" ]'
+holds "the run keeps the profile of Stone's commit" '[ "$(cat "$profile")" = "profile of 100" ]'
+holds "the Stone built is the one from that profile" \
+    '[ "$(tail -n 1 "$run_dir/build/stone-$stone_short")" = "# built with profile of 100" ]'
+holds "the recording and the bench test binary are not left behind" \
+    '[ ! -e "$run_dir/build/recording.pgo" ] && [ ! -e "$run_dir/build/bench.test" ]'
+holds "the profile's note records its bench runs, the load and the time" 'grep -Eqx \
+    "stone-$stone_short\.pgo: 20 bench runs at 0\.00 busy cores, recorded [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z" \
+    "$profile.txt"'
+holds "the profile's note is printed" 'grep -Fq "PGO profile stone-$stone_short.pgo: 20 bench runs at 0.00 busy cores" \
+    "$tmp/output"'
 argument "the gauntlet tool is built from HEAD" \
     "go build -trimpath -o $run_dir/build/gauntlet-$tool_short ./cmd/gauntlet GOAMD64=v3"
 holds "the build worktrees are removed" '[ "$(git -C "$repo" worktree list | wc -l)" -eq 1 ]'
@@ -292,8 +361,11 @@ holds "identity.txt names Stone's commit and bench" 'grep -Fxq "stone $stone_com
 holds "identity.txt names the size" 'grep -Fxq "size routine, 125 pairs per anchor" "$run_dir/alpha/identity.txt"'
 holds "identity.txt names the conditions" 'grep -Fxq "tc 75+0.6" "$run_dir/alpha/identity.txt" &&
     grep -Fxq "concurrency 7" "$run_dir/alpha/identity.txt" && grep -Fxq "seed 2700" "$run_dir/alpha/identity.txt"'
-holds "identity.txt names the files by SHA-256" '[ "$(grep -Ec "^(stone|engines|book|fastchess)-sha256 [0-9a-f]{64}$" \
-    "$run_dir/alpha/identity.txt")" -eq 4 ]'
+holds "identity.txt names the files by SHA-256" \
+    '[ "$(grep -Ec "^(stone|profile|engines|book|fastchess)-sha256 [0-9a-f]{64}$" "$run_dir/alpha/identity.txt")" -eq 5 ]'
+holds "identity.txt names the kept profile by its SHA-256 and its bench runs" \
+    'grep -Fxq "profile-sha256 $(digest "$profile")" "$run_dir/alpha/identity.txt" &&
+    grep -Fxq "profile-runs 20" "$run_dir/alpha/identity.txt"'
 holds "block.txt records the start and end in UTC" '[ "$(grep -Ec \
     "^(start|end) [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" "$run_dir/alpha/block.txt")" -eq 2 ]'
 holds "block.txt records an idle machine at both checks" \
@@ -306,6 +378,8 @@ holds "the estimate is saved" 'grep -Fxq PASS "$run_dir/estimate.txt"'
 
 run 0 "a rerun skips valid blocks" "^gauntlet: block alpha is valid; skipped$" $(routine)
 holds "a rerun plays no game" '[ "$(played)" -eq 0 ]'
+holds "a rerun records no new profile" '! grep -q -- -test.cpuprofile "$FAKE_LOG"'
+argument "a rerun rebuilds Stone from the kept profile" "$stone_build"
 
 fresh 1 "--only plays the named block and withholds the estimate" "^FAIL block beta-one$" --only alpha $(routine)
 holds "--only plays only that block" '[ "$(played)" -eq 1 ] && grep -Fxq "name=Alpha" "$FAKE_LOG"'
@@ -321,6 +395,18 @@ run 2 "a changed book is refused" "different identity" --size routine "$tmp/fast
     "$tmp/engines.tsv" main~1 "$run_dir"
 run 2 "a changed Stone is refused" "different identity" --size routine "$tmp/fastchess" "$tmp/book.pgn" \
     "$tmp/engines.tsv" main "$run_dir"
+holds "a changed Stone gets its own profile and leaves the run's profile as it was" \
+    '[ "$(cat "$run_dir/build/stone-$tool_short.pgo")" = "profile of 200" ] && [ "$(cat "$profile")" = "profile of 100" ]'
+cp "$profile" "$tmp/kept.pgo"
+echo "profile of something else" > "$profile"
+run 2 "a changed profile is refused" "different identity" $(routine)
+holds "a changed profile is named in the refusal" 'grep -q "^[<>] profile-sha256 " "$tmp/output"'
+holds "a changed profile plays no game" '[ "$(played)" -eq 0 ]'
+cp "$tmp/kept.pgo" "$profile"
+PGO_RUNS=5 run 2 "another PGO_RUNS is refused when the run keeps a profile" \
+    "records no profile of 5 bench runs; resume with the run's PGO_RUNS" $(routine)
+holds "another PGO_RUNS records no profile and plays no game" \
+    '! grep -q -- -test.cpuprofile "$FAKE_LOG" && [ "$(played)" -eq 0 ] && [ "$(cat "$profile")" = "profile of 100" ]'
 
 printf '{"event":"tournament_finished","reason":"interrupted"}\n' > "$run_dir/beta-one/events.ndjson"
 run 0 "an invalid block is replayed" "^gauntlet: playing block beta-one, 125 pairs at 75\+0.6$" $(routine)
@@ -337,6 +423,30 @@ fresh 0 "an exit gauntlet passes" "^PASS$" --size exit "$tmp/fastchess" "$tmp/bo
     "$run_dir"
 option "an exit block is 200 pairs" -rounds 200
 holds "identity.txt names the exit size" 'grep -Fxq "size exit, 200 pairs per anchor" "$run_dir/alpha/identity.txt"'
+
+PGO_RUNS=5 fresh 0 "PGO_RUNS sets the profile's bench runs" "^PASS$" $(routine)
+holds "the profile is recorded from PGO_RUNS bench runs" '[ "$(grep -c -- "-test.benchtime 5x" "$FAKE_LOG")" -eq 1 ]'
+holds "identity.txt names PGO_RUNS as the profile's bench runs" 'grep -Fxq "profile-runs 5" "$run_dir/alpha/identity.txt"'
+PGO_RUNS=0 fresh 2 "a PGO_RUNS that is not a positive number is refused" \
+    "Stone's PGO profile could not be recorded; no game was played" $(routine)
+holds "a refused PGO_RUNS is named" 'grep -Fq "PGO_RUNS is \"0\"; it must be a positive number" "$tmp/output"'
+fresh 2 "a Stone commit without BenchmarkRun is refused" "has no BenchmarkRun in internal/bench to profile" \
+    --size routine "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" ancient "$run_dir"
+holds "a Stone commit without BenchmarkRun is never built" '! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ]'
+echo 120 > "$FAKE_LOADS"
+fresh 2 "a machine busy before the profile plays no game" \
+    "Stone's PGO profile could not be recorded; no game was played" $(routine)
+holds "a busy machine is named and gets no profile and no build" 'grep -q "^machine: still busy after 600 s" "$tmp/output" &&
+    [ ! -e "$profile" ] && ! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ]'
+echo 0 > "$FAKE_LOADS"
+rm -rf "$run_dir"
+mkdir -p "$run_dir/build"
+echo "cut short" > "$run_dir/build/recording.pgo"
+echo "stone-$stone_short.pgo: 20 bench runs at 0.00 busy cores, recorded 2026-01-01T00:00:00Z" > "$profile.txt"
+run 0 "a profile whose recording was cut short is recorded again" "^PASS$" $(routine)
+holds "the profile recorded again replaces what was cut short" \
+    '[ "$(cat "$profile")" = "profile of 100" ] && [ ! -e "$run_dir/build/recording.pgo" ] &&
+    ! grep -q 2026-01-01 "$profile.txt"'
 
 own_stone="$run_dir/build/stone-$stone_short"
 own_stone_left="the run's own Stone is still running \(stone: stone-$stone_short\): did Stone not exit on quit\?"

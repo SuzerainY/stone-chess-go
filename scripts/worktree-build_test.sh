@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sources worktree-build.sh in a throwaway repository with a fake go, sleep and CPU times, and checks its builds, fresh profiles, bench reading, hashes and paths. Usage: worktree-build_test.sh
+# Sources worktree-build.sh in a throwaway repository with a fake go, sleep and CPU times, and checks its builds, fresh and kept profiles, bench reading, hashes and paths. Usage: worktree-build_test.sh
 
 helpers="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/worktree-build.sh"
 machine="$(dirname -- "$helpers")/machine.sh"
@@ -186,6 +186,35 @@ check "a busy machine gets no build" "$([ -e "$tmp/fresh" ] && echo built)" ""
 check "a busy machine is named" "$(grep -c '^machine: still busy after 600 s, 1.20 cores' "$tmp/busy")" 1
 check "a busy machine leaves no worktree" "$(worktrees)" 1
 echo 0 > "$FAKE_LOADS"
+
+rm -f "$tmp/kept.pgo"
+: > "$FAKE_LOG"
+in_repo profile_ref main~1 "$tmp/tree" "$tmp/kept.pgo"
+check "a commit's profile is recorded on its own" "$(cat "$tmp/kept.pgo")" "profile of 100"
+check "recording a profile alone builds nothing and waits for idle" "$(cat "$FAKE_LOG")" \
+    "go test -c -trimpath -o $tmp/bench.test ./internal/bench GOAMD64=v3 in tree
+bench.test -test.list ^BenchmarkRun$
+sleep 10
+sleep 10
+bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 20x -test.cpuprofile $tmp/kept.pgo"
+check "the worktree is removed after a profile is recorded" "$(worktrees)" 1
+check "recording a profile alone leaves no bench test binary" "$([ -e "$tmp/bench.test" ] && echo kept)" ""
+in_repo profile_ref ancient "$tmp/tree" "$tmp/ancient.pgo" 2> /dev/null
+check "a commit without BenchmarkRun gets no profile of its own" "$?" 1
+check "a refused profile leaves no worktree" "$(worktrees)" 1
+
+: > "$FAKE_LOG"
+in_repo build_ref_with_profile main ./cmd/stone "$tmp/with-kept" "$tmp/tree" "$tmp/kept.pgo"
+check "a build from a kept profile succeeds" "$?" 0
+check "a build from a kept profile records none and uses the one given" "$(cat "$FAKE_LOG")" \
+    "go build -trimpath -pgo=$tmp/kept.pgo -o $tmp/with-kept ./cmd/stone GOAMD64=v3 in tree"
+check "the kept profile is built in, whatever the commit" "$(tail -n 1 "$tmp/with-kept")" "# built with profile of 100"
+check "the kept profile is left as it was" "$(cat "$tmp/kept.pgo")" "profile of 100"
+check "the worktree is removed after a build from a kept profile" "$(worktrees)" 1
+(FAKE_BUILD_STATUS=4 && export FAKE_BUILD_STATUS &&
+    in_repo build_ref_with_profile main ./cmd/stone "$tmp/with-kept" "$tmp/tree" "$tmp/kept.pgo")
+check "a failed build from a kept profile returns its status" "$?" 4
+check "the worktree is removed after a failed build from a kept profile" "$(worktrees)" 1
 
 printf 'abc\n' > "$tmp/abc"
 check "a file's SHA-256 is its hex digest" "$(. "$helpers" && sha256_of "$tmp/abc")" \
