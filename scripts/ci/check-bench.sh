@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks the Bench line against the code, and the SPRT evidence when the count changed (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
+# Checks the Bench line against the code, and the SPRT evidence when the count changed, rejoining STC and LTC lines a merge wrapped (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
 
 msg_file="$1"
 head_nodes="$2"
@@ -15,7 +15,12 @@ if [ ! -f "$msg_file" ] || [ -z "$head_nodes" ]; then
 fi
 
 message() {
-    tr -d '\r' < "$msg_file"
+    tr -d '\r' < "$msg_file" | awk '
+        function flush() { if (held != "") print held; held = "" }
+        /^(STC|LTC): / { flush(); held = $0; next }
+        held != "" && $0 != "" && $0 !~ /^[A-Za-z][A-Za-z -]*: / { held = held " " $0; next }
+        { flush(); print }
+        END { flush() }'
 }
 
 refuse() {
