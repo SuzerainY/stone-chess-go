@@ -191,10 +191,10 @@ holds "the trailer is printed in CONTRIBUTING's format" \
 holds "the base's bench count follows the trailer" \
     '[ "$(awk '\''/^STC: / { getline; print; exit }'\'' "$tmp/output")" = "Base bench: 100" ]'
 holds "HEAD is built and benched, with its binary's SHA-256 and its profile" 'grep -Fxq "new $new_commit bench 200 \
-sha256 $(digest "$tmp/out/stone-new"), fresh PGO profile stone-new.pgo, 20 bench runs at 0.00 busy cores" \
+sha256 $(digest "$tmp/out/stone-new"), fresh PGO profile stone-new.pgo, 60 bench runs at 0.00 busy cores" \
 "$tmp/output"'
 holds "the base is built and benched, with its binary's SHA-256 and its profile" 'grep -Fxq "base $base_commit bench 100 \
-sha256 $(digest "$tmp/out/stone-base"), fresh PGO profile stone-base.pgo, 20 bench runs at 0.00 busy cores" \
+sha256 $(digest "$tmp/out/stone-base"), fresh PGO profile stone-base.pgo, 60 bench runs at 0.00 busy cores" \
 "$tmp/output"'
 holds "the build lines are kept" 'grep -q "^new $new_commit bench 200 sha256 " "$tmp/out/builds.txt"'
 argument "HEAD is built for x86-64-v3 from its own fresh profile" \
