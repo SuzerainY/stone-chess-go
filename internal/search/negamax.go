@@ -17,6 +17,9 @@ func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPV 
 	if score, cut := tableCutoff(p, hit, depth, ply, alpha, beta); cut {
 		return score
 	}
+	if score, cut := s.nullMove(p, depth, ply, beta); cut {
+		return score
+	}
 	return s.moves(p, depth, ply, alpha, beta, onPV, hit.move())
 }
 

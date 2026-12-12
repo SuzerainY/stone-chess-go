@@ -140,6 +140,19 @@
 // and copying one costs about 30 ns, so the search must make and unmake one
 // position in place rather than copy it.
 //
+// MakeNull passes the move to the other side, for the search's null-move
+// pruning, and returns an Undo for UnmakeNull, which restores the position
+// exactly. The side to move must not be in check: the search never passes
+// in check, and passing then would leave the side not to move in check. It
+// pushes the hash onto the history like Make, clears the en passant square,
+// so the position hashes as if parsed with the other side to move, advances
+// the fullmove number like Make, and sets the halfmove clock to zero. The
+// repetition scan reaches back only as far as the clock, so it stops at the
+// null move without a field of its own: a position before the null move
+// cannot be repeated through it. Inside the null move's subtree the
+// fifty-move count starts again, so the search passes only while the clock
+// is well short of the limit.
+//
 // InCheck reports whether the side to move is attacked. ParseFEN rejects a
 // position whose side not to move is in check, so that side never is.
 //
