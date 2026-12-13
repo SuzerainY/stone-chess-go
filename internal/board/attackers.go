@@ -2,7 +2,7 @@ package board
 
 import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
-func (p *Position) attackersTo(sq chess.Square, occ chess.Bitboard) chess.Bitboard {
+func (p *Position) AttackersTo(sq chess.Square, occ chess.Bitboard) chess.Bitboard {
 	return p.pawnAttackersTo(sq) |
 		chess.KnightAttacks(sq)&p.both(chess.WhiteKnight, chess.BlackKnight) |
 		chess.KingAttacks(sq)&p.both(chess.WhiteKing, chess.BlackKing) |

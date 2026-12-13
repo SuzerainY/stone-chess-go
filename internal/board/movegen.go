@@ -97,7 +97,7 @@ func (p *Position) addKingMoves(list *MoveList, ks *kingSafety, targets chess.Bi
 	them := p.colors[p.side.Other()]
 	withoutKing := p.occupied() ^ ks.king.Bitboard()
 	for to := chess.KingAttacks(ks.king) & targets; to != 0; {
-		if sq := to.PopLSB(); p.attackersTo(sq, withoutKing)&them == 0 {
+		if sq := to.PopLSB(); p.AttackersTo(sq, withoutKing)&them == 0 {
 			list.add(chess.NewMove(ks.king, sq, chess.Normal))
 		}
 	}
@@ -181,7 +181,7 @@ func (p *Position) castlingAllowed(r *castlingRule, occ chess.Bitboard) bool {
 func (p *Position) kingPathAttacked(r *castlingRule, occ chess.Bitboard) bool {
 	them := p.colors[p.side.Other()]
 	for path := r.kingPath; path != 0; {
-		if p.attackersTo(path.PopLSB(), occ)&them != 0 {
+		if p.AttackersTo(path.PopLSB(), occ)&them != 0 {
 			return true
 		}
 	}
