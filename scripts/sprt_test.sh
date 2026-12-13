@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs sprt.sh in a throwaway repository against a fake go, sleep, CPU times and fastchess, and checks its builds, fresh profiles, arguments, trailer and verdicts. Usage: sprt_test.sh
+# Runs sprt.sh in a throwaway repository against a fake go, sleep, CPU times and fastchess, and checks its builds, fresh profiles, shipped builds, arguments, trailer and verdicts. Usage: sprt_test.sh
 
 script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/sprt.sh"
 tmp=$(mktemp -d)
@@ -33,14 +33,21 @@ case $1 in
         chmod +x "$out"
         ;;
     build)
+        pgo=
+        [ ! -f cmd/stone/default.pgo ] || pgo=default.pgo
         while [ $# -gt 0 ]; do
-            [ "$1" = -o ] && out=$2
+            case $1 in
+                -o) out=$2 ;;
+                -pgo=*) pgo=${1#-pgo=} pgo=${pgo##*/} ;;
+            esac
             shift
         done
         printf '#!/bin/sh\necho "%s nodes 1000 nps"\n' "$(cat bench-nodes)" > "$out"
+        [ -z "$pgo" ] || printf '# pgo %s\n' "$pgo" >> "$out"
         chmod +x "$out"
         exit "${FAKE_BUILD_STATUS:-0}"
         ;;
+    version) sed -n 's/^# pgo /build -pgo=/p' "$3" | tr ' ' '\t' ;;
 esac
 EOF
 
@@ -113,7 +120,10 @@ touch "$repo/internal/bench/benchmark-run"
 git -C "$repo" add bench-nodes internal && git -C "$repo" commit -q -m base
 base_commit=$(git -C "$repo" rev-parse --short=12 HEAD)
 echo 200 > "$repo/bench-nodes"
-git -C "$repo" commit -q -am new
+mkdir -p "$repo/cmd/stone"
+echo "committed profile" > "$repo/cmd/stone/default.pgo"
+git -C "$repo" add bench-nodes cmd && git -C "$repo" commit -q -m new
+new_profile_blob=$(git -C "$repo" rev-parse --short=7 HEAD:cmd/stone/default.pgo)
 new_commit=$(git -C "$repo" rev-parse --short=12 HEAD)
 
 run() {
@@ -222,6 +232,30 @@ option "the default concurrency is 7" -concurrency 7
 argument "the book is a PGN" "format=pgn"
 argument "book lines are picked at random" "order=random"
 argument "every game is saved" "file=$tmp/out/sprt.pgn"
+
+run 0 "a release gainer SPRT at LTC passes" "^sprt LTC gainer: PASS$" --release ltc gainer "$tmp/fastchess" \
+    "$tmp/book.pgn" main~1 "$tmp/out"
+option "a release gainer starts with elo0 at 0" -sprt elo0=0
+argument "a release gainer's elo1 is 5" "elo1=5"
+argument "a release build of HEAD passes no profile, so Go uses its committed one" \
+    "go build -trimpath -o $tmp/out/stone-new ./cmd/stone GOAMD64=v3"
+argument "a release build of the base passes no profile either" \
+    "go build -trimpath -o $tmp/out/stone-base ./cmd/stone GOAMD64=v3"
+holds "a release SPRT records no profile" '! grep -q -- -test.cpuprofile "$FAKE_LOG" && [ ! -e "$tmp/out/stone-new.pgo" ]'
+holds "HEAD's release build is named as shipped, with the blob of its committed profile" 'grep -Fxq "new $new_commit \
+bench 200 sha256 $(digest "$tmp/out/stone-new"), as shipped, PGO default.pgo@$new_profile_blob" "$tmp/output"'
+holds "a base that shipped without a profile is named as shipped with PGO off" 'grep -Fxq "base $base_commit \
+bench 100 sha256 $(digest "$tmp/out/stone-base"), as shipped, PGO off" "$tmp/output"'
+FAKE_NELO=-1.20 run 0 "a release non-regression SPRT passes" "^sprt STC nonreg: PASS$" --release stc nonreg \
+    "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+option "a release non-regression SPRT starts with elo0 at -5" -sprt elo0=-5
+argument "a release non-regression SPRT's elo1 is 0" "elo1=0"
+argument "a release non-regression SPRT builds HEAD as shipped" \
+    "go build -trimpath -o $tmp/out/stone-new ./cmd/stone GOAMD64=v3"
+run 2 "--release after the length prints usage" "usage" stc --release gainer "$tmp/fastchess" "$tmp/book.pgn" \
+    main~1 "$tmp/out"
+run 0 "a release base without BenchmarkRun is accepted, since nothing is profiled" "^sprt STC gainer: PASS$" \
+    --release stc gainer "$tmp/fastchess" "$tmp/book.pgn" ancient "$tmp/out"
 
 FAKE_NELO=-1.20 run 0 "a passing non-regression SPRT at LTC passes" "^sprt LTC nonreg: PASS$" \
     ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out" 3

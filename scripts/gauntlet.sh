@@ -1,5 +1,5 @@
 #!/bin/sh
-# Plays the reference-engine gauntlet with fastchess, one block per anchor, and prints the CCRL Blitz estimate (CONTRIBUTING.md section 4). Usage: gauntlet.sh --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>
+# Plays the reference-engine gauntlet with fastchess, one block per anchor, and prints the CCRL Blitz estimate (CONTRIBUTING.md section 4). Usage: gauntlet.sh [--release] --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>
 
 set -f
 
@@ -22,7 +22,7 @@ scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$scripts/machine.sh"
 
 usage() {
-    echo "usage: gauntlet.sh --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>" >&2
+    echo "usage: gauntlet.sh [--release] --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>" >&2
     exit 2
 }
 
@@ -132,9 +132,43 @@ not_idle() {
     esac
 }
 
+fresh_mode() {
+    profile_source="$wb_profile_runs bench runs"
+    profile_runs=$wb_profile_runs
+    build_profile=$stone_profile
+}
+
+release_mode() {
+    profile_source="the committed cmd/stone/default.pgo"
+    profile_runs=committed
+    build_profile=
+}
+
+fresh_profile() {
+    profile_ref "$stone_commit" "$run/build/src-profile" "$run/build/recording.pgo" &&
+        echo "$(basename -- "$stone_profile"): $profile_source at $idle_busy_cores busy cores, recorded $(now)" \
+            > "$profile_note"
+}
+
+release_profile() {
+    git cat-file -e "$stone_commit:cmd/stone/default.pgo" 2> /dev/null || {
+        echo "gauntlet: $(git rev-parse --short=12 "$stone_commit") has no committed cmd/stone/default.pgo," \
+            "so it has no shipped build" >&2
+        return 1
+    }
+    git show "$stone_commit:cmd/stone/default.pgo" > "$run/build/recording.pgo" &&
+        echo "$(basename -- "$stone_profile"): $profile_source, as shipped" > "$profile_note"
+}
+
+recorded_source() {
+    awk '{ sub(/^[^:]*: /, ""); sub(/( at |, ).*/, ""); print; exit }' "$profile_note" 2> /dev/null
+}
+
 keep_stone_profile() {
-    grep -sFq "$(basename -- "$stone_profile"): $wb_profile_runs bench runs " "$profile_note" ||
-        refuse "$profile_note records no profile of $wb_profile_runs bench runs; resume with the run's PGO_RUNS"
+    recorded=$(recorded_source)
+    resume="resume the run as it started, with or without --release and with its PGO_RUNS"
+    [ "$recorded" = "$profile_source" ] ||
+        refuse "$profile_note records ${recorded:-no profile}, not $profile_source; $resume"
 }
 
 record_stone_profile() {
@@ -142,15 +176,12 @@ record_stone_profile() {
         keep_stone_profile
         return
     fi
-    profile_ref "$stone_commit" "$run/build/src-profile" "$run/build/recording.pgo" &&
-        echo "$(basename -- "$stone_profile"): $wb_profile_runs bench runs at $idle_busy_cores busy cores," \
-            "recorded $(now)" > "$profile_note" &&
-        mv "$run/build/recording.pgo" "$stone_profile"
+    "${mode}_profile" && mv "$run/build/recording.pgo" "$stone_profile"
 }
 
 identity() {
     printf 'stone %s\nbench %s\nstone-sha256 %s\nprofile-sha256 %s\nprofile-runs %s\n' \
-        "$stone_commit" "$bench" "$(sha256_of "$stone")" "$(sha256_of "$stone_profile")" "$wb_profile_runs"
+        "$stone_commit" "$bench" "$(sha256_of "$stone")" "$(sha256_of "$stone_profile")" "$profile_runs"
     printf 'engines-sha256 %s\nbook-sha256 %s\nfastchess-sha256 %s\n' \
         "$(sha256_of "$engines")" "$(sha256_of "$book")" "$(sha256_of "$fastchess")"
     printf 'size %s, %s pairs per anchor\ntc %s\nconcurrency %s\nseed %s\n' "$size" "$pairs" "$tc" "$concurrency" "$seed"
@@ -243,8 +274,10 @@ play_selected() {
 size=
 only=
 only_given=
+mode=fresh
 while [ $# -gt 0 ]; do
     case $1 in
+        --release) mode=release; shift ;;
         --size) [ $# -ge 2 ] || usage; size=$2; shift 2 ;;
         --only) [ $# -ge 2 ] || usage; only=$2; only_given=1; shift 2 ;;
         -*) usage ;;
@@ -274,10 +307,11 @@ exe=$(go env GOEXE) || refuse "go is not on PATH"
 stone="$run/build/stone-$(git rev-parse --short=12 "$stone_commit")$exe"
 stone_profile="$run/build/stone-$(git rev-parse --short=12 "$stone_commit").pgo"
 profile_note="$stone_profile.txt"
+"${mode}_mode"
 tool="$run/build/gauntlet-$(git rev-parse --short=12 "$tool_commit")$exe"
 
 record_stone_profile || refuse "Stone's PGO profile could not be recorded; no game was played"
-build_ref_with_profile "$stone_commit" ./cmd/stone "$stone" "$run/build/src-stone" "$stone_profile" ||
+build_ref_with_profile "$stone_commit" ./cmd/stone "$stone" "$run/build/src-stone" "$build_profile" ||
     refuse "the Stone build failed"
 build_ref "$tool_commit" ./cmd/gauntlet "$tool" "$run/build/src-gauntlet" || refuse "the gauntlet tool build failed"
 bench=$(bench_nodes "$stone")
