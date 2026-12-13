@@ -40,12 +40,10 @@ type Searcher struct {
 	polling   bool
 	aborted   bool
 	generated board.MoveList
-	order     [MaxPly]moveOrder
+	frames    [MaxPly + 1]frame
 	pv        pvTable
 	previous  previousPV
 	undo      [MaxPly]board.Undo
-	killers   [MaxPly]killerPair
-	afterNull [MaxPly + 1]bool
 	history   historyTable
 	tt        table
 }
@@ -73,7 +71,7 @@ func (s *Searcher) Stop() {
 
 func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
-	s.killers = [MaxPly]killerPair{}
+	s.clearKillers()
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()
 	p.GenerateLegal(&s.generated)
@@ -97,6 +95,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 func (s *Searcher) root(p *board.Position, depth int) int {
 	s.nodes++
 	s.pv.clear(0)
+	s.assess(p, 0)
 	return s.moves(p, depth, 0, -Infinity, Infinity, true, s.tt.probe(p.Key()).move())
 }
 

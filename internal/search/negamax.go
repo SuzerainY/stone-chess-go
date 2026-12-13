@@ -17,6 +17,7 @@ func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPV 
 	if score, cut := tableCutoff(p, hit, depth, ply, alpha, beta); cut {
 		return score
 	}
+	s.assess(p, ply)
 	if score, cut := s.nullMove(p, depth, ply, beta); cut {
 		return score
 	}
@@ -48,15 +49,13 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 		return noMoveScore(p, ply)
 	}
 	pv := s.previous.moveAt(ply, onPV)
-	order := &s.order[ply]
+	order := &s.frames[ply].order
 	quiet := s.quietOrderAt(p, ply)
 	order.fill(p, s.generated.Moves(), pv, tableMove, &quiet)
 	best, bestMove, alphaIn := -Infinity, noMove, alpha
 	for i := range order.count {
 		m := order.next(i)
-		u := p.Make(m)
-		score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, m == pv)
-		p.Unmake(m, u)
+		score := s.searchChild(p, m, depth, ply, alpha, beta, m == pv)
 		if s.aborted {
 			return Draw
 		}
@@ -78,12 +77,19 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 	return best
 }
 
+func (s *Searcher) searchChild(p *board.Position, m chess.Move, depth, ply, alpha, beta int, onPV bool) int {
+	u := p.Make(m)
+	score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, onPV)
+	p.Unmake(m, u)
+	return score
+}
+
 func (s *Searcher) learnCutoff(p *board.Position, order *moveOrder, cut, depth, ply int) {
 	m := order.searched(cut)
 	if !isQuiet(p, m) {
 		return
 	}
-	s.killers[ply].add(m)
+	s.frames[ply].killers.add(m)
 	delta := historyDelta(depth)
 	s.history.reward(p.Side(), m, delta)
 	for i := range cut {
