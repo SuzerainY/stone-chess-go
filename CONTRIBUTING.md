@@ -243,7 +243,7 @@ A release happens only after these steps pass, in this order:
      - **MINOR:** gainer SPRT at **LTC**, bounds `[0, 5]`, against the previous release's tag.
      - **PATCH:** non-regression SPRT at STC, bounds `[-5, 0]`.
    - **Gauntlet**, required for MINOR and optional for PATCH: `sh scripts/gauntlet.sh --size routine`, or `--size exit` when the release closes a phase, against the reference engines (section 4), to update the estimated CCRL Blitz rating (Roadmap P6).
-   - **Stress test:** at least 500 games at a short time control with no increment (such as 10+0), with **zero** crashes, illegal moves or time losses. The games of the strength test and the gauntlet must also have none.
+   - **Stress test:** at least 500 games at a short time control with no increment (such as 10+0), with **zero** crashes, illegal moves or time losses. The games of the strength test and the gauntlet must also have none by Stone; an anchor's faults follow section 4.
 5. **Tag the release:** only after the owner says "release it", the team writes the release notes to a file, in the format below with the gate's figures, and tags the latest candidate's commit with them. The tag is annotated, its message is the notes, and it is pushed with plain git:
    ```sh
    git tag -a --cleanup=verbatim -F <notes-file> vX.Y.Z 'vX.Y.Z-rc.N^{commit}'
