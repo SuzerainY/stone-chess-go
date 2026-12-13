@@ -295,7 +295,15 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 - **Result:** Phase 3 closed with the first gauntlet. `v0.1.0`'s engine is estimated at **1732 ± 23 CCRL Blitz** (95%, covering the games and the anchors' rating errors), from 1,000 games in December 2026 at 75+0.6 against Rustic Alpha 2, Rustic Alpha 3.0.0, Halogen 3.0 and Blunder 4.0.0, rated 1615 to 1991 on CCRL Blitz. It was measured on `main` at 0400a26, which has the same search, evaluation and bench count as `v0.1.0`. It is our own estimate, not a CCRL rating, and the ± leaves out systematic error, such as the time control's estimated speed factor. Later gauntlets are compared with it.
 
 ### Phase 4: Search core
-- **Build:** TT, full move ordering, PVS, null-move pruning, LMR, RFP, futility pruning, LMP, SEE pruning, aspiration windows, better time management (P3, P5).
+- **Build:** TT, full move ordering, PVS, null-move pruning, SEE, LMR, RFP, a check extension, futility pruning, LMP, SEE pruning, aspiration windows, better time management (P3, P5).
+- **Order after `v0.2.0`:**
+  1. SEE, first used to skip captures that lose material in quiescence, which searches every capture today. SEE is the base for capture ordering, SEE pruning and futility.
+  2. A refactor that leaves the bench count unchanged: the move loop split into small functions, and the static evaluation computed once per node and kept per ply. Pruning and re-searches need both.
+  3. PVS, then LMR, because LMR's re-searches are PVS's zero-window ladder.
+  4. RFP, then a check extension, bounded by ply, after LMR. Quiescence searches no quiet checks, so a checking series beyond the horizon, such as a perpetual against an extra queen, is invisible without it.
+  5. Time management, aspiration windows, LMP, SEE pruning in the main search, then futility pruning.
+  - Ordering captures that lose material after the quiet moves is its own change, after SEE.
+  - The estimate for the whole list, not measured, is about +130 to +300 against other engines, so the exit band's lower half is in reach with search alone. King safety, draw knowledge for king-and-pawn endings, progress in won endings and the wrong-bishop draw are evaluation, and wait for Phase 5.
 - **Castling is encoded as king takes rook, before the TT** (a refactor: the bench count and standard perft stay the same). Chess960 needs it, because there the king can already stand on its target square. The TT, killers, history, LMR and SEE all have to tell castling apart from a capture, and a mistake there costs Elo quietly instead of failing a test, so the encoding changes before they exist. Castling layouts move from global tables into the position. A capture is a move to a square holding an enemy piece, or en passant. Standard UCI move text stays e1g1, through one move-text function used on every path, including the game-review tools and randommover.
 - **Mate scores become inexact** once the TT, null move or LMR is added, so the Phase 2 rule of moving at once on a proven mate is re-tested then.
 - **The TT is sized per searcher and cleared in constant time** (by generation), so Phase 5 can label positions with many small searchers: clearing a 16 MB table takes longer than a whole label.
