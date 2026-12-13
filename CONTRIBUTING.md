@@ -137,6 +137,11 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 
 - **The first search** has no earlier engine to test against, so CI waives the `STC:` line only when the base branch's bench count is exactly 0. That PR carries the first search's evidence instead, set out in the [roadmap](docs/roadmap.md) (Phase 2).
 - **SPRT settings:** alpha = beta = 0.05 (LLR bounds ±2.94), on the SPRT book named in the roadmap (Phase 2 and P6). Time controls: STC 8+0.08, LTC 40+0.4. Hash: both engines play with 16 MB at STC and 64 MB at LTC; a base from before the transposition table rejects the setting and plays on. `scripts/sprt-settings.sh` holds these settings and the allowed bounds; `sprt.sh` and CI both read it, so a change to them is made there.
+- **Sharing the machine with the Lichess bot:** the bot plays by day, and testing has the machine to itself otherwise, mostly at night.
+  - **With the bot running,** a development SPRT at STC runs at concurrency 6, so the bot keeps a core. The load falls on both engines alike, so it costs resolution, not fairness.
+  - **With the bot stopped:** every LTC, gauntlet block, `nps-ab.sh` run and release gate, and any SPRT of a change to memory footprint (TT size or layout, new tables) or to time management. Load on a shared cache favours the smaller build, and load on the clock blurs what a time-management change measures.
+  - **A time loss, crash or stall** in a game played with the bot running is played again with the bot stopped before it counts against the engine.
+  - **Every run records** whether the bot was running.
 - **The SPRT book:**
   - A change's STC and LTC SPRTs are played on the same book. An SPRT started before a book switch finishes on the old book, and an SPRT that failed is never rerun on another book.
   - Results from different books are never compared or added together. A trailer that names no book was played on `8moves_v3.pgn`.
