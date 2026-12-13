@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs gauntlet.sh in a throwaway repository against a fake go, bench test, CPU times, gauntlet tool, fastchess and ps, and checks its profile, blocks, arguments, identity and refusals. Usage: gauntlet_test.sh
+# Runs gauntlet.sh in a throwaway repository against a fake go, bench test, CPU times, gauntlet tool, fastchess and ps, and checks its fresh and release profiles, blocks, arguments, identity and refusals. Usage: gauntlet_test.sh
 
 script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/gauntlet.sh"
 tmp=$(mktemp -d)
@@ -41,6 +41,7 @@ case $1 in
         ;;
     build)
         pgo=
+        [ ! -f cmd/stone/default.pgo ] || pgo=cmd/stone/default.pgo
         while [ $# -gt 1 ]; do
             case $1 in
                 -o) out=$2 ;;
@@ -218,9 +219,12 @@ mkdir -p "$repo/internal/bench"
 touch "$repo/internal/bench/bench_test.go"
 git -C "$repo" add bench-nodes internal && git -C "$repo" commit -q -m ancient
 git -C "$repo" tag ancient
+ancient_short=$(git -C "$repo" rev-parse --short=12 ancient)
 echo 100 > "$repo/bench-nodes"
 touch "$repo/internal/bench/benchmark-run"
-git -C "$repo" add bench-nodes internal && git -C "$repo" commit -q -m stone
+mkdir -p "$repo/cmd/stone"
+echo "committed profile of 100" > "$repo/cmd/stone/default.pgo"
+git -C "$repo" add bench-nodes internal cmd && git -C "$repo" commit -q -m stone
 stone_commit=$(git -C "$repo" rev-parse HEAD)
 stone_short=$(git -C "$repo" rev-parse --short=12 HEAD)
 echo 200 > "$repo/bench-nodes"
@@ -404,7 +408,7 @@ holds "a changed profile is named in the refusal" 'grep -q "^[<>] profile-sha256
 holds "a changed profile plays no game" '[ "$(played)" -eq 0 ]'
 cp "$tmp/kept.pgo" "$profile"
 PGO_RUNS=5 run 2 "another PGO_RUNS is refused when the run keeps a profile" \
-    "records no profile of 5 bench runs; resume with the run's PGO_RUNS" $(routine)
+    "records 60 bench runs, not 5 bench runs; resume the run as it started" $(routine)
 holds "another PGO_RUNS records no profile and plays no game" \
     '! grep -q -- -test.cpuprofile "$FAKE_LOG" && [ "$(played)" -eq 0 ] && [ "$(cat "$profile")" = "profile of 100" ]'
 
@@ -447,6 +451,40 @@ run 0 "a profile whose recording was cut short is recorded again" "^PASS$" $(rou
 holds "the profile recorded again replaces what was cut short" \
     '[ "$(cat "$profile")" = "profile of 100" ] && [ ! -e "$run_dir/build/recording.pgo" ] &&
     ! grep -q 2026-01-01 "$profile.txt"'
+
+release_build="go build -trimpath -o $run_dir/build/stone-$stone_short ./cmd/stone GOAMD64=v3"
+fresh 0 "a release gauntlet plays every block and passes" "^PASS$" --release $(routine)
+argument "a release build of Stone passes no profile, so Go uses the committed one" "$release_build"
+holds "the Stone built is the one from the committed profile" \
+    '[ "$(tail -n 1 "$run_dir/build/stone-$stone_short")" = "# built with committed profile of 100" ]'
+holds "a release gauntlet records no profile" '! grep -q -- -test.cpuprofile "$FAKE_LOG"'
+holds "the run keeps a copy of the committed profile" '[ "$(cat "$profile")" = "committed profile of 100" ] &&
+    [ ! -e "$run_dir/build/recording.pgo" ]'
+holds "the profile's note names the committed profile" \
+    '[ "$(cat "$profile.txt")" = "stone-$stone_short.pgo: the committed cmd/stone/default.pgo, as shipped" ]'
+holds "the note is printed" 'grep -Fxq "PGO profile stone-$stone_short.pgo: the committed cmd/stone/default.pgo, as shipped" \
+    "$tmp/output"'
+holds "identity.txt names the committed profile by its SHA-256 and records profile-runs committed" \
+    'grep -Fxq "profile-sha256 $(digest "$profile")" "$run_dir/alpha/identity.txt" &&
+    grep -Fxq "profile-runs committed" "$run_dir/alpha/identity.txt"'
+run 0 "a release run resumes with --release" "^gauntlet: block alpha is valid; skipped$" --size routine --release \
+    "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 "$run_dir"
+argument "a resumed release run rebuilds Stone as shipped" "$release_build"
+run 2 "a release run resumed without --release is refused" \
+    "records the committed cmd/stone/default.pgo, not 60 bench runs; resume the run as it started" $(routine)
+holds "a refused change of mode records no profile, builds no Stone and plays no game" \
+    '! grep -q -- -test.cpuprofile "$FAKE_LOG" && ! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ] &&
+    [ "$(cat "$profile")" = "committed profile of 100" ]'
+fresh 0 "a fresh run for the change of mode" "^PASS$" $(routine)
+run 2 "a fresh run resumed with --release is refused" \
+    "records 60 bench runs, not the committed cmd/stone/default.pgo; resume the run as it started" --release $(routine)
+holds "a refused --release keeps the fresh profile, builds no Stone and plays no game" \
+    '! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ] && [ "$(cat "$profile")" = "profile of 100" ]'
+fresh 2 "a release gauntlet refuses a commit without a committed profile" \
+    "$ancient_short has no committed cmd/stone/default.pgo, so it has no shipped build" --release --size routine \
+    "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" ancient "$run_dir"
+holds "a commit without a committed profile is never built and plays no game" \
+    '! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ] && grep -q "no game was played" "$tmp/output"'
 
 own_stone="$run_dir/build/stone-$stone_short"
 own_stone_left="the run's own Stone is still running \(stone: stone-$stone_short\): did Stone not exit on quit\?"

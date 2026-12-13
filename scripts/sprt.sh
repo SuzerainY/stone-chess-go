@@ -1,5 +1,5 @@
 #!/bin/sh
-# Plays an SPRT of HEAD against a base commit with fastchess and prints the trailer (CONTRIBUTING.md section 4). Usage: sprt.sh stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]
+# Plays an SPRT of HEAD against a base commit with fastchess and prints the trailer (CONTRIBUTING.md section 4). Usage: sprt.sh [--release] stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]
 
 set -f
 
@@ -12,7 +12,7 @@ checks="$scripts/check-games.sh"
 . "$scripts/sprt-settings.sh"
 
 usage() {
-    echo "usage: sprt.sh stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]" >&2
+    echo "usage: sprt.sh [--release] stc|ltc gainer|nonreg <fastchess> <book.pgn> <base-ref> <out-dir> [concurrency]" >&2
     exit 2
 }
 
@@ -21,6 +21,13 @@ refuse() {
     exit 2
 }
 
+builds=fresh
+gainer_bounds=$sprt_early_gainer_bounds
+if [ "${1-}" = --release ]; then
+    builds=shipped
+    gainer_bounds=$sprt_gainer_bounds
+    shift
+fi
 [ $# -eq 6 ] || [ $# -eq 7 ] || usage
 length=$1
 kind=$2
@@ -36,7 +43,7 @@ case $length in
     *) usage ;;
 esac
 case $kind in
-    gainer) elo_bounds=$sprt_early_gainer_bounds ;;
+    gainer) elo_bounds=$gainer_bounds ;;
     nonreg) elo_bounds=$sprt_nonreg_bounds ;;
     *) usage ;;
 esac
@@ -55,11 +62,34 @@ mkdir -p "$out" || exit 2
 fastchess=$(absolute "$fastchess") && book=$(absolute "$book") && out=$(absolute_dir "$out") || exit 2
 exe=$(go env GOEXE) || refuse "go is not on PATH"
 
+fresh_profile() {
+    echo "$out/stone-$1.pgo"
+}
+
+fresh_build() {
+    echo "fresh PGO profile stone-$1.pgo, $wb_profile_runs bench runs at $idle_busy_cores busy cores"
+}
+
+shipped_profile() {
+    :
+}
+
+shipped_pgo() {
+    setting=$(go version -m "$1" | awk '$1 == "build" && index($2, "-pgo=") == 1 { print substr($2, 6) }')
+    case $setting in
+        '') echo off ;;
+        *) echo "$setting@$(git rev-parse --short=7 --verify --quiet "$2:cmd/stone/default.pgo")" ;;
+    esac
+}
+
+shipped_build() {
+    echo "as shipped, PGO $(shipped_pgo "$out/stone-$1$exe" "$2")"
+}
+
 build() {
-    build_ref "$2" ./cmd/stone "$out/stone-$1$exe" "$out/src-$1" "$out/stone-$1.pgo" &&
+    build_ref "$2" ./cmd/stone "$out/stone-$1$exe" "$out/src-$1" "$("${builds}_profile" "$1")" &&
         echo "$1 $(git rev-parse --short=12 "$2") bench $(bench_nodes "$out/stone-$1$exe")" \
-            "sha256 $(sha256_of "$out/stone-$1$exe"), fresh PGO profile stone-$1.pgo," \
-            "$wb_profile_runs bench runs at $idle_busy_cores busy cores"
+            "sha256 $(sha256_of "$out/stone-$1$exe"), $("${builds}_build" "$1" "$2")"
 }
 
 { build new "$new_commit" && build base "$base_commit"; } > "$out/builds.txt" || refuse "the build failed"
