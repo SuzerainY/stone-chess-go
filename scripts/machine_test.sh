@@ -126,19 +126,19 @@ listing() {
     printf '%s\n' "$@" > "$FAKE_PS"
 }
 
-listing "/usr/bin/bash" "/usr/bin/python3 /home/me/lichess-bot/lichess-bot.py -v"
+listing "/usr/bin/bash" "/usr/bin/python3 /opt/lichess-bot/lichess-bot.py -v"
 check "a bot found by its command line is running" "$(. "$helpers" && bot_state)" running
-listing "/usr/bin/bash" "/usr/bin/python3 /home/me/other.py"
+listing "/usr/bin/bash" "/usr/bin/python3 /opt/tools/other.py"
 check "no bot in the listing is stopped" "$(. "$helpers" && bot_state)" stopped
 check "a listing that fails leaves the bot unknown" "$(export FAKE_PS_FAIL=1 && . "$helpers" && bot_state || echo failed)" \
     "unknown
 failed"
-listing 'C:\Users\me\Code\LiChess-Bot\venv\Scripts\python.exe'
+listing 'D:\Bots\LiChess-Bot\venv\Scripts\python.exe'
 check "a bot found by its Windows path is running, in any case" "$(export FAKE_PS_W=1 && . "$helpers" && bot_state)" running
 
-listing "/usr/bin/bash" "/opt/fastchess -engine cmd=stone" "/home/me/out/stone-new bench" "/usr/bin/stockfish"
+listing "/usr/bin/bash" "/opt/fastchess -engine cmd=stone" "/srv/out/stone-new bench" "/usr/bin/stockfish"
 check "engines are named by their programs, sorted" "$(. "$helpers" && running_engines)" "fastchess stockfish stone-new"
-listing "/usr/bin/bash" "/usr/bin/python3 lichess-bot.py" "/home/me/stone"
+listing "/usr/bin/bash" "/usr/bin/python3 lichess-bot.py" "/srv/engines/stone"
 check "the bot is named beside its engine" "$(. "$helpers" && running_engines)" "lichess-bot stone"
 listing 'C:\Engines\Stockfish.exe' 'C:\Windows\explorer.exe'
 check "Windows programs are named without their case or extension" \
