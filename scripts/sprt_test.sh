@@ -11,13 +11,14 @@ FAKE_LOG="$tmp/log"
 FAKE_TEST_BINARY="$tmp/fake-bench.test"
 MACHINE_STAT="$tmp/stat"
 FAKE_LOADS="$tmp/loads"
+FAKE_PS="$tmp/processes"
 GIT_CONFIG_GLOBAL=/dev/null
 GIT_CONFIG_NOSYSTEM=1
 GIT_AUTHOR_NAME=test
 GIT_AUTHOR_EMAIL=test@example.com
 GIT_COMMITTER_NAME=test
 GIT_COMMITTER_EMAIL=test@example.com
-export FAKE_LOG FAKE_TEST_BINARY MACHINE_STAT FAKE_LOADS GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
+export FAKE_LOG FAKE_TEST_BINARY MACHINE_STAT FAKE_LOADS FAKE_PS GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 mkdir -p "$tmp/bin"
 cat > "$tmp/bin/go" <<'EOF'
@@ -106,7 +107,17 @@ OUT
 exit "${FAKE_STATUS:-0}"
 EOF
 
-chmod +x "$tmp/bin/go" "$tmp/bin/sleep" "$tmp/fastchess"
+cat > "$tmp/bin/ps" <<'EOF'
+#!/bin/sh
+[ "$1" = -A ] && [ -z "$FAKE_PS_FAIL" ] || exit 1
+calls=$(($(cat "$FAKE_PS.calls" 2> /dev/null || echo 0) + 1))
+echo "$calls" > "$FAKE_PS.calls"
+cat "$FAKE_PS"
+[ -z "$FAKE_PS_LATE" ] || [ "$calls" -lt 2 ] || echo "$FAKE_PS_LATE"
+EOF
+
+chmod +x "$tmp/bin/go" "$tmp/bin/sleep" "$tmp/fastchess" "$tmp/bin/ps"
+echo "/bin/sh sprt.sh" > "$FAKE_PS"
 printf '[Event "book"]\n' > "$tmp/book.pgn"
 PATH="$tmp/bin:$PATH"
 
@@ -133,7 +144,7 @@ run() {
     pattern="$3"
     shift 3
     : > "$FAKE_LOG"
-    rm -rf "$tmp/out"
+    rm -rf "$tmp/out" "$FAKE_PS.calls"
     (cd "$repo" && sh "$script" "$@") > "$tmp/output" 2>&1
     got=$?
     if [ "$got" -eq "$want" ] && grep -Eq -- "$pattern" "$tmp/output"; then
@@ -207,6 +218,8 @@ sha256 $(digest "$tmp/out/stone-new"), fresh PGO profile stone-new.pgo, 60 bench
 holds "the base is built and benched, with its binary's SHA-256 and its profile" 'grep -Fxq "base $base_commit bench 100 \
 sha256 $(digest "$tmp/out/stone-base"), fresh PGO profile stone-base.pgo, 60 bench runs at 0.00 busy cores" \
 "$tmp/output"'
+holds "the Lichess bot's state is recorded before the games" 'grep -Fxq "lichess-bot at the start: stopped" "$tmp/output"'
+holds "the Lichess bot's state is recorded after the games" 'grep -Fxq "lichess-bot at the end: stopped" "$tmp/output"'
 holds "the build lines are kept" 'grep -q "^new $new_commit bench 200 sha256 " "$tmp/out/builds.txt"'
 argument "HEAD is built for x86-64-v3 from its own fresh profile" \
     "go build -trimpath -pgo=$tmp/out/stone-new.pgo -o $tmp/out/stone-new ./cmd/stone GOAMD64=v3"
@@ -312,6 +325,12 @@ echo 0 > "$FAKE_LOADS"
 run 0 "relative paths are accepted" "^sprt STC gainer: PASS$" stc gainer ../fastchess ../book.pgn main~1 ../out
 argument "a relative book path is made absolute" "file=$tmp/book.pgn"
 argument "a relative output directory is made absolute" "file=$tmp/out/sprt.pgn"
+
+FAKE_PS_LATE="python3 lichess-bot.py -v" run 0 "a bot started during the games still passes" "^sprt STC gainer: PASS$" $(stc)
+holds "a bot started during the games is stopped at the start" 'grep -Fxq "lichess-bot at the start: stopped" "$tmp/output"'
+holds "a bot started during the games is running at the end" 'grep -Fxq "lichess-bot at the end: running" "$tmp/output"'
+FAKE_PS_FAIL=1 run 0 "an unlisted process table still passes" "^sprt STC gainer: PASS$" $(stc)
+holds "an unlisted process table records the bot as unknown" 'grep -Fxq "lichess-bot at the end: unknown" "$tmp/output"'
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures case(s) failed"

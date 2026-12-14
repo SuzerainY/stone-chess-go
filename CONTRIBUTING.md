@@ -100,7 +100,7 @@ Trailers go at the end of the message, one per line, in `Key: value` form.
 | `LTC:` | The LTC guard (section 4): changes to the TT, time management or `nets/`, non-regression changes to `internal/search/`, our own ideas and tuned constants | `LTC: +2.10 ± 9.00 nElo, LLR 2.95 (-2.94, 2.94) [-10.00, 0.00], 2210 games, 40+0.4` |
 | `LTC-exempt:` | Instead of `LTC:`, for a gainer to `internal/search/` that adds one standard search feature (section 4) | `LTC-exempt: standard null move pruning` |
 | `Base bench:` | The bench count changed. `sprt.sh` prints it with its result; add it by hand for an OpenBench result, from the base build's bench count | `Base bench: 4310228` |
-| `NPS:` | `perf` commits, copied from `scripts/nps-ab.sh` (section 4) | `NPS: 6.20M → 6.85M (+10.5%), median of 7 interleaved rounds, spread 1.1%/0.9%, PGO off/off, logical CPU 2 (ProcessorAffinity)` |
+| `NPS:` | `perf` commits, copied from `scripts/nps-ab.sh` (section 4) | `NPS: 6.20M → 6.85M (+10.48% ± 0.40%), 15 paired rounds of samples of at least 2 s, 95% interval, PGO off/off, logical CPU 2 (ProcessorAffinity)` |
 | `Net:` | `net` commits | `Net: stone-3f9a1c0e2b7d.nnue` |
 | `Data:` | `net` commits | `Data: lichess-2026-10 positions rescored at 5k nodes, 1.2B; self-play v0.7, 400M` |
 | `Fixes:` | Fixes for a GitHub issue | `Fixes: #42` |
@@ -142,7 +142,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
   - **With the bot running,** a development SPRT at STC runs at concurrency 6, so the bot keeps a core. The load falls on both engines alike, so it costs resolution, not fairness.
   - **With the bot stopped:** every LTC, gauntlet block, `nps-ab.sh` run and release gate, and any SPRT of a change to memory footprint (TT size or layout, new tables) or to time management. Load on a shared cache favours the smaller build, and load on the clock blurs what a time-management change measures.
   - **A time loss, crash or stall** in a game played with the bot running is played again with the bot stopped before it counts against the engine.
-  - **Every run records** whether the bot was running.
+  - **Every run records** whether the bot was running. `sprt.sh` prints `lichess-bot at the start:` and `lichess-bot at the end:` with `running`, `stopped` or `unknown`, and `nps-ab.sh` refuses to run beside it. The check in `scripts/machine.sh` finds the bot by `lichess-bot` in its command line, or on Windows in its program's path, so the bot runs from a folder of that name.
 - **The SPRT book:**
   - A change's STC and LTC SPRTs are played on the same book. An SPRT started before a book switch finishes on the old book, and an SPRT that failed is never rerun on another book.
   - Results from different books are never compared or added together. A trailer that names no book was played on `8moves_v3.pgn`.
@@ -185,17 +185,21 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 sh scripts/nps-ab.sh [--concurrent <processes>] [--fresh-pgo] <base-ref> <out-dir> [control-ref]
 ```
 
-- **What it does:** it builds HEAD, the base and the optional control with `GOAMD64=v3` and `-trimpath`, and refuses uncommitted changes. It runs one warm-up round, then 7 rounds (`NPS_ROUNDS`, at least 7). Each round runs every build once, and the order is reversed every other round, so drift in clock speed and temperature falls on every build alike. The shell and its runs are pinned to one logical CPU (`NPS_CORE`, default 2).
+- **What it does:** it builds HEAD, the base and the optional control with `GOAMD64=v3` and `-trimpath`, and refuses uncommitted changes. It runs one warm-up round, then 15 paired rounds (`NPS_ROUNDS`, at least 15). Each round takes one sample of every build, and the order is reversed every other round, so drift in clock speed and temperature falls on every build alike. The shell and its runs are pinned to one logical CPU (`NPS_CORE`, default 2).
+- **A sample** repeats `stone bench` until it has lasted at least 2 s; the warm-up round sets how many runs that takes for each build. Each run is a new process, so each starts with an empty hash table and does the same work. A sample's NPS is its total nodes over its total time.
+- **The change** is measured round by round, as the ratio of a build's sample to the base's sample from the same round, so drift that falls on both builds within a round cancels. The trailer gives the mean change and its 95% interval (Student's t over the rounds).
 - **What it refuses:**
-  - builds whose bench counts differ, because a `perf` change keeps the count;
-  - a build whose runs spread by more than 2%, (max − min) / median. Find the noise, such as other programs, power settings or thermal limits, rather than adding rounds.
-- **When it prints the trailer:** only if HEAD is faster, by at least 2% or, with a control, by at least twice the control's change. Copy the `NPS:` line exactly.
-- **Run it on an idle machine,** with no SPRT, gauntlet, engine, build or test running.
-- **Placement control, for gains under 2%:** moving unchanged hot code shifts bench speed by 1–2%, so a small gain can be code placement. The control is the base plus a change to cold code only, such as a longer error message, given as `control-ref`. It is measured in the same interleaved rounds, and the gain must be at least twice the control's change in either direction.
+  - an engine or the Lichess bot running, when it starts or before any round: the process check in `scripts/machine.sh` looks for fastchess, cutechess-cli, c-chess-cli, Stockfish, Stone, gamereview and lichess-bot;
+  - runs whose bench counts differ, because every run must do the same work and a `perf` change keeps the count;
+  - a sample shorter than 2 s, which happens when the machine speeds up after the warm-up;
+  - an interval wider than ±1%. Find the noise, such as other programs, power settings or thermal limits, rather than adding rounds.
+- **When it prints the trailer:** only if HEAD is faster by more than the interval's half-width, and by at least 3% or, with a control, by at least twice the control's change. Copy the `NPS:` line exactly.
+- **Run it on an idle machine,** with no SPRT, gauntlet, engine, build or test running, and the Lichess bot stopped.
+- **Placement control, for gains under 3%:** moving unchanged hot code shifts bench speed by 1–2%, so a small gain can be code placement. The control is the base plus a change to cold code only, such as a longer error message, given as `control-ref`. It is measured in the same interleaved rounds, and the gain must be at least twice the control's change in either direction.
 - **Footprint check:** a change that grows the memory or code footprint also runs `--concurrent 7`, and both `NPS:` lines go in the description. This covers a TT or table size, new lookup tables, net weights, and large code growth, PGO included. The 7 bench processes, unpinned, share the L3 cache the way 7 concurrent SPRT games do. A gain that holds for one process can vanish there. It runs `stone bench 256`, a 256 MB hash, so the table is far larger than the cache, as in games; a base from before the transposition table ignores the size.
 - **Setup-cost moves:** a `perf` change whose only effect is to move a one-time cost, such as allocating, zeroing or first touching memory, out of timed search into setup (engine start, `setoption`, or `bench` before its timer) proves itself with the following, instead of the trailer and SPRT rules above, and needs no SPRT whatever the trailer's size:
   - the bench count unchanged;
-  - the `--concurrent 7` `NPS:` trailer, with the 1-process run's medians beside it. That run may be neutral and print no trailer, but HEAD's median must not be below the base's by more than the larger of the two spreads;
+  - the `--concurrent 7` `NPS:` trailer, with the 1-process run's medians beside it. That run may be neutral and print no trailer, but its `new against base:` line must not show HEAD slower: the change plus its half-width must be at least 0;
   - `isready` timed from `setoption name Hash` to `readyok`, before and after, as the median of at least 5 runs, at 16 MB (the default and STC), 64 MB (LTC), 128 MB (gauntlet), 256 MB (Lichess) and 1 GB, which must answer in under 1 s;
   - a test that `isready` is answered only after the moved setup has finished, so its cost lands before the clock starts;
   - if it touches allocation or the table itself, `scripts/evidence.sh stress` (500 games of Stone against itself at 10+0, default Hash) and `scripts/evidence.sh stress-1mb` (150 such games at 1 MB), with no crash, illegal move or time loss.

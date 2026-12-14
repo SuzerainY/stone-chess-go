@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sources machine.sh with a fake CPU time file, sleep and top, and checks how it measures busy cores and waits for an idle machine. Usage: machine_test.sh
+# Sources machine.sh with a fake CPU time file, sleep, top and ps, and checks how it measures busy cores, waits for an idle machine and finds running engines and the Lichess bot. Usage: machine_test.sh
 
 helpers="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/machine.sh"
 tmp=$(mktemp -d)
@@ -8,7 +8,8 @@ failures=0
 MACHINE_STAT="$tmp/stat"
 FAKE_LOADS="$tmp/loads"
 FAKE_LOG="$tmp/log"
-export MACHINE_STAT FAKE_LOADS FAKE_LOG
+FAKE_PS="$tmp/processes"
+export MACHINE_STAT FAKE_LOADS FAKE_LOG FAKE_PS
 
 mkdir -p "$tmp/bin" "$tmp/mac"
 cat > "$tmp/bin/sleep" <<'EOF'
@@ -36,7 +37,24 @@ cat > "$tmp/mac/sysctl" <<'EOF'
 #!/bin/sh
 echo 8
 EOF
-chmod +x "$tmp/bin/sleep" "$tmp/mac/uname" "$tmp/mac/top" "$tmp/mac/sysctl"
+cat > "$tmp/bin/ps" <<'EOF'
+#!/bin/sh
+[ -z "$FAKE_PS_FAIL" ] || exit 1
+if [ "$1" = -W ]; then
+    [ -n "$FAKE_PS_W" ] || exit 1
+    printf '      PID    PPID    PGID     WINPID   TTY         UID    STIME COMMAND\r\n'
+    while IFS= read -r line; do
+        printf '     1234       0       0       5678  ?              0 10:00:00 %s\r\n' "$line"
+    done < "$FAKE_PS"
+    exit 0
+fi
+cat "$FAKE_PS"
+EOF
+cat > "$tmp/bin/cygpath" <<'EOF'
+#!/bin/sh
+sed 's#\\#/#g'
+EOF
+chmod +x "$tmp/bin/sleep" "$tmp/bin/ps" "$tmp/bin/cygpath" "$tmp/mac/uname" "$tmp/mac/top" "$tmp/mac/sysctl"
 PATH="$tmp/bin:$PATH"
 
 check() {
@@ -103,6 +121,32 @@ check "a machine that can't be measured is refused" \
     "$(MACHINE_STAT="$tmp/absent" && . "$helpers" && platform=linux && wait_until_idle 2>&1 || echo refused)" \
     "machine: the busy CPU time could not be measured
 refused"
+
+listing() {
+    printf '%s\n' "$@" > "$FAKE_PS"
+}
+
+listing "/usr/bin/bash" "/usr/bin/python3 /opt/lichess-bot/lichess-bot.py -v"
+check "a bot found by its command line is running" "$(. "$helpers" && bot_state)" running
+listing "/usr/bin/bash" "/usr/bin/python3 /opt/tools/other.py"
+check "no bot in the listing is stopped" "$(. "$helpers" && bot_state)" stopped
+check "a listing that fails leaves the bot unknown" "$(export FAKE_PS_FAIL=1 && . "$helpers" && bot_state || echo failed)" \
+    "unknown
+failed"
+listing 'D:\Bots\LiChess-Bot\venv\Scripts\python.exe'
+check "a bot found by its Windows path is running, in any case" "$(export FAKE_PS_W=1 && . "$helpers" && bot_state)" running
+
+listing "/usr/bin/bash" "/opt/fastchess -engine cmd=stone" "/srv/out/stone-new bench" "/usr/bin/stockfish"
+check "engines are named by their programs, sorted" "$(. "$helpers" && running_engines)" "fastchess stockfish stone-new"
+listing "/usr/bin/bash" "/usr/bin/python3 lichess-bot.py" "/srv/engines/stone"
+check "the bot is named beside its engine" "$(. "$helpers" && running_engines)" "lichess-bot stone"
+listing 'C:\Engines\Stockfish.exe' 'C:\Windows\explorer.exe'
+check "Windows programs are named without their case or extension" \
+    "$(export FAKE_PS_W=1 && . "$helpers" && running_engines)" stockfish
+listing "/usr/bin/bash" "/usr/bin/vim stone.go"
+check "a quiet machine names nothing" "$(. "$helpers" && running_engines && echo listed)" listed
+check "a listing that fails names nothing and fails" \
+    "$(export FAKE_PS_FAIL=1 && . "$helpers" && running_engines || echo failed)" failed
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures case(s) failed"
