@@ -11,9 +11,10 @@ import (
 const Depth = 5
 
 type Result struct {
-	Nodes   uint64
-	Elapsed time.Duration
-	Cutoffs search.Cutoffs
+	Nodes      uint64
+	Elapsed    time.Duration
+	Cutoffs    search.Cutoffs
+	Researches search.Researches
 }
 
 func Run(hashMB int) (Result, error) {
@@ -28,8 +29,9 @@ func Run(hashMB int) (Result, error) {
 	for i := range boards {
 		s.NewGame()
 		result.Nodes += s.Search(&boards[i], &limits).Nodes
-		cutoffs := s.Cutoffs()
+		cutoffs, researches := s.Cutoffs(), s.Researches()
 		result.Cutoffs.Add(&cutoffs)
+		result.Researches.Add(&researches)
 	}
 	result.Elapsed = time.Since(start)
 	return result, nil

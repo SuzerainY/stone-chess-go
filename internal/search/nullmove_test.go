@@ -32,19 +32,21 @@ func TestNullMoveIsTriedOnlyWhenEveryConditionHolds(t *testing.T) {
 		depth, betaShift int
 		beta             int
 		afterNull        bool
+		pvWindow         bool
 		want             bool
 	}{
-		{"every condition holds", middlegameFEN, nullMinDepth, 0, 0, false, true},
-		{"too shallow", middlegameFEN, nullMinDepth - 1, 0, 0, false, false},
-		{"just after a null move", middlegameFEN, nullMinDepth, 0, 0, true, false},
-		{"the halfmove clock is past the table's trust", lateClockFEN, nullMinDepth, 0, 0, false, false},
-		{"the halfmove clock is just within the table's trust", earlierClockFEN, nullMinDepth, 0, 0, false, true},
-		{"the evaluation is below beta", middlegameFEN, nullMinDepth, 1, 0, false, false},
-		{"beta is a mate score", middlegameFEN, nullMinDepth, 0, MateBound, false, false},
-		{"beta is a mated score", middlegameFEN, nullMinDepth, 0, -MateBound, false, false},
-		{"only king and pawns to move", "4k3/8/8/3n4/8/8/4P3/4K3 w - - 0 1", nullMinDepth, 0, 0, false, false},
-		{"pieces to move against king and pawns", "4k3/4p3/8/8/3N4/8/8/4K3 w - - 0 1", nullMinDepth, 0, 0, false, true},
-		{"in check", "4k3/8/8/8/7b/8/3P4/3QK3 w - - 0 1", nullMinDepth, 0, 0, false, false},
+		{"every condition holds", middlegameFEN, nullMinDepth, 0, 0, false, false, true},
+		{"too shallow", middlegameFEN, nullMinDepth - 1, 0, 0, false, false, false},
+		{"just after a null move", middlegameFEN, nullMinDepth, 0, 0, true, false, false},
+		{"the halfmove clock is past the table's trust", lateClockFEN, nullMinDepth, 0, 0, false, false, false},
+		{"the halfmove clock is within the table's trust", earlierClockFEN, nullMinDepth, 0, 0, false, false, true},
+		{"the evaluation is below beta", middlegameFEN, nullMinDepth, 1, 0, false, false, false},
+		{"beta is a mate score", middlegameFEN, nullMinDepth, 0, MateBound, false, false, false},
+		{"beta is a mated score", middlegameFEN, nullMinDepth, 0, -MateBound, false, false, false},
+		{"only king and pawns to move", "4k3/8/8/3n4/8/8/4P3/4K3 w - - 0 1", nullMinDepth, 0, 0, false, false, false},
+		{"pieces against king and pawns", "4k3/4p3/8/8/3N4/8/8/4K3 w - - 0 1", nullMinDepth, 0, 0, false, false, true},
+		{"in check", "4k3/8/8/8/7b/8/3P4/3QK3 w - - 0 1", nullMinDepth, 0, 0, false, false, false},
+		{"a PV node, whose window is wider than one", middlegameFEN, nullMinDepth, 0, 0, false, true, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -56,8 +58,12 @@ func TestNullMoveIsTriedOnlyWhenEveryConditionHolds(t *testing.T) {
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 			s.assess(&p, ply)
 			s.frames[ply].afterNull = c.afterNull
-			if got := s.nullAllowed(&p, c.depth, ply, beta); got != c.want {
-				t.Fatalf("nullAllowed at depth %d, beta %d = %v, want %v", c.depth, beta, got, c.want)
+			alpha := beta - 1
+			if c.pvWindow {
+				alpha = beta - 2
+			}
+			if got := s.nullAllowed(&p, c.depth, ply, alpha, beta); got != c.want {
+				t.Fatalf("nullAllowed at depth %d, window (%d, %d) = %v, want %v", c.depth, alpha, beta, got, c.want)
 			}
 		})
 	}
@@ -69,7 +75,7 @@ func TestNullMoveCutsWhenPassingStillReachesBeta(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	beta := eval.Evaluate(&p) / 2
 	s.assess(&p, 1)
-	score, cut := s.nullMove(&p, nullMinDepth, 1, beta)
+	score, cut := s.nullMove(&p, nullMinDepth, 1, beta-1, beta)
 	if !cut || score < beta {
 		t.Fatalf("a queen up with beta %d, the null move gives %d, %v; want a cutoff at or above beta",
 			beta, score, cut)

@@ -6,7 +6,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
-func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPV bool) int {
+func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPrevious bool) int {
 	if depth == 0 {
 		return s.quiesce(p, ply, alpha, beta)
 	}
@@ -18,10 +18,10 @@ func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPV 
 		return score
 	}
 	s.assess(p, ply)
-	if score, cut := s.nullMove(p, depth, ply, beta); cut {
+	if score, cut := s.nullMove(p, depth, ply, alpha, beta); cut {
 		return score
 	}
-	return s.moves(p, depth, ply, alpha, beta, onPV, hit.move())
+	return s.moves(p, depth, ply, alpha, beta, onPrevious, hit.move())
 }
 
 func (s *Searcher) enter(p *board.Position, ply int) (int, bool) {
@@ -43,12 +43,12 @@ func terminal(p *board.Position, ply int) (int, bool) {
 	return 0, false
 }
 
-func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bool, tableMove chess.Move) int {
+func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevious bool, tableMove chess.Move) int {
 	p.GenerateLegal(&s.generated)
 	if s.generated.Len() == 0 {
 		return noMoveScore(p, ply)
 	}
-	pv := s.previous.moveAt(ply, onPV)
+	pv := s.previous.moveAt(ply, onPrevious)
 	order := &s.frames[ply].order
 	quiet := s.quietOrderAt(p, ply)
 	order.fill(p, s.generated.Moves(), pv, tableMove, &quiet)
@@ -56,7 +56,11 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 	for i := range order.count {
 		m := order.next(i)
 		u := p.Make(m)
-		score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, m == pv)
+		scout := scoutBeta(i, alpha, beta)
+		score := -s.negamax(p, depth-1, ply+1, -scout, -alpha, m == pv)
+		if s.searchesAgain(score, scout, beta) {
+			score = s.searchAgain(p, depth, ply, alpha, beta, m == pv)
+		}
 		p.Unmake(m, u)
 		if s.aborted {
 			return Draw
@@ -71,8 +75,7 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 		alpha, bestMove = score, m
 		s.pv.update(ply, m)
 		if alpha >= beta {
-			s.cutoffs.count(p, order, i)
-			s.learnCutoff(p, order, i, depth, ply)
+			s.recordCutoff(p, order, i, depth, ply)
 			break
 		}
 	}
@@ -80,7 +83,29 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 	return best
 }
 
-func (s *Searcher) learnCutoff(p *board.Position, order *moveOrder, cut, depth, ply int) {
+func scoutBeta(i, alpha, beta int) int {
+	if i == 0 {
+		return beta
+	}
+	return alpha + 1
+}
+
+func (s *Searcher) searchesAgain(score, scout, beta int) bool {
+	return score >= scout && score < beta && !s.aborted
+}
+
+func zeroWindow(alpha, beta int) bool {
+	return beta-alpha == 1
+}
+
+func (s *Searcher) searchAgain(p *board.Position, depth, ply, alpha, beta int, onPrevious bool) int {
+	score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, onPrevious)
+	s.researches.record(score, alpha)
+	return score
+}
+
+func (s *Searcher) recordCutoff(p *board.Position, order *moveOrder, cut, depth, ply int) {
+	s.cutoffs.count(p, order, cut)
 	m := order.searched(cut)
 	if !isQuiet(p, m) {
 		return

@@ -9,8 +9,8 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-func TestWriteGivesEachMoveItsCutoffsAndCumulativeShares(t *testing.T) {
-	r := bench.Result{Nodes: 1000}
+func TestWriteGivesTheSecondSearchesAndEachMovesCutoffs(t *testing.T) {
+	r := bench.Result{Nodes: 1000, Researches: search.Researches{Searched: 20, FailedLow: 3}}
 	r.Cutoffs[search.HashMoveCutoff][0] = 5
 	r.Cutoffs[search.NoisyCutoff][0] = 2
 	r.Cutoffs[search.QuietCutoff][1] = 2
@@ -22,14 +22,15 @@ func TestWriteGivesEachMoveItsCutoffsAndCumulativeShares(t *testing.T) {
 	lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
 	want := map[int]string{
 		0:                      "bench: 1000 nodes, 10 beta cutoffs in the main search",
-		1:                      strings.TrimSuffix(cutoffHeader, "\n"),
-		2:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
-		3:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
-		4:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
-		1 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
+		1:                      "second searches: 20, 2.00% per node, 3 failing low",
+		2:                      strings.TrimSuffix(cutoffHeader, "\n"),
+		3:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
+		4:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
+		5:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
+		2 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
 	}
-	if len(lines) != 2+search.CutoffSlots {
-		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 2+search.CutoffSlots, out.String())
+	if len(lines) != 3+search.CutoffSlots {
+		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 3+search.CutoffSlots, out.String())
 	}
 	for i, line := range want {
 		if lines[i] != line {

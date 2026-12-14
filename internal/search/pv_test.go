@@ -18,9 +18,9 @@ func TestPreviousPVGivesItsMoveOnlyAlongThePV(t *testing.T) {
 	var previous previousPV
 	previous.keep([]chess.Move{g1f3, e7e5})
 	tests := []struct {
-		ply  int
-		onPV bool
-		want chess.Move
+		ply        int
+		onPrevious bool
+		want       chess.Move
 	}{
 		{0, true, g1f3},
 		{1, true, e7e5},
@@ -28,8 +28,8 @@ func TestPreviousPVGivesItsMoveOnlyAlongThePV(t *testing.T) {
 		{2, true, noMove},
 	}
 	for _, tt := range tests {
-		if got := previous.moveAt(tt.ply, tt.onPV); got != tt.want {
-			t.Fatalf("moveAt(%d, %v) = %v, want %v", tt.ply, tt.onPV, got, tt.want)
+		if got := previous.moveAt(tt.ply, tt.onPrevious); got != tt.want {
+			t.Fatalf("moveAt(%d, %v) = %v, want %v", tt.ply, tt.onPrevious, got, tt.want)
 		}
 	}
 }

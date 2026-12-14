@@ -36,10 +36,10 @@ func TestTheNullMoveNeedsTheStaticEvaluationAtLeastBeta(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	s.assess(&p, ply)
 	beta := eval.Evaluate(&p)
-	if !s.nullAllowed(&p, nullMinDepth, ply, beta) {
+	if !s.nullAllowed(&p, nullMinDepth, ply, beta-1, beta) {
 		t.Fatal("the null move is not tried with the evaluation at beta")
 	}
-	if s.nullAllowed(&p, nullMinDepth, ply, beta+1) {
+	if s.nullAllowed(&p, nullMinDepth, ply, beta, beta+1) {
 		t.Fatal("the null move is tried with the evaluation below beta")
 	}
 }
