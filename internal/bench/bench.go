@@ -13,6 +13,7 @@ const Depth = 5
 type Result struct {
 	Nodes   uint64
 	Elapsed time.Duration
+	Cutoffs search.Cutoffs
 }
 
 func Run(hashMB int) (Result, error) {
@@ -22,13 +23,16 @@ func Run(hashMB int) (Result, error) {
 	}
 	s := search.NewSearcher(ignoreInfo, time.Now, hashMB)
 	limits := search.Limits{Depth: Depth, Nodes: search.NoNodeLimit}
+	var result Result
 	start := time.Now()
-	var nodes uint64
 	for i := range boards {
 		s.NewGame()
-		nodes += s.Search(&boards[i], &limits).Nodes
+		result.Nodes += s.Search(&boards[i], &limits).Nodes
+		cutoffs := s.Cutoffs()
+		result.Cutoffs.Add(&cutoffs)
 	}
-	return Result{Nodes: nodes, Elapsed: time.Since(start)}, nil
+	result.Elapsed = time.Since(start)
+	return result, nil
 }
 
 func ignoreInfo(search.Info) {}
@@ -45,10 +49,10 @@ func parsePositions() ([]board.Position, error) {
 	return boards, nil
 }
 
-func (r Result) NPS() uint64 {
+func (r *Result) NPS() uint64 {
 	return uint64(float64(r.Nodes) / max(r.Elapsed, time.Nanosecond).Seconds())
 }
 
-func (r Result) String() string {
+func (r *Result) String() string {
 	return fmt.Sprintf("%d nodes %d nps", r.Nodes, r.NPS())
 }

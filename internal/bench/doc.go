@@ -19,6 +19,11 @@
 // count, so a cleared table must search exactly like a new one. Histories,
 // when they come, are cleared with the table.
 //
+// Result also sums each search's beta cutoffs (search.Cutoffs) for the
+// searchstats tool; String leaves them out, so the bench line is unchanged.
+// They are deterministic like the nodes, and the fingerprint test checks that
+// two runs and a fresh Searcher per position agree on them.
+//
 // Search changes alter the node count; refactors and speed-ups do not. Every
 // commit on main records it in a "Bench:" line that CI checks, and OpenBench
 // reads the same "<nodes> nodes <nps> nps" line, so TestString pins its format.

@@ -1,0 +1,80 @@
+package searchstats
+
+import (
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+
+	"github.com/SuzerainY/stone-chess-go/internal/bench"
+	"github.com/SuzerainY/stone-chess-go/internal/search"
+)
+
+const (
+	percent      = 100
+	cutoffHeader = "move\thash\tnoisy\tquiet\tall\tall cumulative\tquiet cumulative\n"
+)
+
+func Run(w io.Writer) error {
+	r, err := bench.Run(search.DefaultHashMB)
+	if err != nil {
+		return fmt.Errorf("run bench: %w", err)
+	}
+	return Write(w, &r)
+}
+
+func Write(w io.Writer, r *bench.Result) error {
+	var b strings.Builder
+	all, quiet := totals(&r.Cutoffs)
+	fmt.Fprintf(&b, "bench: %d nodes, %d beta cutoffs in the main search\n", r.Nodes, all)
+	b.WriteString(cutoffHeader)
+	var allSoFar, quietSoFar uint64
+	for slot := range search.CutoffSlots {
+		cells := column(&r.Cutoffs, slot)
+		allSoFar += cells[search.NumCutoffKinds]
+		quietSoFar += cells[search.QuietCutoff]
+		fmt.Fprintf(&b, "%s\t%d\t%d\t%d\t%d\t%s\t%s\n", moveLabel(slot),
+			cells[search.HashMoveCutoff], cells[search.NoisyCutoff], cells[search.QuietCutoff],
+			cells[search.NumCutoffKinds], share(allSoFar, all), share(quietSoFar, quiet))
+	}
+	if _, err := io.WriteString(w, b.String()); err != nil {
+		return fmt.Errorf("write report: %w", err)
+	}
+	return nil
+}
+
+func column(c *search.Cutoffs, slot int) [search.NumCutoffKinds + 1]uint64 {
+	var cells [search.NumCutoffKinds + 1]uint64
+	for kind := range search.NumCutoffKinds {
+		cells[kind] = c[kind][slot]
+		cells[search.NumCutoffKinds] += c[kind][slot]
+	}
+	return cells
+}
+
+func totals(c *search.Cutoffs) (uint64, uint64) {
+	var all uint64
+	for slot := range search.CutoffSlots {
+		all += column(c, slot)[search.NumCutoffKinds]
+	}
+	var quiet uint64
+	for _, n := range c[search.QuietCutoff] {
+		quiet += n
+	}
+	return all, quiet
+}
+
+func moveLabel(slot int) string {
+	label := strconv.Itoa(slot + 1)
+	if slot == search.CutoffSlots-1 {
+		return label + "+"
+	}
+	return label
+}
+
+func share(part, whole uint64) string {
+	if whole == 0 {
+		return "-"
+	}
+	return strconv.FormatFloat(percent*float64(part)/float64(whole), 'f', 2, 64) + "%"
+}

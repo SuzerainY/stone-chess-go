@@ -145,6 +145,15 @@
 // not a proof, so such a score fails high at beta. A null-move cutoff stores
 // nothing in the table.
 //
+// Each search counts its main search's beta cutoffs, quiescence's excluded,
+// by the kind of the move that cut and by its place in the node's order, from
+// 0, with every place from CutoffSlots-1 on counted in the last slot. The
+// kind is read from the move's order key and the board: the table's move or
+// the previous variation's, whatever it is; another capture or promotion;
+// another quiet move. The count is one increment at a cutoff, and Cutoffs
+// returns it after the search, for the searchstats tool. Search clears it when it starts, as it clears the
+// node count, and Result does not carry it: play needs only the move.
+//
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to
 // it. A transposition-table cutoff ends a line early, so a reported variation
