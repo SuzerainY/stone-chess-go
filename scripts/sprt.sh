@@ -4,7 +4,7 @@
 set -f
 
 default_concurrency=7
-max_rounds=50000
+uncapped_rounds=50000
 scripts="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 checks="$scripts/check-games.sh"
 . "$scripts/worktree-build.sh"
@@ -22,10 +22,12 @@ refuse() {
 }
 
 builds=fresh
-gainer_bounds=$sprt_early_gainer_bounds
+gainer_bounds=$sprt_gainer_bounds
+nonreg_bounds=$sprt_nonreg_bounds
 if [ "${1-}" = --release ]; then
     builds=shipped
-    gainer_bounds=$sprt_gainer_bounds
+    gainer_bounds=$sprt_release_gainer_bounds
+    nonreg_bounds=$sprt_release_nonreg_bounds
     shift
 fi
 [ $# -eq 6 ] || [ $# -eq 7 ] || usage
@@ -38,13 +40,13 @@ out=$6
 concurrency=${7:-$default_concurrency}
 
 case $length in
-    stc) tc=$sprt_stc_tc hash=$sprt_stc_hash label=STC ;;
-    ltc) tc=$sprt_ltc_tc hash=$sprt_ltc_hash label=LTC ;;
+    stc) tc=$sprt_stc_tc hash=$sprt_stc_hash label=STC max_games=$sprt_stc_max_games ;;
+    ltc) tc=$sprt_ltc_tc hash=$sprt_ltc_hash label=LTC max_games=$sprt_ltc_max_games ;;
     *) usage ;;
 esac
 case $kind in
     gainer) elo_bounds=$gainer_bounds ;;
-    nonreg) elo_bounds=$sprt_nonreg_bounds ;;
+    nonreg) elo_bounds=$nonreg_bounds ;;
     *) usage ;;
 esac
 case $concurrency in
@@ -53,6 +55,16 @@ esac
 [ -x "$fastchess" ] && [ -f "$book" ] || usage
 bounds="elo0=${elo_bounds%,*} elo1=${elo_bounds#*,}"
 errors="alpha=$sprt_alpha beta=$sprt_beta"
+if [ "$builds" = shipped ]; then
+    max_games=
+    rounds=$uncapped_rounds
+    cap="no game cap"
+else
+    [ "$length$kind" != ltcgainer ] ||
+        refuse "a change's LTC SPRT is the guard, a non-regression test: run ltc nonreg (CONTRIBUTING.md section 4)"
+    rounds=$((max_games / 2))
+    cap="at most $max_games games"
+fi
 
 git rev-parse --show-toplevel > /dev/null 2>&1 || refuse "run it inside the repository"
 [ -z "$(git status --porcelain --untracked-files=no)" ] || refuse "HEAD has uncommitted changes; commit them, because HEAD is what gets tested"
@@ -95,13 +107,13 @@ build() {
 { build new "$new_commit" && build base "$base_commit"; } > "$out/builds.txt" || refuse "the build failed"
 cat "$out/builds.txt"
 seed=$(date +%s)
-echo "$label $kind: tc $tc, hash $hash MB, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency"
+echo "$label $kind: tc $tc, hash $hash MB, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency, $cap"
 
 trap ':' INT
 {
     "$fastchess" -engine cmd="$out/stone-new$exe" name=New -engine cmd="$out/stone-base$exe" name=Base \
         -each proto=uci tc="$tc" option.Hash="$hash" -openings file="$book" format=pgn order=random -srand "$seed" \
-        -games 2 -rounds "$max_rounds" -sprt $bounds $errors model=normalized -report penta=true \
+        -games 2 -rounds "$rounds" -sprt $bounds $errors model=normalized -report penta=true \
         -concurrency "$concurrency" -pgnout file="$out/sprt.pgn" append=false -events file="$out/sprt.ndjson" \
         -config outname="$out/sprt-config.json" -log file="$out/sprt.log" level=warn append=false
     echo $? > "$out/fastchess-status"
@@ -126,10 +138,28 @@ trailer=$(tr -d '\r' < "$out/sprt.txt" | awk -v label="$label" -v tc="$tc" '
 base_nodes=$(awk '$1 == "base" { print $4 }' "$out/builds.txt")
 [ -n "$trailer" ] && echo "$trailer" && echo "Base bench: $base_nodes"
 
+result() {
+    tr -d '\r' < "$out/sprt.txt" | awk -v key="$1:" '$1 == key { value = $2; sub(/,$/, "", value) } END { print value }'
+}
+
+games=$(result Games)
+llr=$(result LLR)
+
+undecided() {
+    if [ -z "$max_games" ] || [ "$games" != "$max_games" ]; then
+        echo "FAIL the SPRT reached no decision"
+    elif [ "$kind" = gainer ] && awk -v llr="$llr" 'BEGIN { exit !(llr > 0) }'; then
+        echo "PASS at the cap of $max_games games, with LLR $llr above 0"
+        verdict=PASS
+    else
+        echo "FAIL not passed by the cap of $max_games games, so rejected"
+    fi
+}
+
 verdict=FAIL
 grep -q 'completed - H1 was accepted' "$out/sprt.txt" && verdict=PASS
 grep -q 'completed - H0 was accepted' "$out/sprt.txt" && echo "FAIL H0 was accepted"
-grep -q 'completed - H[01] was accepted' "$out/sprt.txt" || echo "FAIL the SPRT reached no decision"
+grep -q 'completed - H[01] was accepted' "$out/sprt.txt" || undecided
 [ "$played" = 0 ] || { echo "FAIL fastchess exited with status $played; see $out/sprt.txt"; verdict=FAIL; }
 [ "$checked" = PASS ] || verdict=FAIL
 echo "sprt $label $kind: $verdict"
