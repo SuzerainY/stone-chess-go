@@ -96,6 +96,7 @@ build() {
 cat "$out/builds.txt"
 seed=$(date +%s)
 echo "$label $kind: tc $tc, hash $hash MB, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency"
+echo "lichess-bot at the start: $(bot_state)"
 
 trap ':' INT
 {
@@ -125,6 +126,7 @@ trailer=$(tr -d '\r' < "$out/sprt.txt" | awk -v label="$label" -v tc="$tc" '
 ')
 base_nodes=$(awk '$1 == "base" { print $4 }' "$out/builds.txt")
 [ -n "$trailer" ] && echo "$trailer" && echo "Base bench: $base_nodes"
+echo "lichess-bot at the end: $(bot_state)"
 
 verdict=FAIL
 grep -q 'completed - H1 was accepted' "$out/sprt.txt" && verdict=PASS
