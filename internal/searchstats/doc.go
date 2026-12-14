@@ -4,8 +4,11 @@
 // engine computes.
 //
 // Run runs bench.Run at search.DefaultHashMB, so the positions, the depth and
-// the node count are the Bench fingerprint's, and writes the distribution of
-// the main search's beta cutoffs, summed over the positions. Quiescence
+// the node count are the Bench fingerprint's. It writes the number of second
+// searches, the full-window searches of later moves whose scout beat alpha,
+// with their share of the nodes and how many of them then failed low. Then it
+// writes the distribution of the main search's beta cutoffs, summed over the
+// positions. Quiescence
 // cutoffs are not counted. A row is the position in the node's move order of
 // the move that cut, from 1; the last row gathers every later move. The
 // columns are the move's kind: the table's move or the previous variation's,
