@@ -7,7 +7,10 @@ base_nodes="$3"
 changed_files="$4"
 failures=0
 . "$(dirname "$0")/../sprt-settings.sh"
-ltc_paths_pattern='^(internal/search|nets)/'
+ltc_paths=$sprt_ltc_paths
+case " $sprt_allowed_bounds " in
+    *" $sprt_early_gainer_bounds "*) ltc_paths=$sprt_early_ltc_paths ;;
+esac
 
 if [ ! -f "$msg_file" ] || [ -z "$head_nodes" ]; then
     echo "usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]" >&2
@@ -26,6 +29,15 @@ message() {
 refuse() {
     echo "::error::$1"
     failures=$((failures + 1))
+}
+
+ltc_files() {
+    tr -d '\r' < "$changed_files" | awk -v paths="$ltc_paths" '
+        BEGIN { count = split(paths, list, " ") }
+        {
+            for (i = 1; i <= count; i++)
+                if ($0 == list[i] || (list[i] ~ /\/$/ && index($0, list[i]) == 1)) { print; next }
+        }'
 }
 
 trailer_values() {
@@ -105,9 +117,9 @@ message | sprt_results || failures=$((failures + 1))
 
 if [ ! -f "$changed_files" ]; then
     refuse "CI has no list of the changed files, so it can't tell whether an LTC SPRT is required."
-elif ltc_paths=$(grep -E "$ltc_paths_pattern" "$changed_files"); then
+elif ltc_changed=$(ltc_files) && [ -n "$ltc_changed" ]; then
     message | grep -Eq '^LTC: ' ||
-        refuse "The bench count changed and the change touches $(echo "$ltc_paths" | head -n 1), so it needs an LTC SPRT as well. Add the 'LTC:' line (CONTRIBUTING.md section 4)."
+        refuse "The bench count changed and the change touches $(echo "$ltc_changed" | head -n 1), so it needs an LTC SPRT as well. Add the 'LTC:' line (CONTRIBUTING.md section 4)."
 fi
 
 tested=$(trailer_values 'Base bench')

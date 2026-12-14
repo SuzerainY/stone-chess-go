@@ -2,15 +2,24 @@
 # Runs check-bench.sh through every path and checks each exit status. Usage: check-bench_test.sh
 
 script="$(dirname "$0")/check-bench.sh"
+settings="$(dirname "$0")/../sprt-settings.sh"
+root="$(dirname "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
+. "$settings"
 
-expect() {
+fail() {
+    echo "FAIL $1"
+    failures=$((failures + 1))
+}
+
+run() {
     want="$1"
     name="$2"
-    shift 2
-    sh "$script" "$@" > "$tmp/out" 2>&1
+    checker="$3"
+    shift 3
+    sh "$checker" "$@" > "$tmp/out" 2>&1
     got=$?
     if [ "$got" -eq "$want" ]; then
         echo "ok   $name"
@@ -19,6 +28,29 @@ expect() {
         sed 's/^/     /' "$tmp/out"
         failures=$((failures + 1))
     fi
+}
+
+expect() {
+    want="$1"
+    name="$2"
+    shift 2
+    run "$want" "$name" "$script" "$@"
+}
+
+late="$tmp/after-phase-4"
+mkdir -p "$late/scripts/ci"
+cp "$script" "$late/scripts/ci/check-bench.sh"
+sed 's/ \$sprt_early_gainer_bounds"$/"/' "$settings" > "$late/scripts/sprt-settings.sh"
+late_allowed=$(. "$late/scripts/sprt-settings.sh" && echo "$sprt_allowed_bounds")
+case " $late_allowed " in
+    *" $sprt_early_gainer_bounds "*) fail "the copy of the settings still allows [$sprt_early_gainer_bounds]" ;;
+esac
+
+expect_after_phase_4() {
+    want="$1"
+    name="$2"
+    shift 2
+    run "$want" "after Phase 4: $name" "$late/scripts/ci/check-bench.sh" "$@"
 }
 
 stc_gainer='STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 5.00], 5240 games, 8+0.08'
@@ -64,6 +96,9 @@ printf 'internal/eval/eval.go\n' > "$tmp/eval-change"
 printf 'docs/roadmap.md\ninternal/search/search.go\n' > "$tmp/search-change"
 printf 'nets/stone-3f9a1c0e2b7d.nnue\n' > "$tmp/net-change"
 printf 'internal/searchx/x.go\ninternal/eval/search/x.go\nscripts/nets/x.sh\n' > "$tmp/lookalike-change"
+printf 'internal/search/tt_test.go\ninternal/search/ttx.go\ninternal/search/x/tt.go\n' > "$tmp/early-lookalike-change"
+printf 'internal/search/tt.go\r\n' > "$tmp/early-crlf-change"
+message nonreg-ltc "$stc_nonreg" 'LTC: -0.90 ± 3.20 nElo, LLR 2.95 (-2.94, 2.94) [-5.00, 0.00], 8200 games, 40+0.4' "$base"
 message just-below 'STC: +12.40 ± 6.10 nElo, LLR 2.93 (-2.94, 2.94) [0.00, 5.00], 3000 games, 8+0.08' "$base"
 message wrapped-stc 'STC: +26.41 ± 16.58 nElo, LLR 2.98 (-2.94, 2.94) [0.00, 10.00], 1686' 'games, 8+0.08' "$base"
 message wrapped-stc-ltc 'STC: +256.28 ± 46.55 nElo, LLR 2.97 (-2.94, 2.94) [0.00, 10.00], 214' 'games, 8+0.08' \
@@ -115,10 +150,47 @@ expect 1 "prose after a blank line is not joined to an STC line" "$tmp/prose-aft
 expect 0 "a squash commit whose STC line wrapped at 72 columns passes" "$tmp/squash-wrapped" 123 100 "$tmp/eval-change"
 expect 1 "a lower LLR bound other than -2.94 fails" "$tmp/lopsided" 123 100 "$tmp/eval-change"
 expect 1 "an STC line without an LLR result fails" "$tmp/other-format" 123 100 "$tmp/eval-change"
-expect 1 "a bench change to internal/search/ without LTC fails" "$tmp/bench-stc" 123 100 "$tmp/search-change"
+expect 0 "a gainer to internal/search/ needs no LTC while [0, 10] is allowed" "$tmp/bench-stc" 123 100 "$tmp/search-change"
+expect 0 "a non-regression change to internal/search/ needs no LTC while [0, 10] is allowed" \
+    "$tmp/nonreg" 123 100 "$tmp/search-change"
 expect 0 "a bench change to internal/search/ with LTC passes" "$tmp/search-ltc" 123 100 "$tmp/search-change"
-expect 1 "a bench change to nets/ without LTC fails" "$tmp/bench-stc" 123 100 "$tmp/net-change"
+for path in $sprt_early_ltc_paths; do
+    case "$path" in
+        */) changed="${path}x" ;;
+        *) changed="$path" ;;
+    esac
+    slug=$(echo "$changed" | tr '/.' '--')
+    printf 'docs/roadmap.md\n%s\n' "$changed" > "$tmp/early-$slug"
+    expect 1 "a bench change to $changed without LTC fails while [0, 10] is allowed" "$tmp/bench-stc" 123 100 "$tmp/early-$slug"
+    expect 0 "a bench change to $changed with LTC passes" "$tmp/search-ltc" 123 100 "$tmp/early-$slug"
+    expect 1 "a non-regression change to $changed without LTC fails" "$tmp/nonreg" 123 100 "$tmp/early-$slug"
+    expect 0 "a non-regression change to $changed with LTC passes" "$tmp/nonreg-ltc" 123 100 "$tmp/early-$slug"
+done
+expect 1 "a changed-files list with CRLF endings still requires LTC for tt.go" "$tmp/bench-stc" 123 100 "$tmp/early-crlf-change"
+expect 0 "paths that only resemble the LTC files need no LTC while [0, 10] is allowed" \
+    "$tmp/bench-stc" 123 100 "$tmp/early-lookalike-change"
 expect 0 "paths that only resemble search/ or nets/ need no LTC" "$tmp/bench-stc" 123 100 "$tmp/lookalike-change"
+expect_after_phase_4 1 "a gainer to internal/search/ without LTC fails" "$tmp/bench-stc" 123 100 "$tmp/search-change"
+expect_after_phase_4 1 "a non-regression change to internal/search/ without LTC fails" \
+    "$tmp/nonreg" 123 100 "$tmp/search-change"
+expect_after_phase_4 0 "a bench change to internal/search/ with LTC passes" "$tmp/search-ltc" 123 100 "$tmp/search-change"
+expect_after_phase_4 1 "a bench change to nets/ without LTC fails" "$tmp/bench-stc" 123 100 "$tmp/net-change"
+expect_after_phase_4 0 "paths that only resemble search/ or nets/ need no LTC" \
+    "$tmp/bench-stc" 123 100 "$tmp/lookalike-change"
+expect_after_phase_4 1 "a gainer passed at [0, 10] fails" "$tmp/early-gainer" 123 100 "$tmp/eval-change"
+for path in $sprt_early_ltc_paths; do
+    case "$path" in
+        */) ;;
+        *) [ -f "$root/$path" ] || fail "$path, an early LTC path, does not exist" ;;
+    esac
+    covered=0
+    for full in $sprt_ltc_paths; do
+        case "$path" in
+            "$full"*) covered=1 ;;
+        esac
+    done
+    [ "$covered" -eq 1 ] || fail "$path, an early LTC path, is outside the LTC paths after Phase 4"
+done
 expect 1 "a bench change with no changed-files list fails" "$tmp/bench-stc" 123 100
 expect 1 "a bench change with a missing changed-files list fails" "$tmp/bench-stc" 123 100 "$tmp/absent"
 expect 0 "an unchanged bench needs no LTC for a search change" "$tmp/bench" 123 123 "$tmp/search-change"
