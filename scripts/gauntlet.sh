@@ -9,7 +9,6 @@ tc=75+0.6
 concurrency=7
 seed=2700
 sample_seconds=60
-engine_names='^(fastchess|cutechess-cli|c-chess-cli|stockfish.*|stone.*|gamereview.*)$'
 tool_names='^(python[0-9.]*|go|golangci-lint|compile|link|.*\.test)$'
 normalise='function norm(p) {
     p = tolower(p)
@@ -33,25 +32,6 @@ refuse() {
 
 now() {
     date -u +%Y-%m-%dT%H:%M:%SZ
-}
-
-processes() {
-    if ps -W > /dev/null 2>&1; then
-        listing=$(ps -W) && printf '%s\n' "$listing" |
-            awk '{ sub(/\r$/, "") } NF { path = $NF; if (match($0, /[A-Za-z]:[\\\/]/)) path = substr($0, RSTART)
-                else if (match($0, / \//)) path = substr($0, RSTART + 1)
-                print path }' | native_paths
-    else
-        listing=$(ps -A -o args=) && printf '%s\n' "$listing" | awk '{ print $1 }'
-    fi
-}
-
-native_paths() {
-    if command -v cygpath > /dev/null 2>&1; then
-        paths=$(cygpath -m -f -) && printf '%s\n' "$paths"
-    else
-        sed 's#\\#/#g'
-    fi
 }
 
 command_path() {
