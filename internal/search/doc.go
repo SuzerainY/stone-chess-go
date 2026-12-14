@@ -121,9 +121,12 @@
 // the ordered moves and the assessment are written before they are read, and
 // the null-move flag is cleared after every null search.
 //
-// The move loop picks the next move, searches it with searchChild, which
-// makes it, searches the child with the window negated and unmakes it, and
-// then raises the best score, alpha and the variation, stopping at beta.
+// The move loop picks the next move, makes it, searches the child with the
+// window negated, unmakes it, and then raises the best score, alpha and the
+// variation, stopping at beta. Make, the child search and unmake stay in the
+// loop rather than in a helper: with them inlined, the helper costs more than
+// the compiler's profile-guided inlining budget, so it would add a call at
+// every node.
 //
 // Null-move pruning runs at a main-search node after the table and before
 // the moves: the side to move passes, and if a search of the position with

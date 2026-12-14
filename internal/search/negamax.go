@@ -55,7 +55,9 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 	best, bestMove, alphaIn := -Infinity, noMove, alpha
 	for i := range order.count {
 		m := order.next(i)
-		score := s.searchChild(p, m, depth, ply, alpha, beta, m == pv)
+		u := p.Make(m)
+		score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, m == pv)
+		p.Unmake(m, u)
 		if s.aborted {
 			return Draw
 		}
@@ -75,13 +77,6 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 	}
 	s.tt.store(p.Key(), newRecord(bestMove, toTable(best, ply), depth, boundOf(best, alphaIn, beta)))
 	return best
-}
-
-func (s *Searcher) searchChild(p *board.Position, m chess.Move, depth, ply, alpha, beta int, onPV bool) int {
-	u := p.Make(m)
-	score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, onPV)
-	p.Unmake(m, u)
-	return score
 }
 
 func (s *Searcher) learnCutoff(p *board.Position, order *moveOrder, cut, depth, ply int) {
