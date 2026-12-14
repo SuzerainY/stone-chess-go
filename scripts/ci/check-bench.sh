@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks the Bench line against the code, and the SPRT evidence when the count changed, rejoining STC and LTC lines a merge wrapped (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
+# Checks the Bench line against the code, and the SPRT evidence when the count changed: bounds, game caps, the LTC guard and LTC exemptions, rejoining STC and LTC lines a merge wrapped (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
 
 msg_file="$1"
 head_nodes="$2"
@@ -7,7 +7,8 @@ base_nodes="$3"
 changed_files="$4"
 failures=0
 . "$(dirname "$0")/../sprt-settings.sh"
-ltc_paths_pattern='^(internal/search|nets)/'
+exemption_form='LTC-exempt: standard [A-Za-z0-9-]+( [A-Za-z0-9-]+)*'
+exemption_width=72
 
 if [ ! -f "$msg_file" ] || [ -z "$head_nodes" ]; then
     echo "usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]" >&2
@@ -33,25 +34,31 @@ trailer_values() {
 }
 
 sprt_results() {
-    awk -v alpha="$sprt_alpha" -v beta="$sprt_beta" -v allowed="$sprt_allowed_bounds" \
-        -v stc_tc="$sprt_stc_tc" -v ltc_tc="$sprt_ltc_tc" '
+    awk -v alpha="$sprt_alpha" -v beta="$sprt_beta" -v gainer="$sprt_gainer_bounds" -v nonreg="$sprt_nonreg_bounds" \
+        -v stc_tc="$sprt_stc_tc" -v ltc_tc="$sprt_ltc_tc" -v stc_cap="$sprt_stc_max_games" -v ltc_cap="$sprt_ltc_max_games" '
         BEGIN {
-            count = split(allowed, list, " ")
-            for (i = 1; i <= count; i++) {
-                allowed_set[list[i]] = 1
-                shown = list[i]
-                sub(/,/, ", ", shown)
-                readable = readable (i > 1 ? ", " : "") "[" shown "]"
-            }
             llr_bound = sprintf("%.2f", log((1 - beta) / alpha)) + 0
             tc["STC"] = stc_tc
             tc["LTC"] = ltc_tc
+            cap["STC"] = stc_cap
+            cap["LTC"] = ltc_cap
+            allowed["STC"] = shown(gainer) " or " shown(nonreg)
+            allowed["LTC"] = shown(nonreg) " (the guard)"
         }
+        function shown(bounds) { sub(/,/, ", ", bounds); return "[" bounds "]" }
         function refuse(text) { print "::error::" label " line: " text; failed = 1 }
         function has_token(line, token,    fields, n, i) {
             n = split(line, fields, /[ ,]+/)
             for (i = 1; i <= n; i++) if (fields[i] == token) return 1
             return 0
+        }
+        function gainer_at_cap() { return bounds == gainer && games == cap[label] && llr > 0 }
+        function check_pass() {
+            if (llr >= upper || gainer_at_cap()) return
+            if (bounds == gainer)
+                refuse("LLR " llr_text " is below the upper bound " upper_text ", and a gainer passes at the cap only with exactly " cap[label] " games and an LLR above 0, so the SPRT did not pass.")
+            else
+                refuse("LLR " llr_text " is below the upper bound " upper_text ", so the SPRT did not pass. A non-regression SPRT never passes at the cap.")
         }
         /^(STC|LTC): / {
             label = substr($0, 1, 3)
@@ -64,16 +71,60 @@ sprt_results() {
             result = substr($0, RSTART + 4, RLENGTH - 4)
             gsub(/[](),[]/, " ", result)
             split(result, v, " ")
+            llr_text = v[1]; upper_text = v[3]
             llr = v[1] + 0; lower = v[2] + 0; upper = v[3] + 0; bounds = (v[4] + 0) "," (v[5] + 0)
             if (lower != -llr_bound || upper != llr_bound)
                 refuse("LLR bounds (" v[2] ", " v[3] ") are not (-" llr_bound ", " llr_bound "): alpha must be " alpha " and beta " beta ".")
-            if (llr < upper)
-                refuse("LLR " v[1] " is below the upper bound " v[3] ", so the SPRT did not pass.")
-            if (!(bounds in allowed_set))
-                refuse("bounds [" v[4] ", " v[5] "] are not allowed; CONTRIBUTING.md section 4 allows " readable ".")
+            if (bounds != nonreg && !(label == "STC" && bounds == gainer))
+                refuse("bounds [" v[4] ", " v[5] "] are not allowed; CONTRIBUTING.md section 4 allows " allowed[label] " on an " label " line.")
+            if (!match($0, /[0-9]+ games/)) {
+                refuse("no game count in the form <games> games. Copy the line sprt.sh printed.")
+                next
+            }
+            games = substr($0, RSTART, RLENGTH) + 0
+            if (games > cap[label])
+                refuse(games " games is above the cap of " cap[label] " games for an " label " SPRT.")
+            else
+                check_pass()
         }
         END { exit failed }
     '
+}
+
+files_under() {
+    tr -d '\r' < "$changed_files" | awk -v paths="$1" '
+        BEGIN { count = split(paths, list, " ") }
+        {
+            for (i = 1; i <= count; i++)
+                if ($0 == list[i] || (list[i] ~ /\/$/ && index($0, list[i]) == 1)) { print; next }
+        }'
+}
+
+has_line() {
+    message | grep -Eq "^$1: "
+}
+
+stc_bounds() {
+    message | awk '/^STC: / && match($0, /\) *\[-?[0-9.]+, *-?[0-9.]+\]/) {
+        bounds = substr($0, RSTART, RLENGTH)
+        gsub(/[]()[ ]/, "", bounds)
+        split(bounds, v, ",")
+        print (v[1] + 0) "," (v[2] + 0)
+    }'
+}
+
+check_exemption() {
+    count=$(message | grep -c '^LTC-exempt:')
+    [ "$count" -gt 0 ] || return 0
+    line=$(message | grep '^LTC-exempt:' | head -n 1)
+    [ "$count" -eq 1 ] ||
+        refuse "The message has $count 'LTC-exempt:' lines. An exemption covers one standard search feature, and a PR adds only one (CONTRIBUTING.md section 4)."
+    echo "$line" | grep -Eqx "$exemption_form" && [ "${#line}" -le "$exemption_width" ] ||
+        refuse "'$line' is not in the form 'LTC-exempt: standard <feature>': the feature's name in words of letters, digits and hyphens, with no engine names or references, and the whole line at most $exemption_width characters (CONTRIBUTING.md section 4)."
+    ! has_line LTC ||
+        refuse "The message has both an 'LTC:' line and an 'LTC-exempt:' line. Keep the 'LTC:' line, the guard's result, and remove the exemption."
+    ! stc_bounds | grep -qx -- "$sprt_nonreg_bounds" ||
+        refuse "A non-regression change can't claim the LTC exemption, so it needs the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."
 }
 
 claimed=$(trailer_values Bench | tail -n 1)
@@ -102,12 +153,16 @@ message | grep -Eq '^STC: ' ||
     refuse "The bench count changed ($base_nodes -> $head_nodes), so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4."
 
 message | sprt_results || failures=$((failures + 1))
+check_exemption
 
 if [ ! -f "$changed_files" ]; then
     refuse "CI has no list of the changed files, so it can't tell whether an LTC SPRT is required."
-elif ltc_paths=$(grep -E "$ltc_paths_pattern" "$changed_files"); then
-    message | grep -Eq '^LTC: ' ||
-        refuse "The bench count changed and the change touches $(echo "$ltc_paths" | head -n 1), so it needs an LTC SPRT as well. Add the 'LTC:' line (CONTRIBUTING.md section 4)."
+elif guarded=$(files_under "$sprt_ltc_paths") && [ -n "$guarded" ]; then
+    has_line LTC ||
+        refuse "The bench count changed and the change touches $(echo "$guarded" | head -n 1), so it needs the LTC guard whatever an 'LTC-exempt:' line says. Add the 'LTC:' line (CONTRIBUTING.md section 4)."
+elif exemptible=$(files_under "$sprt_exemptible_paths") && [ -n "$exemptible" ]; then
+    has_line LTC || has_line LTC-exempt ||
+        refuse "The bench count changed and the change touches $(echo "$exemptible" | head -n 1), so it needs the LTC guard's 'LTC:' line, or 'LTC-exempt: standard <feature>' for a standard search feature (CONTRIBUTING.md section 4)."
 fi
 
 tested=$(trailer_values 'Base bench')

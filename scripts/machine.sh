@@ -1,4 +1,4 @@
-# Sourced by the speed scripts: names the platform, pins the shell and its children to one logical CPU, describes the machine and waits for it to be idle.
+# Sourced by the speed and match scripts: names the platform, pins the shell and its children to one logical CPU, describes the machine, lists the engines and the Lichess bot running, and waits for the machine to be idle.
 
 case $(uname -s) in
     Linux) platform=linux ;;
@@ -11,6 +11,8 @@ idle_limit_cores=0.5
 idle_sample_seconds=10
 idle_samples_needed=2
 idle_wait_seconds=600
+engine_names='^(fastchess|cutechess-cli|c-chess-cli|stockfish.*|stone.*|gamereview.*)$'
+bot_name=lichess-bot
 
 pin_to_core() {
     case $platform in
@@ -77,6 +79,55 @@ busy_cores() {
 
 below() {
     awk -v a="$1" -v b="$2" 'BEGIN { exit !(a < b) }'
+}
+
+processes() {
+    if ps -W > /dev/null 2>&1; then
+        listing=$(ps -W) && printf '%s\n' "$listing" |
+            awk '{ sub(/\r$/, "") } NF { path = $NF; if (match($0, /[A-Za-z]:[\\\/]/)) path = substr($0, RSTART)
+                else if (match($0, / \//)) path = substr($0, RSTART + 1)
+                print path }' | native_paths
+    else
+        listing=$(ps -A -o args=) && printf '%s\n' "$listing" | awk '{ print $1 }'
+    fi
+}
+
+native_paths() {
+    if command -v cygpath > /dev/null 2>&1; then
+        paths=$(cygpath -m -f -) && printf '%s\n' "$paths"
+    else
+        sed 's#\\#/#g'
+    fi
+}
+
+process_lines() {
+    if ps -W > /dev/null 2>&1; then
+        ps -W
+    else
+        ps -A -o args=
+    fi
+}
+
+bot_state() {
+    mc_lines=$(process_lines) && [ -n "$mc_lines" ] || {
+        echo unknown
+        return 1
+    }
+    if printf '%s\n' "$mc_lines" | BOT=$bot_name awk 'index(tolower($0), ENVIRON["BOT"]) { found = 1 } END { exit !found }'; then
+        echo running
+    else
+        echo stopped
+    fi
+}
+
+running_engines() {
+    mc_paths=$(processes) && [ -n "$mc_paths" ] && mc_bot=$(bot_state) || return 1
+    {
+        printf '%s\n' "$mc_paths" | ENGINES=$engine_names awk '
+            { name = tolower($0); sub(/.*\//, "", name); sub(/\.exe$/, "", name) }
+            name ~ ENVIRON["ENGINES"] { print name }'
+        [ "$mc_bot" = stopped ] || echo "$bot_name"
+    } | sort -u | awk '{ printf "%s%s", (NR > 1 ? " " : ""), $0 } END { if (NR) print "" }'
 }
 
 wait_until_idle() {
