@@ -90,7 +90,7 @@ func (p *Position) oracleCastlingPathClear(c castlingRight) bool {
 	}
 	kingPath := squaresBetween(c.kingSquare, c.kingTarget) | c.kingSquare.Bitboard() | c.kingTarget.Bitboard()
 	for walk := kingPath; walk != 0; {
-		if p.attackersTo(walk.PopLSB(), occ)&them != 0 {
+		if p.AttackersTo(walk.PopLSB(), occ)&them != 0 {
 			return false
 		}
 	}

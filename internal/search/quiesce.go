@@ -2,6 +2,7 @@ package search
 
 import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
@@ -20,7 +21,7 @@ func (s *Searcher) evasions(p *board.Position, ply, alpha, beta int) int {
 	if s.generated.Len() == 0 {
 		return mated(ply)
 	}
-	return s.quiesceMoves(p, ply, alpha, beta, -Infinity)
+	return s.quiesceMoves(p, ply, alpha, beta, -Infinity, s.generated.Moves())
 }
 
 func (s *Searcher) captures(p *board.Position, ply, alpha, beta int) int {
@@ -29,13 +30,23 @@ func (s *Searcher) captures(p *board.Position, ply, alpha, beta int) int {
 		return standPat
 	}
 	p.GenerateNoisy(&s.generated)
-	return s.quiesceMoves(p, ply, max(alpha, standPat), beta, standPat)
+	return s.quiesceMoves(p, ply, max(alpha, standPat), beta, standPat, withoutLosingCaptures(p, s.generated.Moves()))
 }
 
-func (s *Searcher) quiesceMoves(p *board.Position, ply, alpha, beta, best int) int {
+func withoutLosingCaptures(p *board.Position, moves []chess.Move) []chess.Move {
+	kept := moves[:0]
+	for _, m := range moves {
+		if m.Kind() == chess.Promotion || see(p, m, 0) {
+			kept = append(kept, m)
+		}
+	}
+	return kept
+}
+
+func (s *Searcher) quiesceMoves(p *board.Position, ply, alpha, beta, best int, moves []chess.Move) int {
 	order := &s.frames[ply].order
 	quiet := s.quietOrderAt(p, ply)
-	order.fill(p, s.generated.Moves(), noMove, noMove, &quiet)
+	order.fill(p, moves, noMove, noMove, &quiet)
 	for i := range order.count {
 		m := order.next(i)
 		u := p.Make(m)

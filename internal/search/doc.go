@@ -23,15 +23,56 @@
 //
 // Quiescence searches board's GenerateNoisy moves: captures, promoting only
 // to a queen, and quiet queen promotions. The side to move may stand pat on
-// its evaluation. In check there is no stand-pat: every legal evasion is
-// searched, underpromotions included, and a side with none is mated, so a
-// mate in N is found at depth 2N-1. Stalemate is not detected in
-// quiescence. Its depth is bounded by the material on the board, and MaxPly
-// still guards it. Quiescence asks the whole of IsDraw, not only the
+// its evaluation, and the node's best score starts there. Before the order is
+// filled, it drops every capture whose static exchange evaluation (SEE) is
+// below zero; a promotion, capturing or not, is kept whatever its exchange.
+// On the bench this cut the nodes beyond the horizon from 52% of all nodes to
+// 25%. In check there is no stand-pat and nothing is dropped: every legal
+// evasion is searched, losing captures and underpromotions included, and a
+// side with none is mated, so a mate in N is found at depth 2N-1. Stalemate
+// is not detected in quiescence. Its depth is bounded by the material on the
+// board, and MaxPly still guards it. Quiescence asks the whole of IsDraw, not only the
 // insufficient-material rule: after a capture the repetition scan reaches
 // back no plies, so the fifty-move and repetition checks cost about 1% of
 // search time, within measurement noise, and checks through quiet evasions
 // are scored by the same rules as the main search.
+//
+// see(p, m, threshold) reports whether the exchange that m starts on its
+// target square gains at least threshold for the side to move. It is the
+// threshold form: it never computes the exchange's value, and stops as soon
+// as the answer is known. Each side in turn either stops or captures with
+// its least valuable attacker, the lowest square first among pieces of one
+// type. The values are search's own, not eval's: pawn 100, knight and bishop
+// 300 each, rook 500, queen 900. A bishop and a knight are equal, so trading
+// one for the other is not a losing capture. The king captures last, and
+// only when no enemy piece attacks the square. Its value is 0, because a
+// legal king move never steps into an attack, so a king's own capture scores
+// its victim at once. Lifting the king could uncover only a slider on the
+// line through it to the square, which would be giving check, and no capture
+// in the exchange can open that line: the piece that opened it would have to
+// pass through the king.
+//
+// The move's kind shifts the first gain and risk through a table, with no
+// branch per kind: en passant gains a pawn on an empty square and lifts the
+// victim off its own square, so a rook behind it on the file then attacks;
+// a promotion gains and risks the promoted piece in place of the pawn; and
+// castling, the king taking its own rook, cancels the rook and scores 0, as
+// the king's value is 0. When the victim is worth at least the capturer, the
+// first two comparisons decide and no attacker is generated. Otherwise each
+// capture lifts the capturer from the occupancy passed to board's
+// AttackersTo, which uncovers the sliders behind it, batteries included.
+// Pins are ignored: a pinned piece counts as an attacker, and a test says
+// so. A pawn recapturing on the last rank counts as a pawn.
+//
+// A test checks see against an exchange minimax on positions from random
+// playouts, from every legal move except castling and promotions: each side
+// in turn stands pat or captures with its least valuable attacker, and the
+// king captures only when no enemy piece attacks the square with the king
+// lifted. The minimax shares SEE's blind spots, pins and promoting
+// recaptures. Taking with the least valuable attacker first is not always
+// best, because a cheaper capturer can uncover an enemy slider: trying every
+// order changed the value of 88 of the test's 718,469 moves. A test pins one
+// such case.
 //
 // Moves are searched in the roadmap's order: the transposition table's move;
 // the previous iteration's principal-variation move along that variation,

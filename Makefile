@@ -38,6 +38,7 @@ test:
 	sh scripts/evidence_test.sh
 	sh scripts/fetch-book_test.sh
 	sh scripts/gauntlet_test.sh
+	sh scripts/ltc-batch_test.sh
 	sh scripts/machine_test.sh
 	sh scripts/nps-ab_test.sh
 	sh scripts/sprt_test.sh

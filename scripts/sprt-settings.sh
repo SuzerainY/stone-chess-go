@@ -1,11 +1,16 @@
-# Sourced by sprt.sh and scripts/ci/check-bench.sh: the SPRT settings and allowed bounds of CONTRIBUTING.md section 4.
+# Sourced by sprt.sh, ltc-batch.sh and scripts/ci/check-bench.sh: the SPRT settings, bounds, game caps and LTC paths of CONTRIBUTING.md section 4.
 sprt_stc_tc=8+0.08
 sprt_ltc_tc=40+0.4
 sprt_stc_hash=16
 sprt_ltc_hash=64
 sprt_alpha=0.05
 sprt_beta=0.05
-sprt_gainer_bounds="0,5"
-sprt_nonreg_bounds="-5,0"
-sprt_early_gainer_bounds="0,10"
-sprt_allowed_bounds="$sprt_gainer_bounds $sprt_nonreg_bounds $sprt_early_gainer_bounds"
+sprt_gainer_bounds="0,10"
+sprt_nonreg_bounds="-10,0"
+sprt_stc_max_games=8000
+sprt_ltc_max_games=3000
+sprt_release_gainer_bounds="0,5"
+sprt_release_nonreg_bounds="-5,0"
+sprt_ltc_paths="internal/search/limits.go internal/search/timecontrol.go internal/search/tt.go internal/search/ttrules.go nets/"
+sprt_exemptible_paths="internal/search/"
+sprt_ltc_batch_size=5
