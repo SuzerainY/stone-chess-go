@@ -1,7 +1,8 @@
 #!/bin/sh
-# Runs sprt.sh in a throwaway repository against a fake go, sleep, CPU times and fastchess, and checks its builds, fresh profiles, shipped builds, arguments, trailer and verdicts. Usage: sprt_test.sh
+# Runs sprt.sh in a throwaway repository against a fake go, sleep, CPU times and fastchess, and checks its builds, fresh profiles, shipped builds, arguments, game caps, trailer and verdicts. Usage: sprt_test.sh
 
 script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/sprt.sh"
+. "$(dirname "$script")/sprt-settings.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
@@ -97,9 +98,9 @@ cat <<OUT
 Results of New vs Base (8+0.08, NULL, NULL, 8moves_v3.pgn):
 Elo: 12.40 +/- 6.10, nElo: ${FAKE_NELO:-18.20} +/- 8.90
 LOS: 99.99 %, DrawRatio: 23.00 %, PairsRatio: 1.50
-Games: 5240, Wins: 2000, Losses: 1800, Draws: 1440, Points: 2720.0 (51.91 %)
+Games: ${FAKE_GAMES:-5240}, Wins: 2000, Losses: 1800, Draws: 1440, Points: 2720.0 (51.91 %)
 Ptnml(0-2): [100, 500, 1200, 600, 220], WL/DD Ratio: 1.10
-LLR: 2.95 (100.3%) (-2.94, 2.94) [0.00, 10.00]
+LLR: ${FAKE_LLR:-2.95} (100.3%) (-2.94, 2.94) [0.00, 10.00]
 --------------------------------------------------
 ${FAKE_MESSAGE-SPRT ([0.00, 10.00]) completed - H1 was accepted}
 OUT
@@ -240,7 +241,8 @@ argument "beta is 0.05" "beta=0.05"
 argument "the model is normalized" "model=normalized"
 option "pentanomial statistics are reported" -report penta=true
 option "each opening is played with both colours" -games 2
-option "the run is capped at 50000 rounds" -rounds 50000
+option "an STC run is capped at the STC game cap, in pairs" -rounds $((sprt_stc_max_games / 2))
+holds "the cap is printed with the settings" 'grep -q "^STC gainer: .*, at most $sprt_stc_max_games games$" "$tmp/output"'
 option "the default concurrency is 7" -concurrency 7
 argument "the book is a PGN" "format=pgn"
 argument "book lines are picked at random" "order=random"
@@ -250,6 +252,7 @@ run 0 "a release gainer SPRT at LTC passes" "^sprt LTC gainer: PASS$" --release 
     "$tmp/book.pgn" main~1 "$tmp/out"
 option "a release gainer starts with elo0 at 0" -sprt elo0=0
 argument "a release gainer's elo1 is 5" "elo1=5"
+option "a release SPRT has no game cap" -rounds 50000
 argument "a release build of HEAD passes no profile, so Go uses its committed one" \
     "go build -trimpath -o $tmp/out/stone-new ./cmd/stone GOAMD64=v3"
 argument "a release build of the base passes no profile either" \
@@ -275,16 +278,39 @@ FAKE_NELO=-1.20 run 0 "a passing non-regression SPRT at LTC passes" "^sprt LTC n
 holds "a negative Elo keeps its sign" 'grep -q "^LTC: -1.20 ± 8.90 nElo, .*, 40+0.4$" "$tmp/output"'
 argument "LTC is 40+0.4" "tc=40+0.4"
 argument "both engines play LTC with a 64 MB hash" "option.Hash=64"
-option "a non-regression SPRT starts with elo0 at -5" -sprt elo0=-5
+option "a non-regression SPRT starts with elo0 at -10" -sprt elo0=-10
 argument "a non-regression SPRT's elo1 is 0" "elo1=0"
+option "an LTC run is capped at the LTC game cap, in pairs" -rounds $((sprt_ltc_max_games / 2))
 option "the concurrency argument is passed on" -concurrency 3
+run 2 "a change's LTC gainer is refused, because its LTC is the guard" "run ltc nonreg" \
+    ltc gainer "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
 
 export FAKE_ENDING=sprt_h0 FAKE_MESSAGE="SPRT ([0.00, 10.00]) completed - H0 was accepted"
 run 1 "an accepted H0 fails" "^FAIL H0 was accepted$" $(stc)
 holds "a failed SPRT still prints its trailer" 'grep -q "^STC: +18.20 ± 8.90 nElo" "$tmp/output"'
 export FAKE_ENDING=completed FAKE_MESSAGE="Tournament finished"
 run 1 "a run without a decision fails" "^FAIL the SPRT reached no decision$" $(stc)
-unset FAKE_ENDING FAKE_MESSAGE
+export FAKE_MESSAGE="Finished match" FAKE_GAMES=$sprt_stc_max_games FAKE_LLR=0.85
+run 0 "a gainer at the cap with an LLR above 0 passes" "^PASS at the cap of $sprt_stc_max_games games, with LLR 0.85 above 0$" \
+    $(stc)
+holds "a gainer that passed at the cap says so in its verdict" 'grep -qx "sprt STC gainer: PASS" "$tmp/output"'
+holds "a gainer that passed at the cap prints its trailer" \
+    'grep -Fxq "STC: +18.20 ± 8.90 nElo, LLR 0.85 (-2.94, 2.94) [0.00, 10.00], $sprt_stc_max_games games, 8+0.08" "$tmp/output"'
+FAKE_LLR=0.00 run 1 "a gainer at the cap with an LLR of 0 is rejected" \
+    "^FAIL not passed by the cap of $sprt_stc_max_games games, so rejected$" $(stc)
+FAKE_LLR=-0.40 run 1 "a gainer at the cap with a negative LLR is rejected" \
+    "^FAIL not passed by the cap of $sprt_stc_max_games games, so rejected$" $(stc)
+FAKE_NELO=-1.20 run 1 "a non-regression SPRT at the cap is rejected whatever its LLR" \
+    "^FAIL not passed by the cap of $sprt_stc_max_games games, so rejected$" \
+    stc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+FAKE_GAMES=$sprt_ltc_max_games run 1 "an LTC guard at its cap is rejected" \
+    "^FAIL not passed by the cap of $sprt_ltc_max_games games, so rejected$" \
+    ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+FAKE_GAMES=$((sprt_stc_max_games - 2)) run 1 "a gainer stopped short of the cap reached no decision" \
+    "^FAIL the SPRT reached no decision$" $(stc)
+run 1 "a release SPRT has no cap to pass at" "^FAIL the SPRT reached no decision$" \
+    --release stc gainer "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+unset FAKE_ENDING FAKE_MESSAGE FAKE_GAMES FAKE_LLR
 
 FAKE_TERMINATION=time_forfeit run 1 "a time loss fails even when H1 is accepted" "^FAIL crash, illegal move or time loss" $(stc)
 FAKE_STATUS=1 run 1 "a failed fastchess fails" "^FAIL fastchess exited with status 1" $(stc)
