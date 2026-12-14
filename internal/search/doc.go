@@ -111,15 +111,14 @@
 //
 // A ply's frame holds what the node at that ply keeps while its children are
 // searched: its ordered moves, its killers, whether a null move reached it,
-// and its assessment, which are whether the side to move is in check and the
-// static evaluation. A main-search node that the table does not cut off, and
-// the root, assess themselves once, so every pruning rule reads the same
-// two values, and a later rule can read an ancestor's. The evaluation is
-// computed even in check, where it means nothing, so assessing has no
-// branch; every rule that reads it also reads the check. Quiescence nodes use
-// their frame for the ordered moves only. A search clears only the killers:
-// the ordered moves and the assessment are written before they are read, and
-// the null-move flag is cleared after every null search.
+// and whether the side to move is in check. A main-search node that the table
+// does not cut off, and the root, assess themselves once, so every pruning
+// rule reads the same check, and a later rule can read an ancestor's. The
+// static evaluation is not kept: the null move, its only reader, evaluates
+// last among its conditions, so most nodes never pay for it. Quiescence
+// nodes use their frame for the ordered moves only. A search clears only the
+// killers: the ordered moves and the check are written before they are read,
+// and the null-move flag is cleared after every null search.
 //
 // The move loop picks the next move, makes it, searches the child with the
 // window negated, unmakes it, and then raises the best score, alpha and the
@@ -140,9 +139,9 @@
 // null move restarts the clock and would hide the fifty-move horizon and turn
 // table cutoffs back on in its subtree; beta is not a mate score; the side to move
 // has a piece besides its king and pawns, since in a pawn ending passing is
-// often better than any move (zugzwang); and, from the node's assessment,
-// the side to move is not in check and its static evaluation is at least
-// beta. A mate found after passing is
+// often better than any move (zugzwang); the side to move is not in check,
+// from the node's frame; and its static evaluation is at least beta. A mate
+// found after passing is
 // not a proof, so such a score fails high at beta. A null-move cutoff stores
 // nothing in the table.
 //

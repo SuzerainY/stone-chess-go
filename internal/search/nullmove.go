@@ -3,6 +3,7 @@ package search
 import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 const (
@@ -30,7 +31,7 @@ func (s *Searcher) nullMove(p *board.Position, depth, ply, beta int) (int, bool)
 func (s *Searcher) nullAllowed(p *board.Position, depth, ply, beta int) bool {
 	f := &s.frames[ply]
 	return depth >= nullMinDepth && !f.afterNull && p.Halfmove() < untrustedHalfmove && !isMate(beta) &&
-		hasPieces(p) && !f.inCheck && f.eval >= beta
+		hasPieces(p) && !f.inCheck && eval.Evaluate(p) >= beta
 }
 
 func nullDepth(depth int) int {
