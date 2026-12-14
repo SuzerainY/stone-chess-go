@@ -34,5 +34,5 @@ func (p *Position) epCaptureKeepsKingSafe(from, ep chess.Square) bool {
 	pushed := target.Shift(backward[us])
 	king := p.pieces[chess.NewPiece(us, chess.King)].LSB()
 	occ := p.occupied() ^ from.Bitboard() ^ pushed | target
-	return p.attackersTo(king, occ)&p.colors[them]&^pushed == 0
+	return p.AttackersTo(king, occ)&p.colors[them]&^pushed == 0
 }

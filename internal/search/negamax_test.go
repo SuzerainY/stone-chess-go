@@ -13,7 +13,7 @@ func isQuiescenceMove(p *board.Position, m chess.Move) bool {
 	if m.Kind() == chess.Promotion {
 		return m.Promotion() == chess.Queen
 	}
-	return p.PieceOn(m.To()) != chess.NoPiece || m.Kind() == chess.EnPassant
+	return p.IsCapture(m) && see(p, m, 0)
 }
 
 func legalMoves(p *board.Position) []chess.Move {

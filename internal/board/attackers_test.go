@@ -57,7 +57,7 @@ func TestAttackersToFindsEveryPieceThatAttacksTheSquare(t *testing.T) {
 	}
 	for _, c := range cases {
 		p := positionWith(c.pieces...)
-		if got := p.attackersTo(c.target, p.occupied()); got != c.want {
+		if got := p.AttackersTo(c.target, p.occupied()); got != c.want {
 			t.Errorf("%s: attackers of %v = %#016x, want %#016x", c.name, c.target, uint64(got), uint64(c.want))
 		}
 	}
@@ -65,7 +65,7 @@ func TestAttackersToFindsEveryPieceThatAttacksTheSquare(t *testing.T) {
 
 func TestAttackersToSeesThroughSquaresRemovedFromTheOccupancy(t *testing.T) {
 	p := positionWith(placement{chess.WhiteRook, chess.A1}, placement{chess.WhitePawn, chess.A4})
-	if got := p.attackersTo(chess.A8, p.occupied()&^chess.A4.Bitboard()); got != squares(chess.A1) {
+	if got := p.AttackersTo(chess.A8, p.occupied()&^chess.A4.Bitboard()); got != squares(chess.A1) {
 		t.Fatalf("attackers of a8 with a4 lifted = %#016x, want a1", uint64(got))
 	}
 }
@@ -108,7 +108,7 @@ func TestAttackersToAgreesWithTheAttacksOfEveryPiece(t *testing.T) {
 			}
 		}
 		for sq := range chess.NoSquare {
-			if got := p.attackersTo(sq, occ); got != want[sq] {
+			if got := p.AttackersTo(sq, occ); got != want[sq] {
 				t.Fatalf("attackers of %v = %#016x, want %#016x", sq, uint64(got), uint64(want[sq]))
 			}
 		}

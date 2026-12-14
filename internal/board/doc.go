@@ -180,10 +180,13 @@
 // fifty-move limit it reports false. The search uses it to refuse
 // transposition-table cutoffs whose score may depend on the path.
 //
-// attackersTo takes the occupancy as a parameter rather than reading it from
-// the position. A caller can then lift a piece off the board, for example
-// the king when finding the squares it may not move to, or a pawn captured en
-// passant, and see the attacks through it.
+// AttackersTo gives the pieces of both colours that attack a square. It takes
+// the occupancy as a parameter rather than reading it from the position. A
+// caller can then lift a piece off the board, for example the king when
+// finding the squares it may not move to, a pawn captured en passant, or each
+// capturer in the search's static exchange evaluation, and see the attacks
+// through it. The occupancy only blocks sliders: a lifted piece that attacks
+// the square is still in the result, so a caller masks it out.
 //
 // The Zobrist keys come from chess.SplitMix with a fixed seed, so every build
 // hashes a position to the same key. Each table has an entry for its "none"
