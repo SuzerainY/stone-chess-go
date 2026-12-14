@@ -151,8 +151,9 @@
 // kind is read from the move's order key and the board: the table's move or
 // the previous variation's, whatever it is; another capture or promotion;
 // another quiet move. The count is one increment at a cutoff, and Cutoffs
-// returns it after the search, for the searchstats tool. Search clears it when it starts, as it clears the
-// node count, and Result does not carry it: play needs only the move.
+// returns it after the search, for the searchstats tool. Search clears it
+// when it starts, as it clears the node count, and Result does not carry it:
+// play needs only the move.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to
