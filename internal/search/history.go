@@ -27,7 +27,7 @@ type quietOrder struct {
 }
 
 func (s *Searcher) quietOrderAt(p *board.Position, ply int) quietOrder {
-	return quietOrder{history: &s.history[p.Side()], killers: s.killers[ply]}
+	return quietOrder{history: &s.history[p.Side()], killers: s.frames[ply].killers}
 }
 
 func butterfly(m chess.Move) int {

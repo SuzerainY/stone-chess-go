@@ -17,9 +17,10 @@ func (s *Searcher) nullMove(p *board.Position, depth, ply, beta int) (int, bool)
 		return 0, false
 	}
 	u := p.MakeNull()
-	s.afterNull[ply+1] = true
+	child := &s.frames[ply+1]
+	child.afterNull = true
 	score := -s.negamax(p, nullDepth(depth), ply+1, -beta, 1-beta, false)
-	s.afterNull[ply+1] = false
+	child.afterNull = false
 	p.UnmakeNull(u)
 	if s.aborted {
 		return Draw, true
@@ -28,8 +29,9 @@ func (s *Searcher) nullMove(p *board.Position, depth, ply, beta int) (int, bool)
 }
 
 func (s *Searcher) nullAllowed(p *board.Position, depth, ply, beta int) bool {
-	return depth >= nullMinDepth && !s.afterNull[ply] && p.Halfmove() < untrustedHalfmove && !isMate(beta) &&
-		hasPieces(p) && !p.InCheck() && eval.Evaluate(p) >= beta
+	f := &s.frames[ply]
+	return depth >= nullMinDepth && !f.afterNull && p.Halfmove() < untrustedHalfmove && !isMate(beta) &&
+		hasPieces(p) && !f.inCheck && eval.Evaluate(p) >= beta
 }
 
 func nullDepth(depth int) int {

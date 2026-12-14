@@ -298,9 +298,9 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 - **Build:** TT, full move ordering, PVS, null-move pruning, SEE, LMR, RFP, a check extension, futility pruning, LMP, SEE pruning, aspiration windows, better time management (P3, P5).
 - **Order after `v0.2.0`:**
   1. SEE, first used to skip captures that lose material in quiescence, which searches every capture today. SEE is the base for capture ordering, SEE pruning and futility.
-  2. A refactor that leaves the bench count unchanged: the move loop split into small functions, and the static evaluation computed once per node and kept per ply. Pruning and re-searches need both.
+  2. A refactor that leaves the bench count unchanged: each ply's search state kept in one frame. The static evaluation joins the frame with RFP, its first reader at every node, because computing it eagerly before then cost about 1.6% of speed for no reader but the null move.
   3. PVS, then LMR, because LMR's re-searches are PVS's zero-window ladder.
-  4. RFP, then a check extension, bounded by ply, after LMR. Quiescence searches no quiet checks, so a checking series beyond the horizon, such as a perpetual against an extra queen, is invisible without it.
+  4. RFP, which adds the static evaluation to each ply's frame, then a check extension, bounded by ply, after LMR. Quiescence searches no quiet checks, so a checking series beyond the horizon, such as a perpetual against an extra queen, is invisible without it.
   5. Time management, aspiration windows, LMP, SEE pruning in the main search, then futility pruning.
   - Ordering captures that lose material after the quiet moves is its own change, after SEE.
   - Aspiration windows and time management work from a list of root moves: the root search takes its moves as an argument, and the root's TT store sits in its caller, not in the shared move loop. MultiPV (Phase 5) is then a loop over lines on top, not a rewrite of the root.

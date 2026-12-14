@@ -54,7 +54,8 @@ func TestNullMoveIsTriedOnlyWhenEveryConditionHolds(t *testing.T) {
 				beta = eval.Evaluate(&p) + c.betaShift
 			}
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-			s.afterNull[ply] = c.afterNull
+			s.assess(&p, ply)
+			s.frames[ply].afterNull = c.afterNull
 			if got := s.nullAllowed(&p, c.depth, ply, beta); got != c.want {
 				t.Fatalf("nullAllowed at depth %d, beta %d = %v, want %v", c.depth, beta, got, c.want)
 			}
@@ -67,12 +68,13 @@ func TestNullMoveCutsWhenPassingStillReachesBeta(t *testing.T) {
 	before := p
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	beta := eval.Evaluate(&p) / 2
+	s.assess(&p, 1)
 	score, cut := s.nullMove(&p, nullMinDepth, 1, beta)
 	if !cut || score < beta {
 		t.Fatalf("a queen up with beta %d, the null move gives %d, %v; want a cutoff at or above beta",
 			beta, score, cut)
 	}
-	if p != before || s.afterNull != [MaxPly + 1]bool{} {
+	if p != before || s.frames[2].afterNull {
 		t.Fatal("the null move left the position or its flags changed")
 	}
 }

@@ -17,6 +17,7 @@ func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPV 
 	if score, cut := tableCutoff(p, hit, depth, ply, alpha, beta); cut {
 		return score
 	}
+	s.assess(p, ply)
 	if score, cut := s.nullMove(p, depth, ply, beta); cut {
 		return score
 	}
@@ -48,7 +49,7 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 		return noMoveScore(p, ply)
 	}
 	pv := s.previous.moveAt(ply, onPV)
-	order := &s.order[ply]
+	order := &s.frames[ply].order
 	quiet := s.quietOrderAt(p, ply)
 	order.fill(p, s.generated.Moves(), pv, tableMove, &quiet)
 	best, bestMove, alphaIn := -Infinity, noMove, alpha
@@ -83,7 +84,7 @@ func (s *Searcher) learnCutoff(p *board.Position, order *moveOrder, cut, depth, 
 	if !isQuiet(p, m) {
 		return
 	}
-	s.killers[ply].add(m)
+	s.frames[ply].killers.add(m)
 	delta := historyDelta(depth)
 	s.history.reward(p.Side(), m, delta)
 	for i := range cut {

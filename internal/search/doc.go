@@ -2,10 +2,10 @@
 // with a quiescence search, over a board.Position, scored by eval.Evaluate.
 //
 // A Searcher is built once and reused. It holds one move list to generate
-// into, the ordered moves and the killer moves of every ply, the history
-// table, the principal-variation tables and the transposition table, so a
-// search allocates nothing. Search makes and
-// unmakes moves in the caller's position and leaves it exactly as it was. It
+// into, a frame for every ply, the history table, the principal-variation
+// tables and the transposition table, so a search allocates nothing. Search
+// makes and unmakes moves in the caller's position and leaves it exactly as
+// it was. It
 // reports each completed depth through the function given to NewSearcher;
 // Info.PV is a view into the Searcher's table, valid only during that call.
 // search knows nothing of UCI or of the clock.
@@ -13,8 +13,8 @@
 // Every node below the root, quiescence nodes included, runs the checks in
 // the order of docs/roadmap.md, Phase 2: the ply limit (MaxPly, where the
 // position is evaluated), then board's IsDraw, then, in the main search, the
-// transposition table, the null move, then the moves. A main-search node at
-// depth 0 is a quiescence node. A side with no legal move in the main search
+// transposition table, the node's assessment, the null move, then the moves.
+// A main-search node at depth 0 is a quiescence node. A side with no legal move in the main search
 // is mated, scoring -Mate plus the ply, or stalemated, scoring
 // Draw. The root is never asked IsDraw, so it always returns a searched move
 // when one exists; Result.Best is the zero move only when the root has no
@@ -109,20 +109,39 @@
 // last search belong to positions two plies away; the history is kept
 // through a game and cleared by NewGame.
 //
+// A ply's frame holds what the node at that ply keeps while its children are
+// searched: its ordered moves, its killers, whether a null move reached it,
+// and whether the side to move is in check. A main-search node that the table
+// does not cut off, and the root, assess themselves once, so every pruning
+// rule reads the same check, and a later rule can read an ancestor's. The
+// static evaluation is not kept: the null move, its only reader, evaluates
+// last among its conditions, so most nodes never pay for it. Quiescence
+// nodes use their frame for the ordered moves only. A search clears only the
+// killers: the ordered moves and the check are written before they are read,
+// and the null-move flag is cleared after every null search.
+//
+// The move loop picks the next move, makes it, searches the child with the
+// window negated, unmakes it, and then raises the best score, alpha and the
+// variation, stopping at beta. Make, the child search and unmake stay in the
+// loop rather than in a helper: with them inlined, the helper costs more than
+// the compiler's profile-guided inlining budget, so it would add a call at
+// every node.
+//
 // Null-move pruning runs at a main-search node after the table and before
 // the moves: the side to move passes, and if a search of the position with
 // the other side to move, reduced by R = 3 + depth/3 and with a window just
 // at beta, still scores at least beta, the node fails high on that score
 // without searching a move. It is tried only when every condition holds,
 // checked cheapest first: depth at least 3; the node was not itself
-// reached by a null move, which a flag per ply records, set and cleared
-// around the null search so that ordinary moves never write it; the halfmove
-// clock is below 90, where the table is still trusted, because the null move
-// restarts the clock and would hide the fifty-move horizon and turn table
-// cutoffs back on in its subtree; beta is not a mate score; the side to move
+// reached by a null move, which a flag in the child's frame records, set and
+// cleared around the null search so that ordinary moves never write it; the
+// halfmove clock is below 90, where the table is still trusted, because the
+// null move restarts the clock and would hide the fifty-move horizon and turn
+// table cutoffs back on in its subtree; beta is not a mate score; the side to move
 // has a piece besides its king and pawns, since in a pawn ending passing is
-// often better than any move (zugzwang); the side to move is not in check;
-// and its static evaluation is at least beta. A mate found after passing is
+// often better than any move (zugzwang); the side to move is not in check,
+// from the node's frame; and its static evaluation is at least beta. A mate
+// found after passing is
 // not a proof, so such a score fails high at beta. A null-move cutoff stores
 // nothing in the table.
 //

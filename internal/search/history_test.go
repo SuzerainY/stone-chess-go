@@ -153,6 +153,15 @@ func TestHistoryStaysWithinItsLimitBelowTheKillers(t *testing.T) {
 	}
 }
 
+func holdsKillers(s *Searcher) bool {
+	for i := range s.frames {
+		if s.frames[i].killers != (killerPair{}) {
+			return true
+		}
+	}
+	return false
+}
+
 func cutoffOrder(t *testing.T, p *board.Position) (*moveOrder, int) {
 	t.Helper()
 	const quietsBefore = 2
@@ -179,8 +188,8 @@ func TestAQuietCutoffTeachesTheKillersAndTheHistory(t *testing.T) {
 	order, cut := cutoffOrder(t, &p)
 	s.learnCutoff(&p, order, cut, depth, ply)
 	m := order.searched(cut)
-	if s.killers[ply][0] != m {
-		t.Fatalf("the killers are %v, want %v first", s.killers[ply], m)
+	if killers := s.frames[ply].killers; killers[0] != m {
+		t.Fatalf("the killers are %v, want %v first", killers, m)
 	}
 	if got := s.history[p.Side()][butterfly(m)]; got <= 0 {
 		t.Fatalf("the cutoff move's history is %d, want above 0", got)
@@ -203,7 +212,7 @@ func TestACaptureCutoffTeachesNothing(t *testing.T) {
 		t.Fatalf("the first move %v is quiet, want a capture", m)
 	}
 	s.learnCutoff(&p, order, 0, 6, 3)
-	if s.killers != [MaxPly]killerPair{} || s.history != (historyTable{}) {
+	if holdsKillers(s) || s.history != (historyTable{}) {
 		t.Fatal("a capture's cutoff changed the killers or the history")
 	}
 }
@@ -212,11 +221,11 @@ func TestASearchStartsWithNoKillers(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	p := positionAfter(t, suiteFENs[1], "")
 	s.Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
-	if s.killers == [MaxPly]killerPair{} {
+	if !holdsKillers(s) {
 		t.Fatal("a depth-4 search left no killer, so this test cannot show they are cleared")
 	}
 	s.Search(&p, &Limits{Depth: 1, Nodes: NoNodeLimit})
-	if s.killers != [MaxPly]killerPair{} {
+	if holdsKillers(s) {
 		t.Fatal("a depth-1 search, which cuts off nowhere, still holds the last search's killers")
 	}
 }
