@@ -29,6 +29,9 @@ func Write(w io.Writer, r *bench.Result) error {
 	fmt.Fprintf(&b, "bench: %d nodes, %d beta cutoffs in the main search\n", r.Nodes, all)
 	fmt.Fprintf(&b, "second searches: %d, %s per node, %d failing low\n",
 		r.Researches.Searched, share(r.Researches.Searched, r.Nodes), r.Researches.FailedLow)
+	fmt.Fprintf(&b, "reductions: %d moves reduced, %d verified at full depth, %d failing high, %s of those reduced\n",
+		r.Reductions.Reduced, r.Reductions.Verified, r.Reductions.FailedHigh,
+		share(r.Reductions.FailedHigh, r.Reductions.Reduced))
 	b.WriteString(cutoffHeader)
 	var allSoFar, quietSoFar uint64
 	for slot := range search.CutoffSlots {

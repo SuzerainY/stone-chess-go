@@ -66,31 +66,60 @@ func newReportingSearcher(reports *[]depthReport) *Searcher {
 	}, time.Now, testHashMB)
 }
 
-func TestMateInNIsExactFromDepthTwoNMinusOneWithOneTableForTheSuite(t *testing.T) {
-	const extraDepth = 2
+const mateSlack = 4
+
+func mateDepths(moves int) (int, int) {
+	found := 2*moves - 1
+	return found, found + mateSlack
+}
+
+func firstExactDepth(reports []depthReport, want int, first []string) int {
+	for i, r := range reports {
+		if r.score == want && slices.Contains(first, r.best) {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+func TestMateInNIsExactByDepthTwoNPlusThreeAndStaysExactWithOneTableForTheSuite(t *testing.T) {
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
 	for _, row := range mateSuite {
-		found := 2*row.moves - 1
-		reportsTo(t, s, &reports, row.fen, "", found+extraDepth)
+		found, latest := mateDepths(row.moves)
+		reportsTo(t, s, &reports, row.fen, "", latest)
+		exactFrom := firstExactDepth(reports, Mate-found, row.first)
 		for i, r := range reports {
 			depth := i + 1
 			exact := r.score == Mate-found && slices.Contains(row.first, r.best)
-			if r.score > Mate-found || depth >= found && !exact {
-				t.Fatalf("%s depth %d: best %s scoring %d, want mate in %d by one of %v from depth %d and never sooner",
-					row.id, depth, r.best, r.score, row.moves, row.first, found)
+			if r.score > Mate-found || exactFrom == 0 || depth > exactFrom && !exact {
+				t.Fatalf("%s depth %d: best %s scoring %d, want mate in %d by one of %v by depth %d, "+
+					"never sooner, and kept once found", row.id, depth, r.best, r.score, row.moves, row.first, latest)
 			}
 		}
 	}
 }
 
+func firstProvenMateDepth(t *testing.T, fen string, depth int) int {
+	t.Helper()
+	var proven []bool
+	var s *Searcher
+	p := positionAfter(t, fen, "")
+	s = NewSearcher(func(info Info) { proven = append(proven, s.provenMate(&p, info.Score)) }, time.Now, testHashMB)
+	s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
+	return slices.Index(proven, true) + 1
+}
+
 func TestTimedSearchesMoveAtOnceOnEveryProvenMateOfTheSuite(t *testing.T) {
 	for _, row := range mateSuite {
-		found := 2*row.moves - 1
+		found, latest := mateDepths(row.moves)
+		proven := firstProvenMateDepth(t, row.fen, latest)
 		got := searchOnNodeClock(t, row.fen, moveTimeLimits(time.Hour, clockBase))
-		if got.Depth != found || got.Score != Mate-found || !slices.Contains(row.first, got.Best.String()) {
-			t.Errorf("%s: a timed search stops at depth %d, %v scoring %d; want depth %d, one of %v, mate in %d",
-				row.id, got.Depth, got.Best, got.Score, found, row.first, row.moves)
+		exact := got.Score == Mate-found && slices.Contains(row.first, got.Best.String())
+		if proven == 0 || got.Depth != proven || !exact {
+			t.Errorf("%s: a timed search stops at depth %d, %v scoring %d; want the first proven mate at depth %d, "+
+				"one of %v, mate in %d, by depth %d", row.id, got.Depth, got.Best, got.Score, proven, row.first,
+				row.moves, latest)
 		}
 	}
 }

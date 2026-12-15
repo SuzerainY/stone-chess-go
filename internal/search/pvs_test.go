@@ -16,6 +16,11 @@ func withoutTableOrNullMove(s *Searcher) {
 	}
 }
 
+func withoutTableNullMoveOrReductions(s *Searcher) {
+	withoutTableOrNullMove(s)
+	withoutReductions(s)
+}
+
 func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, alpha, beta int) int {
 	if depth == 0 {
 		return leaves.quiesce(p, ply, alpha, beta)
@@ -60,24 +65,26 @@ func pvsCases(t *testing.T) []pvsCase {
 }
 
 type searchedLine struct {
-	result Result
-	pv     []chess.Move
+	result     Result
+	pv         []chess.Move
+	reductions Reductions
 }
 
-func searchWithoutTableOrNullMove(p *board.Position, depth int) searchedLine {
+func searchWith(fixture func(*Searcher), p *board.Position, depth int) searchedLine {
 	var line searchedLine
 	s := NewSearcher(func(info Info) { line.pv = append(line.pv[:0], info.PV...) }, time.Now, testHashMB)
-	withoutTableOrNullMove(s)
+	fixture(s)
 	line.result = s.Search(p, &Limits{Depth: depth, Nodes: NoNodeLimit})
+	line.reductions = s.Reductions()
 	return line
 }
 
-func TestPVSScoresMatchPlainAlphaBetaWithoutTableOrNullMove(t *testing.T) {
+func TestPVSScoresMatchPlainAlphaBetaWithoutTableNullMoveOrReductions(t *testing.T) {
 	leaves := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	for _, c := range pvsCases(t) {
 		for depth := 1; depth <= c.deepest; depth++ {
 			p := c.position
-			got := searchWithoutTableOrNullMove(&p, depth).result.Score
+			got := searchWith(withoutTableNullMoveOrReductions, &p, depth).result.Score
 			if want := plainAlphaBeta(leaves, &p, depth, 0, -Infinity, Infinity); got != want {
 				t.Fatalf("%q depth %d: PVS scores %d, plain alpha-beta %d", p.FEN(), depth, got, want)
 			}
@@ -101,18 +108,41 @@ func leafValue(t *testing.T, leaves *Searcher, p *board.Position, depth int, pv 
 	return sign * leaves.quiesce(p, ply, -Infinity, Infinity), ply == depth
 }
 
-func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithoutTableOrNullMove(t *testing.T) {
+func principalVariationsAreWorthTheScoreAndReachTheDepth(
+	t *testing.T, fixture func(*Searcher), cases []pvsCase,
+) Reductions {
+	t.Helper()
 	leaves := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	for _, c := range pvsCases(t) {
+	var reductions Reductions
+	for i := range cases {
+		c := &cases[i]
 		for depth := 1; depth <= c.deepest; depth++ {
 			p := c.position
-			line := searchWithoutTableOrNullMove(&p, depth)
+			line := searchWith(fixture, &p, depth)
+			reductions.Add(&line.reductions)
 			value, ended := leafValue(t, leaves, &p, depth, line.pv)
 			if len(line.pv) == 0 || line.pv[0] != line.result.Best || value != line.result.Score || !ended {
 				t.Fatalf("%q depth %d: PV %v for best %v scoring %d leads to %d, ended %v",
 					c.position.FEN(), depth, line.pv, line.result.Best, line.result.Score, value, ended)
 			}
 		}
+	}
+	return reductions
+}
+
+func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithoutTableNullMoveOrReductions(t *testing.T) {
+	principalVariationsAreWorthTheScoreAndReachTheDepth(t, withoutTableNullMoveOrReductions, pvsCases(t))
+}
+
+func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithReductionsWithoutTableOrNullMove(t *testing.T) {
+	const deepest = 6
+	var cases []pvsCase
+	for _, fen := range suiteFENs {
+		cases = append(cases, pvsCase{positionAfter(t, fen, ""), deepest})
+	}
+	reductions := principalVariationsAreWorthTheScoreAndReachTheDepth(t, withoutTableOrNullMove, cases)
+	if reductions.FailedHigh == 0 || reductions.FailedHigh == reductions.Verified {
+		t.Fatalf("reductions %+v: the test needs verifications both failing high and failing low", reductions)
 	}
 }
 

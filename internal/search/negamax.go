@@ -53,9 +53,10 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevi
 		m := order.next(i)
 		u := p.Make(m)
 		scout := scoutBeta(i, alpha, beta)
-		score := -s.negamax(p, depth-1, ply+1, -scout, -alpha, m == pv)
-		if s.searchesAgain(score, scout, beta) {
-			score = s.searchAgain(p, depth, ply, alpha, beta, m == pv)
+		reduced := s.childDepth(p, order, i, depth, ply, alpha, beta)
+		score := -s.negamax(p, reduced, ply+1, -scout, -alpha, m == pv)
+		if s.searchesAgain(score, scout, beta, reduced < depth-1) {
+			score = s.searchAgain(p, depth, reduced, ply, alpha, beta, m == pv)
 		}
 		p.Unmake(m, u)
 		if s.aborted {
@@ -97,17 +98,29 @@ func scoutBeta(i, alpha, beta int) int {
 	return alpha + 1
 }
 
-func (s *Searcher) searchesAgain(score, scout, beta int) bool {
-	return score >= scout && score < beta && !s.aborted
+func (s *Searcher) searchesAgain(score, scout, beta int, reduced bool) bool {
+	return score >= scout && (score < beta || reduced) && !s.aborted
 }
 
 func zeroWindow(alpha, beta int) bool {
 	return beta-alpha == 1
 }
 
-func (s *Searcher) searchAgain(p *board.Position, depth, ply, alpha, beta int, onPrevious bool) int {
+func (s *Searcher) searchAgain(p *board.Position, depth, reduced, ply, alpha, beta int, onPrevious bool) int {
+	if reduced < depth-1 {
+		score := s.verifyReduction(p, depth, ply, alpha, onPrevious)
+		if !s.searchesAgain(score, alpha+1, beta, false) {
+			return score
+		}
+	}
 	score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, onPrevious)
 	s.researches.record(score, alpha)
+	return score
+}
+
+func (s *Searcher) verifyReduction(p *board.Position, depth, ply, alpha int, onPrevious bool) int {
+	score := -s.negamax(p, depth-1, ply+1, -alpha-1, -alpha, onPrevious)
+	s.reduced.record(score, alpha)
 	return score
 }
 
