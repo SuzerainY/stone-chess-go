@@ -21,6 +21,38 @@ func TestAMainSearchNodeKeepsWhetherItIsInCheckInItsFrame(t *testing.T) {
 	}
 }
 
+func TestAMainSearchNodeKeepsItsStaticEvaluationInItsFrameAndNoneInCheck(t *testing.T) {
+	const ply, stale = 3, 12345
+	for _, fen := range []string{middlegameFEN, checkedRootFEN} {
+		p := positionAfter(t, fen, "")
+		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s.frames[ply].eval = stale
+		s.negamax(&p, 1, ply, -Infinity, Infinity, false)
+		want := eval.Evaluate(&p)
+		if p.InCheck() {
+			want = noEval
+		}
+		if got := s.frames[ply].eval; got != want {
+			t.Errorf("%q: the frame holds the evaluation %d, want %d", fen, got, want)
+		}
+	}
+}
+
+func TestTheRootKeepsItsStaticEvaluationInTheFirstFrame(t *testing.T) {
+	p := positionAfter(t, middlegameFEN, "")
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s.Search(&p, &Limits{Depth: 1, Nodes: NoNodeLimit})
+	if got, want := s.frames[0].eval, eval.Evaluate(&p); got != want {
+		t.Fatalf("the root's frame holds the evaluation %d, want %d", got, want)
+	}
+}
+
+func TestNoEvaluationIsBelowEveryBeta(t *testing.T) {
+	if noEval >= -MateBound || noEval-reverseFutilityMargins[1] >= -Infinity+1 {
+		t.Fatalf("noEval %d is not below every beta a pruning rule can see", noEval)
+	}
+}
+
 func TestTheRootKeepsWhetherItIsInCheckInTheFirstFrame(t *testing.T) {
 	p := positionAfter(t, checkedRootFEN, "")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)

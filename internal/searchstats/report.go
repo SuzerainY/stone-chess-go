@@ -1,6 +1,7 @@
 package searchstats
 
 import (
+	"cmp"
 	"fmt"
 	"io"
 	"strconv"
@@ -32,6 +33,7 @@ func Write(w io.Writer, r *bench.Result) error {
 	fmt.Fprintf(&b, "reductions: %d moves reduced, %d verified at full depth, %d failing high, %s of those reduced\n",
 		r.Reductions.Reduced, r.Reductions.Verified, r.Reductions.FailedHigh,
 		share(r.Reductions.FailedHigh, r.Reductions.Reduced))
+	writePrunings(&b, &r.Prunings, r.Nodes)
 	b.WriteString(cutoffHeader)
 	var allSoFar, quietSoFar uint64
 	for slot := range search.CutoffSlots {
@@ -46,6 +48,19 @@ func Write(w io.Writer, r *bench.Result) error {
 		return fmt.Errorf("write report: %w", err)
 	}
 	return nil
+}
+
+func writePrunings(b *strings.Builder, p *search.Prunings, nodes uint64) {
+	var all uint64
+	var depths []string
+	for depth, n := range &p.ReverseFutility {
+		all += n
+		if n != 0 {
+			depths = append(depths, fmt.Sprintf("%d: %d", depth, n))
+		}
+	}
+	fmt.Fprintf(b, "reverse futility: %d nodes pruned, %s of nodes, by depth %s\n",
+		all, share(all, nodes), cmp.Or(strings.Join(depths, ", "), "none"))
 }
 
 func column(c *search.Cutoffs, slot int) [search.NumCutoffKinds + 1]uint64 {

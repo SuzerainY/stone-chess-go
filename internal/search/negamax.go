@@ -18,6 +18,10 @@ func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPre
 		return score
 	}
 	s.assess(p, ply)
+	if s.reverseFutilityPrunes(p, depth, ply, alpha, beta) {
+		s.prunings.ReverseFutility[depth]++
+		return beta
+	}
 	if score, cut := s.nullMove(p, depth, ply, alpha, beta); cut {
 		return score
 	}
