@@ -34,6 +34,7 @@ func Write(w io.Writer, r *bench.Result) error {
 		r.Reductions.Reduced, r.Reductions.Verified, r.Reductions.FailedHigh,
 		share(r.Reductions.FailedHigh, r.Reductions.Reduced))
 	writePrunings(&b, &r.Prunings, r.Nodes)
+	fmt.Fprintf(&b, "check extensions: %d nodes extended, %s of nodes\n", r.Extended, share(r.Extended, r.Nodes))
 	b.WriteString(cutoffHeader)
 	var allSoFar, quietSoFar uint64
 	for slot := range search.CutoffSlots {

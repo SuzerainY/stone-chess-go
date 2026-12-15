@@ -22,7 +22,7 @@ func legalMoves(p *board.Position) []chess.Move {
 	return append([]chess.Move(nil), list.Moves()...)
 }
 
-func childScore(p *board.Position, m chess.Move, depth, ply int) int {
+func childScore(p *board.Position, m chess.Move, depth, ply, iteration int) int {
 	u := p.Make(m)
 	defer p.Unmake(m, u)
 	if score, ok := terminal(p, ply+1); ok {
@@ -31,7 +31,7 @@ func childScore(p *board.Position, m chess.Move, depth, ply int) int {
 	if depth == 1 {
 		return -quiescenceOracle(p, ply+1)
 	}
-	return -minimax(p, depth-1, ply+1)
+	return -minimax(p, depth-1, ply+1, iteration)
 }
 
 func quiescenceOracle(p *board.Position, ply int) int {
@@ -39,27 +39,28 @@ func quiescenceOracle(p *board.Position, ply int) int {
 	if p.InCheck() {
 		best := mated(ply)
 		for _, m := range moves {
-			best = max(best, childScore(p, m, 1, ply))
+			best = max(best, childScore(p, m, 1, ply, 0))
 		}
 		return best
 	}
 	best := eval.Evaluate(p)
 	for _, m := range moves {
 		if isQuiescenceMove(p, m) {
-			best = max(best, childScore(p, m, 1, ply))
+			best = max(best, childScore(p, m, 1, ply, 0))
 		}
 	}
 	return best
 }
 
-func minimax(p *board.Position, depth, ply int) int {
+func minimax(p *board.Position, depth, ply, iteration int) int {
 	moves := legalMoves(p)
 	if len(moves) == 0 {
 		return noMoveScore(p, ply)
 	}
+	depth += extensionOf(p, ply, iteration)
 	best := -Infinity
 	for _, m := range moves {
-		best = max(best, childScore(p, m, depth, ply))
+		best = max(best, childScore(p, m, depth, ply, iteration))
 	}
 	return best
 }
@@ -78,7 +79,7 @@ func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 	for _, fen := range oracleFENs {
 		for depth := 1; depth <= deepest; depth++ {
 			p := positionAfter(t, fen, "")
-			want := minimax(&p, depth, 0)
+			want := minimax(&p, depth, 0, depth)
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 			if got := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit}); got.Score != want {
 				t.Fatalf("depth %d on %q scores %d, minimax gives %d", depth, fen, got.Score, want)
@@ -123,7 +124,7 @@ func TestNoLegalMoveScoresMateOrStalemate(t *testing.T) {
 
 func depthOneScore(t *testing.T, p *board.Position, uci string) int {
 	t.Helper()
-	return childScore(p, legalMove(t, p, uci), 1, 0)
+	return childScore(p, legalMove(t, p, uci), 1, 0, 1)
 }
 
 func TestTiedBestMovesKeepTheFirstSearched(t *testing.T) {

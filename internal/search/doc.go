@@ -188,6 +188,31 @@
 // move and reverse futility pruning off too, the search then scores exactly
 // as plain alpha-beta.
 //
+// The check extension searches the evasions of a main-search node in check at
+// the node's own depth instead of one ply less, so a check costs the side that
+// gives it one ply and the answer nothing. A series of checks, such as a
+// perpetual, is then seen in about half the depth, where quiescence, which
+// searches no quiet checks, would see none of it. fullDepth gives the depth of
+// every unreduced child, once per node, and the second search and the check of
+// a reduction use the same depth. Every check and every evasion counts, at PV
+// and zero-window nodes alike, because a perpetual has to beat alpha in a
+// scout. The root is not extended, and a depth-0 node stays a quiescence node,
+// which searches every evasion already. The extension applies only below ply
+// 2D in the iteration of depth D. Checks by one side alone end before that
+// limit: it stops the chains in which each evasion gives check in its turn,
+// which would otherwise cost no depth until MaxPly.
+//
+// A node's depth in the table is its own, without the extension, both when it
+// probes and when it stores: the probe runs before the node knows whether it
+// is in check. An entry stored beyond ply 2D can therefore stand in for a node
+// before it that would have been extended. It costs that node one extension
+// and never gives a false mate, and the next iteration asks for a deeper
+// entry. The variation can be longer than the iteration's depth, by one move
+// for each extended node on it. The extension prunes nothing, so the bound of
+// depth 2N+L+1 stands, with L still the deepest forward-pruning limit. With
+// the pruning and the table off, the search still scores exactly as plain
+// alpha-beta with the same extension.
+//
 // The root, and every node on the line of the previous iteration's variation,
 // orders that variation's move: that is the flag negamax passes down as
 // onPrevious, set for a child only when its move is the variation's move. It
@@ -227,34 +252,36 @@
 // because the null move restarts the clock and would hide the fifty-move
 // horizon and turn table cutoffs back on in its subtree; beta is not a mate
 // score; the side to move has a piece besides its king and pawns, since in a
-// pawn ending passing is often better than any move (zugzwang); and its
+// pawn ending passing can be better than any move (zugzwang); and its
 // static evaluation, from the node's frame, is at least beta, which in check,
 // at noEval, it never is. A mate found after passing is not a proof, so such
 // a score fails high at beta. A null-move cutoff stores nothing in the table.
 //
-// Each search counts its main search's beta cutoffs, quiescence's excluded,
-// by the kind of the move that cut and by its place in the node's order, from
-// 0, with every place from CutoffSlots-1 on counted in the last slot. The
-// kind is read from the move's order key and the board: the table's move or
-// the previous variation's, whatever it is; another capture or promotion;
-// another quiet move. The count is one increment at a cutoff, and Cutoffs
-// returns it after the search, for the searchstats tool. Search clears it
-// when it starts, as it clears the node count, and Result does not carry it:
-// play needs only the move. Researches likewise counts the second searches
-// and those of them that failed low, at or below alpha, after their scout
-// beat it: the table and the null move make the two searches see different
-// trees. Reductions counts the moves reduced, the full-depth searches that
-// checked a reduced move that beat alpha, and those of them that beat alpha
-// again, so the reduction was wrong. Prunings counts the nodes reverse
-// futility pruning cut, by their depth.
+// Each search counts its main search's beta cutoffs, quiescence's excluded, by
+// the kind of the move that cut and by its place in the node's order, from 0,
+// with every place from CutoffSlots-1 on counted in the last slot. The kind is
+// read from the move's order key and the board: the table's move or the
+// previous variation's, whatever it is; another capture or promotion; another
+// quiet move. The count is one increment at a cutoff, and Cutoffs returns it
+// after the search, for the searchstats tool. Search clears it when it starts,
+// as it clears the node count, and Result does not carry it: play needs only
+// the move. Researches likewise counts the second searches and those of them
+// that failed low, at or below alpha, after their scout beat it: the table and
+// the null move make the two searches see different trees. Reductions counts
+// the moves reduced, the full-depth searches that checked a reduced move that
+// beat alpha, and those of them that beat alpha again, so the reduction was
+// wrong. Prunings counts the nodes reverse futility pruning cut, by their
+// depth, and Extended the nodes whose evasions the check extension searched a
+// ply deeper.
 //
-// The variation is kept in a triangular table: when a move raises alpha,
-// the child's line is copied up behind it. Quiescence nodes add nothing to
-// it. A transposition-table cutoff ends a line early, so a reported variation
-// can be shorter than the depth: PV nodes take table cutoffs as every other
-// node does. Nothing else ends a line before the depth but a node with no
-// move, a draw or the ply limit, and never a scout's score, since only a
-// move searched with the node's own window raises alpha inside it.
+// The variation is kept in a triangular table: when a move raises alpha, the
+// child's line is copied up behind it. Quiescence nodes add nothing to it. A
+// transposition-table cutoff ends a line early, so a reported variation can be
+// shorter than the depth: PV nodes take table cutoffs as every other node
+// does. Nothing else ends a line before the depth, counted with the extensions
+// on it, but a node with no move, a draw or the ply limit, and never a scout's
+// score, since only a move searched with the node's own window raises alpha
+// inside it.
 //
 // Search deepens one ply at a time up to Limits.Depth, at most MaxPly.
 // Depth 1 always completes. From depth 2 on, a node limit is checked at
@@ -335,7 +362,7 @@
 //     away than the fifty-move rule allows from this clock, or when
 //     board's Repeated says the position occurred before: its score may have
 //     been found on a path where the repetition did not exist. Without this a
-//     perpetual check scored as lost at depth 5, through the root's own entry
+//     perpetual check scored as lost, through the root's own entry
 //     reached again in the tree. The entry's move is still ordered first;
 //   - after the move loop the node stores its best move and score, with the
 //     bound taken from the alpha it was called with: no move above that alpha

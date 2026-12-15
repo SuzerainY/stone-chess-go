@@ -9,11 +9,12 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-func TestWriteGivesTheSecondSearchesTheReductionsThePruningsAndEachMovesCutoffs(t *testing.T) {
+func TestWriteGivesTheSecondSearchesTheReductionsThePruningsTheExtensionsAndEachMovesCutoffs(t *testing.T) {
 	r := bench.Result{
 		Nodes:      1000,
 		Researches: search.Researches{Searched: 20, FailedLow: 3},
 		Reductions: search.Reductions{Reduced: 400, Verified: 30, FailedHigh: 12},
+		Extended:   25,
 	}
 	r.Prunings.ReverseFutility[1], r.Prunings.ReverseFutility[6] = 40, 10
 	r.Cutoffs[search.HashMoveCutoff][0] = 5
@@ -31,14 +32,15 @@ func TestWriteGivesTheSecondSearchesTheReductionsThePruningsAndEachMovesCutoffs(
 		2: "reductions: 400 moves reduced, 30 verified at full depth, 12 failing high, " +
 			"3.00% of those reduced",
 		3:                      "reverse futility: 50 nodes pruned, 5.00% of nodes, by depth 1: 40, 6: 10",
-		4:                      strings.TrimSuffix(cutoffHeader, "\n"),
-		5:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
-		6:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
-		7:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
-		4 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
+		4:                      "check extensions: 25 nodes extended, 2.50% of nodes",
+		5:                      strings.TrimSuffix(cutoffHeader, "\n"),
+		6:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
+		7:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
+		8:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
+		5 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
 	}
-	if len(lines) != 5+search.CutoffSlots {
-		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 5+search.CutoffSlots, out.String())
+	if len(lines) != 6+search.CutoffSlots {
+		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 6+search.CutoffSlots, out.String())
 	}
 	for i, line := range want {
 		if lines[i] != line {

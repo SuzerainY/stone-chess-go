@@ -86,12 +86,9 @@ func TestPrincipalVariationIsLegalAndStartsWithTheBestMove(t *testing.T) {
 		s := NewSearcher(func(info Info) { line = append(line[:0], info.PV...) }, time.Now, testHashMB)
 		p := positionAfter(t, fen, "")
 		got := s.Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
-		if len(line) == 0 || len(line) > got.Depth || line[0] != got.Best {
-			t.Fatalf("%q: PV %v for best %v at depth %d", fen, line, got.Best, got.Depth)
-		}
 		replay := positionAfter(t, fen, "")
-		for _, m := range line {
-			replay.Make(legalMove(t, &replay, m.String()))
+		if left := depthLeftAfter(t, &replay, got.Depth, line); len(line) == 0 || left < 0 || line[0] != got.Best {
+			t.Fatalf("%q: PV %v for best %v at depth %d leaves %d plies", fen, line, got.Best, got.Depth, left)
 		}
 	}
 }
@@ -244,10 +241,10 @@ func BenchmarkSearch(b *testing.B) {
 
 func TestPerpetualCheckScoresADrawOnceTheRepetitionIsInTheTree(t *testing.T) {
 	const fen = "5r1k/8/6Q1/8/8/3K4/1p6/q7 w - - 0 1"
-	if got := searchTo(t, fen, "", 4); got.Score >= Draw {
-		t.Fatalf("at depth 4, before the repetition is visible, White scores %d, want below a draw", got.Score)
+	if got := searchTo(t, fen, "", 2); got.Score >= Draw {
+		t.Fatalf("at depth 2, before the repetition is visible, White scores %d, want below a draw", got.Score)
 	}
-	for _, depth := range []int{5, 6} {
+	for _, depth := range []int{3, 4} {
 		if got := searchTo(t, fen, "", depth); got.Best.String() != "g6h6" || got.Score != Draw {
 			t.Fatalf("at depth %d the best move is %v scoring %d, want the checking g6h6 scoring a draw",
 				depth, got.Best, got.Score)

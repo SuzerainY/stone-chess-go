@@ -131,7 +131,7 @@ func childDepthOf(t *testing.T, s *Searcher, c *childDepthCase) int {
 	}
 	child := positionAfter(t, c.childFEN, "")
 	s.frames[ply].inCheck = c.inCheck
-	return s.childDepth(&child, orderWithKeyAt(c.move, c.key), c.move, c.depth, ply, alpha, beta)
+	return s.childDepth(&child, orderWithKeyAt(c.move, c.key), c.move, c.depth, c.depth-1, ply, alpha, beta)
 }
 
 func TestReducedDepthFollowsTheTableTheNodeAndTheMove(t *testing.T) {

@@ -22,7 +22,7 @@ func withoutPruning(s *Searcher) {
 	withoutReverseFutility(s)
 }
 
-func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, alpha, beta int) int {
+func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, iteration, alpha, beta int) int {
 	if depth == 0 {
 		return leaves.quiesce(p, ply, alpha, beta)
 	}
@@ -33,10 +33,11 @@ func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, alpha, beta
 	if len(moves) == 0 {
 		return noMoveScore(p, ply)
 	}
+	full := depth - 1 + extensionOf(p, ply, iteration)
 	best := -Infinity
 	for _, m := range moves {
 		u := p.Make(m)
-		score := -plainAlphaBeta(leaves, p, depth-1, ply+1, -beta, -alpha)
+		score := -plainAlphaBeta(leaves, p, full, ply+1, iteration, -beta, -alpha)
 		p.Unmake(m, u)
 		best, alpha = max(best, score), max(alpha, score)
 		if alpha >= beta {
@@ -89,7 +90,7 @@ func TestPVSScoresMatchPlainAlphaBetaWithoutPruning(t *testing.T) {
 		for depth := 1; depth <= c.deepest; depth++ {
 			p := c.position
 			got := searchWith(withoutPruning, &p, depth).result.Score
-			if want := plainAlphaBeta(leaves, &p, depth, 0, -Infinity, Infinity); got != want {
+			if want := plainAlphaBeta(leaves, &p, depth, 0, depth, -Infinity, Infinity); got != want {
 				t.Fatalf("%q depth %d: PVS scores %d, plain alpha-beta %d", p.FEN(), depth, got, want)
 			}
 		}
@@ -98,9 +99,7 @@ func TestPVSScoresMatchPlainAlphaBetaWithoutPruning(t *testing.T) {
 
 func leafValue(t *testing.T, leaves *Searcher, p *board.Position, depth int, pv []chess.Move) (int, bool) {
 	t.Helper()
-	for _, m := range pv {
-		p.Make(legalMove(t, p, m.String()))
-	}
+	left := depthLeftAfter(t, p, depth, pv)
 	sign := 1 - 2*(len(pv)%2)
 	ply := len(pv)
 	if score, done := terminal(p, ply); done {
@@ -109,7 +108,7 @@ func leafValue(t *testing.T, leaves *Searcher, p *board.Position, depth int, pv 
 	if moves := legalMoves(p); len(moves) == 0 {
 		return sign * noMoveScore(p, ply), true
 	}
-	return sign * leaves.quiesce(p, ply, -Infinity, Infinity), ply == depth
+	return sign * leaves.quiesce(p, ply, -Infinity, Infinity), left == 0
 }
 
 func principalVariationsAreWorthTheScoreAndReachTheDepth(
@@ -166,24 +165,22 @@ const (
 
 func howTheLineEnds(t *testing.T, s *Searcher, p *board.Position, depth int, pv []chess.Move) lineEnd {
 	t.Helper()
-	for _, m := range pv {
-		p.Make(legalMove(t, p, m.String()))
-	}
-	if len(pv) == depth {
+	left := depthLeftAfter(t, p, depth, pv)
+	if left == 0 {
 		return endsAtTheDepth
 	}
 	if _, done := terminal(p, len(pv)); done || len(legalMoves(p)) == 0 {
 		return endsAtATerminalNode
 	}
-	if s.tt.probe(p.Key()).depth() >= depth-len(pv) {
+	if s.tt.probe(p.Key()).depth() >= left {
 		return endsAtATableEntry
 	}
 	return endsUnexplained
 }
 
 func TestPrincipalVariationIsLegalAndEndsEarlyOnlyAtATableEntryOrATerminalNode(t *testing.T) {
-	const shallowest, deepest = 4, 6
-	cases := append(pvsCases(t), pvsCase{position: positionAfter(t, perpetualFEN, "")})
+	const shallowest, deepest = 4, 7
+	cases := append(pvsCases(t), pvsCase{position: positionAfter(t, perpetualAgainstAnExtraQueenFEN, "")})
 	var ends [endsUnexplained + 1]int
 	for _, c := range cases {
 		for depth := shallowest; depth <= deepest; depth++ {

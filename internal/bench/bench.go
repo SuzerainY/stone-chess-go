@@ -17,6 +17,7 @@ type Result struct {
 	Researches search.Researches
 	Reductions search.Reductions
 	Prunings   search.Prunings
+	Extended   uint64
 }
 
 func Run(hashMB int) (Result, error) {
@@ -43,6 +44,7 @@ func (r *Result) addCounts(s *search.Searcher) {
 	r.Researches.Add(&researches)
 	r.Reductions.Add(&reductions)
 	r.Prunings.Add(&prunings)
+	r.Extended += s.Extended()
 }
 
 func ignoreInfo(search.Info) {}
