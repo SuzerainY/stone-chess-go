@@ -321,9 +321,9 @@ profile_steps="go test -c -trimpath -o $run_dir/build/bench.test ./internal/benc
 bench.test -test.list ^BenchmarkRun\$
 sleep 10
 sleep 10
-bench.test -test.run ^\$ -test.bench ^BenchmarkRun\$ -test.benchtime 60x -test.cpuprofile $run_dir/build/recording.pgo
+bench.test -test.run ^\$ -test.bench ^BenchmarkRun\$ -test.benchtime 20s -test.cpuprofile $run_dir/build/recording.pgo
 $stone_build"
-holds "Stone's profile is recorded at idle from 60 bench runs, then Stone is built from it for x86-64-v3" \
+holds "Stone's profile is recorded at idle from 20 s of bench runs, then Stone is built from it for x86-64-v3" \
     '[ "$(grep -v "^go env " "$FAKE_LOG" | head -n 6)" = "$profile_steps" ]'
 holds "the run keeps the profile of Stone's commit" '[ "$(cat "$profile")" = "profile of 100" ]'
 holds "the Stone built is the one from that profile" \
@@ -331,9 +331,9 @@ holds "the Stone built is the one from that profile" \
 holds "the recording and the bench test binary are not left behind" \
     '[ ! -e "$run_dir/build/recording.pgo" ] && [ ! -e "$run_dir/build/bench.test" ]'
 holds "the profile's note records its bench runs, the load and the time" 'grep -Eqx \
-    "stone-$stone_short\.pgo: 60 bench runs at 0\.00 busy cores, recorded [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z" \
+    "stone-$stone_short\.pgo: 20 s of bench runs at 0\.00 busy cores, recorded [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z" \
     "$profile.txt"'
-holds "the profile's note is printed" 'grep -Fq "PGO profile stone-$stone_short.pgo: 60 bench runs at 0.00 busy cores" \
+holds "the profile's note is printed" 'grep -Fq "PGO profile stone-$stone_short.pgo: 20 s of bench runs at 0.00 busy cores" \
     "$tmp/output"'
 argument "the gauntlet tool is built from HEAD" \
     "go build -trimpath -o $run_dir/build/gauntlet-$tool_short ./cmd/gauntlet GOAMD64=v3"
@@ -367,9 +367,9 @@ holds "identity.txt names the conditions" 'grep -Fxq "tc 75+0.6" "$run_dir/alpha
     grep -Fxq "concurrency 7" "$run_dir/alpha/identity.txt" && grep -Fxq "seed 2700" "$run_dir/alpha/identity.txt"'
 holds "identity.txt names the files by SHA-256" \
     '[ "$(grep -Ec "^(stone|profile|engines|book|fastchess)-sha256 [0-9a-f]{64}$" "$run_dir/alpha/identity.txt")" -eq 5 ]'
-holds "identity.txt names the kept profile by its SHA-256 and its bench runs" \
+holds "identity.txt names the kept profile by its SHA-256 and its bench time" \
     'grep -Fxq "profile-sha256 $(digest "$profile")" "$run_dir/alpha/identity.txt" &&
-    grep -Fxq "profile-runs 60" "$run_dir/alpha/identity.txt"'
+    grep -Fxq "profile-seconds 20" "$run_dir/alpha/identity.txt"'
 holds "block.txt records the start and end in UTC" '[ "$(grep -Ec \
     "^(start|end) [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$" "$run_dir/alpha/block.txt")" -eq 2 ]'
 holds "block.txt records an idle machine at both checks" \
@@ -407,9 +407,9 @@ run 2 "a changed profile is refused" "different identity" $(routine)
 holds "a changed profile is named in the refusal" 'grep -q "^[<>] profile-sha256 " "$tmp/output"'
 holds "a changed profile plays no game" '[ "$(played)" -eq 0 ]'
 cp "$tmp/kept.pgo" "$profile"
-PGO_RUNS=5 run 2 "another PGO_RUNS is refused when the run keeps a profile" \
-    "records 60 bench runs, not 5 bench runs; resume the run as it started" $(routine)
-holds "another PGO_RUNS records no profile and plays no game" \
+PGO_SECONDS=5 run 2 "another PGO_SECONDS is refused when the run keeps a profile" \
+    "records 20 s of bench runs, not 5 s of bench runs; resume the run as it started" $(routine)
+holds "another PGO_SECONDS records no profile and plays no game" \
     '! grep -q -- -test.cpuprofile "$FAKE_LOG" && [ "$(played)" -eq 0 ] && [ "$(cat "$profile")" = "profile of 100" ]'
 
 printf '{"event":"tournament_finished","reason":"interrupted"}\n' > "$run_dir/beta-one/events.ndjson"
@@ -428,12 +428,12 @@ fresh 0 "an exit gauntlet passes" "^PASS$" --size exit "$tmp/fastchess" "$tmp/bo
 option "an exit block is 200 pairs" -rounds 200
 holds "identity.txt names the exit size" 'grep -Fxq "size exit, 200 pairs per anchor" "$run_dir/alpha/identity.txt"'
 
-PGO_RUNS=5 fresh 0 "PGO_RUNS sets the profile's bench runs" "^PASS$" $(routine)
-holds "the profile is recorded from PGO_RUNS bench runs" '[ "$(grep -c -- "-test.benchtime 5x" "$FAKE_LOG")" -eq 1 ]'
-holds "identity.txt names PGO_RUNS as the profile's bench runs" 'grep -Fxq "profile-runs 5" "$run_dir/alpha/identity.txt"'
-PGO_RUNS=0 fresh 2 "a PGO_RUNS that is not a positive number is refused" \
+PGO_SECONDS=5 fresh 0 "PGO_SECONDS sets the profile's bench time" "^PASS$" $(routine)
+holds "the profile is recorded for PGO_SECONDS of bench runs" '[ "$(grep -c -- "-test.benchtime 5s" "$FAKE_LOG")" -eq 1 ]'
+holds "identity.txt names PGO_SECONDS as the profile's bench time" 'grep -Fxq "profile-seconds 5" "$run_dir/alpha/identity.txt"'
+PGO_SECONDS=0 fresh 2 "a PGO_SECONDS that is not a positive whole number is refused" \
     "Stone's PGO profile could not be recorded; no game was played" $(routine)
-holds "a refused PGO_RUNS is named" 'grep -Fq "PGO_RUNS is \"0\"; it must be a positive number" "$tmp/output"'
+holds "a refused PGO_SECONDS is named" 'grep -Fq "PGO_SECONDS is \"0\"; it must be a positive whole number" "$tmp/output"'
 fresh 2 "a Stone commit without BenchmarkRun is refused" "has no BenchmarkRun in internal/bench to profile" \
     --size routine "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" ancient "$run_dir"
 holds "a Stone commit without BenchmarkRun is never built" '! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ]'
@@ -446,7 +446,7 @@ echo 0 > "$FAKE_LOADS"
 rm -rf "$run_dir"
 mkdir -p "$run_dir/build"
 echo "cut short" > "$run_dir/build/recording.pgo"
-echo "stone-$stone_short.pgo: 60 bench runs at 0.00 busy cores, recorded 2026-01-01T00:00:00Z" > "$profile.txt"
+echo "stone-$stone_short.pgo: 20 s of bench runs at 0.00 busy cores, recorded 2026-01-01T00:00:00Z" > "$profile.txt"
 run 0 "a profile whose recording was cut short is recorded again" "^PASS$" $(routine)
 holds "the profile recorded again replaces what was cut short" \
     '[ "$(cat "$profile")" = "profile of 100" ] && [ ! -e "$run_dir/build/recording.pgo" ] &&
@@ -464,20 +464,20 @@ holds "the profile's note names the committed profile" \
     '[ "$(cat "$profile.txt")" = "stone-$stone_short.pgo: the committed cmd/stone/default.pgo, as shipped" ]'
 holds "the note is printed" 'grep -Fxq "PGO profile stone-$stone_short.pgo: the committed cmd/stone/default.pgo, as shipped" \
     "$tmp/output"'
-holds "identity.txt names the committed profile by its SHA-256 and records profile-runs committed" \
+holds "identity.txt names the committed profile by its SHA-256 and records profile-seconds committed" \
     'grep -Fxq "profile-sha256 $(digest "$profile")" "$run_dir/alpha/identity.txt" &&
-    grep -Fxq "profile-runs committed" "$run_dir/alpha/identity.txt"'
+    grep -Fxq "profile-seconds committed" "$run_dir/alpha/identity.txt"'
 run 0 "a release run resumes with --release" "^gauntlet: block alpha is valid; skipped$" --size routine --release \
     "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 "$run_dir"
 argument "a resumed release run rebuilds Stone as shipped" "$release_build"
 run 2 "a release run resumed without --release is refused" \
-    "records the committed cmd/stone/default.pgo, not 60 bench runs; resume the run as it started" $(routine)
+    "records the committed cmd/stone/default.pgo, not 20 s of bench runs; resume the run as it started" $(routine)
 holds "a refused change of mode records no profile, builds no Stone and plays no game" \
     '! grep -q -- -test.cpuprofile "$FAKE_LOG" && ! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ] &&
     [ "$(cat "$profile")" = "committed profile of 100" ]'
 fresh 0 "a fresh run for the change of mode" "^PASS$" $(routine)
 run 2 "a fresh run resumed with --release is refused" \
-    "records 60 bench runs, not the committed cmd/stone/default.pgo; resume the run as it started" --release $(routine)
+    "records 20 s of bench runs, not the committed cmd/stone/default.pgo; resume the run as it started" --release $(routine)
 holds "a refused --release keeps the fresh profile, builds no Stone and plays no game" \
     '! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ] && [ "$(cat "$profile")" = "profile of 100" ]'
 fresh 2 "a release gauntlet refuses a commit without a committed profile" \
