@@ -140,6 +140,8 @@
 // helper costs more than the compiler's profile-guided inlining budget, so it
 // would add a call at every node. The second search, which also counts
 // itself, is a helper: it runs at about one node in a thousand on the bench.
+// Generating and ordering a node's moves is a helper too, orderMoves, called
+// once per node rather than once per move.
 //
 // The root, and every node on the line of the previous iteration's variation,
 // orders that variation's move: that is the flag negamax passes down as
