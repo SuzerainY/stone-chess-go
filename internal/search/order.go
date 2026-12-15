@@ -81,6 +81,10 @@ func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove ch
 	}
 }
 
+func (o *moveOrder) key(i int) int {
+	return int(o.entries[i]>>keyShift) - keyBias
+}
+
 func (o *moveOrder) searched(i int) chess.Move {
 	return chess.Move(o.entries[i])
 }

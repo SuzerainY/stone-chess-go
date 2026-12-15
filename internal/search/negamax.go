@@ -71,6 +71,7 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPV bo
 		alpha, bestMove = score, m
 		s.pv.update(ply, m)
 		if alpha >= beta {
+			s.cutoffs.count(p, order, i)
 			s.learnCutoff(p, order, i, depth, ply)
 			break
 		}

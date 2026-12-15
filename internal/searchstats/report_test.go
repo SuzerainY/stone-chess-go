@@ -1,0 +1,63 @@
+package searchstats
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/internal/bench"
+	"github.com/SuzerainY/stone-chess-go/internal/search"
+)
+
+func TestWriteGivesEachMoveItsCutoffsAndCumulativeShares(t *testing.T) {
+	r := bench.Result{Nodes: 1000}
+	r.Cutoffs[search.HashMoveCutoff][0] = 5
+	r.Cutoffs[search.NoisyCutoff][0] = 2
+	r.Cutoffs[search.QuietCutoff][1] = 2
+	r.Cutoffs[search.QuietCutoff][search.CutoffSlots-1] = 1
+	var out strings.Builder
+	if err := Write(&out, &r); err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
+	want := map[int]string{
+		0:                      "bench: 1000 nodes, 10 beta cutoffs in the main search",
+		1:                      strings.TrimSuffix(cutoffHeader, "\n"),
+		2:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
+		3:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
+		4:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
+		1 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
+	}
+	if len(lines) != 2+search.CutoffSlots {
+		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 2+search.CutoffSlots, out.String())
+	}
+	for i, line := range want {
+		if lines[i] != line {
+			t.Errorf("line %d is %q, want %q", i, lines[i], line)
+		}
+	}
+}
+
+func TestSharesOfNoCutoffsAreBlank(t *testing.T) {
+	var out strings.Builder
+	if err := Write(&out, &bench.Result{}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "\n1\t0\t0\t0\t0\t-\t-\n") {
+		t.Fatalf("a report without cutoffs reads:\n%s", out.String())
+	}
+}
+
+type failingWriter struct{}
+
+var errWrite = errors.New("disk full")
+
+func (failingWriter) Write([]byte) (int, error) {
+	return 0, errWrite
+}
+
+func TestWriteReturnsTheWritersError(t *testing.T) {
+	if err := Write(failingWriter{}, &bench.Result{}); !errors.Is(err, errWrite) {
+		t.Fatalf("a failing writer gives %v, want %v", err, errWrite)
+	}
+}

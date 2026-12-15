@@ -19,7 +19,8 @@ func TestString(t *testing.T) {
 }
 
 func TestNPSWithZeroElapsedIsFinite(t *testing.T) {
-	if got, want := (Result{Nodes: 10}).NPS(), uint64(10_000_000_000); got != want {
+	r := Result{Nodes: 10}
+	if got, want := r.NPS(), uint64(10_000_000_000); got != want {
 		t.Fatalf("NPS() = %d, want %d", got, want)
 	}
 }
@@ -38,18 +39,21 @@ func TestEveryPositionParsesAndHasALabel(t *testing.T) {
 	}
 }
 
-func freshSearcherNodes(t *testing.T) uint64 {
+func freshSearcherResult(t *testing.T) Result {
 	t.Helper()
 	boards, err := parsePositions()
 	if err != nil {
 		t.Fatal(err)
 	}
-	var nodes uint64
+	var r Result
 	for i := range boards {
 		limits := search.Limits{Depth: Depth, Nodes: search.NoNodeLimit}
-		nodes += search.NewSearcher(ignoreInfo, time.Now, search.DefaultHashMB).Search(&boards[i], &limits).Nodes
+		s := search.NewSearcher(ignoreInfo, time.Now, search.DefaultHashMB)
+		r.Nodes += s.Search(&boards[i], &limits).Nodes
+		cutoffs := s.Cutoffs()
+		r.Cutoffs.Add(&cutoffs)
 	}
-	return nodes
+	return r
 }
 
 func TestBenchCountIsTheFingerprint(t *testing.T) {
@@ -62,8 +66,13 @@ func TestBenchCountIsTheFingerprint(t *testing.T) {
 		t.Fatalf("bench counts %d and %d nodes, want %d on every run and machine",
 			first.Nodes, second.Nodes, fingerprint)
 	}
-	if fresh := freshSearcherNodes(t); fresh != fingerprint {
-		t.Fatalf("a fresh Searcher per position counts %d nodes, want the reused Searcher's %d", fresh, fingerprint)
+	fresh := freshSearcherResult(t)
+	if fresh.Nodes != fingerprint {
+		t.Fatalf("a fresh Searcher per position counts %d nodes, want the reused Searcher's %d",
+			fresh.Nodes, fingerprint)
+	}
+	if fresh.Cutoffs != first.Cutoffs || first.Cutoffs != second.Cutoffs {
+		t.Fatal("the cutoff counts differ between runs or from a fresh Searcher per position")
 	}
 }
 

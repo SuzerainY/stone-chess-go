@@ -45,6 +45,7 @@ type Searcher struct {
 	previous  previousPV
 	undo      [MaxPly]board.Undo
 	history   historyTable
+	cutoffs   Cutoffs
 	tt        table
 }
 
@@ -71,6 +72,7 @@ func (s *Searcher) Stop() {
 
 func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
+	s.cutoffs = Cutoffs{}
 	s.clearKillers()
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()
