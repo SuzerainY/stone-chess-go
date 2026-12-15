@@ -9,9 +9,9 @@
 // with their share of the nodes and how many of them then failed low. It
 // writes the late move reductions: the moves reduced, how many of them beat
 // alpha and were searched again at full depth, how many of those beat alpha
-// again, and that last count's share of the moves reduced. Then it writes the
-// distribution of the main search's beta cutoffs, summed over the
-// positions. Quiescence
+// again, and that last count's share of the moves reduced. It writes the nodes
+// that reverse futility pruning cut, by depth. Then it writes the distribution
+// of the main search's beta cutoffs, summed over the positions. Quiescence
 // cutoffs are not counted. A row is the position in the node's move order of
 // the move that cut, from 1; the last row gathers every later move. The
 // columns are the move's kind: the table's move or the previous variation's,
