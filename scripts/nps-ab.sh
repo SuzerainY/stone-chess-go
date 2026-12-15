@@ -242,7 +242,7 @@ echo "Machine: $(cpu_name | sed 's/[[:space:]]*$//'), $(os_build), power plan $(
 repeated=$(for name in $names; do eval "printf '%s %s runs, ' $name \$repeats_$name"; done | sed 's/, $//')
 method="one warm-up round sets the repeats, then $rounds paired rounds, each taking one sample of every build, the order"
 method="$method reversed every other round; a sample repeats the bench to last at least $min_sample_seconds s: $repeated"
-[ "$fresh" -eq 0 ] || method="$method; fresh PGO profiles of $wb_profile_runs bench runs, recorded at idle"
+[ "$fresh" -eq 0 ] || method="$method; fresh PGO profiles of $wb_profile_length, recorded at idle"
 echo "Method: $method"
 for name in $names; do
     set -- $(stats "$name")

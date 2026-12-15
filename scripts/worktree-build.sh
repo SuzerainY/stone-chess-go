@@ -1,6 +1,7 @@
 # Sourced by the match scripts: builds a commit in a temporary git worktree for x86-64-v3, with a fresh PGO profile or a kept one on request, records a commit's profile, reads its bench, hashes files and makes paths absolute.
 
-wb_profile_runs=${PGO_RUNS:-60}
+wb_profile_seconds=${PGO_SECONDS:-20}
+wb_profile_length="$wb_profile_seconds s of bench runs"
 
 build_ref() {
     open_tree "$1" "$4" || return 1
@@ -35,9 +36,9 @@ build_tree() {
 }
 
 record_profile() {
-    case $wb_profile_runs in
+    case $wb_profile_seconds in
         '' | 0 | *[!0-9]*)
-            echo "build: PGO_RUNS is \"$wb_profile_runs\"; it must be a positive number of bench runs" >&2
+            echo "build: PGO_SECONDS is \"$wb_profile_seconds\"; it must be a positive whole number of seconds" >&2
             return 1
             ;;
     esac
@@ -56,7 +57,7 @@ profile_bench() {
     }
     wait_until_idle || return 1
     (cd "$1/internal/bench" && "$wb_bench_test" -test.run '^$' -test.bench '^BenchmarkRun$' \
-        -test.benchtime "${wb_profile_runs}x" -test.cpuprofile "$2" > /dev/null)
+        -test.benchtime "${wb_profile_seconds}s" -test.cpuprofile "$2" > /dev/null)
 }
 
 bench_nodes() {
