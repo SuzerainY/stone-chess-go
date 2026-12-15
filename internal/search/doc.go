@@ -175,18 +175,18 @@
 // reduced child is searched at depth - 1 - r, but never below depth 1, so a
 // reduced move never drops into quiescence. Nothing else changes r.
 //
-// A reduced move climbs a ladder. Its first search uses the scout's window
-// at the reduced depth. If that fails low, it stands. If it beats alpha, even
-// at or above beta, the score is not trusted: the move is searched again at
-// full depth with a zero window at alpha, so a reduced search never causes a
-// cutoff or raises alpha. At a PV node, a move that then scores inside the
-// window is searched with the node's window, as an unreduced scout is. Each
-// step runs only when the search before it was not interrupted, so the node
-// limit stays exact. The final mating move gives check, so it is never
-// reduced. The Searcher reads the table through a pointer, which tests set to
-// an all-zero table to search with no reductions: with the table, the null
-// move, reverse futility pruning and late move pruning off too, the search
-// then scores exactly as plain alpha-beta.
+// A reduced move climbs a ladder. Its first search uses the scout's window at
+// the reduced depth. If that fails low, it stands. If it beats alpha, even at
+// or above beta, the score is not trusted: the move is searched again at full
+// depth with a zero window at alpha, so a reduced search never causes a cutoff
+// or raises alpha. At a PV node, a move that then scores inside the window is
+// searched with the node's window, as an unreduced scout is. Each step runs
+// only when the search before it was not interrupted, so the node limit stays
+// exact. The final mating move gives check, so it is never reduced. The
+// Searcher reads the table through a pointer, which tests set to an all-zero
+// table to search with no reductions: with the table, the null move, reverse
+// futility pruning, late move pruning and SEE pruning off too, the search then
+// scores exactly as plain alpha-beta.
 //
 // Late move pruning (LMP) skips the quiet moves left once a node has searched
 // enough of them: 3 + depth squared, so 4, 7, 12 and 19 at depths 1 to 4, and
@@ -202,18 +202,30 @@
 // node: where nothing is pruned it is neverLate, more than any position has
 // moves.
 //
-// skipLateQuiets runs at most once at a node, when the count is reached. It
-// drops every late move from the node's order in one pass and shortens it, so
-// the loop goes on with the moves that are left, the order holds exactly the
-// moves searched, and a cutoff by a later check penalises no skipped move in
-// the history. It drops moves before they are made, so it asks board's
-// QuietMoveChecks, not the position after Make, which moves give check. The
-// node returns its best score as usual and stores it as an upper bound. A
-// skipped quiet move can delay a mate or hide it. LMP leaves L at 6, reverse
-// futility pruning's limit, since its own deepest depth is 4, and the mate
-// suite still meets the bound above. The suite's mates are in at most 3 moves,
-// so it shows nothing about longer ones. The Searcher reads the counts through
-// a pointer, which tests set to a table of neverLate to turn the rule off.
+// SEE pruning skips a capture whose static exchange evaluation is below -100
+// per ply of depth, at depths 1 to 4 and never deeper. It applies at the same
+// nodes as LMP and under the same guard on the best score, so the first move
+// is always searched, even a losing capture. A capture that gives check,
+// directly or by uncovering one, is never skipped. No promotion or en passant
+// capture needs a guard of its own, because none has an exchange worth less
+// than -100. SEE ignores pins, so a capture whose only defender is pinned can
+// be skipped. Quiet moves that lose material are not skipped for it.
+//
+// Both rules drop moves from the node's order. skipRulesAt reads both limits
+// once per node, and gives skipNothing where nothing may be skipped. Losing
+// captures are dropped in one pass as soon as the best score allows it, and
+// late quiet moves in one pass once the count is reached as well; each pass
+// runs at most once at a node. The order then holds exactly the moves
+// searched, so a skipped move counts neither towards a later move's reduction
+// nor as a move searched before a cutoff, and is not penalised in the history.
+// Moves are dropped before they are made, so board's GivesCheck, not the
+// position after Make, says which give check. The node returns its best score
+// as usual and stores it as an upper bound. A skipped move can delay a mate or
+// hide it. Both rules leave L at 6, reverse futility pruning's limit, since
+// their own deepest depth is 4, and the mate suite still meets the bound
+// above. The suite's mates are in at most 3 moves, so it shows nothing about
+// longer ones. The Searcher reads both tables through pointers, which tests
+// set to tables that skip nothing.
 //
 // The root, and every node on the line of the previous iteration's variation,
 // orders that variation's move: that is the flag negamax passes down as
@@ -273,7 +285,8 @@
 // Reductions counts the moves reduced, the full-depth searches that checked a
 // reduced move that beat alpha, and those of them that beat alpha again, so
 // the reduction was wrong. Prunings counts the nodes reverse futility pruning
-// cut and the quiet moves late move pruning skipped, by the node's depth.
+// cut, the quiet moves late move pruning skipped and the captures SEE pruning
+// skipped, by the node's depth.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to
