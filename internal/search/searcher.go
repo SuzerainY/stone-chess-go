@@ -48,12 +48,17 @@ type Searcher struct {
 	cutoffs    Cutoffs
 	researches Researches
 	reduced    Reductions
+	prunings   Prunings
 	reductions *reductionTable
+	futility   *futilityMargins
 	tt         table
 }
 
 func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {
-	return &Searcher{report: report, now: now, reductions: &lateMoveReductions, tt: newTable(hashMB)}
+	return &Searcher{
+		report: report, now: now, reductions: &lateMoveReductions,
+		futility: &reverseFutilityMargins, tt: newTable(hashMB),
+	}
 }
 
 func (s *Searcher) ResizeHash(mb int) {
@@ -75,7 +80,7 @@ func (s *Searcher) Stop() {
 
 func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
-	s.cutoffs, s.researches, s.reduced = Cutoffs{}, Researches{}, Reductions{}
+	s.cutoffs, s.researches, s.reduced, s.prunings = Cutoffs{}, Researches{}, Reductions{}, Prunings{}
 	s.clearKillers()
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()

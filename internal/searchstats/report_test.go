@@ -9,12 +9,13 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-func TestWriteGivesTheSecondSearchesTheReductionsAndEachMovesCutoffs(t *testing.T) {
+func TestWriteGivesTheSecondSearchesTheReductionsThePruningsAndEachMovesCutoffs(t *testing.T) {
 	r := bench.Result{
 		Nodes:      1000,
 		Researches: search.Researches{Searched: 20, FailedLow: 3},
 		Reductions: search.Reductions{Reduced: 400, Verified: 30, FailedHigh: 12},
 	}
+	r.Prunings.ReverseFutility[1], r.Prunings.ReverseFutility[6] = 40, 10
 	r.Cutoffs[search.HashMoveCutoff][0] = 5
 	r.Cutoffs[search.NoisyCutoff][0] = 2
 	r.Cutoffs[search.QuietCutoff][1] = 2
@@ -29,14 +30,15 @@ func TestWriteGivesTheSecondSearchesTheReductionsAndEachMovesCutoffs(t *testing.
 		1: "second searches: 20, 2.00% per node, 3 failing low",
 		2: "reductions: 400 moves reduced, 30 verified at full depth, 12 failing high, " +
 			"3.00% of those reduced",
-		3:                      strings.TrimSuffix(cutoffHeader, "\n"),
-		4:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
-		5:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
-		6:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
-		3 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
+		3:                      "reverse futility: 50 nodes pruned, 5.00% of nodes, by depth 1: 40, 6: 10",
+		4:                      strings.TrimSuffix(cutoffHeader, "\n"),
+		5:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
+		6:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
+		7:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
+		4 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
 	}
-	if len(lines) != 4+search.CutoffSlots {
-		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 4+search.CutoffSlots, out.String())
+	if len(lines) != 5+search.CutoffSlots {
+		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 5+search.CutoffSlots, out.String())
 	}
 	for i, line := range want {
 		if lines[i] != line {
@@ -50,7 +52,8 @@ func TestSharesOfNoCutoffsAreBlank(t *testing.T) {
 	if err := Write(&out, &bench.Result{}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "\n1\t0\t0\t0\t0\t-\t-\n") {
+	if !strings.Contains(out.String(), "\n1\t0\t0\t0\t0\t-\t-\n") ||
+		!strings.Contains(out.String(), "reverse futility: 0 nodes pruned, - of nodes, by depth none\n") {
 		t.Fatalf("a report without cutoffs reads:\n%s", out.String())
 	}
 }

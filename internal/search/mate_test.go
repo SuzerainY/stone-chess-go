@@ -66,11 +66,10 @@ func newReportingSearcher(reports *[]depthReport) *Searcher {
 	}, time.Now, testHashMB)
 }
 
-const mateSlack = 4
+const deepestForwardPruning = reverseFutilityMaxDepth
 
 func mateDepths(moves int) (int, int) {
-	found := 2*moves - 1
-	return found, found + mateSlack
+	return 2*moves - 1, 2*moves + deepestForwardPruning + 1
 }
 
 func firstExactDepth(reports []depthReport, want int, first []string) int {
@@ -82,7 +81,7 @@ func firstExactDepth(reports []depthReport, want int, first []string) int {
 	return 0
 }
 
-func TestMateInNIsExactByDepthTwoNPlusThreeAndStaysExactWithOneTableForTheSuite(t *testing.T) {
+func TestMateInNIsExactByTwoNPlusTheDeepestForwardPruningPlusOneAndStaysExactWithOneTable(t *testing.T) {
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
 	for _, row := range mateSuite {
