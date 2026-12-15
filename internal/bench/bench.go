@@ -15,6 +15,7 @@ type Result struct {
 	Elapsed    time.Duration
 	Cutoffs    search.Cutoffs
 	Researches search.Researches
+	Reductions search.Reductions
 }
 
 func Run(hashMB int) (Result, error) {
@@ -29,12 +30,17 @@ func Run(hashMB int) (Result, error) {
 	for i := range boards {
 		s.NewGame()
 		result.Nodes += s.Search(&boards[i], &limits).Nodes
-		cutoffs, researches := s.Cutoffs(), s.Researches()
-		result.Cutoffs.Add(&cutoffs)
-		result.Researches.Add(&researches)
+		result.addCounts(s)
 	}
 	result.Elapsed = time.Since(start)
 	return result, nil
+}
+
+func (r *Result) addCounts(s *search.Searcher) {
+	cutoffs, researches, reductions := s.Cutoffs(), s.Researches(), s.Reductions()
+	r.Cutoffs.Add(&cutoffs)
+	r.Researches.Add(&researches)
+	r.Reductions.Add(&reductions)
 }
 
 func ignoreInfo(search.Info) {}

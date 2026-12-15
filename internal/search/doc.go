@@ -30,7 +30,9 @@
 // On the bench this cut the nodes beyond the horizon from 52% of all nodes to
 // 25%. In check there is no stand-pat and nothing is dropped: every legal
 // evasion is searched, losing captures and underpromotions included, and a
-// side with none is mated, so a mate in N is found at depth 2N-1. Stalemate
+// side with none is mated, so a mate in N can be found at depth 2N-1. Late
+// move reductions can delay it, never past depth 2N+3 on the mate suite,
+// which a test holds the search to, once found keeping it. Stalemate
 // is not detected in quiescence. Its depth is bounded by the material on the
 // board, and MaxPly still guards it. Quiescence asks the whole of IsDraw, not only the
 // insufficient-material rule: after a capture the repetition scan reaches
@@ -139,9 +141,40 @@
 // unmake stay in the loop rather than in a helper: with them inlined, the
 // helper costs more than the compiler's profile-guided inlining budget, so it
 // would add a call at every node. The second search, which also counts
-// itself, is a helper: it runs at about one node in a thousand on the bench.
-// Generating and ordering a node's moves is a helper too, orderMoves, called
-// once per node rather than once per move.
+// itself, is a helper, and so is the full-depth search that checks a
+// reduction: each runs at a small share of the nodes. Generating and ordering
+// a node's moves is a helper too, orderMoves, called once per node rather
+// than once per move, and so is childDepth, which gives each move its depth.
+//
+// Late move reductions (LMR) search a late quiet move less deeply first. A
+// move is reduced only when every rule holds: the node's depth is at least 3;
+// the move is the fourth or later in the node's order, counting every move
+// searched there, the table's and the previous variation's moves and the
+// captures included; the move is quiet and not a killer; the node is not in
+// check; and the move does not give check. The move's class is read from its
+// order key with one unsigned comparison: only a quiet move's history key
+// lies within ±16384, and the table's and the variation's moves, captures,
+// en passant, promotions, underpromotions included, and the killers are all
+// keyed outside it. Castling is quiet, so it can be reduced. Whether the move
+// gives check is asked last, of the child after Make, so only a move that
+// passes every other rule pays for it. The reduction is r = floor(0.5 +
+// ln(depth) × ln(index + 1) / 2.5), from a table by depth and index built
+// once, whose rows below depth 3 and columns below index 3 are zero. A PV
+// node, the root included, reduces one ply less, never below zero. The
+// reduced child is searched at depth - 1 - r, but never below depth 1, so a
+// reduced move never drops into quiescence. Nothing else changes r.
+//
+// A reduced move climbs a ladder. Its first search uses the scout's window
+// at the reduced depth. If that fails low, it stands. If it beats alpha, even
+// at or above beta, the score is not trusted: the move is searched again at
+// full depth with a zero window at alpha, so a reduced search never causes a
+// cutoff or raises alpha. At a PV node, a move that then scores inside the
+// window is searched with the node's window, as an unreduced scout is. Each
+// step runs only when the search before it was not interrupted, so the node
+// limit stays exact. The final mating move gives check, so it is never
+// reduced. The Searcher reads the table through a pointer, which tests set to
+// an all-zero table to search with no reductions: with the table and the null
+// move off too, the search then scores exactly as plain alpha-beta.
 //
 // The root, and every node on the line of the previous iteration's variation,
 // orders that variation's move: that is the flag negamax passes down as
@@ -177,7 +210,9 @@
 // play needs only the move. Researches likewise counts the second searches
 // and those of them that failed low, at or below alpha, after their scout
 // beat it: the table and the null move make the two searches see different
-// trees.
+// trees. Reductions counts the moves reduced, the full-depth searches that
+// checked a reduced move that beat alpha, and those of them that beat alpha
+// again, so the reduction was wrong.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to

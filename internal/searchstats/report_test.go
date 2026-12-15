@@ -9,8 +9,12 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-func TestWriteGivesTheSecondSearchesAndEachMovesCutoffs(t *testing.T) {
-	r := bench.Result{Nodes: 1000, Researches: search.Researches{Searched: 20, FailedLow: 3}}
+func TestWriteGivesTheSecondSearchesTheReductionsAndEachMovesCutoffs(t *testing.T) {
+	r := bench.Result{
+		Nodes:      1000,
+		Researches: search.Researches{Searched: 20, FailedLow: 3},
+		Reductions: search.Reductions{Reduced: 400, Verified: 30, FailedHigh: 12},
+	}
 	r.Cutoffs[search.HashMoveCutoff][0] = 5
 	r.Cutoffs[search.NoisyCutoff][0] = 2
 	r.Cutoffs[search.QuietCutoff][1] = 2
@@ -21,16 +25,18 @@ func TestWriteGivesTheSecondSearchesAndEachMovesCutoffs(t *testing.T) {
 	}
 	lines := strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n")
 	want := map[int]string{
-		0:                      "bench: 1000 nodes, 10 beta cutoffs in the main search",
-		1:                      "second searches: 20, 2.00% per node, 3 failing low",
-		2:                      strings.TrimSuffix(cutoffHeader, "\n"),
-		3:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
-		4:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
-		5:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
-		2 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
+		0: "bench: 1000 nodes, 10 beta cutoffs in the main search",
+		1: "second searches: 20, 2.00% per node, 3 failing low",
+		2: "reductions: 400 moves reduced, 30 verified at full depth, 12 failing high, " +
+			"3.00% of those reduced",
+		3:                      strings.TrimSuffix(cutoffHeader, "\n"),
+		4:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
+		5:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
+		6:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
+		3 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
 	}
-	if len(lines) != 3+search.CutoffSlots {
-		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 3+search.CutoffSlots, out.String())
+	if len(lines) != 4+search.CutoffSlots {
+		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 4+search.CutoffSlots, out.String())
 	}
 	for i, line := range want {
 		if lines[i] != line {
