@@ -186,7 +186,7 @@ func TestAQuietCutoffTeachesTheKillersAndTheHistory(t *testing.T) {
 	p := positionAfter(t, suiteFENs[1], "")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	order, cut := cutoffOrder(t, &p)
-	s.learnCutoff(&p, order, cut, depth, ply)
+	s.recordCutoff(&p, order, cut, depth, ply)
 	m := order.searched(cut)
 	if killers := s.frames[ply].killers; killers[0] != m {
 		t.Fatalf("the killers are %v, want %v first", killers, m)
@@ -211,7 +211,7 @@ func TestACaptureCutoffTeachesNothing(t *testing.T) {
 	if m := order.next(0); isQuiet(&p, m) {
 		t.Fatalf("the first move %v is quiet, want a capture", m)
 	}
-	s.learnCutoff(&p, order, 0, 6, 3)
+	s.recordCutoff(&p, order, 0, 6, 3)
 	if holdsKillers(s) || s.history != (historyTable{}) {
 		t.Fatal("a capture's cutoff changed the killers or the history")
 	}

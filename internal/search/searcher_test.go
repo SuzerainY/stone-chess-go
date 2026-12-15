@@ -128,22 +128,44 @@ func TestNodeLimitIsExactFromDepthTwo(t *testing.T) {
 	}
 }
 
+func firstPollAfter(depthOne uint64) uint64 {
+	return depthOne | pollMask + 1
+}
+
+func lastDepthBefore(nodes []uint64, limit uint64) int {
+	depth := 1
+	for i, n := range nodes[1:] {
+		if n < limit {
+			depth = i + 2
+		}
+	}
+	return depth
+}
+
 func TestStopEndsSearchesAtTheFirstPollUntilCleared(t *testing.T) {
+	const deepest = 5
+	nodes := nodesPerDepth(t, suiteFENs[1], deepest)
+	firstPoll := firstPollAfter(nodes[0])
+	if nodes[deepest-1] <= firstPoll {
+		t.Fatalf("depth %d ends at %d nodes, before the first poll at %d: the test needs a larger tree",
+			deepest, nodes[deepest-1], firstPoll)
+	}
+	want := lastDepthBefore(nodes, firstPoll)
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	p := positionAfter(t, suiteFENs[1], "")
-	depthOne := s.Search(&p, &Limits{Depth: 1, Nodes: NoNodeLimit}).Nodes
 	s.Stop()
-	got := s.Search(&p, &Limits{Depth: 5, Nodes: NoNodeLimit})
-	if firstPoll := depthOne + pollMask + 1; got.Depth != 1 || got.Best == 0 || got.Nodes > firstPoll {
-		t.Fatalf("stopped search gives depth %d, best %v after %d nodes, want depth 1 by node %d",
-			got.Depth, got.Best, got.Nodes, firstPoll)
-	}
-	if got := s.Search(&p, &Limits{Depth: 3, Nodes: NoNodeLimit}); got.Depth != 1 {
-		t.Fatalf("the next search reaches depth %d, want 1: the stop request must stay until ClearStop", got.Depth)
+	for search := range 2 {
+		s.NewGame()
+		got := s.Search(&p, &Limits{Depth: deepest, Nodes: NoNodeLimit})
+		if got.Depth != want || got.Best == 0 || got.Nodes != firstPoll {
+			t.Fatalf("stopped search %d gives depth %d, best %v after %d nodes, want depth %d at node %d: "+
+				"the stop request must stay until ClearStop", search+1, got.Depth, got.Best, got.Nodes, want, firstPoll)
+		}
 	}
 	s.ClearStop()
-	if got := s.Search(&p, &Limits{Depth: 3, Nodes: NoNodeLimit}); got.Depth != 3 {
-		t.Fatalf("after ClearStop the search reaches depth %d, want 3", got.Depth)
+	s.NewGame()
+	if got := s.Search(&p, &Limits{Depth: deepest, Nodes: NoNodeLimit}); got.Depth != deepest {
+		t.Fatalf("after ClearStop the search reaches depth %d, want %d", got.Depth, deepest)
 	}
 }
 
@@ -295,8 +317,13 @@ var clockBase = time.Unix(0, 0)
 
 func searchOnNodeClock(t *testing.T, fen string, limits *Limits) Result {
 	t.Helper()
+	return searchOnClock(t, fen, nodeTime, limits)
+}
+
+func searchOnClock(t *testing.T, fen string, perNode time.Duration, limits *Limits) Result {
+	t.Helper()
 	var s *Searcher
-	nodeClock := func() time.Time { return clockBase.Add(time.Duration(s.nodes) * nodeTime) }
+	nodeClock := func() time.Time { return clockBase.Add(time.Duration(s.nodes) * perNode) }
 	s = NewSearcher(ignoreInfo, nodeClock, testHashMB)
 	p := positionAfter(t, fen, "")
 	return s.Search(&p, limits)
@@ -338,8 +365,9 @@ func TestHardLimitInterruptsADepthAtItsFirstPoll(t *testing.T) {
 }
 
 func TestDepthOneCompletesWhateverTheTimeLimit(t *testing.T) {
+	const slowNode = time.Millisecond
 	depthOne := nodesPerDepth(t, suiteFENs[1], 1)[0]
-	got := searchOnNodeClock(t, suiteFENs[1], moveTimeLimits(nodeTime, clockBase))
+	got := searchOnClock(t, suiteFENs[1], slowNode, moveTimeLimits(slowNode, clockBase))
 	if got.Depth != 1 || got.Best == 0 || got.Nodes != depthOne {
 		t.Fatalf("depth %d with %v after %d nodes, want depth 1 complete at %d nodes",
 			got.Depth, got.Best, got.Nodes, depthOne)

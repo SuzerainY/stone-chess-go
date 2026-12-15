@@ -1,5 +1,6 @@
-// Package search owns the search: iterative-deepening negamax alpha-beta
-// with a quiescence search, over a board.Position, scored by eval.Evaluate.
+// Package search owns the search: iterative-deepening negamax alpha-beta,
+// as a principal variation search (PVS), with a quiescence search, over a
+// board.Position, scored by eval.Evaluate.
 //
 // A Searcher is built once and reused. It holds one move list to generate
 // into, a frame for every ply, the history table, the principal-variation
@@ -120,30 +121,48 @@
 // killers: the ordered moves and the check are written before they are read,
 // and the null-move flag is cleared after every null search.
 //
-// The move loop picks the next move, makes it, searches the child with the
-// window negated, unmakes it, and then raises the best score, alpha and the
-// variation, stopping at beta. Make, the child search and unmake stay in the
-// loop rather than in a helper: with them inlined, the helper costs more than
-// the compiler's profile-guided inlining budget, so it would add a call at
-// every node.
+// The move loop picks the next move, makes it, searches the child, unmakes
+// it, and then raises the best score, alpha and the variation, stopping at
+// beta. The search is a PVS. A PV node is one whose window (alpha, beta) is
+// wider than one point; every other node has a zero window, beta = alpha + 1.
+// The first move is searched with the node's window and every later move
+// with a zero window at alpha, the scout, which only asks whether it beats
+// alpha. A later move that does, and scores below beta, is searched again
+// with the window (alpha, beta), which gives its exact score and its line. At
+// a zero-window node the scout is the node's own window, so nothing is ever
+// searched twice there. A scout that reaches beta cuts off at once, on its
+// fail-soft score, and a second search that fails low leaves the best move
+// and the variation as they were. A search interrupted by the stop or a limit
+// returns a draw, which may lie inside the window, so an interrupted scout is
+// never searched again: the node limit stays exact. The root is a PV node
+// with the full window, so the same loop serves it. Make, the scout and
+// unmake stay in the loop rather than in a helper: with them inlined, the
+// helper costs more than the compiler's profile-guided inlining budget, so it
+// would add a call at every node. The second search, which also counts
+// itself, is a helper: it runs at about one node in a thousand on the bench.
+//
+// The root, and every node on the line of the previous iteration's variation,
+// orders that variation's move: that is the flag negamax passes down as
+// onPrevious, set for a child only when its move is the variation's move. It
+// is not the PV node, which the window alone defines.
 //
 // Null-move pruning runs at a main-search node after the table and before
 // the moves: the side to move passes, and if a search of the position with
 // the other side to move, reduced by R = 3 + depth/3 and with a window just
 // at beta, still scores at least beta, the node fails high on that score
 // without searching a move. It is tried only when every condition holds,
-// checked cheapest first: depth at least 3; the node was not itself
-// reached by a null move, which a flag in the child's frame records, set and
-// cleared around the null search so that ordinary moves never write it; the
-// halfmove clock is below 90, where the table is still trusted, because the
-// null move restarts the clock and would hide the fifty-move horizon and turn
-// table cutoffs back on in its subtree; beta is not a mate score; the side to move
-// has a piece besides its king and pawns, since in a pawn ending passing is
-// often better than any move (zugzwang); the side to move is not in check,
-// from the node's frame; and its static evaluation is at least beta. A mate
-// found after passing is
-// not a proof, so such a score fails high at beta. A null-move cutoff stores
-// nothing in the table.
+// checked cheapest first: depth at least 3; the node is not a PV node, so
+// passing never stands in for the line the search reports; the node was not
+// itself reached by a null move, which a flag in the child's frame records,
+// set and cleared around the null search so that ordinary moves never write
+// it; the halfmove clock is below 90, where the table is still trusted,
+// because the null move restarts the clock and would hide the fifty-move
+// horizon and turn table cutoffs back on in its subtree; beta is not a mate
+// score; the side to move has a piece besides its king and pawns, since in a
+// pawn ending passing is often better than any move (zugzwang); the side to
+// move is not in check, from the node's frame; and its static evaluation is
+// at least beta. A mate found after passing is not a proof, so such a score
+// fails high at beta. A null-move cutoff stores nothing in the table.
 //
 // Each search counts its main search's beta cutoffs, quiescence's excluded,
 // by the kind of the move that cut and by its place in the node's order, from
@@ -153,12 +172,18 @@
 // another quiet move. The count is one increment at a cutoff, and Cutoffs
 // returns it after the search, for the searchstats tool. Search clears it
 // when it starts, as it clears the node count, and Result does not carry it:
-// play needs only the move.
+// play needs only the move. Researches likewise counts the second searches
+// and those of them that failed low, at or below alpha, after their scout
+// beat it: the table and the null move make the two searches see different
+// trees.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to
 // it. A transposition-table cutoff ends a line early, so a reported variation
-// can be shorter than the depth.
+// can be shorter than the depth: PV nodes take table cutoffs as every other
+// node does. Nothing else ends a line before the depth but a node with no
+// move, a draw or the ply limit, and never a scout's score, since only a
+// move searched with the node's own window raises alpha inside it.
 //
 // Search deepens one ply at a time up to Limits.Depth, at most MaxPly.
 // Depth 1 always completes. From depth 2 on, a node limit is checked at

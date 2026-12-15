@@ -12,8 +12,8 @@ const (
 	nullDepthDivisor  = 3
 )
 
-func (s *Searcher) nullMove(p *board.Position, depth, ply, beta int) (int, bool) {
-	if !s.nullAllowed(p, depth, ply, beta) {
+func (s *Searcher) nullMove(p *board.Position, depth, ply, alpha, beta int) (int, bool) {
+	if !s.nullAllowed(p, depth, ply, alpha, beta) {
 		return 0, false
 	}
 	u := p.MakeNull()
@@ -28,10 +28,10 @@ func (s *Searcher) nullMove(p *board.Position, depth, ply, beta int) (int, bool)
 	return unprovenMate(score, beta), score >= beta
 }
 
-func (s *Searcher) nullAllowed(p *board.Position, depth, ply, beta int) bool {
+func (s *Searcher) nullAllowed(p *board.Position, depth, ply, alpha, beta int) bool {
 	f := &s.frames[ply]
-	return depth >= nullMinDepth && !f.afterNull && p.Halfmove() < untrustedHalfmove && !isMate(beta) &&
-		hasPieces(p) && !f.inCheck && eval.Evaluate(p) >= beta
+	return depth >= nullMinDepth && zeroWindow(alpha, beta) && !f.afterNull && p.Halfmove() < untrustedHalfmove &&
+		!isMate(beta) && hasPieces(p) && !f.inCheck && eval.Evaluate(p) >= beta
 }
 
 func nullDepth(depth int) int {

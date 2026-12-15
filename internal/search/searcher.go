@@ -30,23 +30,24 @@ type Result struct {
 }
 
 type Searcher struct {
-	report    func(Info)
-	now       func() time.Time
-	stop      atomic.Bool
-	limits    Limits
-	budget    budget
-	rootMoves int
-	nodes     uint64
-	polling   bool
-	aborted   bool
-	generated board.MoveList
-	frames    [MaxPly + 1]frame
-	pv        pvTable
-	previous  previousPV
-	undo      [MaxPly]board.Undo
-	history   historyTable
-	cutoffs   Cutoffs
-	tt        table
+	report     func(Info)
+	now        func() time.Time
+	stop       atomic.Bool
+	limits     Limits
+	budget     budget
+	rootMoves  int
+	nodes      uint64
+	polling    bool
+	aborted    bool
+	generated  board.MoveList
+	frames     [MaxPly + 1]frame
+	pv         pvTable
+	previous   previousPV
+	undo       [MaxPly]board.Undo
+	history    historyTable
+	cutoffs    Cutoffs
+	researches Researches
+	tt         table
 }
 
 func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {
@@ -72,7 +73,7 @@ func (s *Searcher) Stop() {
 
 func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
-	s.cutoffs = Cutoffs{}
+	s.cutoffs, s.researches = Cutoffs{}, Researches{}
 	s.clearKillers()
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()

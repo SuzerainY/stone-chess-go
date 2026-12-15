@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 1_478_223
+const fingerprint = 1_315_068
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
@@ -50,8 +50,9 @@ func freshSearcherResult(t *testing.T) Result {
 		limits := search.Limits{Depth: Depth, Nodes: search.NoNodeLimit}
 		s := search.NewSearcher(ignoreInfo, time.Now, search.DefaultHashMB)
 		r.Nodes += s.Search(&boards[i], &limits).Nodes
-		cutoffs := s.Cutoffs()
+		cutoffs, researches := s.Cutoffs(), s.Researches()
 		r.Cutoffs.Add(&cutoffs)
+		r.Researches.Add(&researches)
 	}
 	return r
 }
@@ -71,8 +72,9 @@ func TestBenchCountIsTheFingerprint(t *testing.T) {
 		t.Fatalf("a fresh Searcher per position counts %d nodes, want the reused Searcher's %d",
 			fresh.Nodes, fingerprint)
 	}
-	if fresh.Cutoffs != first.Cutoffs || first.Cutoffs != second.Cutoffs {
-		t.Fatal("the cutoff counts differ between runs or from a fresh Searcher per position")
+	if fresh.Cutoffs != first.Cutoffs || first.Cutoffs != second.Cutoffs ||
+		fresh.Researches != first.Researches || first.Researches != second.Researches {
+		t.Fatal("the cutoff or second-search counts differ between runs or from a fresh Searcher per position")
 	}
 }
 
