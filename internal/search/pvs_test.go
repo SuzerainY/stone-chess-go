@@ -20,6 +20,7 @@ func withoutPruning(s *Searcher) {
 	withoutTableOrNullMove(s)
 	withoutReductions(s)
 	withoutReverseFutility(s)
+	withoutLateMoves(s)
 }
 
 func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, alpha, beta int) int {
@@ -69,7 +70,7 @@ type searchedLine struct {
 	result     Result
 	pv         []chess.Move
 	reductions Reductions
-	pruned     uint64
+	prunings   Prunings
 }
 
 func searchWith(fixture func(*Searcher), p *board.Position, depth int) searchedLine {
@@ -78,8 +79,7 @@ func searchWith(fixture func(*Searcher), p *board.Position, depth int) searchedL
 	fixture(s)
 	line.result = s.Search(p, &Limits{Depth: depth, Nodes: NoNodeLimit})
 	line.reductions = s.Reductions()
-	prunings := s.Prunings()
-	line.pruned = reverseFutilityPrunings(&prunings)
+	line.prunings = s.Prunings()
 	return line
 }
 
@@ -114,18 +114,18 @@ func leafValue(t *testing.T, leaves *Searcher, p *board.Position, depth int, pv 
 
 func principalVariationsAreWorthTheScoreAndReachTheDepth(
 	t *testing.T, fixture func(*Searcher), cases []pvsCase,
-) (Reductions, uint64) {
+) (Reductions, Prunings) {
 	t.Helper()
 	leaves := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	var reductions Reductions
-	var pruned uint64
+	var prunings Prunings
 	for i := range cases {
 		c := &cases[i]
 		for depth := 1; depth <= c.deepest; depth++ {
 			p := c.position
 			line := searchWith(fixture, &p, depth)
 			reductions.Add(&line.reductions)
-			pruned += line.pruned
+			prunings.Add(&line.prunings)
 			value, ended := leafValue(t, leaves, &p, depth, line.pv)
 			if len(line.pv) == 0 || line.pv[0] != line.result.Best || value != line.result.Score || !ended {
 				t.Fatalf("%q depth %d: PV %v for best %v scoring %d leads to %d, ended %v",
@@ -133,23 +133,24 @@ func principalVariationsAreWorthTheScoreAndReachTheDepth(
 			}
 		}
 	}
-	return reductions, pruned
+	return reductions, prunings
 }
 
 func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithoutPruning(t *testing.T) {
 	principalVariationsAreWorthTheScoreAndReachTheDepth(t, withoutPruning, pvsCases(t))
 }
 
-func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithReductionsAndReverseFutility(t *testing.T) {
+func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithReductionsAndForwardPruning(t *testing.T) {
 	const deepest = 6
 	var cases []pvsCase
 	for _, fen := range suiteFENs {
 		cases = append(cases, pvsCase{positionAfter(t, fen, ""), deepest})
 	}
-	reductions, pruned := principalVariationsAreWorthTheScoreAndReachTheDepth(t, withoutTableOrNullMove, cases)
-	if reductions.FailedHigh == 0 || reductions.FailedHigh == reductions.Verified || pruned == 0 {
-		t.Fatalf("reductions %+v, %d nodes pruned: the test needs verifications both failing high and failing low, "+
-			"and reverse futility pruning", reductions, pruned)
+	reductions, prunings := principalVariationsAreWorthTheScoreAndReachTheDepth(t, withoutTableOrNullMove, cases)
+	futile, late := sumByDepth(&prunings.ReverseFutility), sumByDepth(&prunings.LateMoves)
+	if reductions.FailedHigh == 0 || reductions.FailedHigh == reductions.Verified || futile == 0 || late == 0 {
+		t.Fatalf("reductions %+v, %d nodes and %d late moves pruned: the test needs verifications both failing high "+
+			"and failing low, and both prunings", reductions, futile, late)
 	}
 }
 
@@ -240,6 +241,7 @@ func TestOnlyALaterMoveInsideAWideWindowIsSearchedAgain(t *testing.T) {
 	}
 	for _, w := range windows {
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		withoutLateMoves(s)
 		s.moves(&p, 1, 0, w.alpha, w.beta, false, noMove)
 		nodes, again := pvsNodes(scores, w.alpha, w.beta)
 		if s.nodes != uint64(nodes) || s.Researches().Searched != uint64(again) {

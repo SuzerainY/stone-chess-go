@@ -135,9 +135,9 @@ func withoutReverseFutility(s *Searcher) {
 	s.futility = &never
 }
 
-func reverseFutilityPrunings(p *Prunings) uint64 {
+func sumByDepth(counts *[MaxPly + 1]uint64) uint64 {
 	var sum uint64
-	for _, n := range &p.ReverseFutility {
+	for _, n := range counts {
 		sum += n
 	}
 	return sum
@@ -153,7 +153,7 @@ func TestANeverPruningMarginTablePrunesNothing(t *testing.T) {
 		p := positionAfter(t, suiteFENs[1], "")
 		s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
 		prunings := s.Prunings()
-		if pruned := reverseFutilityPrunings(&prunings); (pruned == 0) != off {
+		if pruned := sumByDepth(&prunings.ReverseFutility); (pruned == 0) != off {
 			t.Fatalf("with the never-prune table %v, %d nodes were pruned", off, pruned)
 		}
 	}
@@ -167,16 +167,18 @@ func TestASearchClearsThePruningsCount(t *testing.T) {
 	s.NewGame()
 	s.Search(&p, &Limits{Depth: 6, Nodes: NoNodeLimit})
 	if second := s.Prunings(); second != first {
-		t.Fatalf("the same search counted %v after %v", second.ReverseFutility[:8], first.ReverseFutility[:8])
+		t.Fatalf("the same search counted %v after %v", second, first)
 	}
 }
 
 func TestAddSumsPrunings(t *testing.T) {
 	var sum, one Prunings
-	one.ReverseFutility[1], one.ReverseFutility[6] = 3, 2
+	one.ReverseFutility[1], one.ReverseFutility[6], one.LateMoves[1], one.LateMoves[4] = 3, 2, 7, 5
 	sum.Add(&one)
 	sum.Add(&one)
-	if sum.ReverseFutility[1] != 6 || sum.ReverseFutility[6] != 4 || reverseFutilityPrunings(&sum) != 10 {
-		t.Fatalf("twice %v sums to %v", one.ReverseFutility[:8], sum.ReverseFutility[:8])
+	var want Prunings
+	want.ReverseFutility[1], want.ReverseFutility[6], want.LateMoves[1], want.LateMoves[4] = 6, 4, 14, 10
+	if sum != want {
+		t.Fatalf("twice %v sums to %v", one, sum)
 	}
 }

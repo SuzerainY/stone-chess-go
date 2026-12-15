@@ -51,13 +51,14 @@ type Searcher struct {
 	prunings   Prunings
 	reductions *reductionTable
 	futility   *futilityMargins
+	lateMoves  *lateMoveCounts
 	tt         table
 }
 
 func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {
 	return &Searcher{
 		report: report, now: now, reductions: &lateMoveReductions,
-		futility: &reverseFutilityMargins, tt: newTable(hashMB),
+		futility: &reverseFutilityMargins, lateMoves: &lateMovesByDepth, tt: newTable(hashMB),
 	}
 }
 

@@ -30,7 +30,7 @@ func newReductionTable() reductionTable {
 
 func (s *Searcher) childDepth(child *board.Position, order *moveOrder, i, depth, ply, alpha, beta int) int {
 	r := int(s.reductions[depth][i]) - pvNodeDiscount(alpha, beta)
-	if r <= 0 || !reducible(order.key(i)) || s.frames[ply].inCheck || child.InCheck() {
+	if r <= 0 || !orderedByHistory(order.key(i)) || s.frames[ply].inCheck || child.InCheck() {
 		return depth - 1
 	}
 	s.reduced.Reduced++
@@ -41,7 +41,7 @@ func pvNodeDiscount(alpha, beta int) int {
 	return min(beta-alpha-1, 1)
 }
 
-func reducible(key int) bool {
+func orderedByHistory(key int) bool {
 	return uint(key+historyLimit) <= 2*historyLimit
 }
 
