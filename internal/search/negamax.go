@@ -53,7 +53,8 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevi
 		return noMoveScore(p, ply)
 	}
 	best, bestMove, alphaIn := -Infinity, noMove, alpha
-	for i := range order.count {
+	quietsLeft := s.quietsAllowed(depth, ply, alpha, beta)
+	for i := 0; order.has(i); i++ {
 		m := order.next(i)
 		u := p.Make(m)
 		scout := scoutBeta(i, alpha, beta)
@@ -66,18 +67,18 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevi
 		if s.aborted {
 			return Draw
 		}
-		if score <= best {
-			continue
+		best = max(best, score)
+		if score > alpha {
+			alpha, bestMove = score, m
+			s.pv.update(ply, m)
 		}
-		best = score
-		if score <= alpha {
-			continue
-		}
-		alpha, bestMove = score, m
-		s.pv.update(ply, m)
 		if alpha >= beta {
 			s.recordCutoff(p, order, i, depth, ply)
 			break
+		}
+		quietsLeft -= quietCount(p, m)
+		if quietsLeft <= 0 && best > -MateBound {
+			quietsLeft = s.skipLateQuiets(p, order, i+1, depth)
 		}
 	}
 	s.tt.store(p.Key(), newRecord(bestMove, toTable(best, ply), depth, boundOf(best, alphaIn, beta)))

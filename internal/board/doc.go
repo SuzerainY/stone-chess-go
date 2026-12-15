@@ -156,6 +156,18 @@
 // InCheck reports whether the side to move is attacked. ParseFEN rejects a
 // position whose side not to move is in check, so that side never is.
 //
+// Checks gives what decides whether a move of the side to move gives check,
+// computed once per position: the squares from which each piece type attacks
+// the enemy king, and the shields, our pieces that stand alone between that
+// king and one of our sliders. QuietMoveChecks then answers for one legal move
+// that neither captures nor promotes without making it: the piece lands on a
+// square its type checks from, or a shield leaves its line through the king.
+// The squares are read with the moving piece still on its old square. That is
+// exact, because a slider that could check through its own old square would be
+// attacking the king already. Castling moves two pieces, so it alone is made
+// and unmade. A test compares every quiet move of random playouts with making
+// it.
+//
 // IsDraw reports whether a position below the search root is drawn by rule,
 // given its ply, its distance from the root. The search never asks at the
 // root, so the root is never scored as a draw. The rules run in the order of

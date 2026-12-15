@@ -35,11 +35,13 @@ func (s *Searcher) reverseFutilityPrunes(p *board.Position, depth, ply, alpha, b
 
 type Prunings struct {
 	ReverseFutility [MaxPly + 1]uint64
+	LateMoves       [MaxPly + 1]uint64
 }
 
 func (p *Prunings) Add(other *Prunings) {
 	for depth := range p.ReverseFutility {
 		p.ReverseFutility[depth] += other.ReverseFutility[depth]
+		p.LateMoves[depth] += other.LateMoves[depth]
 	}
 }
 

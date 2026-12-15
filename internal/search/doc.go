@@ -185,8 +185,34 @@
 // limit stays exact. The final mating move gives check, so it is never
 // reduced. The Searcher reads the table through a pointer, which tests set to
 // an all-zero table to search with no reductions: with the table, the null
-// move and reverse futility pruning off too, the search then scores exactly
-// as plain alpha-beta.
+// move, reverse futility pruning and late move pruning off too, the search
+// then scores exactly as plain alpha-beta.
+//
+// Late move pruning (LMP) skips the quiet moves left once a node has searched
+// enough of them: 3 + depth squared, so 4, 7, 12 and 19 at depths 1 to 4, and
+// never deeper. The 3 covers a quiet table move and two killers. It counts
+// quiet moves, not all moves, because losing captures are searched before the
+// quiet ones. It applies only at a zero-window node whose side to move is not
+// in check, and only once the node's best score is above -MateBound, so a side
+// that is being mated searches every defence, and the first legal move is
+// always searched. Captures, promotions and quiet moves that give check are
+// never skipped; castling is a quiet move and can be. The table's move and the
+// killers count but come first, so they are never late. Each condition but the
+// score's is folded into the number of quiet moves allowed, read once per
+// node: where nothing is pruned it is neverLate, more than any position has
+// moves.
+//
+// skipLateQuiets runs at most once at a node, when the count is reached. It
+// drops every late move from the node's order in one pass and shortens it, so
+// the loop goes on with the moves that are left, the order holds exactly the
+// moves searched, and a cutoff by a later check penalises no skipped move in
+// the history. It drops moves before they are made, so it asks board's
+// QuietMoveChecks, not the position after Make, which moves give check. The
+// node returns its best score as usual and stores it as an upper bound. A
+// skipped quiet move can delay a mate but not past the bound above: LMP's
+// deepest depth, 4, is below reverse futility pruning's 6, which sets L. The
+// Searcher reads the counts through a pointer, which tests set to a table of
+// neverLate to turn the rule off.
 //
 // The root, and every node on the line of the previous iteration's variation,
 // orders that variation's move: that is the flag negamax passes down as
@@ -232,21 +258,21 @@
 // at noEval, it never is. A mate found after passing is not a proof, so such
 // a score fails high at beta. A null-move cutoff stores nothing in the table.
 //
-// Each search counts its main search's beta cutoffs, quiescence's excluded,
-// by the kind of the move that cut and by its place in the node's order, from
-// 0, with every place from CutoffSlots-1 on counted in the last slot. The
-// kind is read from the move's order key and the board: the table's move or
-// the previous variation's, whatever it is; another capture or promotion;
-// another quiet move. The count is one increment at a cutoff, and Cutoffs
-// returns it after the search, for the searchstats tool. Search clears it
-// when it starts, as it clears the node count, and Result does not carry it:
-// play needs only the move. Researches likewise counts the second searches
-// and those of them that failed low, at or below alpha, after their scout
-// beat it: the table and the null move make the two searches see different
-// trees. Reductions counts the moves reduced, the full-depth searches that
-// checked a reduced move that beat alpha, and those of them that beat alpha
-// again, so the reduction was wrong. Prunings counts the nodes reverse
-// futility pruning cut, by their depth.
+// Each search counts its main search's beta cutoffs, quiescence's excluded, by
+// the kind of the move that cut and by its place among the moves the node
+// searched, from 0, with every place from CutoffSlots-1 on counted in the last
+// slot. The kind is read from the move's order key and the board: the table's
+// move or the previous variation's, whatever it is; another capture or
+// promotion; another quiet move. The count is one increment at a cutoff, and
+// Cutoffs returns it after the search, for the searchstats tool. Search clears
+// it when it starts, as it clears the node count, and Result does not carry
+// it: play needs only the move. Researches likewise counts the second searches
+// and those of them that failed low, at or below alpha, after their scout beat
+// it: the table and the null move make the two searches see different trees.
+// Reductions counts the moves reduced, the full-depth searches that checked a
+// reduced move that beat alpha, and those of them that beat alpha again, so
+// the reduction was wrong. Prunings counts the nodes reverse futility pruning
+// cut and the quiet moves late move pruning skipped, by the node's depth.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to
