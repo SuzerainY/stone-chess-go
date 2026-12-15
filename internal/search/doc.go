@@ -36,13 +36,15 @@
 // fires at the mating side's own nodes, so it can hide a mate while the last
 // mating node, at ply 2N-2, has L plies or fewer left, where L is the deepest
 // forward-pruning limit. A test holds the search to every mate of the mate
-// suite by depth 2N+L+1, 2N+7 today, and to keeping it once found. Stalemate
-// is not detected in quiescence. Its depth is bounded by the material on the
-// board, and MaxPly still guards it. Quiescence asks the whole of IsDraw, not only the
-// insufficient-material rule: after a capture the repetition scan reaches
-// back no plies, so the fifty-move and repetition checks cost about 1% of
-// search time, within measurement noise, and checks through quiet evasions
-// are scored by the same rules as the main search.
+// suite by depth 2N+L+1, 2N+7 today, and to keeping it once found, as far as 2
+// million nodes a row reach; with STONE_MATES_FULL=1 another test keeps it to
+// the full depth. Stalemate is not detected in quiescence. Its depth is
+// bounded by the material on the board, and MaxPly still guards it. Quiescence
+// asks the whole of IsDraw, not only the insufficient-material rule: after a
+// capture the repetition scan reaches back no plies, so the fifty-move and
+// repetition checks cost about 1% of search time, within measurement noise,
+// and checks through quiet evasions are scored by the same rules as the main
+// search.
 //
 // see(p, m, threshold) reports whether the exchange that m starts on its
 // target square gains at least threshold for the side to move. It is the

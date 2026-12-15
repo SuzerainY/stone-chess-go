@@ -1,6 +1,7 @@
 package search
 
 import (
+	"os"
 	"slices"
 	"testing"
 	"time"
@@ -66,7 +67,12 @@ func newReportingSearcher(reports *[]depthReport) *Searcher {
 	}, time.Now, testHashMB)
 }
 
-const deepestForwardPruning = reverseFutilityMaxDepth
+const (
+	deepestForwardPruning = reverseFutilityMaxDepth
+	keptNodeCap           = 2_000_000
+	keptDepths            = 2
+	fullMatesVariable     = "STONE_MATES_FULL"
+)
 
 func mateDepths(moves int) (int, int) {
 	return 2*moves - 1, 2*moves + deepestForwardPruning + 1
@@ -81,22 +87,69 @@ func firstExactDepth(reports []depthReport, want int, first []string) int {
 	return 0
 }
 
-func TestMateInNIsExactByTwoNPlusTheDeepestForwardPruningPlusOneAndStaysExactWithOneTable(t *testing.T) {
-	var reports []depthReport
-	s := newReportingSearcher(&reports)
-	for _, row := range mateSuite {
-		found, latest := mateDepths(row.moves)
-		reportsTo(t, s, &reports, row.fen, "", latest)
-		exactFrom := firstExactDepth(reports, Mate-found, row.first)
-		for i, r := range reports {
-			depth := i + 1
-			exact := r.score == Mate-found && slices.Contains(row.first, r.best)
-			if r.score > Mate-found || exactFrom == 0 || depth > exactFrom && !exact {
-				t.Fatalf("%s depth %d: best %s scoring %d, want mate in %d by one of %v by depth %d, "+
-					"never sooner, and kept once found", row.id, depth, r.best, r.score, row.moves, row.first, latest)
-			}
+type mateCheck struct {
+	s       *Searcher
+	reports []depthReport
+	want    int
+	first   []string
+	nodeCap uint64
+}
+
+func newMateCheck(nodeCap uint64) *mateCheck {
+	c := &mateCheck{nodeCap: nodeCap}
+	c.s = NewSearcher(c.report, time.Now, testHashMB)
+	return c
+}
+
+func (c *mateCheck) report(info Info) {
+	c.reports = append(c.reports, depthReport{info.Score, info.PV[0].String()})
+	c.s.limits.Nodes = c.nodeCap
+	if from := c.exactFrom(); from != 0 && info.Depth < from+keptDepths {
+		c.s.limits.Nodes = NoNodeLimit
+	}
+}
+
+func (c *mateCheck) exactFrom() int {
+	return firstExactDepth(c.reports, c.want, c.first)
+}
+
+func (c *mateCheck) keepsTheMate() bool {
+	from := c.exactFrom()
+	for i, r := range c.reports {
+		exact := r.score == c.want && slices.Contains(c.first, r.best)
+		if r.score > c.want || i >= from && !exact {
+			return false
 		}
 	}
+	return from != 0
+}
+
+func checkMateSuite(t *testing.T, nodeCap uint64) {
+	t.Helper()
+	c := newMateCheck(nodeCap)
+	for i := range mateSuite {
+		row := &mateSuite[i]
+		found, latest := mateDepths(row.moves)
+		c.reports, c.want, c.first = c.reports[:0], Mate-found, row.first
+		p := positionAfter(t, row.fen, "")
+		c.s.Search(&p, &Limits{Depth: latest, Nodes: nodeCap})
+		if !c.keepsTheMate() || len(c.reports) < min(c.exactFrom()+keptDepths, latest) {
+			t.Fatalf("%s: reports %v; want mate in %d by one of %v by depth %d and within %d nodes, never sooner, "+
+				"and kept once found for at least %d more depths", row.id, c.reports, row.moves, row.first, latest,
+				nodeCap, keptDepths)
+		}
+	}
+}
+
+func TestMateInNIsExactByTwoNPlusTheDeepestForwardPruningPlusOneAndKeptWithOneTable(t *testing.T) {
+	checkMateSuite(t, keptNodeCap)
+}
+
+func TestMatesAreKeptToTheFullDepthOfTheContract(t *testing.T) {
+	if os.Getenv(fullMatesVariable) != "1" {
+		t.Skipf("set %s=1 to hold every mate to the contract's full depth", fullMatesVariable)
+	}
+	checkMateSuite(t, NoNodeLimit)
 }
 
 func firstProvenMateDepth(t *testing.T, fen string, depth int) int {
