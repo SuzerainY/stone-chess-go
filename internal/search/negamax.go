@@ -44,14 +44,10 @@ func terminal(p *board.Position, ply int) (int, bool) {
 }
 
 func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevious bool, tableMove chess.Move) int {
-	p.GenerateLegal(&s.generated)
-	if s.generated.Len() == 0 {
+	order, pv := s.orderMoves(p, ply, onPrevious, tableMove)
+	if order.count == 0 {
 		return noMoveScore(p, ply)
 	}
-	pv := s.previous.moveAt(ply, onPrevious)
-	order := &s.frames[ply].order
-	quiet := s.quietOrderAt(p, ply)
-	order.fill(p, s.generated.Moves(), pv, tableMove, &quiet)
 	best, bestMove, alphaIn := -Infinity, noMove, alpha
 	for i := range order.count {
 		m := order.next(i)
@@ -81,6 +77,17 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevi
 	}
 	s.tt.store(p.Key(), newRecord(bestMove, toTable(best, ply), depth, boundOf(best, alphaIn, beta)))
 	return best
+}
+
+func (s *Searcher) orderMoves(
+	p *board.Position, ply int, onPrevious bool, tableMove chess.Move,
+) (*moveOrder, chess.Move) {
+	p.GenerateLegal(&s.generated)
+	pv := s.previous.moveAt(ply, onPrevious)
+	order := &s.frames[ply].order
+	quiet := s.quietOrderAt(p, ply)
+	order.fill(p, s.generated.Moves(), pv, tableMove, &quiet)
+	return order, pv
 }
 
 func scoutBeta(i, alpha, beta int) int {
