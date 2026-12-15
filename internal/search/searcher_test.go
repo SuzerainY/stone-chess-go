@@ -128,6 +128,20 @@ func TestNodeLimitIsExactFromDepthTwo(t *testing.T) {
 	}
 }
 
+func TestEveryNodeLimitFromDepthTwoIsExact(t *testing.T) {
+	const widest = 2500
+	depthOne := nodesPerDepth(t, suiteFENs[1], 1)[0]
+	p := positionAfter(t, suiteFENs[1], "")
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	for limit := depthOne + 1; limit <= widest; limit++ {
+		s.NewGame()
+		if got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: limit}); got.Nodes != limit {
+			t.Fatalf("a limit of %d nodes searched %d: every interrupted search, re-searches included, "+
+				"must stop at the limit", limit, got.Nodes)
+		}
+	}
+}
+
 func firstPollAfter(depthOne uint64) uint64 {
 	return depthOne | pollMask + 1
 }

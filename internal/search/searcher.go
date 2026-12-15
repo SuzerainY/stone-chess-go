@@ -98,6 +98,9 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 func (s *Searcher) root(p *board.Position, depth int) int {
 	s.nodes++
 	s.pv.clear(0)
+	if s.aborting() {
+		return Draw
+	}
 	s.assess(p, 0)
 	return s.moves(p, depth, 0, -Infinity, Infinity, true, s.tt.probe(p.Key()).move())
 }
