@@ -209,10 +209,11 @@
 // the history. It drops moves before they are made, so it asks board's
 // QuietMoveChecks, not the position after Make, which moves give check. The
 // node returns its best score as usual and stores it as an upper bound. A
-// skipped quiet move can delay a mate but not past the bound above: LMP's
-// deepest depth, 4, is below reverse futility pruning's 6, which sets L. The
-// Searcher reads the counts through a pointer, which tests set to a table of
-// neverLate to turn the rule off.
+// skipped quiet move can delay a mate or hide it. LMP leaves L at 6, reverse
+// futility pruning's limit, since its own deepest depth is 4, and the mate
+// suite still meets the bound above. The suite's mates are in at most 3 moves,
+// so it shows nothing about longer ones. The Searcher reads the counts through
+// a pointer, which tests set to a table of neverLate to turn the rule off.
 //
 // The root, and every node on the line of the previous iteration's variation,
 // orders that variation's move: that is the flag negamax passes down as
