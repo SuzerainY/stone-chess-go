@@ -224,8 +224,8 @@
 //
 // Search deepens one ply at a time up to Limits.Depth, at most MaxPly.
 // Depth 1 always completes. From depth 2 on, a node limit is checked at
-// every node, so a node limit is exact, and the stop request and the hard
-// time limit every 1024 nodes. An interrupted iteration is discarded, and
+// every node, each iteration's root included, so a node limit is exact, and
+// the stop request and the hard time limit every 1024 nodes. An interrupted iteration is discarded, and
 // the result is the last completed depth. Stop may be called from another
 // goroutine at any time. The request stays until ClearStop, so it ends the
 // running search and every later one. The caller clears it before starting a
