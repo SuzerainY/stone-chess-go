@@ -14,7 +14,8 @@
 // Every node below the root, quiescence nodes included, runs the checks in
 // the order of docs/roadmap.md, Phase 2: the ply limit (MaxPly, where the
 // position is evaluated), then board's IsDraw, then, in the main search, the
-// transposition table, the node's assessment, the null move, then the moves.
+// transposition table, the node's assessment, reverse futility pruning, the
+// null move, then the moves.
 // A main-search node at depth 0 is a quiescence node. A side with no legal move in the main search
 // is mated, scoring -Mate plus the ply, or stalemated, scoring
 // Draw. The root is never asked IsDraw, so it always returns a searched move
@@ -31,8 +32,11 @@
 // 25%. In check there is no stand-pat and nothing is dropped: every legal
 // evasion is searched, losing captures and underpromotions included, and a
 // side with none is mated, so a mate in N can be found at depth 2N-1. Late
-// move reductions can delay it, never past depth 2N+3 on the mate suite,
-// which a test holds the search to, once found keeping it. Stalemate
+// move reductions and forward pruning can delay it. Reverse futility pruning
+// fires at the mating side's own nodes, so the last mating node, at ply 2N-2,
+// is searched only with more depth left than the deepest forward-pruning
+// limit L: a test holds the search to every mate of the mate suite by depth
+// 2N+L+1, 2N+7 today, and to keeping it once found. Stalemate
 // is not detected in quiescence. Its depth is bounded by the material on the
 // board, and MaxPly still guards it. Quiescence asks the whole of IsDraw, not only the
 // insufficient-material rule: after a capture the repetition scan reaches
@@ -114,14 +118,21 @@
 //
 // A ply's frame holds what the node at that ply keeps while its children are
 // searched: its ordered moves, its killers, whether a null move reached it,
-// and whether the side to move is in check. A main-search node that the table
-// does not cut off, and the root, assess themselves once, so every pruning
-// rule reads the same check, and a later rule can read an ancestor's. The
-// static evaluation is not kept: the null move, its only reader, evaluates
-// last among its conditions, so most nodes never pay for it. Quiescence
-// nodes use their frame for the ordered moves only. A search clears only the
-// killers: the ordered moves and the check are written before they are read,
-// and the null-move flag is cleared after every null search.
+// whether the side to move is in check, and its static evaluation. A
+// main-search node that the table does not cut off, and the root, assess
+// themselves once, so every pruning rule reads the same check and evaluation,
+// and a later rule can read an ancestor's: every ancestor of a main-search
+// node is a main-search node that assessed itself. The evaluation is computed
+// eagerly, since reverse futility pruning reads it at almost every assessed
+// node. A side in check has no static evaluation: its frame holds noEval,
+// -Infinity, below every beta, so a rule that prunes when the evaluation
+// reaches beta fails in check with no test of its own. A rule that prunes
+// when the evaluation stays below alpha must test the check itself. The
+// table does not store the evaluation: its record has no free bits.
+// Quiescence nodes use their frame for the ordered moves only. A search
+// clears only the killers: the ordered moves, the check and the evaluation
+// are written before they are read, and the null-move flag is cleared after
+// every null search.
 //
 // The move loop picks the next move, makes it, searches the child, unmakes
 // it, and then raises the best score, alpha and the variation, stopping at
@@ -173,13 +184,35 @@
 // step runs only when the search before it was not interrupted, so the node
 // limit stays exact. The final mating move gives check, so it is never
 // reduced. The Searcher reads the table through a pointer, which tests set to
-// an all-zero table to search with no reductions: with the table and the null
-// move off too, the search then scores exactly as plain alpha-beta.
+// an all-zero table to search with no reductions: with the table, the null
+// move and reverse futility pruning off too, the search then scores exactly
+// as plain alpha-beta.
 //
 // The root, and every node on the line of the previous iteration's variation,
 // orders that variation's move: that is the flag negamax passes down as
 // onPrevious, set for a child only when its move is the variation's move. It
 // is not the PV node, which the window alone defines.
+//
+// Reverse futility pruning runs at a main-search node after its assessment
+// and before the null move: a node whose static evaluation, less a margin
+// for its depth, is still at least beta fails high on beta without searching
+// a move. It prunes only when every condition holds, the cheapest first: the
+// node is not a PV node, which also keeps the rule from the root; beta is
+// above -MateBound; the halfmove clock is below 90, the null move's bound,
+// so an evaluation never stands in for a fifty-move draw; the evaluation
+// less the margin is at least beta; and the side to move has a piece besides
+// its king and pawns. That last guard is the null move's own: both rules
+// rest on the move being worth something, which in a pawn ending it often is
+// not (zugzwang), and asked last it is paid only by a node that would
+// otherwise be pruned. The margin is 100 per ply of depth up to depth 6, from
+// a table by depth whose other entries are 2 × Infinity, so no evaluation
+// clears them and the depth needs no test of its own. A side in check never
+// prunes, through noEval. Beta is tested only against a mated score: no
+// evaluation reaches MateBound, so a beta at or above it can never be
+// cleared, and testing it would be dead code. The rule runs after a null
+// move too. A pruned node stores nothing in the table. The Searcher reads
+// the margins through a pointer, which tests set to a table of the
+// never-pruning entry to turn the rule off.
 //
 // Null-move pruning runs at a main-search node after the table and before
 // the moves: the side to move passes, and if a search of the position with
@@ -194,10 +227,10 @@
 // because the null move restarts the clock and would hide the fifty-move
 // horizon and turn table cutoffs back on in its subtree; beta is not a mate
 // score; the side to move has a piece besides its king and pawns, since in a
-// pawn ending passing is often better than any move (zugzwang); the side to
-// move is not in check, from the node's frame; and its static evaluation is
-// at least beta. A mate found after passing is not a proof, so such a score
-// fails high at beta. A null-move cutoff stores nothing in the table.
+// pawn ending passing is often better than any move (zugzwang); and its
+// static evaluation, from the node's frame, is at least beta, which in check,
+// at noEval, it never is. A mate found after passing is not a proof, so such
+// a score fails high at beta. A null-move cutoff stores nothing in the table.
 //
 // Each search counts its main search's beta cutoffs, quiescence's excluded,
 // by the kind of the move that cut and by its place in the node's order, from
@@ -212,7 +245,8 @@
 // beat it: the table and the null move make the two searches see different
 // trees. Reductions counts the moves reduced, the full-depth searches that
 // checked a reduced move that beat alpha, and those of them that beat alpha
-// again, so the reduction was wrong.
+// again, so the reduction was wrong. Prunings counts the nodes reverse
+// futility pruning cut, by their depth.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to

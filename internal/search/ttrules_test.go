@@ -151,6 +151,7 @@ func TestTableMovesReplayAsCastlingAndUnderpromotion(t *testing.T) {
 	const deepest = 7
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
+	withoutReverseFutility(s)
 	for _, tt := range []struct{ fen, move string }{
 		{"7k/6pp/4N3/8/1n6/8/8/1B2K2R w K - 0 1", "e1g1"},
 		{"8/6P1/8/8/8/8/2K5/k7 w - - 0 1", "g7g8r"},

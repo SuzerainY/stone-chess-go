@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 589_908
+const fingerprint = 499_107
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
@@ -56,7 +56,8 @@ func freshSearcherResult(t *testing.T) Result {
 }
 
 func sameCounts(a, b *Result) bool {
-	return a.Cutoffs == b.Cutoffs && a.Researches == b.Researches && a.Reductions == b.Reductions
+	return a.Cutoffs == b.Cutoffs && a.Researches == b.Researches && a.Reductions == b.Reductions &&
+		a.Prunings == b.Prunings
 }
 
 func TestBenchCountIsTheFingerprint(t *testing.T) {
