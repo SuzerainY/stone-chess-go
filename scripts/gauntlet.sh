@@ -113,14 +113,14 @@ not_idle() {
 }
 
 fresh_mode() {
-    profile_source="$wb_profile_runs bench runs"
-    profile_runs=$wb_profile_runs
+    profile_source=$wb_profile_length
+    profile_seconds=$wb_profile_seconds
     build_profile=$stone_profile
 }
 
 release_mode() {
     profile_source="the committed cmd/stone/default.pgo"
-    profile_runs=committed
+    profile_seconds=committed
     build_profile=
 }
 
@@ -146,7 +146,7 @@ recorded_source() {
 
 keep_stone_profile() {
     recorded=$(recorded_source)
-    resume="resume the run as it started, with or without --release and with its PGO_RUNS"
+    resume="resume the run as it started, with or without --release and with its PGO_SECONDS"
     [ "$recorded" = "$profile_source" ] ||
         refuse "$profile_note records ${recorded:-no profile}, not $profile_source; $resume"
 }
@@ -160,8 +160,8 @@ record_stone_profile() {
 }
 
 identity() {
-    printf 'stone %s\nbench %s\nstone-sha256 %s\nprofile-sha256 %s\nprofile-runs %s\n' \
-        "$stone_commit" "$bench" "$(sha256_of "$stone")" "$(sha256_of "$stone_profile")" "$profile_runs"
+    printf 'stone %s\nbench %s\nstone-sha256 %s\nprofile-sha256 %s\nprofile-seconds %s\n' \
+        "$stone_commit" "$bench" "$(sha256_of "$stone")" "$(sha256_of "$stone_profile")" "$profile_seconds"
     printf 'engines-sha256 %s\nbook-sha256 %s\nfastchess-sha256 %s\n' \
         "$(sha256_of "$engines")" "$(sha256_of "$book")" "$(sha256_of "$fastchess")"
     printf 'size %s, %s pairs per anchor\ntc %s\nconcurrency %s\nseed %s\n' "$size" "$pairs" "$tc" "$concurrency" "$seed"

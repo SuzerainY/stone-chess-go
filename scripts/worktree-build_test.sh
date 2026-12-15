@@ -146,12 +146,12 @@ fresh() {
 check "a fresh-profile build succeeds" "$(fresh main~1)" "idle at 0.00"
 check "the profile is the named commit's" "$(cat "$tmp/fresh.pgo")" "profile of 100"
 check "the binary is built from that profile" "$(tail -n 1 "$tmp/fresh")" "# built with profile of 100"
-check "it compiles the bench tests, checks for BenchmarkRun, waits for idle, profiles 60 runs, then builds" \
+check "it compiles the bench tests, checks for BenchmarkRun, waits for idle, profiles 20 s of runs, then builds" \
     "$(cat "$FAKE_LOG")" "go test -c -trimpath -o $tmp/bench.test ./internal/bench GOAMD64=v3 in tree
 bench.test -test.list ^BenchmarkRun$
 sleep 10
 sleep 10
-bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 60x -test.cpuprofile $tmp/fresh.pgo
+bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 20s -test.cpuprofile $tmp/fresh.pgo
 go build -trimpath -pgo=$tmp/fresh.pgo -o $tmp/fresh ./cmd/stone GOAMD64=v3 in tree"
 check "the worktree is removed after a fresh-profile build" "$(worktrees)" 1
 check "the bench test binary beside the profile is removed" "$([ -e "$tmp/bench.test" ] && echo kept)" ""
@@ -165,12 +165,12 @@ check "a checkout gets no bench test binary" "$(git -C "$tmp/checkout" status --
 check "the profile of a checkout is recorded at idle too" "$(grep -c '^sleep 10$' "$FAKE_LOG")" 2
 git -C "$repo" worktree remove --force "$tmp/checkout"
 
-PGO_RUNS=5 fresh main > /dev/null
-check "PGO_RUNS sets the number of profiled bench runs" "$(grep -c -- '-test.benchtime 5x' "$FAKE_LOG")" 1
+PGO_SECONDS=5 fresh main > /dev/null
+check "PGO_SECONDS sets the profiled bench time" "$(grep -c -- '-test.benchtime 5s' "$FAKE_LOG")" 1
 
-check "a PGO_RUNS that is not a positive number is refused" "$(PGO_RUNS=0 fresh main 2>&1)" \
-    'build: PGO_RUNS is "0"; it must be a positive number of bench runs'
-check "nothing is built when PGO_RUNS is refused" "$([ -e "$tmp/fresh" ] && echo built)" ""
+check "a PGO_SECONDS that is not a positive whole number is refused" "$(PGO_SECONDS=0 fresh main 2>&1)" \
+    'build: PGO_SECONDS is "0"; it must be a positive whole number of seconds'
+check "nothing is built when PGO_SECONDS is refused" "$([ -e "$tmp/fresh" ] && echo built)" ""
 
 check "a commit without BenchmarkRun is refused by name" "$(fresh ancient 2>&1)" \
     "build: $(git -C "$repo" rev-parse --short=12 ancient) has no BenchmarkRun in internal/bench to profile"
@@ -196,7 +196,7 @@ check "recording a profile alone builds nothing and waits for idle" "$(cat "$FAK
 bench.test -test.list ^BenchmarkRun$
 sleep 10
 sleep 10
-bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 60x -test.cpuprofile $tmp/kept.pgo"
+bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 20s -test.cpuprofile $tmp/kept.pgo"
 check "the worktree is removed after a profile is recorded" "$(worktrees)" 1
 check "recording a profile alone leaves no bench test binary" "$([ -e "$tmp/bench.test" ] && echo kept)" ""
 in_repo profile_ref ancient "$tmp/tree" "$tmp/ancient.pgo" 2> /dev/null

@@ -79,7 +79,7 @@ fresh_profile() {
 }
 
 fresh_build() {
-    echo "fresh PGO profile stone-$1.pgo, $wb_profile_runs bench runs at $idle_busy_cores busy cores"
+    echo "fresh PGO profile stone-$1.pgo, $wb_profile_length at $idle_busy_cores busy cores"
 }
 
 shipped_profile() {

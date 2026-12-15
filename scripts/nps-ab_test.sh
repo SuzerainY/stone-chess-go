@@ -305,7 +305,7 @@ contains "the trailer names each fresh profile by its SHA-256" \
     "PGO fresh@$(short_digest "$tmp/out/stone-base.pgo")/fresh@$(short_digest "$tmp/out/stone-new.pgo"), "
 contains "each build's line names its fresh profile" "PGO fresh@$(short_digest "$tmp/out/stone-new.pgo"): median"
 contains "the method names the fresh profiles" \
-    "new 1 runs; fresh PGO profiles of 60 bench runs, recorded at idle"
+    "new 1 runs; fresh PGO profiles of 20 s of bench runs, recorded at idle"
 if grep -q "^profile of new, " "$tmp/out/stone-new.pgo" && grep -q "^profile of base, " "$tmp/out/stone-base.pgo"; then
     echo "ok   each build's profile is kept, recorded from its own commit"
 else
