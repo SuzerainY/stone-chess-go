@@ -2,7 +2,7 @@
 # Measures the bench speed of HEAD against a base commit in paired, interleaved rounds and prints the NPS trailer (CONTRIBUTING.md section 4). Usage: nps-ab.sh [--concurrent <processes>] [--fresh-pgo] <base-ref> <out-dir> [control-ref]
 
 min_rounds=15
-fresh_profiles=5
+fresh_profiles=4
 fresh_rounds=6
 min_sample_seconds=2
 sample_margin=1.25
