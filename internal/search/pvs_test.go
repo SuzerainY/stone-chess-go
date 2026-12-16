@@ -21,6 +21,7 @@ func withoutPruning(s *Searcher) {
 	withoutReductions(s)
 	withoutReverseFutility(s)
 	withoutLateMoves(s)
+	withoutLosingCapturesSkipped(s)
 }
 
 func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, alpha, beta int) int {
@@ -147,10 +148,16 @@ func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithReductionsAndFor
 		cases = append(cases, pvsCase{positionAfter(t, fen, ""), deepest})
 	}
 	reductions, prunings := principalVariationsAreWorthTheScoreAndReachTheDepth(t, withoutTableOrNullMove, cases)
-	futile, late := sumByDepth(&prunings.ReverseFutility), sumByDepth(&prunings.LateMoves)
-	if reductions.FailedHigh == 0 || reductions.FailedHigh == reductions.Verified || futile == 0 || late == 0 {
-		t.Fatalf("reductions %+v, %d nodes and %d late moves pruned: the test needs verifications both failing high "+
-			"and failing low, and both prunings", reductions, futile, late)
+	if reductions.FailedHigh == 0 || reductions.FailedHigh == reductions.Verified {
+		t.Fatalf("reductions %+v: the test needs verifications both failing high and failing low", reductions)
+	}
+	for name, counts := range map[string]*[MaxPly + 1]uint64{
+		"nodes by reverse futility": &prunings.ReverseFutility, "late moves": &prunings.LateMoves,
+		"losing captures": &prunings.LosingCaptures,
+	} {
+		if sumByDepth(counts) == 0 {
+			t.Errorf("no %s were pruned: the test needs every pruning", name)
+		}
 	}
 }
 

@@ -36,7 +36,7 @@ func TestInCheckIsTrueOnlyWhenTheSideToMoveIsAttacked(t *testing.T) {
 
 const castlingChecksFEN = "5k2/8/8/8/8/8/8/4K2R w K - 0 1"
 
-func TestQuietMoveChecksSeesEachKindOfCheck(t *testing.T) {
+func TestGivesCheckSeesEachKindOfCheck(t *testing.T) {
 	cases := []struct {
 		name, fen, uci string
 		want           bool
@@ -56,13 +56,16 @@ func TestQuietMoveChecksSeesEachKindOfCheck(t *testing.T) {
 		{"a line two own pieces block", "4k3/8/8/8/4P3/4N3/8/K3R3 w - - 0 1", "e3c2", false},
 		{"castling, the rook checking along its file", castlingChecksFEN, "e1g1", true},
 		{"castling, the rook checking through the king's old square", "8/8/8/8/8/8/8/2k1K2R w K - 0 1", "e1g1", true},
+		{"a capture that checks", "4k3/3n4/8/4p3/8/8/8/K3R3 w - - 0 1", "e1e5", true},
+		{"a capture that uncovers a check", "4k3/8/8/3p4/4B3/8/8/K3R3 w - - 0 1", "e4d5", true},
+		{"a capture away from the king's lines", "4k3/8/8/3p4/8/8/8/K2R4 w - - 0 1", "d1d5", false},
 		{"castling without check", "4k3/8/8/8/8/8/8/4K2R w K - 0 1", "e1g1", false},
 	}
 	for _, c := range cases {
 		p := mustParse(t, c.fen)
 		checks := p.Checks()
-		if got := p.QuietMoveChecks(findMove(t, &p, c.uci), &checks); got != c.want {
-			t.Errorf("%s: QuietMoveChecks(%s) = %v, want %v", c.name, c.uci, got, c.want)
+		if got := p.GivesCheck(findMove(t, &p, c.uci), &checks); got != c.want {
+			t.Errorf("%s: GivesCheck(%s) = %v, want %v", c.name, c.uci, got, c.want)
 		}
 	}
 }
@@ -75,16 +78,16 @@ func checksWhenMade(p *Position, m chess.Move) bool {
 
 type checkCounts [chess.NumMoveKinds]struct{ checking, others int }
 
-func crossCheckQuietMoves(t *testing.T, p *Position, moves []chess.Move, counts *checkCounts) {
+func crossCheckGivesCheck(t *testing.T, p *Position, moves []chess.Move, counts *checkCounts) {
 	t.Helper()
 	checks := p.Checks()
 	for _, m := range moves {
-		if m.Kind() == chess.Promotion || p.IsCapture(m) {
+		if m.Kind() == chess.Promotion || m.Kind() == chess.EnPassant {
 			continue
 		}
 		want := checksWhenMade(p, m)
-		if got := p.QuietMoveChecks(m, &checks); got != want {
-			t.Fatalf("%q: QuietMoveChecks(%v) = %v, want %v", p.FEN(), m, got, want)
+		if got := p.GivesCheck(m, &checks); got != want {
+			t.Fatalf("%q: GivesCheck(%v) = %v, want %v", p.FEN(), m, got, want)
 		}
 		if want {
 			counts[m.Kind()].checking++
@@ -94,7 +97,7 @@ func crossCheckQuietMoves(t *testing.T, p *Position, moves []chess.Move, counts 
 	}
 }
 
-func TestQuietMoveChecksMatchesMakingTheMoveOnRandomPlayouts(t *testing.T) {
+func TestGivesCheckMatchesMakingTheMoveOnRandomPlayouts(t *testing.T) {
 	const seed, playouts, plies = 5, 16, 200
 	rng := chess.SplitMix(seed)
 	var counts checkCounts
@@ -103,7 +106,7 @@ func TestQuietMoveChecksMatchesMakingTheMoveOnRandomPlayouts(t *testing.T) {
 			p := mustParse(t, fen)
 			for range plies {
 				moves := generated(&p)
-				crossCheckQuietMoves(t, &p, moves, &counts)
+				crossCheckGivesCheck(t, &p, moves, &counts)
 				if len(moves) == 0 {
 					break
 				}

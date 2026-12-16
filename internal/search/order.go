@@ -85,6 +85,19 @@ func (o *moveOrder) has(i int) bool {
 	return i < o.count
 }
 
+func (o *moveOrder) drop(from int, skipped func(i int) bool) uint64 {
+	kept := from
+	for i := from; i < o.count; i++ {
+		if !skipped(i) {
+			o.entries[kept] = o.entries[i]
+			kept++
+		}
+	}
+	dropped := o.count - kept
+	o.count = kept
+	return uint64(dropped)
+}
+
 func (o *moveOrder) key(i int) int {
 	return int(o.entries[i]>>keyShift) - keyBias
 }

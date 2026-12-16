@@ -18,29 +18,6 @@ func TestLateMoveCountsAreThreePlusTheDepthSquaredUpToDepthFour(t *testing.T) {
 	}
 }
 
-func TestQuietMovesAreLimitedOnlyAtAShallowZeroWindowNodeOutOfCheck(t *testing.T) {
-	const ply, alpha = 2, 10
-	cases := []struct {
-		name        string
-		depth, beta int
-		inCheck     bool
-		want        int
-	}{
-		{"a zero-window node", 2, alpha + 1, false, 7},
-		{"the deepest limited depth", 4, alpha + 1, false, 19},
-		{"one ply deeper", 5, alpha + 1, false, neverLate},
-		{"a PV node", 2, alpha + 2, false, neverLate},
-		{"a node in check", 2, alpha + 1, true, neverLate},
-	}
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	for _, c := range cases {
-		s.frames[ply].inCheck = c.inCheck
-		if got := s.quietsAllowed(c.depth, ply, alpha, c.beta); got != c.want {
-			t.Errorf("%s: %d quiet moves allowed, want %d", c.name, got, c.want)
-		}
-	}
-}
-
 const (
 	unreachable     = 5000
 	manyMovesFEN    = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1"
@@ -56,13 +33,14 @@ func checksWhenMade(p *board.Position, m chess.Move) bool {
 	return p.InCheck()
 }
 
-func searchedWithin(p *board.Position, order *moveOrder, allowed int) []chess.Move {
+func searchedWithin(p *board.Position, order *moveOrder, depth int) []chess.Move {
 	var searched []chess.Move
 	quiets := 0
 	for i := range order.count {
 		m := order.next(i)
-		late := isQuiet(p, m) && quiets >= allowed && !checksWhenMade(p, m)
-		if !late {
+		late := isQuiet(p, m) && quiets >= lateMovesByDepth[depth]
+		losing := i > 0 && p.IsCapture(m) && !see(p, m, losingCaptureFloors[depth])
+		if !late && !losing || checksWhenMade(p, m) {
 			searched = append(searched, m)
 			quiets += quietCount(p, m)
 		}
@@ -94,7 +72,7 @@ func lateMoveCases() []lateMoveCase {
 	return cases
 }
 
-func TestAFailingNodeSearchesTheAllowedQuietMovesEveryQuietCheckAndEveryOtherMove(t *testing.T) {
+func TestAFailingNodeSkipsExactlyItsLateQuietMovesAndLosingCapturesThatGiveNoCheck(t *testing.T) {
 	for _, c := range lateMoveCases() {
 		p := positionAfter(t, c.fen, "")
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
@@ -107,14 +85,14 @@ func TestAFailingNodeSearchesTheAllowedQuietMovesEveryQuietCheckAndEveryOtherMov
 		quiet := s.quietOrderAt(&p, 0)
 		order.fill(&p, legalMoves(&p), noMove, tableMove, &quiet)
 		legal := order.count
-		want := searchedWithin(&p, &order, lateMovesByDepth[c.depth])
+		want := searchedWithin(&p, &order, c.depth)
 		s.assess(&p, 0)
 		s.moves(&p, c.depth, 0, unreachable, unreachable+1, false, tableMove)
 		got, prunings := searchedMoves(&s.frames[0].order), s.Prunings()
-		skipped := uint64(legal - len(want))
-		if !slices.Equal(got, want) || prunings.LateMoves[c.depth] != skipped || skipped == 0 {
-			t.Errorf("%+v: searched %v and counted %d skipped, want %v and %d, above 0",
-				c, got, prunings.LateMoves[c.depth], want, skipped)
+		late, losing := prunings.LateMoves[c.depth], prunings.LosingCaptures[c.depth]
+		if !slices.Equal(got, want) || late+losing != uint64(legal-len(want)) || late == 0 {
+			t.Errorf("%+v: searched %v and counted %d late and %d losing moves skipped, want %v searched of %d",
+				c, got, late, losing, want, legal)
 		}
 	}
 }
