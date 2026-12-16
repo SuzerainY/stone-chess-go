@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks the Bench line against the code, and the SPRT evidence when the count changed or a file the bench is blind to did: bounds, game caps, the LTC guard and LTC exemptions, rejoining STC and LTC lines a merge wrapped (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
+# Checks the Bench line against the code, and the SPRT evidence when the count changed, unless only the bench itself did, or when a file the bench is blind to did: bounds, game caps, the LTC guard and LTC exemptions, rejoining STC and LTC lines a merge wrapped (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
 
 msg_file="$1"
 head_nodes="$2"
@@ -101,6 +101,12 @@ files_under() {
         }'
 }
 
+files_beside_bench() {
+    tr -d '\r' < "$changed_files" | awk -v bench="$sprt_bench_path" '
+        index($0, bench) == 1 || /_test\.go$/ || /^docs\// || /^[^\/]*\.md$/ { next }
+        { print }'
+}
+
 has_line() {
     message | grep -Eq "^$1: "
 }
@@ -136,6 +142,27 @@ says_play_unchanged() {
     message | grep -q '^Play unchanged:' || return 1
     message | grep '^Play unchanged:' | grep -Evqx "$play_unchanged_form" || return 0
     refuse "A 'Play unchanged:' line needs a reason of at least three words that a reviewer can check, such as 'Play unchanged: moves code only' (CONTRIBUTING.md section 4)."
+}
+
+says_count() {
+    message | grep '^Play unchanged:' | tr -c '0-9\n' ' ' | grep -Eq "(^| )$1( |\$)"
+}
+
+check_bench_change() {
+    [ -f "$changed_files" ] || {
+        refuse "CI has no list of the changed files, so it can't tell whether only the bench changed."
+        return
+    }
+    other=$(files_beside_bench | head -n 1)
+    [ -z "$other" ] || {
+        refuse "$why, and the change touches $other, so the message can't say 'Play unchanged:'. Remove that line and add the SPRT lines, or change the bench in a PR of its own (CONTRIBUTING.md section 4)."
+        return
+    }
+    [ -n "$(files_under "$sprt_bench_path")" ] ||
+        refuse "$why, but the change touches nothing in $sprt_bench_path, so the message can't say 'Play unchanged:'."
+    says_play_unchanged
+    says_count "$base_nodes" ||
+        refuse "$why, so the 'Play unchanged:' line must give the count of the new code under the old bench, which is the base's: $base_nodes. For example: 'Play unchanged: the old bench still counts $base_nodes' (CONTRIBUTING.md section 4)."
 }
 
 finish() {
@@ -178,12 +205,15 @@ elif [ "$base_nodes" = 0 ]; then
 else
     why="The bench count changed ($base_nodes -> $head_nodes)"
     result="Bench changed: $base_nodes -> $head_nodes, with an STC result against the current base."
-    ! has_line 'Play unchanged' ||
-        refuse "$why, so the message can't say 'Play unchanged:'. Remove that line."
+    if has_line 'Play unchanged'; then
+        check_bench_change
+        check_sprt_lines
+        finish "Bench changed: $base_nodes -> $head_nodes, by a change to the bench alone."
+    fi
 fi
 
 has_line STC ||
-    refuse "$why, so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4."
+    refuse "$why, so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4. If only the bench itself changed, add 'Play unchanged: the old bench still counts $base_nodes' instead."
 
 check_sprt_lines
 check_exemption

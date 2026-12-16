@@ -112,6 +112,13 @@ message play-unchanged-empty 'Play unchanged: '
 message play-unchanged-word 'Play unchanged: refactor'
 message play-unchanged-placeholder 'Play unchanged: <reason>'
 message play-unchanged-h0 "$unchanged" 'STC: -3.10 ± 6.10 nElo, LLR -2.95 (-2.94, 2.94) [0.00, 10.00], 3010 games, 8+0.08'
+old_count='Play unchanged: the old bench still counts 100'
+message bench-change "$old_count"
+printf 'tools: x\r\n\r\nBench: 123\r\n%s\r\n' "$old_count" > "$tmp/bench-change-crlf"
+message bench-change-new-count 'Play unchanged: the old bench now counts 123'
+message bench-change-longer-count 'Play unchanged: the old bench still counts 1001'
+message bench-change-count-only 'Play unchanged: 100'
+message bench-change-h0 "$old_count" 'STC: -3.10 ± 6.10 nElo, LLR -2.95 (-2.94, 2.94) [0.00, 10.00], 3010 games, 8+0.08'
 message play-unchanged-ltc "$unchanged" "$stc_gainer" "$ltc_guard" "$base"
 message blind-stc "$stc_gainer" "$same_base"
 message blind-ltc "$stc_gainer" "$ltc_guard" "$same_base"
@@ -264,6 +271,27 @@ expect 1 "a one-word reason why play is unchanged fails" "$tmp/play-unchanged-wo
 expect 1 "the reason's placeholder left in place fails" "$tmp/play-unchanged-placeholder" 123 123 "$tmp/blind-change"
 expect 1 "a failed STC line fails beside a reason why play is unchanged" "$tmp/play-unchanged-h0" 123 123 "$tmp/blind-change"
 expect 1 "a changed bench that says play is unchanged fails" "$tmp/play-unchanged-ltc" 123 100 "$tmp/blind-change"
+
+printf 'internal/bench/bench.go\ninternal/bench/bench_test.go\ninternal/uci/bench_test.go\ndocs/roadmap.md\nCONTRIBUTING.md\n' > "$tmp/bench-change-files"
+sed "s/\$/$(printf "\r")/" "$tmp/bench-change-files" > "$tmp/bench-change-files-crlf"
+expect 0 "a change to the bench alone passes with the old bench's count" "$tmp/bench-change" 123 100 "$tmp/bench-change-files"
+expect 0 "a change to the bench alone passes with CRLF endings" "$tmp/bench-change-crlf" 123 100 "$tmp/bench-change-files-crlf"
+expect 1 "a change to the bench alone fails without evidence" "$tmp/bench" 123 100 "$tmp/bench-change-files"
+expect 0 "a change to the bench alone passes with an STC line instead" "$tmp/bench-stc" 123 100 "$tmp/bench-change-files"
+expect 1 "a change to the bench that gives only the new count fails" "$tmp/bench-change-new-count" 123 100 "$tmp/bench-change-files"
+expect 1 "a change to the bench whose count only starts like the old one fails" "$tmp/bench-change-longer-count" 123 100 "$tmp/bench-change-files"
+expect 1 "a change to the bench that gives the old count without a reason fails" "$tmp/bench-change-count-only" 123 100 "$tmp/bench-change-files"
+expect 1 "a change to the bench with a failed STC line fails" "$tmp/bench-change-h0" 123 100 "$tmp/bench-change-files"
+expect 1 "a change to the bench with no changed-files list fails" "$tmp/bench-change" 123 100
+for other in internal/search/negamax.go internal/eval/tables.go internal/board/movegen.go internal/uci/bench.go \
+    internal/benchx/x.go internal/search/testdata/x.txt cmd/stone/default.pgo go.mod nets/stone-3f9a1c0e2b7d.nnue \
+    internal/chess/magic_amd64.s scripts/worktree-build.sh; do
+    printf 'internal/bench/bench.go\n%s\n' "$other" > "$tmp/bench-and-other"
+    expect 1 "a change to the bench and $other can't say play is unchanged" "$tmp/bench-change" 123 100 "$tmp/bench-and-other"
+done
+printf 'internal/search/negamax_test.go\ndocs/roadmap.md\n' > "$tmp/no-bench-files"
+expect 1 "a changed count can't say play is unchanged when the bench didn't change" "$tmp/bench-change" 123 100 "$tmp/no-bench-files"
+[ -d "$root/$sprt_bench_path" ] || fail "$sprt_bench_path, the bench's path, does not exist"
 expect 0 "a bench change from a zero base needs no LTC for a search change" "$tmp/bench" 123 0 "$tmp/search-change"
 
 if [ "$failures" -ne 0 ]; then
