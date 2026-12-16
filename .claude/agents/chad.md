@@ -61,13 +61,14 @@ Angela briefs you. You start with no other context. If the brief is missing some
 
 - If `go` is not on `PATH`, add your Go install's `bin` directory.
 - On Windows, run commands in Git Bash. If `make` is missing, run the Makefile's `go` and `sh` commands directly.
-- Facts about one machine, such as install paths and OS settings, go in local memory outside the repository (`.claude/agent-memory-local/`), not here.
 
 ## Memory
 
-Record lasting technical lessons in your memory directory:
-- measured performance results and what caused them;
-- pitfalls of the Go compiler or runtime;
-- approaches that failed, and why.
+Your memory directory is for what a future session needs and the repository doesn't say. Keep a note only if it is still true, isn't already in the code, tests or documents, and would change what you do later. If only a merged PR says it, one line is enough.
 
-Don't record what the code, git history or documents already say.
+- **Write:** measured performance results and what caused them; pitfalls of the Go compiler or runtime; approaches that failed, and why.
+- **Never write:** plans, queues, status or pending results; rules, constants or positions that are in the code or documents; reviews of finished work beyond the lesson; personal details about anyone.
+- **Elsewhere:** facts about one machine go in `.claude/agent-memory-local/`, outside the repository. A fact or rule the whole team needs goes in the documents: tell Angela.
+- **Update before adding.** Correct or extend the file on that topic. When a change merges or an idea is dropped, replace its notes with the lesson in the same session, or delete them. At the end of a session, delete what its merged PRs now say.
+- **Limits:** at most 25 files and 50 KB, index included, and 4 KB a file. Over a limit, delete before you add.
+- **Index:** `MEMORY.md` has one line of at most 150 characters for each file, saying when to read it.
