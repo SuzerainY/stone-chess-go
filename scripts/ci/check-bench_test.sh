@@ -103,6 +103,21 @@ message guard-passed-at-cap "$stc_gainer" "$(ltc_line 2.95 '-10.00, 0.00' "$ltc_
 message guard-above-cap "$stc_gainer" "$(ltc_line 2.95 '-10.00, 0.00' $((ltc_cap + 2)))" "$base"
 message ltc-gainer-at-cap "$stc_gainer" "$(ltc_line 0.85 '0.00, 10.00' "$ltc_cap")" "$base"
 
+same_base='Base bench: 123'
+unchanged='Play unchanged: moves the root search into its own function'
+message guard-record "$ltc_guard" 'Base bench: 99'
+message play-unchanged "$unchanged"
+printf 'refactor: x\r\n\r\nBench: 123\r\n%s\r\n' "$unchanged" > "$tmp/play-unchanged-crlf"
+message play-unchanged-empty 'Play unchanged: '
+message play-unchanged-word 'Play unchanged: refactor'
+message play-unchanged-placeholder 'Play unchanged: <reason>'
+message play-unchanged-h0 "$unchanged" 'STC: -3.10 ± 6.10 nElo, LLR -2.95 (-2.94, 2.94) [0.00, 10.00], 3010 games, 8+0.08'
+message play-unchanged-ltc "$unchanged" "$stc_gainer" "$ltc_guard" "$base"
+message blind-stc "$stc_gainer" "$same_base"
+message blind-ltc "$stc_gainer" "$ltc_guard" "$same_base"
+message blind-no-base "$stc_gainer" "$ltc_guard"
+message blind-h0 'STC: -3.10 ± 6.10 nElo, LLR -2.95 (-2.94, 2.94) [0.00, 10.00], 3010 games, 8+0.08' "$ltc_guard" "$same_base"
+
 message exempt "$stc_gainer" "$exemption" "$base"
 printf 'feat: x\r\n\r\nBench: 123\r\n%s\r\n%s\r\n%s\r\n' "$stc_gainer" "$exemption" "$base" > "$tmp/exempt-crlf"
 message exempt-at-cap "$(stc_line 0.85 '0.00, 10.00' "$stc_cap")" "$exemption" "$base"
@@ -131,8 +146,12 @@ expect 1 "message without a Bench line fails" "$tmp/no-bench" 123
 expect 1 "Bench line that differs from the code fails" "$tmp/bench" 124
 expect 0 "Bench line matching the code passes without a base" "$tmp/bench" 123
 expect 0 "Bench line with CRLF endings passes" "$tmp/bench-crlf" 123
-expect 0 "unchanged bench passes without STC" "$tmp/bench" 123 123
-expect 0 "unchanged bench passes with a failed STC line" "$tmp/h0" 123 123
+expect 0 "unchanged bench passes without STC" "$tmp/bench" 123 123 "$tmp/eval-change"
+expect 1 "unchanged bench with a failed STC line fails" "$tmp/h0" 123 123 "$tmp/eval-change"
+expect 1 "unchanged bench with a failed LTC line fails" "$tmp/failed-ltc" 123 123 "$tmp/eval-change"
+expect 0 "unchanged bench with a passing STC line passes" "$tmp/bench-stc" 123 123 "$tmp/eval-change"
+expect 0 "unchanged bench recording a guard against an older base passes" "$tmp/guard-record" 123 123 "$tmp/eval-change"
+expect 1 "unchanged bench with no changed-files list fails" "$tmp/bench" 123 123
 expect 1 "changed bench without STC fails" "$tmp/bench" 123 100 "$tmp/eval-change"
 expect 0 "changed bench with STC passes" "$tmp/bench-stc" 123 100 "$tmp/eval-change"
 expect 0 "changed bench with STC and Base bench lines with CRLF endings passes" "$tmp/bench-stc-crlf" 123 100 "$tmp/eval-change"
@@ -224,6 +243,27 @@ expect 0 "paths that only resemble search/ or nets/ need no LTC" "$tmp/bench-stc
 expect 1 "a bench change with no changed-files list fails" "$tmp/bench-stc" 123 100
 expect 1 "a bench change with a missing changed-files list fails" "$tmp/bench-stc" 123 100 "$tmp/absent"
 expect 0 "an unchanged bench needs no LTC for a search change" "$tmp/bench" 123 123 "$tmp/search-change"
+
+for path in $sprt_bench_blind_paths; do
+    printf 'docs/roadmap.md\n%s\n' "$path" > "$tmp/blind-change"
+    printf '%s_test.go\n%s.md\n' "${path%.go}" "$path" > "$tmp/blind-lookalike-change"
+    expect 1 "unchanged bench touching $path without evidence fails" "$tmp/bench" 123 123 "$tmp/blind-change"
+    expect 0 "unchanged bench touching $path passes with a reason why play is unchanged" \
+        "$tmp/play-unchanged" 123 123 "$tmp/blind-change"
+    expect 0 "unchanged bench touching $path with STC and LTC lines passes" "$tmp/blind-ltc" 123 123 "$tmp/blind-change"
+    expect 1 "unchanged bench touching $path with a failed STC line fails" "$tmp/blind-h0" 123 123 "$tmp/blind-change"
+    expect 1 "unchanged bench touching $path with no Base bench line fails" "$tmp/blind-no-base" 123 123 "$tmp/blind-change"
+    expect 1 "unchanged bench touching $path with an STC line alone fails" "$tmp/blind-stc" 123 123 "$tmp/blind-change"
+    expect 0 "unchanged bench touching files that only resemble $path passes" "$tmp/bench" 123 123 "$tmp/blind-lookalike-change"
+done
+printf 'internal/search/searcher.go\r\n' > "$tmp/blind-change"
+expect 1 "unchanged bench touching a blind file in a CRLF list fails" "$tmp/bench" 123 123 "$tmp/blind-change"
+expect 0 "a reason why play is unchanged passes with CRLF endings" "$tmp/play-unchanged-crlf" 123 123 "$tmp/blind-change"
+expect 1 "an empty reason why play is unchanged fails" "$tmp/play-unchanged-empty" 123 123 "$tmp/blind-change"
+expect 1 "a one-word reason why play is unchanged fails" "$tmp/play-unchanged-word" 123 123 "$tmp/blind-change"
+expect 1 "the reason's placeholder left in place fails" "$tmp/play-unchanged-placeholder" 123 123 "$tmp/blind-change"
+expect 1 "a failed STC line fails beside a reason why play is unchanged" "$tmp/play-unchanged-h0" 123 123 "$tmp/blind-change"
+expect 1 "a changed bench that says play is unchanged fails" "$tmp/play-unchanged-ltc" 123 100 "$tmp/blind-change"
 expect 0 "a bench change from a zero base needs no LTC for a search change" "$tmp/bench" 123 0 "$tmp/search-change"
 
 if [ "$failures" -ne 0 ]; then
