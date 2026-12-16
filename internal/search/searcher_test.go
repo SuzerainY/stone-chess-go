@@ -366,15 +366,17 @@ func TestNoNewDepthStartsOnceHalfTheSoftLimitHasPassed(t *testing.T) {
 }
 
 func TestHardLimitInterruptsADepthAtItsFirstPoll(t *testing.T) {
-	nodes := nodesPerDepth(t, suiteFENs[1], 3)
-	hard := 2 * (nodes[1] + 1)
-	if nodes[2] <= hard {
-		t.Fatalf("depth 3 ends at %d nodes, before the hard limit at %d: the test needs a larger tree", nodes[2], hard)
+	const kept = 4
+	nodes := nodesPerDepth(t, suiteFENs[1], kept+1)
+	hard := 2 * (nodes[kept-1] + 1)
+	if nodes[kept] <= hard {
+		t.Fatalf("depth %d ends at %d nodes, before the hard limit at %d: the test needs a larger tree",
+			kept+1, nodes[kept], hard)
 	}
 	got := searchOnNodeClock(t, suiteFENs[1], moveTimeLimits(time.Duration(hard)*nodeTime, clockBase))
-	if firstPoll := (hard + pollMask) &^ pollMask; got.Depth != 2 || got.Nodes != firstPoll {
-		t.Fatalf("depth %d after %d nodes, want depth 2 kept and depth 3 stopped at node %d",
-			got.Depth, got.Nodes, firstPoll)
+	if firstPoll := (hard + pollMask) &^ pollMask; got.Depth != kept || got.Nodes != firstPoll {
+		t.Fatalf("depth %d after %d nodes, want depth %d kept and the next stopped at node %d",
+			got.Depth, got.Nodes, kept, firstPoll)
 	}
 }
 

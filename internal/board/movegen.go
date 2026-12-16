@@ -42,22 +42,24 @@ func checkMask(king chess.Square, checkers chess.Bitboard) chess.Bitboard {
 }
 
 func (p *Position) pinned(c chess.Color) chess.Bitboard {
-	king := p.pieces[chess.NewPiece(c, chess.King)].LSB()
-	occ := p.occupied()
-	var pinned chess.Bitboard
-	for snipers := p.snipers(king, c.Other()); snipers != 0; {
-		if blockers := chess.Between(king, snipers.PopLSB()) & occ; blockers.Count() == 1 {
-			pinned |= blockers
-		}
-	}
-	return pinned
+	king, them := p.pieces[chess.NewPiece(c, chess.King)].LSB(), c.Other()
+	return soleBlockers(king, p.snipers(king, them, p.colors[them]), p.occupied())
 }
 
-func (p *Position) snipers(king chess.Square, them chess.Color) chess.Bitboard {
-	enemies := p.colors[them]
-	diagonal := chess.BishopAttacks(king, enemies) & p.diagonalSliders()
-	straight := chess.RookAttacks(king, enemies) & p.straightSliders()
-	return (diagonal | straight) & enemies
+func soleBlockers(king chess.Square, snipers, occ chess.Bitboard) chess.Bitboard {
+	var sole chess.Bitboard
+	for snipers != 0 {
+		if blockers := chess.Between(king, snipers.PopLSB()) & occ; blockers.Count() == 1 {
+			sole |= blockers
+		}
+	}
+	return sole
+}
+
+func (p *Position) snipers(king chess.Square, side chess.Color, screen chess.Bitboard) chess.Bitboard {
+	diagonal := chess.BishopAttacks(king, screen) & p.diagonalSliders()
+	straight := chess.RookAttacks(king, screen) & p.straightSliders()
+	return (diagonal | straight) & p.colors[side]
 }
 
 func (ks *kingSafety) pinRay(from chess.Square) chess.Bitboard {

@@ -100,8 +100,8 @@ func TestOnlyQuietMovesThatAreNeitherKillersNorFirstAreReducible(t *testing.T) {
 	}
 	for i := range cases {
 		c := &cases[i]
-		if key := filledKey(t, c); reducible(key) != c.reducible {
-			t.Errorf("%s: key %d reducible %v, want %v", c.name, key, reducible(key), c.reducible)
+		if key := filledKey(t, c); orderedByHistory(key) != c.reducible {
+			t.Errorf("%s: key %d reducible %v, want %v", c.name, key, orderedByHistory(key), c.reducible)
 		}
 	}
 }

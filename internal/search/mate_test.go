@@ -66,7 +66,7 @@ func newReportingSearcher(reports *[]depthReport) *Searcher {
 	}, time.Now, testHashMB)
 }
 
-const deepestForwardPruning = reverseFutilityMaxDepth
+const deepestForwardPruning = max(reverseFutilityMaxDepth, lateMoveMaxDepth)
 
 func mateDepths(moves int) (int, int) {
 	return 2*moves - 1, 2*moves + deepestForwardPruning + 1
@@ -101,12 +101,17 @@ func TestMateInNIsExactByTwoNPlusTheDeepestForwardPruningPlusOneAndStaysExactWit
 
 func firstProvenMateDepth(t *testing.T, fen string, depth int) int {
 	t.Helper()
-	var proven []bool
 	var s *Searcher
+	proven := 0
 	p := positionAfter(t, fen, "")
-	s = NewSearcher(func(info Info) { proven = append(proven, s.provenMate(&p, info.Score)) }, time.Now, testHashMB)
+	s = NewSearcher(func(info Info) {
+		if proven == 0 && s.provenMate(&p, info.Score) {
+			proven = info.Depth
+			s.Stop()
+		}
+	}, time.Now, testHashMB)
 	s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
-	return slices.Index(proven, true) + 1
+	return proven
 }
 
 func TestTimedSearchesMoveAtOnceOnEveryProvenMateOfTheSuite(t *testing.T) {
