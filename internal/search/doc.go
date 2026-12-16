@@ -345,17 +345,25 @@
 // clears it, because only the caller knows when a search has begun.
 //
 // Limits.Time is a TimeControl. Its zero value is Untimed, for go depth,
-// nodes and infinite: such a search never reads the clock. Clock and
-// MoveTime searches get a soft and a hard limit, set once per search by the
-// formulas of docs/roadmap.md, Phase 2:
+// nodes and infinite: such a search never reads the clock. Every other mode
+// gets a soft and a hard limit, set once per search by the formulas of
+// docs/roadmap.md, Phases 2 and 4. uci picks the mode: MovesToGo whenever
+// movestogo is given, else Increment or SuddenDeath, so the rules for playing
+// with and without an increment can never act on the same clock:
 //   - Move Overhead is subtracted from the clock or the movetime, leaving at
 //     least 1 ms, so even a non-positive clock gets a move;
-//   - for a clock, soft = left / moves left + 3/4 of the increment - Move
-//     Overhead, at least 1 ms, where the moves left are movestogo capped at
-//     50, or 30 to 50 from eval.Phase; hard = min(3 soft, 2/5 left), and soft
-//     is capped at hard. Taking the overhead from every move's share and
-//     expecting at least 30 more moves keep a game without increment from
-//     flagging in a long ending, even when every move reaches the hard limit;
+//   - the even budget of a clock is soft = left / moves left + 3/4 of the
+//     increment - Move Overhead, at least 1 ms, where the moves left are
+//     movestogo capped at 50, or 30 to 50 from eval.Phase; hard = min(3 soft,
+//     2/5 left), and soft is capped at hard. MovesToGo uses it as it is;
+//   - Increment counts 1.5 times left / moves left in soft, and keeps the even
+//     budget's hard limit, so a game that reaches it every move is no closer
+//     to flagging;
+//   - SuddenDeath lets neither limit fall below (left - 15 Move Overhead) /
+//     (2 moves left), so a low clock is still used while the reserve covers
+//     the lag. Taking the overhead from every move's share, expecting at least
+//     30 more moves and the reserve keep a long ending from flagging, even
+//     when every move reaches the hard limit;
 //   - for a movetime, both limits are the movetime less the overhead.
 //
 // The arithmetic saturates instead of overflowing, so a huge clock or

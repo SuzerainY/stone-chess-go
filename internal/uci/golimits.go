@@ -79,7 +79,7 @@ func (f *goFields) request(side chess.Color) goRequest {
 		Depth: int(min(max(f.depth, 1), search.MaxPly)),
 		Nodes: uint64(max(f.nodes, 0)),
 		Time: search.TimeControl{
-			Mode:      f.mode(),
+			Mode:      f.mode(side),
 			Left:      milliseconds(f.clock[side]),
 			Increment: milliseconds(max(f.increment[side], 0)),
 			MovesToGo: int(min(max(f.movesToGo, 0), maxMovesToGo)),
@@ -89,16 +89,27 @@ func (f *goFields) request(side chess.Color) goRequest {
 	return goRequest{limits: limits, infinite: f.inf}
 }
 
-func (f *goFields) mode() search.TimeMode {
+func (f *goFields) mode(side chess.Color) search.TimeMode {
 	switch {
 	case f.inf:
 		return search.Untimed
 	case f.moveTimeGiven:
 		return search.MoveTime
 	case f.clockGiven:
-		return search.Clock
+		return f.clockMode(side)
 	default:
 		return search.Untimed
+	}
+}
+
+func (f *goFields) clockMode(side chess.Color) search.TimeMode {
+	switch {
+	case f.movesToGo > 0:
+		return search.MovesToGo
+	case f.increment[side] > 0:
+		return search.Increment
+	default:
+		return search.SuddenDeath
 	}
 }
 

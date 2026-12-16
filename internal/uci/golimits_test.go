@@ -21,9 +21,20 @@ func untimed(depth int, nodes uint64) search.Limits {
 	return search.Limits{Depth: depth, Nodes: nodes}
 }
 
-func clocked(left, increment time.Duration, movesToGo int) search.Limits {
-	tc := search.TimeControl{Mode: search.Clock, Left: left, Increment: increment, MovesToGo: movesToGo}
+func clocked(tc search.TimeControl) search.Limits {
 	return search.Limits{Depth: search.MaxPly, Nodes: noNodes, Time: tc}
+}
+
+func suddenDeath(left time.Duration) search.Limits {
+	return clocked(search.TimeControl{Mode: search.SuddenDeath, Left: left})
+}
+
+func withIncrement(left, increment time.Duration) search.Limits {
+	return clocked(search.TimeControl{Mode: search.Increment, Left: left, Increment: increment})
+}
+
+func forMoves(movesToGo int, left, increment time.Duration) search.Limits {
+	return clocked(search.TimeControl{Mode: search.MovesToGo, Left: left, Increment: increment, MovesToGo: movesToGo})
 }
 
 func moveTime(t, left time.Duration) search.Limits {
@@ -45,15 +56,17 @@ func TestGoArgumentsBecomeLimits(t *testing.T) {
 		{"", chess.White, untimed(search.MaxPly, noNodes), false},
 		{"infinite", chess.White, untimed(search.MaxPly, noNodes), true},
 		{"infinite wtime 1000", chess.White, infiniteWithClock(time.Second), true},
-		{"wtime 60000 btime 30000 winc 1000 binc 500", chess.White, clocked(time.Minute, time.Second, 0), false},
-		{"wtime 60000 btime 30000 winc 1000 binc 500", chess.Black, clocked(30*time.Second, 500*ms, 0), false},
-		{"btime 1000", chess.White, clocked(0, 0, 0), false},
-		{"wtime -500 winc -20", chess.White, clocked(-500*ms, 0, 0), false},
-		{"wtime 9223372036854775807", chess.White, clocked(largestDur, 0, 0), false},
-		{"wtime -9223372036854775808", chess.White, clocked(-largestDur, 0, 0), false},
-		{"wtime 1000 movestogo 40", chess.White, clocked(time.Second, 0, 40), false},
-		{"wtime 1000 movestogo -3", chess.White, clocked(time.Second, 0, 0), false},
-		{"wtime 1000 movestogo 9223372036854775807", chess.White, clocked(time.Second, 0, maxMovesToGo), false},
+		{"wtime 60000 btime 30000 winc 1000 binc 500", chess.White, withIncrement(time.Minute, time.Second), false},
+		{"wtime 60000 btime 30000 winc 1000 binc 500", chess.Black, withIncrement(30*time.Second, 500*ms), false},
+		{"btime 1000", chess.White, suddenDeath(0), false},
+		{"wtime -500 winc -20", chess.White, suddenDeath(-500 * ms), false},
+		{"wtime 9223372036854775807", chess.White, suddenDeath(largestDur), false},
+		{"wtime -9223372036854775808", chess.White, suddenDeath(-largestDur), false},
+		{"wtime 1000 movestogo 40", chess.White, forMoves(40, time.Second, 0), false},
+		{"wtime 1000 movestogo -3", chess.White, suddenDeath(time.Second), false},
+		{"wtime 1000 movestogo 9223372036854775807", chess.White, forMoves(maxMovesToGo, time.Second, 0), false},
+		{"wtime 1000 binc 500", chess.White, suddenDeath(time.Second), false},
+		{"wtime 1000 winc 500 movestogo 40", chess.White, forMoves(40, time.Second, 500*ms), false},
 		{"movetime 500 wtime 1000", chess.White, moveTime(500*ms, time.Second), false},
 		{"movetime -5", chess.White, moveTime(0, 0), false},
 		{"depth 7", chess.White, untimed(7, noNodes), false},
