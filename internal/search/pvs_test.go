@@ -22,6 +22,7 @@ func withoutPruning(s *Searcher) {
 	withoutReverseFutility(s)
 	withoutLateMoves(s)
 	withoutLosingCapturesSkipped(s)
+	withoutFutility(s)
 }
 
 func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, alpha, beta int) int {
@@ -153,7 +154,7 @@ func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithReductionsAndFor
 	}
 	for name, counts := range map[string]*[MaxPly + 1]uint64{
 		"nodes by reverse futility": &prunings.ReverseFutility, "late moves": &prunings.LateMoves,
-		"losing captures": &prunings.LosingCaptures,
+		"losing captures": &prunings.LosingCaptures, "futile moves": &prunings.Futility,
 	} {
 		if sumByDepth(counts) == 0 {
 			t.Errorf("no %s were pruned: the test needs every pruning", name)
@@ -249,6 +250,7 @@ func TestOnlyALaterMoveInsideAWideWindowIsSearchedAgain(t *testing.T) {
 	for _, w := range windows {
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 		withoutLateMoves(s)
+		withoutFutility(s)
 		s.moves(&p, 1, 0, w.alpha, w.beta, false, noMove)
 		nodes, again := pvsNodes(scores, w.alpha, w.beta)
 		if s.nodes != uint64(nodes) || s.Researches().Searched != uint64(again) {

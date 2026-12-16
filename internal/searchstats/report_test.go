@@ -18,6 +18,7 @@ func TestWriteGivesTheSecondSearchesTheReductionsThePruningsAndEachMovesCutoffs(
 	r.Prunings.ReverseFutility[1], r.Prunings.ReverseFutility[6] = 40, 10
 	r.Prunings.LateMoves[1], r.Prunings.LateMoves[4] = 300, 20
 	r.Prunings.LosingCaptures[2] = 30
+	r.Prunings.Futility[1], r.Prunings.Futility[3] = 200, 10
 	r.Cutoffs[search.HashMoveCutoff][0] = 5
 	r.Cutoffs[search.NoisyCutoff][0] = 2
 	r.Cutoffs[search.QuietCutoff][1] = 2
@@ -35,14 +36,15 @@ func TestWriteGivesTheSecondSearchesTheReductionsThePruningsAndEachMovesCutoffs(
 		3:                      "reverse futility: 50 nodes pruned, 5.00% of nodes, by depth 1: 40, 6: 10",
 		4:                      "late moves: 320 quiet moves skipped, 32.00% per node, by depth 1: 300, 4: 20",
 		5:                      "losing captures: 30 skipped, 3.00% per node, by depth 2: 30",
-		6:                      strings.TrimSuffix(cutoffHeader, "\n"),
-		7:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
-		8:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
-		9:                      "3\t0\t0\t0\t0\t90.00%\t66.67%",
-		6 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
+		6:                      "futility: 210 quiet moves skipped, 21.00% per node, by depth 1: 200, 3: 10",
+		7:                      strings.TrimSuffix(cutoffHeader, "\n"),
+		8:                      "1\t5\t2\t0\t7\t70.00%\t0.00%",
+		9:                      "2\t0\t0\t2\t2\t90.00%\t66.67%",
+		10:                     "3\t0\t0\t0\t0\t90.00%\t66.67%",
+		7 + search.CutoffSlots: "16+\t0\t0\t1\t1\t100.00%\t100.00%",
 	}
-	if len(lines) != 7+search.CutoffSlots {
-		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 7+search.CutoffSlots, out.String())
+	if len(lines) != 8+search.CutoffSlots {
+		t.Fatalf("the report has %d lines, want %d:\n%s", len(lines), 8+search.CutoffSlots, out.String())
 	}
 	for i, line := range want {
 		if lines[i] != line {
@@ -59,7 +61,8 @@ func TestSharesOfNoCutoffsAreBlank(t *testing.T) {
 	if !strings.Contains(out.String(), "\n1\t0\t0\t0\t0\t-\t-\n") ||
 		!strings.Contains(out.String(), "reverse futility: 0 nodes pruned, - of nodes, by depth none\n") ||
 		!strings.Contains(out.String(), "late moves: 0 quiet moves skipped, - per node, by depth none\n") ||
-		!strings.Contains(out.String(), "losing captures: 0 skipped, - per node, by depth none\n") {
+		!strings.Contains(out.String(), "losing captures: 0 skipped, - per node, by depth none\n") ||
+		!strings.Contains(out.String(), "futility: 0 quiet moves skipped, - per node, by depth none\n") {
 		t.Fatalf("a report without cutoffs reads:\n%s", out.String())
 	}
 }

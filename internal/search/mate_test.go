@@ -66,7 +66,7 @@ func newReportingSearcher(reports *[]depthReport) *Searcher {
 	}, time.Now, testHashMB)
 }
 
-const deepestForwardPruning = max(reverseFutilityMaxDepth, lateMoveMaxDepth, losingCaptureMaxDepth)
+const deepestForwardPruning = max(reverseFutilityMaxDepth, lateMoveMaxDepth, losingCaptureMaxDepth, futilityMaxDepth)
 
 func mateDepths(moves int) (int, int) {
 	return 2*moves - 1, 2*moves + deepestForwardPruning + 1

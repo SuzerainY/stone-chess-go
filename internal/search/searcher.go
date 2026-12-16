@@ -30,36 +30,38 @@ type Result struct {
 }
 
 type Searcher struct {
-	report         func(Info)
-	now            func() time.Time
-	stop           atomic.Bool
-	limits         Limits
-	budget         budget
-	rootMoves      int
-	nodes          uint64
-	polling        bool
-	aborted        bool
-	generated      board.MoveList
-	frames         [MaxPly + 1]frame
-	pv             pvTable
-	previous       previousPV
-	undo           [MaxPly]board.Undo
-	history        historyTable
-	cutoffs        Cutoffs
-	researches     Researches
-	reduced        Reductions
-	prunings       Prunings
-	reductions     *reductionTable
-	futility       *futilityMargins
-	lateMoves      *lateMoveCounts
-	losingCaptures *exchangeFloors
-	tt             table
+	report          func(Info)
+	now             func() time.Time
+	stop            atomic.Bool
+	limits          Limits
+	budget          budget
+	rootMoves       int
+	nodes           uint64
+	polling         bool
+	aborted         bool
+	generated       board.MoveList
+	frames          [MaxPly + 1]frame
+	pv              pvTable
+	previous        previousPV
+	undo            [MaxPly]board.Undo
+	history         historyTable
+	cutoffs         Cutoffs
+	researches      Researches
+	reduced         Reductions
+	prunings        Prunings
+	reductions      *reductionTable
+	reverseFutility *futilityMargins
+	futility        *futilityMargins
+	lateMoves       *lateMoveCounts
+	losingCaptures  *exchangeFloors
+	tt              table
 }
 
 func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {
 	return &Searcher{
 		report: report, now: now, reductions: &lateMoveReductions,
-		futility: &reverseFutilityMargins, lateMoves: &lateMovesByDepth, losingCaptures: &losingCaptureFloors,
+		reverseFutility: &reverseFutilityMargins, futility: &futilityMarginsByDepth,
+		lateMoves: &lateMovesByDepth, losingCaptures: &losingCaptureFloors,
 		tt: newTable(hashMB),
 	}
 }

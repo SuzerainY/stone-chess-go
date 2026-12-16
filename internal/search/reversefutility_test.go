@@ -132,7 +132,7 @@ func TestADrawnNodeIsScoredBeforeReverseFutility(t *testing.T) {
 
 func withoutReverseFutility(s *Searcher) {
 	never := neverPruningMargins()
-	s.futility = &never
+	s.reverseFutility = &never
 }
 
 func sumByDepth(counts *[MaxPly + 1]uint64) uint64 {
@@ -174,12 +174,12 @@ func TestASearchClearsThePruningsCount(t *testing.T) {
 func TestAddSumsPrunings(t *testing.T) {
 	var sum, one Prunings
 	one.ReverseFutility[1], one.ReverseFutility[6], one.LateMoves[1], one.LateMoves[4] = 3, 2, 7, 5
-	one.LosingCaptures[2] = 8
+	one.LosingCaptures[2], one.Futility[3] = 8, 9
 	sum.Add(&one)
 	sum.Add(&one)
 	var want Prunings
 	want.ReverseFutility[1], want.ReverseFutility[6], want.LateMoves[1], want.LateMoves[4] = 6, 4, 14, 10
-	want.LosingCaptures[2] = 16
+	want.LosingCaptures[2], want.Futility[3] = 16, 18
 	if sum != want {
 		t.Fatalf("twice %v sums to %v", one, sum)
 	}

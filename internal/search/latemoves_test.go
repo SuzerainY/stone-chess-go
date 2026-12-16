@@ -76,6 +76,7 @@ func TestAFailingNodeSkipsExactlyItsLateQuietMovesAndLosingCapturesThatGiveNoChe
 	for _, c := range lateMoveCases() {
 		p := positionAfter(t, c.fen, "")
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		withoutFutility(s)
 		tableMove := noMove
 		if c.quietHead {
 			quiets := quietMoves(&p)
@@ -126,6 +127,7 @@ func TestTheOtherQuietMovesAreSkippedOnceALaterMoveAvoidsTheMate(t *testing.T) {
 	p := positionAfter(t, backRankFEN, "")
 	s := searcherTryingSavingMovesLast(t, &p)
 	withoutReverseFutility(s)
+	withoutFutility(s)
 	s.history[chess.Black][butterfly(chess.NewMove(chess.A8, chess.A1, chess.Normal))] = historyLimit
 	score := s.moves(&p, depth, 0, unreachable, unreachable+1, false, noMove)
 	searched, skipped := s.frames[0].order.count, s.Prunings().LateMoves[depth]
@@ -140,6 +142,7 @@ func TestSkippedQuietMovesAreNotPenalisedWhenALaterCheckCutsOff(t *testing.T) {
 	const depth, check, checkHistory = 1, "a1a8", -historyScale
 	p := positionAfter(t, backRankMateFEN, "")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	withoutFutility(s)
 	mate := legalMove(t, &p, check)
 	s.history[chess.White][butterfly(mate)] = checkHistory
 	s.assess(&p, 0)

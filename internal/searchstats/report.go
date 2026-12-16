@@ -42,6 +42,9 @@ func Write(w io.Writer, r *bench.Result) error {
 	losing, losingDepths := byDepth(&r.Prunings.LosingCaptures)
 	fmt.Fprintf(&b, "losing captures: %d skipped, %s per node, by depth %s\n",
 		losing, share(losing, r.Nodes), losingDepths)
+	hopeless, hopelessDepths := byDepth(&r.Prunings.Futility)
+	fmt.Fprintf(&b, "futility: %d quiet moves skipped, %s per node, by depth %s\n",
+		hopeless, share(hopeless, r.Nodes), hopelessDepths)
 	b.WriteString(cutoffHeader)
 	var allSoFar, quietSoFar uint64
 	for slot := range search.CutoffSlots {

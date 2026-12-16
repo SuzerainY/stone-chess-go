@@ -30,6 +30,7 @@ func searchedAfter(t *testing.T, fen, tableMove string, depth int) (*Searcher, [
 	p := positionAfter(t, fen, "")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	withoutLateMoves(s)
+	withoutFutility(s)
 	first := noMove
 	if tableMove != "" {
 		first = legalMove(t, &p, tableMove)
