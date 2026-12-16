@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 240_721
+const fingerprint = 3_189_359
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
@@ -78,6 +78,35 @@ func TestBenchCountIsTheFingerprint(t *testing.T) {
 	if !sameCounts(&fresh, &first) || !sameCounts(&first, &second) {
 		t.Fatal("the cutoff, second-search or reduction counts differ between runs or from a fresh Searcher " +
 			"per position")
+	}
+}
+
+func deepestAct(byDepth []uint64) int {
+	deepest := 0
+	for depth, acts := range byDepth {
+		if acts > 0 {
+			deepest = depth
+		}
+	}
+	return deepest
+}
+
+func TestEveryPruningRuleActsOnlyWellBelowTheRoot(t *testing.T) {
+	const pliesAbove = 3
+	r, err := Run(search.DefaultHashMB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := map[string][]uint64{
+		"reverse futility pruning": r.Prunings.ReverseFutility[:],
+		"late move pruning":        r.Prunings.LateMoves[:],
+		"SEE pruning":              r.Prunings.LosingCaptures[:],
+	}
+	for rule, byDepth := range rules {
+		if deepest := deepestAct(byDepth); deepest == 0 || deepest > Depth-pliesAbove {
+			t.Errorf("%s acts up to depth %d; want it to act, and no deeper than Depth - %d = %d",
+				rule, deepest, pliesAbove, Depth-pliesAbove)
+		}
 	}
 }
 
