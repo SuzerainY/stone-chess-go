@@ -35,7 +35,7 @@ func (p *Position) Checks() Checks {
 	}
 }
 
-func (p *Position) QuietMoveChecks(m chess.Move, c *Checks) bool {
+func (p *Position) GivesCheck(m chess.Move, c *Checks) bool {
 	if m.Kind() == chess.Castling {
 		return p.castlingChecks(m)
 	}
