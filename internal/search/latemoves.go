@@ -31,13 +31,6 @@ func neverLateCounts() lateMoveCounts {
 	return c
 }
 
-func (s *Searcher) quietsAllowed(depth, ply, alpha, beta int) int {
-	if !zeroWindow(alpha, beta) || s.frames[ply].inCheck {
-		return neverLate
-	}
-	return s.lateMoves[depth]
-}
-
 func quietCount(p *board.Position, m chess.Move) int {
 	if isQuiet(p, m) {
 		return 1
@@ -45,17 +38,9 @@ func quietCount(p *board.Position, m chess.Move) int {
 	return 0
 }
 
-func (s *Searcher) skipLateQuiets(p *board.Position, order *moveOrder, from, depth int) int {
+func (s *Searcher) skipLateQuiets(p *board.Position, order *moveOrder, from, depth int) {
 	checks := p.Checks()
-	kept := from
-	for i := from; i < order.count; i++ {
-		if orderedByHistory(order.key(i)) && !p.QuietMoveChecks(order.searched(i), &checks) {
-			continue
-		}
-		order.entries[kept] = order.entries[i]
-		kept++
-	}
-	s.prunings.LateMoves[depth] += uint64(order.count - kept)
-	order.count = kept
-	return neverLate
+	s.prunings.LateMoves[depth] += order.drop(from, func(i int) bool {
+		return orderedByHistory(order.key(i)) && !p.GivesCheck(order.searched(i), &checks)
+	})
 }
