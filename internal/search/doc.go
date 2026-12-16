@@ -3,10 +3,10 @@
 // board.Position, scored by eval.Evaluate.
 //
 // A Searcher is built once and reused. It holds one move list to generate
-// into, a frame for every ply, the history table, the principal-variation
-// tables and the transposition table, so a search allocates nothing. Search
-// makes and unmakes moves in the caller's position and leaves it exactly as
-// it was. It
+// into, the root's own move list, a frame for every ply, the history table, the
+// principal-variation tables and the transposition table, so a search allocates
+// nothing. Search makes and unmakes moves in the caller's position and leaves it
+// exactly as it was. It
 // reports each completed depth through the function given to NewSearcher;
 // Info.PV is a view into the Searcher's table, valid only during that call.
 // search knows nothing of UCI or of the clock.
@@ -148,7 +148,10 @@
 // and the variation as they were. A search interrupted by the stop or a limit
 // returns a draw, which may lie inside the window, so an interrupted scout is
 // never searched again: the node limit stays exact. The root is a PV node
-// with the full window, so the same loop serves it. Make, the scout and
+// with the full window, so the same loop, searchInOrder, serves it. The loop
+// returns the best score and move, and its caller stores them in the table. The
+// root's moves are generated once per search and given to root at each depth, so
+// root can search any part of the list. Make, the scout and
 // unmake stay in the loop rather than in a helper: with them inlined, the
 // helper costs more than the compiler's profile-guided inlining budget, so it
 // would add a call at every node. The second search, which also counts

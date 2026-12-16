@@ -48,11 +48,36 @@ func terminal(p *board.Position, ply int) (int, bool) {
 }
 
 func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevious bool, tableMove chess.Move) int {
-	order, pv := s.orderMoves(p, ply, onPrevious, tableMove)
+	p.GenerateLegal(&s.generated)
+	order, pv := s.orderMoves(p, s.generated.Moves(), ply, onPrevious, tableMove)
 	if order.count == 0 {
 		return noMoveScore(p, ply)
 	}
-	best, bestMove, alphaIn := -Infinity, noMove, alpha
+	best, bestMove := s.searchInOrder(p, order, pv, depth, ply, alpha, beta)
+	s.remember(p, bestMove, best, depth, ply, alpha, beta)
+	return best
+}
+
+func (s *Searcher) orderMoves(
+	p *board.Position, moves []chess.Move, ply int, onPrevious bool, tableMove chess.Move,
+) (*moveOrder, chess.Move) {
+	pv := s.previous.moveAt(ply, onPrevious)
+	order := &s.frames[ply].order
+	quiet := s.quietOrderAt(p, ply)
+	order.fill(p, moves, pv, tableMove, &quiet)
+	return order, pv
+}
+
+func (s *Searcher) remember(p *board.Position, m chess.Move, score, depth, ply, alpha, beta int) {
+	if !s.aborted {
+		s.tt.store(p.Key(), newRecord(m, toTable(score, ply), depth, boundOf(score, alpha, beta)))
+	}
+}
+
+func (s *Searcher) searchInOrder(
+	p *board.Position, order *moveOrder, pv chess.Move, depth, ply, alpha, beta int,
+) (int, chess.Move) {
+	best, bestMove := -Infinity, noMove
 	rules := s.skipRulesAt(depth, ply, alpha, beta)
 	for i := 0; order.has(i); i++ {
 		m := order.next(i)
@@ -65,7 +90,7 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevi
 		}
 		p.Unmake(m, u)
 		if s.aborted {
-			return Draw
+			return Draw, noMove
 		}
 		best = max(best, score)
 		if score > alpha {
@@ -81,19 +106,7 @@ func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevi
 			s.skipMoves(p, order, i+1, depth, &rules)
 		}
 	}
-	s.tt.store(p.Key(), newRecord(bestMove, toTable(best, ply), depth, boundOf(best, alphaIn, beta)))
-	return best
-}
-
-func (s *Searcher) orderMoves(
-	p *board.Position, ply int, onPrevious bool, tableMove chess.Move,
-) (*moveOrder, chess.Move) {
-	p.GenerateLegal(&s.generated)
-	pv := s.previous.moveAt(ply, onPrevious)
-	order := &s.frames[ply].order
-	quiet := s.quietOrderAt(p, ply)
-	order.fill(p, s.generated.Moves(), pv, tableMove, &quiet)
-	return order, pv
+	return best, bestMove
 }
 
 func scoutBeta(i, alpha, beta int) int {

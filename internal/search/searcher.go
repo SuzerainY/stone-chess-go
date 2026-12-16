@@ -35,7 +35,7 @@ type Searcher struct {
 	stop           atomic.Bool
 	limits         Limits
 	budget         budget
-	rootMoves      int
+	rootMoves      board.MoveList
 	nodes          uint64
 	polling        bool
 	aborted        bool
@@ -87,12 +87,11 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.clearKillers()
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()
-	p.GenerateLegal(&s.generated)
-	s.rootMoves = s.generated.Len()
+	p.GenerateLegal(&s.rootMoves)
 	var result Result
 	for depth := 1; depth <= min(s.limits.Depth, MaxPly); depth++ {
 		s.polling = depth >= firstPolledPly
-		score := s.root(p, depth)
+		score := s.root(p, s.rootMoves.Moves(), depth)
 		if s.aborted {
 			break
 		}
@@ -105,14 +104,20 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	return result
 }
 
-func (s *Searcher) root(p *board.Position, depth int) int {
+func (s *Searcher) root(p *board.Position, moves []chess.Move, depth int) int {
 	s.nodes++
 	s.pv.clear(0)
 	if s.aborting() {
 		return Draw
 	}
 	s.assess(p, 0)
-	return s.moves(p, depth, 0, -Infinity, Infinity, true, s.tt.probe(p.Key()).move())
+	order, pv := s.orderMoves(p, moves, 0, true, s.tt.probe(p.Key()).move())
+	if order.count == 0 {
+		return noMoveScore(p, 0)
+	}
+	best, bestMove := s.searchInOrder(p, order, pv, depth, 0, -Infinity, Infinity)
+	s.remember(p, bestMove, best, depth, 0, -Infinity, Infinity)
+	return best
 }
 
 func (s *Searcher) complete(depth, score int) Result {
@@ -142,7 +147,7 @@ func (s *Searcher) overdue(limit time.Duration) bool {
 }
 
 func (s *Searcher) settled(p *board.Position, score int) bool {
-	return s.budget.timed && (s.rootMoves <= 1 || s.provenMate(p, score))
+	return s.budget.timed && (s.rootMoves.Len() <= 1 || s.provenMate(p, score))
 }
 
 func (s *Searcher) provenMate(p *board.Position, score int) bool {
