@@ -339,11 +339,15 @@ func searchOnNodeClock(t *testing.T, fen string, limits *Limits) Result {
 
 func searchOnClock(t *testing.T, fen string, perNode time.Duration, limits *Limits) Result {
 	t.Helper()
+	p := positionAfter(t, fen, "")
+	return searcherOnClock(perNode).Search(&p, limits)
+}
+
+func searcherOnClock(perNode time.Duration) *Searcher {
 	var s *Searcher
 	nodeClock := func() time.Time { return clockBase.Add(time.Duration(s.nodes) * perNode) }
 	s = NewSearcher(ignoreInfo, nodeClock, testHashMB)
-	p := positionAfter(t, fen, "")
-	return s.Search(&p, limits)
+	return s
 }
 
 func moveTimeLimits(moveTime time.Duration, start time.Time) *Limits {
