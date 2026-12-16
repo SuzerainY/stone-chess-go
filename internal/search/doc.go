@@ -266,7 +266,7 @@
 // because the null move restarts the clock and would hide the fifty-move
 // horizon and turn table cutoffs back on in its subtree; beta is not a mate
 // score; the side to move has a piece besides its king and pawns, since in a
-// pawn ending passing is often better than any move (zugzwang); and its
+// pawn ending passing can be better than any move (zugzwang); and its
 // static evaluation, from the node's frame, is at least beta, which in check,
 // at noEval, it never is. A mate found after passing is not a proof, so such
 // a score fails high at beta. A null-move cutoff stores nothing in the table.
