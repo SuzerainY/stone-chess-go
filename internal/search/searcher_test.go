@@ -213,14 +213,17 @@ func TestStopFromAnotherGoroutineEndsTheSearchBeforeItsLimits(t *testing.T) {
 }
 
 func TestSearchAndNewGameAllocateNothing(t *testing.T) {
+	const depth = firstWindowedDepth
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	timed := TimeControl{Mode: MoveTime, MoveTime: time.Hour, Start: time.Now()}
-	for _, fen := range []string{suiteFENs[1], "3k4/8/4K3/8/8/8/8/7R w - - 0 1"} {
+	untimed := Limits{Depth: depth, Nodes: NoNodeLimit}
+	timed := untimed
+	timed.Time = TimeControl{Mode: MoveTime, MoveTime: time.Hour, Start: time.Now()}
+	for _, fen := range []string{suiteFENs[1], perpetualFEN, "3k4/8/4K3/8/8/8/8/7R w - - 0 1"} {
 		p := positionAfter(t, fen, "")
-		for _, limits := range []Limits{{Depth: 3, Nodes: NoNodeLimit}, {Depth: 3, Nodes: NoNodeLimit, Time: timed}} {
+		for _, limits := range []Limits{untimed, timed} {
 			if allocs := testing.AllocsPerRun(5, func() { s.NewGame(); s.Search(&p, &limits) }); allocs != 0 {
-				t.Fatalf("%q: a new game and a depth-3 search with time control %+v allocate %v times",
-					fen, limits.Time, allocs)
+				t.Fatalf("%q: a new game and a depth-%d search with time control %+v allocate %v times",
+					fen, depth, limits.Time, allocs)
 			}
 		}
 	}

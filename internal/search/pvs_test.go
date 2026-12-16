@@ -106,7 +106,7 @@ func TestTheRootSearchesOnlyTheMovesItIsGiven(t *testing.T) {
 		for _, m := range legalMoves(&p) {
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 			withoutPruning(s)
-			score := s.root(&p, []chess.Move{m}, depth)
+			score := s.root(&p, []chess.Move{m}, depth, -Infinity, Infinity)
 			if line := s.pv.line(); len(line) == 0 || line[0] != m {
 				t.Fatalf("%q: the root, given only %v, finds the line %v", fen, m, line)
 			}

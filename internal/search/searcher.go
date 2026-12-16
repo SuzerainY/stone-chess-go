@@ -49,10 +49,12 @@ type Searcher struct {
 	researches     Researches
 	reduced        Reductions
 	prunings       Prunings
+	widenings      Widenings
 	reductions     *reductionTable
 	futility       *futilityMargins
 	lateMoves      *lateMoveCounts
 	losingCaptures *exchangeFloors
+	windows        *windowRules
 	tt             table
 }
 
@@ -60,7 +62,7 @@ func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher 
 	return &Searcher{
 		report: report, now: now, reductions: &lateMoveReductions,
 		futility: &reverseFutilityMargins, lateMoves: &lateMovesByDepth, losingCaptures: &losingCaptureFloors,
-		tt: newTable(hashMB),
+		windows: &aspirationWindows, tt: newTable(hashMB),
 	}
 }
 
@@ -84,6 +86,7 @@ func (s *Searcher) Stop() {
 func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
 	s.cutoffs, s.researches, s.reduced, s.prunings = Cutoffs{}, Researches{}, Reductions{}, Prunings{}
+	s.widenings = Widenings{}
 	s.clearKillers()
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()
@@ -91,7 +94,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	var result Result
 	for depth := 1; depth <= min(s.limits.Depth, MaxPly); depth++ {
 		s.polling = depth >= firstPolledPly
-		score := s.root(p, s.rootMoves.Moves(), depth)
+		score := s.searchDepth(p, depth, result.Score)
 		if s.aborted {
 			break
 		}
@@ -104,7 +107,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	return result
 }
 
-func (s *Searcher) root(p *board.Position, moves []chess.Move, depth int) int {
+func (s *Searcher) root(p *board.Position, moves []chess.Move, depth, alpha, beta int) int {
 	s.nodes++
 	s.pv.clear(0)
 	if s.aborting() {
@@ -115,8 +118,8 @@ func (s *Searcher) root(p *board.Position, moves []chess.Move, depth int) int {
 	if order.count == 0 {
 		return noMoveScore(p, 0)
 	}
-	best, bestMove := s.searchInOrder(p, order, pv, depth, 0, -Infinity, Infinity)
-	s.remember(p, bestMove, best, depth, 0, -Infinity, Infinity)
+	best, bestMove := s.searchInOrder(p, order, pv, depth, 0, alpha, beta)
+	s.remember(p, bestMove, best, depth, 0, alpha, beta)
 	return best
 }
 
