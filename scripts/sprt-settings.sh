@@ -13,6 +13,7 @@ sprt_release_gainer_bounds="0,5"
 sprt_release_nonreg_bounds="-5,0"
 sprt_ltc_paths="internal/search/limits.go internal/search/timecontrol.go internal/search/tt.go internal/search/ttrules.go nets/"
 sprt_exemptible_paths="internal/search/"
+sprt_batched_paths="internal/eval/"
 sprt_bench_blind_paths="internal/search/limits.go internal/search/timecontrol.go internal/search/searcher.go"
 sprt_bench_path="internal/bench/"
 sprt_ltc_batch_size=5

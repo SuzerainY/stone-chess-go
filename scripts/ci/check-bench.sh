@@ -95,6 +95,7 @@ sprt_results() {
 files_under() {
     tr -d '\r' < "$changed_files" | awk -v paths="$1" '
         BEGIN { count = split(paths, list, " ") }
+        /_test\.go$/ || /\/testdata\// { next }
         {
             for (i = 1; i <= count; i++)
                 if ($0 == list[i] || (list[i] ~ /\/$/ && index($0, list[i]) == 1)) { print; next }
@@ -125,7 +126,7 @@ check_exemption() {
     [ "$count" -gt 0 ] || return 0
     line=$(message | grep '^LTC-exempt:' | head -n 1)
     [ "$count" -eq 1 ] ||
-        refuse "The message has $count 'LTC-exempt:' lines. An exemption covers one standard search feature, and a PR adds only one (CONTRIBUTING.md section 4)."
+        refuse "The message has $count 'LTC-exempt:' lines. An exemption covers one standard search feature or evaluation term, and a PR adds only one (CONTRIBUTING.md section 4)."
     echo "$line" | grep -Eqx "$exemption_form" && [ "${#line}" -le "$exemption_width" ] ||
         refuse "'$line' is not in the form 'LTC-exempt: standard <feature>': the feature's name in words of letters, digits and hyphens, with no engine names or references, and the whole line at most $exemption_width characters (CONTRIBUTING.md section 4)."
     ! has_line LTC ||
@@ -226,6 +227,9 @@ elif guarded=$(files_under "$sprt_ltc_paths") && [ -n "$guarded" ]; then
 elif exemptible=$(files_under "$sprt_exemptible_paths") && [ -n "$exemptible" ]; then
     has_line LTC || has_line LTC-exempt ||
         refuse "$why, and the change touches $(echo "$exemptible" | head -n 1), so it needs the LTC guard's 'LTC:' line, or 'LTC-exempt: standard <feature>' for a standard search feature (CONTRIBUTING.md section 4)."
+elif batched=$(files_under "$sprt_batched_paths") && [ -n "$batched" ] && stc_bounds | grep -qx -- "$sprt_gainer_bounds"; then
+    has_line LTC || has_line LTC-exempt ||
+        refuse "$why, and the change is a gainer that touches $(echo "$batched" | head -n 1), so it needs 'LTC-exempt: standard <term>', which counts it towards the batch guard, or the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."
 fi
 
 tested=$(trailer_values 'Base bench')
