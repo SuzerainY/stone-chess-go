@@ -137,28 +137,59 @@
 // The move loop picks the next move, makes it, searches the child, unmakes
 // it, and then raises the best score, alpha and the variation, stopping at
 // beta. The search is a PVS. A PV node is one whose window (alpha, beta) is
-// wider than one point; every other node has a zero window, beta = alpha + 1.
-// The first move is searched with the node's window and every later move
+// wider than one point; every other node has a zero window, beta = alpha +
+// 1. The first move is searched with the node's window and every later move
 // with a zero window at alpha, the scout, which only asks whether it beats
 // alpha. A later move that does, and scores below beta, is searched again
-// with the window (alpha, beta), which gives its exact score and its line. At
-// a zero-window node the scout is the node's own window, so nothing is ever
-// searched twice there. A scout that reaches beta cuts off at once, on its
-// fail-soft score, and a second search that fails low leaves the best move
-// and the variation as they were. A search interrupted by the stop or a limit
-// returns a draw, which may lie inside the window, so an interrupted scout is
-// never searched again: the node limit stays exact. The root is a PV node
-// with the full window, so the same loop, searchInOrder, serves it. The loop
-// returns the best score and move, and its caller stores them in the table. The
-// root's moves are generated once per search and given to root at each depth, so
-// root can search any part of the list. Make, the scout and
-// unmake stay in the loop rather than in a helper: with them inlined, the
-// helper costs more than the compiler's profile-guided inlining budget, so it
-// would add a call at every node. The second search, which also counts
-// itself, is a helper, and so is the full-depth search that checks a
-// reduction: each runs at a small share of the nodes. Generating and ordering
-// a node's moves is a helper too, orderMoves, called once per node rather
-// than once per move, and so is childDepth, which gives each move its depth.
+// with the window (alpha, beta), which gives its exact score and its line.
+// At a zero-window node the scout is the node's own window, so nothing is
+// ever searched twice there. A scout that reaches beta cuts off at once, on
+// its fail-soft score, and a second search that fails low leaves the best
+// move and the variation as they were. A search interrupted by the stop or a
+// limit returns a draw, which may lie inside the window, so an interrupted
+// scout is never searched again: the node limit stays exact. The root is
+// always a PV node, its window being wider than one point, so the same loop,
+// searchInOrder, serves it. The loop returns the best score and move, and
+// its caller stores them in the table. The root's moves are generated once
+// per search and given to root at each depth, so root can search any part of
+// the list. Make, the scout and unmake stay in the loop rather than in a
+// helper: with them inlined, the helper costs more than the compiler's
+// profile-guided inlining budget, so it would add a call at every node. The
+// second search, which also counts itself, is a helper, and so is the
+// full-depth search that checks a reduction: each runs at a small share of
+// the nodes. Generating and ordering a node's moves is a helper too,
+// orderMoves, called once per node rather than once per move, and so is
+// childDepth, which gives each move its depth.
+//
+// From depth 5 a depth starts with an aspiration window, the last completed
+// depth's score ± 30, instead of the full window: a narrower window cuts off
+// more, and the last score is a good guess. Shallower depths cost little and
+// their scores jump the most. The half-width must exceed 20, what the tempo
+// bonus alone can move the score by when the side to move at the leaves
+// changes. When the last score is a mate, for either side, the window is
+// full, so a mate gets its exact distance or none. A score strictly inside
+// the window is exact and completes the depth. A score on an edge or beyond
+// it is a fail, which is only a bound, and the depth is searched again,
+// always at its full depth. Only the side that failed widens, from the same
+// centre: to 120, then to the full width, passing straight to the first of
+// these that holds the failing score, so a mate opens its side at once.
+// Neither side ever narrows and a fully open side cannot fail, so a depth
+// takes at most five searches.
+//
+// A fail is not reported, changes no result and proves no mate: only a
+// completed depth does. So a search interrupted while it searches a depth
+// again keeps the last completed depth's move, score and line, even after a
+// fail high found a better move. Whether the search was interrupted is asked
+// before its score is read, because the draw an interrupted search returns
+// may lie outside the window. After a fail high the next search starts with
+// the move that failed high, which the table now holds; after a fail low,
+// which names no move, with the table's older move, the last completed
+// depth's best unless another move failed high in between. Nothing is
+// cleared between the searches of a depth, and the table's generation
+// advances once for them all. The Searcher reads the first depth and the
+// widths through a pointer, which tests set to tiny windows: with them, and
+// with the table, the reductions and every pruning off, each depth still
+// scores exactly as plain alpha-beta.
 //
 // Late move reductions (LMR) search a late quiet move less deeply first. A
 // move is reduced only when every rule holds: the node's depth is at least 3;
@@ -289,7 +320,9 @@
 // reduced move that beat alpha, and those of them that beat alpha again, so
 // the reduction was wrong. Prunings counts the nodes reverse futility pruning
 // cut, the quiet moves late move pruning skipped and the captures SEE pruning
-// skipped, by the node's depth.
+// skipped, by the node's depth. Widenings counts the completed depths that
+// started with an aspiration window, by how many steps each side had widened
+// when a search held the score.
 //
 // The variation is kept in a triangular table: when a move raises alpha,
 // the child's line is copied up behind it. Quiescence nodes add nothing to
@@ -299,17 +332,17 @@
 // move, a draw or the ply limit, and never a scout's score, since only a
 // move searched with the node's own window raises alpha inside it.
 //
-// Search deepens one ply at a time up to Limits.Depth, at most MaxPly.
-// Depth 1 always completes. From depth 2 on, a node limit is checked at
-// every node, each iteration's root included, so a node limit is exact, and
-// the stop request and the hard time limit every 1024 nodes. An interrupted iteration is discarded, and
-// the result is the last completed depth. Stop may be called from another
-// goroutine at any time. The request stays until ClearStop, so it ends the
-// running search and every later one. The caller clears it before starting a
-// search, while none runs: a stop sent just after the search is started is
-// then never lost, and one sent just after a search ends never reaches the
-// next. Search itself never clears it, because only the caller knows when a
-// search has begun.
+// Search deepens one ply at a time up to Limits.Depth, at most MaxPly. Depth
+// 1 always completes. From depth 2 on, a node limit is checked at every
+// node, the root of every search of a depth included, so a node limit is
+// exact, and the stop request and the hard time limit every 1024 nodes. An
+// interrupted iteration is discarded, and the result is the last completed
+// depth. Stop may be called from another goroutine at any time. The request
+// stays until ClearStop, so it ends the running search and every later one.
+// The caller clears it before starting a search, while none runs: a stop
+// sent just after the search is started is then never lost, and one sent
+// just after a search ends never reaches the next. Search itself never
+// clears it, because only the caller knows when a search has begun.
 //
 // Limits.Time is a TimeControl. Its zero value is Untimed, for go depth,
 // nodes and infinite: such a search never reads the clock. Clock and
@@ -331,12 +364,13 @@
 // counted from TimeControl.Start, the arrival of go, read through the clock
 // function given to NewSearcher, so tests drive time without sleeping. A
 // timed search starts a new depth only before half the soft limit has
-// passed, and moves at once after a completed depth when the root has one
-// legal move, or when the score is a mate for the side to move and the
-// variation, played out on the board, ends in checkmate at exactly that
-// distance. Table cutoffs make mate scores inexact, so only a mate the
-// variation shows is trusted, and a score of being mated never ends the
-// search early: a longer search may find a longer defence.
+// passed, but searches a depth again whatever the soft limit says, and moves
+// at once after a completed depth when the root has one legal move, or when
+// the score is a mate for the side to move and the variation, played out on
+// the board, ends in checkmate at exactly that distance. Table cutoffs make
+// mate scores inexact, so only a mate the variation shows is trusted, and a
+// score of being mated never ends the search early: a longer search may find
+// a longer defence.
 //
 // Each Searcher owns a transposition table, sized in MB by NewSearcher and
 // ResizeHash: 16384 buckets of 64 bytes, one cache line, per MB, in one

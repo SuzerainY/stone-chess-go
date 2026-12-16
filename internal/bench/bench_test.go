@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 3_189_359
+const fingerprint = 3_182_378
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
@@ -57,7 +57,7 @@ func freshSearcherResult(t *testing.T) Result {
 
 func sameCounts(a, b *Result) bool {
 	return a.Cutoffs == b.Cutoffs && a.Researches == b.Researches && a.Reductions == b.Reductions &&
-		a.Prunings == b.Prunings
+		a.Prunings == b.Prunings && a.Widenings == b.Widenings
 }
 
 func TestBenchCountIsTheFingerprint(t *testing.T) {
@@ -76,8 +76,18 @@ func TestBenchCountIsTheFingerprint(t *testing.T) {
 			fresh.Nodes, fingerprint)
 	}
 	if !sameCounts(&fresh, &first) || !sameCounts(&first, &second) {
-		t.Fatal("the cutoff, second-search or reduction counts differ between runs or from a fresh Searcher " +
-			"per position")
+		t.Fatal("the cutoff, second-search, reduction, pruning or widening counts differ between runs or " +
+			"from a fresh Searcher per position")
+	}
+}
+
+func TestTheBenchReachesTheAspirationWindows(t *testing.T) {
+	r, err := Run(search.DefaultHashMB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Widenings.AtLeast(0, 0) == 0 {
+		t.Fatal("the bench searched no depth with a window, so its count cannot show a change to them")
 	}
 }
 

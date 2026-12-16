@@ -24,6 +24,15 @@ func Run(w io.Writer) error {
 	return Write(w, &r)
 }
 
+func windowLine(w *search.Widenings) string {
+	const widened, opened = 1, search.WindowSteps - 1
+	low, high, both := w.AtLeast(widened, 0), w.AtLeast(0, widened), w.AtLeast(widened, widened)
+	again, depths := low+high-both, w.AtLeast(0, 0)
+	return fmt.Sprintf("aspiration windows: %d depths, %d searched again, %s of those depths, "+
+		"%d failing low, %d failing high, %d both, %d opened below, %d opened above\n",
+		depths, again, share(again, depths), low, high, both, w.AtLeast(opened, 0), w.AtLeast(0, opened))
+}
+
 func Write(w io.Writer, r *bench.Result) error {
 	var b strings.Builder
 	all, quiet := totals(&r.Cutoffs)
@@ -42,6 +51,7 @@ func Write(w io.Writer, r *bench.Result) error {
 	losing, losingDepths := byDepth(&r.Prunings.LosingCaptures)
 	fmt.Fprintf(&b, "losing captures: %d skipped, %s per node, by depth %s\n",
 		losing, share(losing, r.Nodes), losingDepths)
+	b.WriteString(windowLine(&r.Widenings))
 	b.WriteString(cutoffHeader)
 	var allSoFar, quietSoFar uint64
 	for slot := range search.CutoffSlots {

@@ -26,8 +26,8 @@
 // when they come, are cleared with the table.
 //
 // Result also sums each search's beta cutoffs (search.Cutoffs), second
-// searches (search.Researches), reductions (search.Reductions) and prunings
-// (search.Prunings) for the searchstats tool; String leaves them out, so the
+// searches (search.Researches), reductions (search.Reductions), prunings
+// (search.Prunings) and window widenings (search.Widenings) for the searchstats tool; String leaves them out, so the
 // bench line is unchanged. They are deterministic like the nodes, and the
 // fingerprint test checks that two runs and a fresh Searcher per position
 // agree on them.

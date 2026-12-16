@@ -17,6 +17,7 @@ type Result struct {
 	Researches search.Researches
 	Reductions search.Reductions
 	Prunings   search.Prunings
+	Widenings  search.Widenings
 }
 
 func Run(hashMB int) (Result, error) {
@@ -38,11 +39,13 @@ func Run(hashMB int) (Result, error) {
 }
 
 func (r *Result) addCounts(s *search.Searcher) {
-	cutoffs, researches, reductions, prunings := s.Cutoffs(), s.Researches(), s.Reductions(), s.Prunings()
+	cutoffs, researches, reductions := s.Cutoffs(), s.Researches(), s.Reductions()
+	prunings, widenings := s.Prunings(), s.Widenings()
 	r.Cutoffs.Add(&cutoffs)
 	r.Researches.Add(&researches)
 	r.Reductions.Add(&reductions)
 	r.Prunings.Add(&prunings)
+	r.Widenings.Add(&widenings)
 }
 
 func ignoreInfo(search.Info) {}
