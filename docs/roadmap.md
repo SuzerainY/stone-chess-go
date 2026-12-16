@@ -364,7 +364,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
   - Billions of our own positions over many generations, older data rescored by newer nets (P4).
   - The modern search additions: continuation, capture and correction histories, multiple extensions and multicut, history pruning, node-based time management, and broad SPSA tuning.
   - Syzygy probing, written in Go, before Stone is offered to CCRL.
-- **Set up:** testing capacity of several times one 5800X, through OpenBench workers or rented servers (P9). Gains near 3500 are a few Elo per change, so SPRT bounds narrow and each test needs many more games. Anchors between 3000 and 3550, each approved by the owner.
+- **Set up:** testing capacity of several times one 5800X, through OpenBench workers or rented servers (P9). Gains near 3500 are a few Elo per change, so SPRT bounds narrow and each test needs many more games. fastchess's ± leaves out the speed difference between two builds from separately recorded PGO profiles, worth about 0.5 to 1 Elo, so narrower bounds must allow for it. Anchors between 3000 and 3550, each approved by the owner.
 - **Exit criteria:** gauntlet estimates **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15** on one CPU, on the December 2026 scale, released as **`v3.0.0`**; the release is offered to the CCRL testers.
 
 ---
