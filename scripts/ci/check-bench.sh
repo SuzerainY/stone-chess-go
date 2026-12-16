@@ -168,7 +168,7 @@ if [ "$base_nodes" = "$head_nodes" ]; then
     fi
     why="The bench count is unchanged, but it can't show whether a change to $blind alters play"
     has_line STC || {
-        refuse "$why. If it can't, as in a refactor, add a line 'Play unchanged: <reason>'. If it does, add the SPRT lines that a changed bench count needs (CONTRIBUTING.md section 4)."
+        refuse "$why. If play can't change, as in a refactor, add a line 'Play unchanged: <reason>'. If it can, add the SPRT lines that a changed bench count needs (CONTRIBUTING.md section 4)."
         finish
     }
     result="Bench $head_nodes is unchanged, with an STC result for the change to $blind."
