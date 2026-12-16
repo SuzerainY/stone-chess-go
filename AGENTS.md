@@ -134,5 +134,5 @@ Every decision considers both the chess view and the engineering view. Disagreem
 ## Workflow
 
 - Branches, commit messages and PRs follow [CONTRIBUTING.md](CONTRIBUTING.md) sections 2–5. Turn on the commit-msg hook once per clone: `git config core.hooksPath .githooks`.
-- Every PR description ends with `Bench: <nodes>` from `stone bench`. A change that alters the count needs SPRT evidence.
+- Every PR description ends with `Bench: <nodes>` from `stone bench`. A change that alters the count needs SPRT evidence, unless it changes only the bench itself (CONTRIBUTING.md section 4).
 - Keep a change to one idea. Leave no stray files, debug output or dead code.

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks the Bench line against the code, and the SPRT evidence when the count changed: bounds, game caps, the LTC guard and LTC exemptions, rejoining STC and LTC lines a merge wrapped (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
+# Checks the Bench line against the code, and the SPRT evidence when the count changed, unless only the bench itself did, or when a file the bench is blind to did: bounds, game caps, the LTC guard and LTC exemptions, rejoining STC and LTC lines a merge wrapped (CONTRIBUTING.md section 4). Usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]
 
 msg_file="$1"
 head_nodes="$2"
@@ -9,6 +9,7 @@ failures=0
 . "$(dirname "$0")/../sprt-settings.sh"
 exemption_form='LTC-exempt: standard [A-Za-z0-9-]+( [A-Za-z0-9-]+)*'
 exemption_width=72
+play_unchanged_form='Play unchanged:( +[^ ]+){3,}'
 
 if [ ! -f "$msg_file" ] || [ -z "$head_nodes" ]; then
     echo "usage: check-bench.sh <message-file> <head-nodes> [<base-nodes> [<changed-files>]]" >&2
@@ -100,6 +101,12 @@ files_under() {
         }'
 }
 
+files_beside_bench() {
+    tr -d '\r' < "$changed_files" | awk -v bench="$sprt_bench_path" '
+        index($0, bench) == 1 || /_test\.go$/ || /^docs\// || /^[^\/]*\.md$/ { next }
+        { print }'
+}
+
 has_line() {
     message | grep -Eq "^$1: "
 }
@@ -127,6 +134,43 @@ check_exemption() {
         refuse "A non-regression change can't claim the LTC exemption, so it needs the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."
 }
 
+check_sprt_lines() {
+    message | sprt_results || failures=$((failures + 1))
+}
+
+says_play_unchanged() {
+    message | grep -q '^Play unchanged:' || return 1
+    message | grep '^Play unchanged:' | grep -Evqx "$play_unchanged_form" || return 0
+    refuse "A 'Play unchanged:' line needs a reason of at least three words that a reviewer can check, such as 'Play unchanged: moves code only' (CONTRIBUTING.md section 4)."
+}
+
+says_count() {
+    message | grep '^Play unchanged:' | tr -c '0-9\n' ' ' | grep -Eq "(^| )$1( |\$)"
+}
+
+check_bench_change() {
+    [ -f "$changed_files" ] || {
+        refuse "CI has no list of the changed files, so it can't tell whether only the bench changed."
+        return
+    }
+    other=$(files_beside_bench | head -n 1)
+    [ -z "$other" ] || {
+        refuse "$why, and the change touches $other, so the message can't say 'Play unchanged:'. Remove that line and add the SPRT lines, or change the bench in a PR of its own (CONTRIBUTING.md section 4)."
+        return
+    }
+    [ -n "$(files_under "$sprt_bench_path")" ] ||
+        refuse "$why, but the change touches nothing in $sprt_bench_path, so the message can't say 'Play unchanged:'."
+    says_play_unchanged
+    says_count "$base_nodes" ||
+        refuse "$why, so the 'Play unchanged:' line must give the count of the new code under the old bench, which is the base's: $base_nodes. For example: 'Play unchanged: the old bench still counts $base_nodes' (CONTRIBUTING.md section 4)."
+}
+
+finish() {
+    [ "$failures" -eq 0 ] || exit 1
+    echo "$1"
+    exit 0
+}
+
 claimed=$(trailer_values Bench | tail -n 1)
 
 if [ -z "$claimed" ]; then
@@ -139,41 +183,57 @@ if [ "$claimed" != "$head_nodes" ]; then
     exit 1
 fi
 
-if [ -z "$base_nodes" ] || [ "$base_nodes" = "$head_nodes" ]; then
-    echo "Bench $head_nodes matches the message${base_nodes:+ and is unchanged from the base branch}."
-    exit 0
-fi
+[ -n "$base_nodes" ] || finish "Bench $head_nodes matches the message."
 
-if [ "$base_nodes" = 0 ]; then
+if [ "$base_nodes" = "$head_nodes" ]; then
+    [ -f "$changed_files" ] ||
+        refuse "CI has no list of the changed files, so it can't tell whether the change touches a file the bench is blind to."
+    blind=$([ ! -f "$changed_files" ] || files_under "$sprt_bench_blind_paths" | head -n 1)
+    if [ -z "$blind" ] || says_play_unchanged; then
+        check_sprt_lines
+        finish "Bench $head_nodes matches the message and is unchanged from the base branch."
+    fi
+    why="The bench count is unchanged, but it can't show whether a change to $blind alters play"
+    has_line STC || {
+        refuse "$why. If play can't change, as in a refactor, add a line 'Play unchanged: <reason>'. If it can, add the SPRT lines that a changed bench count needs (CONTRIBUTING.md section 4)."
+        finish
+    }
+    result="Bench $head_nodes is unchanged, with an STC result for the change to $blind."
+elif [ "$base_nodes" = 0 ]; then
     echo "Bench changed: 0 -> $head_nodes. The base branch has no search to test against, so no STC result is required; the description must carry the first search's evidence (docs/roadmap.md, Phase 2)."
     exit 0
+else
+    why="The bench count changed ($base_nodes -> $head_nodes)"
+    result="Bench changed: $base_nodes -> $head_nodes, with an STC result against the current base."
+    if has_line 'Play unchanged'; then
+        check_bench_change
+        check_sprt_lines
+        finish "Bench changed: $base_nodes -> $head_nodes, by a change to the bench alone."
+    fi
 fi
 
-message | grep -Eq '^STC: ' ||
-    refuse "The bench count changed ($base_nodes -> $head_nodes), so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4."
+has_line STC ||
+    refuse "$why, so this change needs an SPRT result. Add the 'STC:' line (and 'LTC:' if required) from CONTRIBUTING.md section 4. If only the bench itself changed, add 'Play unchanged: the old bench still counts $base_nodes' instead."
 
-message | sprt_results || failures=$((failures + 1))
+check_sprt_lines
 check_exemption
 
 if [ ! -f "$changed_files" ]; then
     refuse "CI has no list of the changed files, so it can't tell whether an LTC SPRT is required."
 elif guarded=$(files_under "$sprt_ltc_paths") && [ -n "$guarded" ]; then
     has_line LTC ||
-        refuse "The bench count changed and the change touches $(echo "$guarded" | head -n 1), so it needs the LTC guard whatever an 'LTC-exempt:' line says. Add the 'LTC:' line (CONTRIBUTING.md section 4)."
+        refuse "$why, and the change touches $(echo "$guarded" | head -n 1), so it needs the LTC guard whatever an 'LTC-exempt:' line says. Add the 'LTC:' line (CONTRIBUTING.md section 4)."
 elif exemptible=$(files_under "$sprt_exemptible_paths") && [ -n "$exemptible" ]; then
     has_line LTC || has_line LTC-exempt ||
-        refuse "The bench count changed and the change touches $(echo "$exemptible" | head -n 1), so it needs the LTC guard's 'LTC:' line, or 'LTC-exempt: standard <feature>' for a standard search feature (CONTRIBUTING.md section 4)."
+        refuse "$why, and the change touches $(echo "$exemptible" | head -n 1), so it needs the LTC guard's 'LTC:' line, or 'LTC-exempt: standard <feature>' for a standard search feature (CONTRIBUTING.md section 4)."
 fi
 
 tested=$(trailer_values 'Base bench')
 [ -n "$tested" ] ||
-    refuse "The bench count changed, so the message needs the 'Base bench:' line that sprt.sh prints with its result. It records the base the SPRT was played against."
+    refuse "$why, so the message needs the 'Base bench:' line that sprt.sh prints with its result. It records the base the SPRT was played against."
 for nodes in $tested; do
     [ "$nodes" = "$base_nodes" ] ||
         refuse "An SPRT was played against a base with bench $nodes, but the base branch now benches $base_nodes: main has changed since. Rebase, rerun the SPRT and replace its lines (CONTRIBUTING.md section 5)."
 done
 
-if [ "$failures" -ne 0 ]; then
-    exit 1
-fi
-echo "Bench changed: $base_nodes -> $head_nodes, with an STC result against the current base."
+finish "$result"
