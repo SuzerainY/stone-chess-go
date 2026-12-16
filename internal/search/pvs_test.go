@@ -97,6 +97,27 @@ func TestPVSScoresMatchPlainAlphaBetaWithoutPruning(t *testing.T) {
 	}
 }
 
+func TestTheRootSearchesOnlyTheMovesItIsGiven(t *testing.T) {
+	const depth = 3
+	for _, fen := range oracleFENs {
+		p := positionAfter(t, fen, "")
+		want := searchWith(withoutPruning, &p, depth).result
+		best := -Infinity
+		for _, m := range legalMoves(&p) {
+			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+			withoutPruning(s)
+			score := s.root(&p, []chess.Move{m}, depth)
+			if line := s.pv.line(); len(line) == 0 || line[0] != m {
+				t.Fatalf("%q: the root, given only %v, finds the line %v", fen, m, line)
+			}
+			best = max(best, score)
+		}
+		if best != want.Score {
+			t.Errorf("%q: the best move alone scores %d, and the whole list scores %d", fen, best, want.Score)
+		}
+	}
+}
+
 func leafValue(t *testing.T, leaves *Searcher, p *board.Position, depth int, pv []chess.Move) (int, bool) {
 	t.Helper()
 	for _, m := range pv {
