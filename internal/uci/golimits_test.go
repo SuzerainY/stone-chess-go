@@ -26,7 +26,7 @@ func clocked(tc search.TimeControl) search.Limits {
 }
 
 func suddenDeath(left time.Duration) search.Limits {
-	return clocked(search.TimeControl{Mode: search.SuddenDeath, Left: left})
+	return clocked(search.TimeControl{Mode: search.Clock, Left: left})
 }
 
 func withIncrement(left, increment time.Duration) search.Limits {
@@ -34,7 +34,7 @@ func withIncrement(left, increment time.Duration) search.Limits {
 }
 
 func forMoves(movesToGo int, left, increment time.Duration) search.Limits {
-	return clocked(search.TimeControl{Mode: search.MovesToGo, Left: left, Increment: increment, MovesToGo: movesToGo})
+	return clocked(search.TimeControl{Mode: search.Clock, Left: left, Increment: increment, MovesToGo: movesToGo})
 }
 
 func moveTime(t, left time.Duration) search.Limits {
@@ -67,6 +67,7 @@ func TestGoArgumentsBecomeLimits(t *testing.T) {
 		{"wtime 1000 movestogo 9223372036854775807", chess.White, forMoves(maxMovesToGo, time.Second, 0), false},
 		{"wtime 1000 binc 500", chess.White, suddenDeath(time.Second), false},
 		{"wtime 1000 winc 500 movestogo 40", chess.White, forMoves(40, time.Second, 500*ms), false},
+		{"wtime 1000 winc 500 movestogo -3", chess.White, withIncrement(time.Second, 500*ms), false},
 		{"movetime 500 wtime 1000", chess.White, moveTime(500*ms, time.Second), false},
 		{"movetime -5", chess.White, moveTime(0, 0), false},
 		{"depth 7", chess.White, untimed(7, noNodes), false},

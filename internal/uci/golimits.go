@@ -95,21 +95,12 @@ func (f *goFields) mode(side chess.Color) search.TimeMode {
 		return search.Untimed
 	case f.moveTimeGiven:
 		return search.MoveTime
+	case f.clockGiven && f.increment[side] > 0 && f.movesToGo <= 0:
+		return search.Increment
 	case f.clockGiven:
-		return f.clockMode(side)
+		return search.Clock
 	default:
 		return search.Untimed
-	}
-}
-
-func (f *goFields) clockMode(side chess.Color) search.TimeMode {
-	switch {
-	case f.movesToGo > 0:
-		return search.MovesToGo
-	case f.increment[side] > 0:
-		return search.Increment
-	default:
-		return search.SuddenDeath
 	}
 }
 
