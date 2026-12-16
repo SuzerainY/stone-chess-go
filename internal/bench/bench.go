@@ -8,7 +8,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const Depth = 5
+const Depth = 9
 
 type Result struct {
 	Nodes      uint64

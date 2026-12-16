@@ -1,13 +1,19 @@
 // Package bench runs the fixed benchmark whose node count fingerprints the
 // engine's search.
 //
-// Run searches 48 positions, each with a label, to Depth 5 with one Searcher,
+// Run searches 48 positions, each with a label, to Depth 9 with one Searcher,
 // on one thread, with no node or time limit, and sums the nodes. The set is
 // our own (roadmap Phase 2): openings and middlegames of every common
 // structure, tactics, promotions, mates and endings from pawn races to KBNK,
 // all checked for legality and against Stockfish's perft at depths 1 and 2.
 // An untimed search never reads the clock, so the count is the same on every
 // run and every machine.
+//
+// Depth is at least 3 more than the deepest depth at which a pruning rule acts,
+// now 6, for reverse futility pruning. Every rule then acts over its whole
+// range at least two plies below the root, in more than one iteration, so the
+// count, the profile and the speed figures see all of it. A test reads the
+// rules' depths from Result.Prunings and fails when Depth is too small.
 //
 // Run takes the size of the transposition table in MB. The count is the
 // fingerprint only at search.DefaultHashMB, the default of the UCI Hash

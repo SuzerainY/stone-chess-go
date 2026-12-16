@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 235_912
+const fingerprint = 3_182_378
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
@@ -88,6 +88,35 @@ func TestTheBenchReachesTheAspirationWindows(t *testing.T) {
 	}
 	if r.Widenings.AtLeast(0, 0) == 0 {
 		t.Fatal("the bench searched no depth with a window, so its count cannot show a change to them")
+	}
+}
+
+func deepestAct(byDepth []uint64) int {
+	deepest := 0
+	for depth, acts := range byDepth {
+		if acts > 0 {
+			deepest = depth
+		}
+	}
+	return deepest
+}
+
+func TestEveryPruningRuleActsOnlyWellBelowTheRoot(t *testing.T) {
+	const pliesAbove = 3
+	r, err := Run(search.DefaultHashMB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rules := map[string][]uint64{
+		"reverse futility pruning": r.Prunings.ReverseFutility[:],
+		"late move pruning":        r.Prunings.LateMoves[:],
+		"SEE pruning":              r.Prunings.LosingCaptures[:],
+	}
+	for rule, byDepth := range rules {
+		if deepest := deepestAct(byDepth); deepest == 0 || deepest > Depth-pliesAbove {
+			t.Errorf("%s acts up to depth %d; want it to act, and no deeper than Depth - %d = %d",
+				rule, deepest, pliesAbove, Depth-pliesAbove)
+		}
 	}
 }
 
