@@ -1,4 +1,4 @@
-# Sourced by sprt.sh, ltc-batch.sh and scripts/ci/check-bench.sh: the SPRT settings, bounds, game caps and LTC paths of CONTRIBUTING.md section 4.
+# Sourced by sprt.sh, ltc-batch.sh and scripts/ci/check-bench.sh: the SPRT settings, bounds, game caps, LTC paths and paths the bench is blind to, of CONTRIBUTING.md section 4.
 sprt_stc_tc=8+0.08
 sprt_ltc_tc=40+0.4
 sprt_stc_hash=16
@@ -13,4 +13,5 @@ sprt_release_gainer_bounds="0,5"
 sprt_release_nonreg_bounds="-5,0"
 sprt_ltc_paths="internal/search/limits.go internal/search/timecontrol.go internal/search/tt.go internal/search/ttrules.go nets/"
 sprt_exemptible_paths="internal/search/"
+sprt_bench_blind_paths="internal/search/limits.go internal/search/timecontrol.go internal/search/searcher.go"
 sprt_ltc_batch_size=5

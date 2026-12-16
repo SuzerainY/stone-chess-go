@@ -5,6 +5,8 @@ script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/nps-ab.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 failures=0
+profiles=$(sed -n 's/^fresh_profiles=//p' "$script")
+fresh_rounds=$(sed -n 's/^fresh_rounds=//p' "$script")
 repo="$tmp/repo"
 FAKE_LOG="$tmp/log"
 FAKE_TEST_BINARY="$tmp/fake-bench.test"
@@ -59,7 +61,9 @@ case $1 in
             echo 'echo "$*" >> "$0.args"'
             echo 'echo $((count + 1)) > "$0.count"'
             echo "echo \"$(cat name)\" >> \"\$FAKE_LOG\""
-            echo "set -- $(cat nps)"
+            speeds="nps-${out##*-}"
+            [ -f "$speeds" ] || speeds=nps
+            echo "set -- $(cat "$speeds")"
             echo '[ "$count" -lt $# ] || count=$(($# - 1))'
             echo 'shift "$count"'
             printf 'printf "%%s nodes %%s nps\\r\\n" "%s" "$1"\n' "$(cat bench-nodes)"
@@ -123,6 +127,17 @@ with_control() {
     git -C "$repo" checkout -q change
 }
 
+from_profiles() {
+    git -C "$repo" checkout -q "$1"
+    i=1
+    while [ $i -le "$profiles" ]; do
+        [ $((i % 2)) -eq 1 ] && speed=$2 || speed=$3
+        echo "$speed" > "$repo/nps-$i"
+        i=$((i + 1))
+    done
+    git -C "$repo" add . && git -C "$repo" commit -q -m "build $1 from profiles of two speeds"
+}
+
 expect() {
     want="$1"
     name="$2"
@@ -164,11 +179,11 @@ alternating() {
 }
 
 order() {
-    awk -v names="$1" 'BEGIN {
+    awk -v names="$1" -v rounds="${2:-15}" 'BEGIN {
         n = split(names, name, " ")
-        for (r = 0; r <= 15; r++) for (i = 1; i <= n; i++) {
+        for (r = 0; r <= rounds; r++) for (i = 1; i <= n; i++) {
             k = r % 2 ? i : n + 1 - i
-            printf "%s%s", name[k], (r < 15 || i < n ? " " : "\n")
+            printf "%s%s", name[k], (r < rounds || i < n ? " " : "\n")
         }
     }'
 }
@@ -206,7 +221,7 @@ FAKE_PS_FAIL=1 expect 2 "a process table that can't be listed is refused" base "
 contains "the listing failure is named" "the running programs could not be listed"
 FAKE_PS_LATE="/usr/bin/python3 lichess-bot.py" FAKE_PS_FROM=5 expect 3 "a bot started during the run fails as noisy" \
     base "$tmp/out"
-contains "the round it started in is named" "running (lichess-bot) during round 1; measure again once it has stopped"
+contains "the round it started in is named" "running (lichess-bot) during round 1; stop it first. This run is not a result: measure again"
 
 expect 0 "a clear speed-up passes" base "$tmp/out"
 contains "the trailer gives medians, the paired gain with its interval, the rounds and PGO" \
@@ -247,7 +262,8 @@ contains "the counts are named" "the bench counts differ (20000000 20000001)"
 repository "$(alternating 6200000 6600000 16)" 6850000
 expect 3 "an interval wider than 1% fails as noisy" base "$tmp/out"
 contains "the wide interval is shown" "new against base: +6.91% ± 1.91%"
-contains "the noise is named" "an interval is wider than ±1%"
+contains "the noise is named, and the run may be repeated" \
+    "sampling noise is wider than ±1%: find its cause first. This run is not a result: measure again"
 
 repository "$(alternating 6200000 6600000 16)" "$(alternating 6850000 7292000 16)"
 expect 0 "drift shared by both builds in a round cancels in the paired ratio" base "$tmp/out"
@@ -255,15 +271,20 @@ contains "the shared drift leaves a narrow interval" "(+10.48% ± 0.00%)"
 
 repository 6200000 6100000
 expect 4 "a slowdown makes no claim" base "$tmp/out"
-contains "the slowdown is named" "no speed-up shown: HEAD is -1.61% ± 0.00% against the base"
+contains "the slowdown is named" "a slowdown: HEAD is -1.61% ± 0.00% against the base"
+contains "a run without a claim is still the result" "report it with its interval and don't measure again"
+
+repository "$(alternating 6200000 6250000 16)" 6230000
+expect 4 "a change within its interval makes no claim" base "$tmp/out"
+contains "it is not called neutral" "no speed-up or slowdown shown, which doesn't show they are equal: HEAD is "
 
 repository 6200000 6280000
 expect 4 "a gain under 3% needs a control" base "$tmp/out"
-contains "the missing control is named" "+1.29% is under 3%: add a control-ref"
+contains "the missing control is named" "+1.29% ± 0.00% is under 3%, which needs a control-ref from the start"
 
 with_control 6150000
 expect 4 "a gain under twice the control's change is placement noise" base "$tmp/out" control
-contains "the placement noise is named" "+1.29% is within placement noise: under 2× the control's -0.81%"
+contains "the placement noise is named" "+1.29% ± 0.00% is within placement noise: under 2× the control's -0.81%"
 runs "the control is interleaved too" "$(order "base new control")"
 
 repository 6200000 6280000
@@ -299,36 +320,69 @@ short_digest() {
     (. "$(dirname "$script")/worktree-build.sh" && sha256_of "$1" | cut -c 1-7)
 }
 
+fresh_order() {
+    i=1
+    while [ $i -le "$profiles" ]; do
+        printf '%s ' "$1"
+        i=$((i + 1))
+    done
+}
+
 repository 6200000 6850000
+NPS_ROUNDS=$((fresh_rounds - 1)) expect 2 "fewer rounds than fresh profiles need is refused" --fresh-pgo base "$tmp/out"
 expect 0 "a run with fresh profiles passes" --fresh-pgo base "$tmp/out"
-contains "the trailer names each fresh profile by its SHA-256" \
-    "PGO fresh@$(short_digest "$tmp/out/stone-base.pgo")/fresh@$(short_digest "$tmp/out/stone-new.pgo"), "
-contains "each build's line names its fresh profile" "PGO fresh@$(short_digest "$tmp/out/stone-new.pgo"): median"
+contains "the trailer gives the profiles per side" \
+    "(+10.48% ± 0.00%), $profiles fresh profiles per side, $fresh_rounds rounds of samples of at least 2 s, 95% interval, PGO $profiles fresh/$profiles fresh, "
+contains "the paired change gives the sampling noise beside its interval" \
+    "new against base: +10.48% ± 0.00% (95%, $profiles fresh profiles per side, $fresh_rounds rounds; sampling noise alone ± 0.00%)"
+contains "each build's line names its fresh profile" \
+    "PGO fresh@$(short_digest "$tmp/out/stone-new-1.pgo"): median"
 contains "the method names the fresh profiles" \
-    "new 1 runs; fresh PGO profiles of 20 s of bench runs, recorded at idle"
-if grep -q "^profile of new, " "$tmp/out/stone-new.pgo" && grep -q "^profile of base, " "$tmp/out/stone-base.pgo"; then
-    echo "ok   each build's profile is kept, recorded from its own commit"
+    "$profiles builds per side, each from its own fresh PGO profile of 20 s of bench runs, recorded at idle"
+runs "the sides alternate, and the order reverses every other round" "$(order "$(fresh_order "base new")" "$fresh_rounds")"
+if [ "$(sort -u "$tmp/out"/stone-*.pgo | wc -l | tr -d ' ')" -eq $((2 * profiles)) ] &&
+    [ "$(grep -l "^profile of new, " "$tmp/out"/stone-new-*.pgo | wc -l | tr -d ' ')" -eq "$profiles" ] &&
+    [ "$(grep -l "^profile of base, " "$tmp/out"/stone-base-*.pgo | wc -l | tr -d ' ')" -eq "$profiles" ]; then
+    echo "ok   each build's profile is kept, recorded separately from its own commit"
 else
-    echo "FAIL each build's profile is kept, recorded from its own commit"
+    echo "FAIL each build's profile is kept, recorded separately from its own commit"
     failures=$((failures + 1))
 fi
+
+repository 6200000 6400000
+from_profiles main 6000000 6400000
+from_profiles change 6250000 6650000
+expect 4 "a gain inside the spread between profiles makes no claim" --fresh-pgo main "$tmp/out"
+contains "the spread between profiles widens the interval, not the sampling noise" "sampling noise alone ± 0.00%)"
+contains "the unproven gain is reported" "no speed-up or slowdown shown, which doesn't show they are equal: HEAD is +"
+
+repository 6200000 6850000
+from_profiles main 6190000 6210000
+from_profiles change 6840000 6860000
+expect 0 "a gain beyond the spread between profiles passes" --fresh-pgo main "$tmp/out"
+
+repository "$(alternating 6200000 7400000 16)" 6850000
+expect 3 "noisy samples are refused whatever the change" --fresh-pgo base "$tmp/out"
+contains "the sampling noise is named" "sampling noise is wider than ±1%"
+
+repository 6850000 6200000
+expect 4 "a slowdown with fresh profiles makes no claim" --fresh-pgo base "$tmp/out"
+contains "the slowdown with fresh profiles is named" "a slowdown: HEAD is -9.49% ± 0.00% against the base"
+
+repository 6200000 6280000
+with_control 6180000
+expect 0 "a small gain with fresh profiles passes beside its control" --fresh-pgo base "$tmp/out" control
+contains "the control is in the trailer" "95% interval, control -0.32% ± 0.00%, PGO $profiles fresh/$profiles fresh, "
+runs "the control gets as many fresh profiles" "$(order "$(fresh_order "base new control")" "$fresh_rounds")"
 
 repository 6200000 6850000
 expect 0 "fresh profiles and the concurrent mode combine" --fresh-pgo --concurrent 3 base "$tmp/out"
-contains "the concurrent trailer names the fresh profiles" "/fresh@$(short_digest "$tmp/out/stone-new.pgo"), 3 concurrent"
+contains "the concurrent trailer names the fresh profiles" "/$profiles fresh, 3 concurrent"
 expect 0 "the options combine in either order" --concurrent 3 --fresh-pgo base "$tmp/out"
-contains "the options in either order give fresh profiles" "/fresh@$(short_digest "$tmp/out/stone-new.pgo"), 3 concurrent"
+contains "the options in either order give fresh profiles" "/$profiles fresh, 3 concurrent"
 
 repository 6850000 6850000
-expect 4 "the profile-noise run of HEAD against itself makes no claim" --fresh-pgo HEAD "$tmp/out" HEAD
-if [ "$(grep -c '^[a-z]* [0-9a-f]*, go1.27.4, PGO fresh@[0-9a-f]*: median 6.85M nps' "$tmp/output")" -eq 3 ] &&
-    [ "$(sort -u "$tmp/out"/stone-*.pgo | wc -l | tr -d ' ')" -eq 3 ]; then
-    echo "ok   the profile-noise run prints each of three fresh profiles' median"
-else
-    echo "FAIL the profile-noise run prints each of three fresh profiles' median"
-    sed 's/^/     /' "$tmp/output"
-    failures=$((failures + 1))
-fi
+expect 4 "HEAD against itself makes no claim" --fresh-pgo HEAD "$tmp/out" HEAD
 
 [ "$failures" -eq 0 ] && echo "nps-ab: all tests passed"
 [ "$failures" -eq 0 ]
