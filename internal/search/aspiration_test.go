@@ -212,6 +212,33 @@ func TestTheSearchAfterAFailHighStartsWithTheMoveThatFailedHigh(t *testing.T) {
 	}
 }
 
+func TestTheSearchAfterAFailHighThenAFailLowStartsWithTheFailedHighMoveThenTheLastDepthsBest(t *testing.T) {
+	const deepest = 5
+	changed := 0
+	for _, fen := range suiteFENs {
+		for depth := 1; depth <= deepest; depth++ {
+			s, p, last := searchedAndReady(t, fen, depth)
+			beta := last.Score + 1
+			if s.root(p, s.rootMoves.Moves(), depth+1, -Infinity, beta) < beta || s.pv.line()[0] == last.Best {
+				continue
+			}
+			changed++
+			failedHigh, alpha := s.pv.line()[0], MateBound-1
+			if score := s.root(p, s.rootMoves.Moves(), depth+1, alpha, Infinity); score > alpha {
+				t.Fatalf("%q scores %d: the test needs a fail low at %d", fen, score, alpha)
+			}
+			first := firstMoveOfTheNextSearch(s, p, depth+1)
+			if second := s.frames[0].order.searched(1); first != failedHigh || second != last.Best {
+				t.Errorf("%q depth %d: the next search starts with %v and %v, want %v, which failed high, and %v",
+					fen, depth+1, first, second, failedHigh, last.Best)
+			}
+		}
+	}
+	if changed == 0 {
+		t.Error("no move but the last depth's best failed high: the test needs one")
+	}
+}
+
 type failingDepth struct {
 	name, fen string
 	depth     int
