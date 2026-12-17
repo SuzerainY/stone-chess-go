@@ -4,6 +4,8 @@ import (
 	"math/rand/v2"
 	"testing"
 	"time"
+
+	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 const (
@@ -17,11 +19,17 @@ const (
 )
 
 func clock(left, increment time.Duration, movesToGo int) TimeControl {
-	return TimeControl{Mode: Clock, Left: left, Increment: increment, MovesToGo: movesToGo, Overhead: overhead}
+	tc := TimeControl{Mode: Clock, Left: left, Increment: increment, MovesToGo: movesToGo, Overhead: overhead}
+	if increment > 0 && movesToGo == 0 {
+		tc.Mode = Increment
+	}
+	return tc
 }
 
 func lichessClock(left, increment time.Duration) TimeControl {
-	return TimeControl{Mode: Clock, Left: left, Increment: increment, Overhead: lichessOverhead}
+	tc := clock(left, increment, 0)
+	tc.Overhead = lichessOverhead
+	return tc
 }
 
 func endgameBoundPhase(move int) int {
@@ -36,26 +44,35 @@ func measuredLichessLag(seed uint64) func() time.Duration {
 	}
 }
 
-func clockAfterSpendingHardLimits(
-	start, increment time.Duration, moves int, lag func() time.Duration,
-) (time.Duration, int) {
-	left, lowest := start, start
+func noLag(uint64) func() time.Duration {
+	return func() time.Duration { return 0 }
+}
+
+type timedGame struct {
+	name             string
+	start, increment time.Duration
+	overhead         time.Duration
+	lag              func(seed uint64) func() time.Duration
+}
+
+func (g *timedGame) spendHardLimits(seed uint64, moves int) (time.Duration, int) {
+	left, lowest, lag := g.start, g.start, g.lag(seed)
 	for move := range moves {
-		tc := lichessClock(left, increment)
-		spent := tc.budget(endgameBoundPhase(move)).hard + lag()
-		if left -= spent; left <= 0 {
+		tc := clock(left, g.increment, 0)
+		tc.Overhead = g.overhead
+		if left -= tc.budget(endgameBoundPhase(move)).hard + lag(); left <= 0 {
 			return left, move
 		}
-		left += increment
+		left += g.increment
 		lowest = min(lowest, left)
 	}
 	return lowest, moves
 }
 
-func worstOfSeededGames(start, increment time.Duration, moves int) (time.Duration, int) {
-	lowest, played := start, moves
+func (g *timedGame) worstOfSeededGames(moves int) (time.Duration, int) {
+	lowest, played := g.start, moves
 	for seed := range uint64(lagGames) {
-		left, n := clockAfterSpendingHardLimits(start, increment, moves, measuredLichessLag(seed))
+		left, n := g.spendHardLimits(seed, moves)
 		lowest, played = min(lowest, left), min(played, n)
 	}
 	return lowest, played
@@ -63,19 +80,46 @@ func worstOfSeededGames(start, increment time.Duration, moves int) (time.Duratio
 
 func TestZeroIncrementClockLastsALongEndgameAtTheHardLimitEveryMove(t *testing.T) {
 	const wantMoves = 90
-	if _, played := worstOfSeededGames(3*time.Minute, 0, wantMoves); played < wantMoves {
+	blitz := timedGame{"3+0", 3 * time.Minute, 0, lichessOverhead, measuredLichessLag}
+	if _, played := blitz.worstOfSeededGames(wantMoves); played < wantMoves {
 		t.Fatalf("3+0 at the hard limit and measured lag with %v Move Overhead flags after %d moves, want %d",
 			lichessOverhead, played, wantMoves)
 	}
 }
 
-func TestIncrementClockNeverFlagsAtTheHardLimitEveryMove(t *testing.T) {
+func TestIncrementClocksNeverFlagAtTheHardLimitEveryMove(t *testing.T) {
 	const moves = 200
-	if lowest, played := worstOfSeededGames(3*time.Minute, 2*time.Second, moves); played < moves {
-		t.Fatalf("3+2 at the hard limit and measured lag with %v Move Overhead flags after %d moves",
-			lichessOverhead, played)
-	} else if lowest < time.Second {
-		t.Fatalf("3+2 falls to %v, want a floor of seconds", lowest)
+	games := []timedGame{
+		{"8+0.08", 8 * time.Second, 80 * time.Millisecond, overhead, noLag},
+		{"40+0.4", 40 * time.Second, 400 * time.Millisecond, overhead, noLag},
+		{"75+0.6", 75 * time.Second, 600 * time.Millisecond, overhead, noLag},
+		{"3+2", 3 * time.Minute, 2 * time.Second, lichessOverhead, measuredLichessLag},
+		{"5+3", 5 * time.Minute, 3 * time.Second, lichessOverhead, measuredLichessLag},
+		{"10+5", 10 * time.Minute, 5 * time.Second, lichessOverhead, measuredLichessLag},
+	}
+	for i := range games {
+		lowest, played := games[i].worstOfSeededGames(moves)
+		if played < moves {
+			t.Errorf("%s at the hard limit every move flags after %d moves, want %d", games[i].name, played, moves)
+		} else if lowest < time.Second {
+			t.Errorf("%s at the hard limit every move falls to %v after an increment, want at least 1 s",
+				games[i].name, lowest)
+		}
+	}
+}
+
+func TestAnIncrementRaisesOnlyTheSoftLimit(t *testing.T) {
+	for left := time.Second; left <= 10*time.Minute; left += 777 * time.Millisecond {
+		for _, increment := range []time.Duration{time.Millisecond, 80 * time.Millisecond, 2 * time.Second} {
+			for phase := range eval.MaxPhase + 1 {
+				tc := lichessClock(left, increment)
+				even := clockBudget(&tc, phase)
+				if got := tc.budget(phase); got.hard != even.hard || got.soft < even.soft || got.soft > got.hard {
+					t.Fatalf("%v + %v at phase %d: budget %+v, want only the soft limit of %+v raised",
+						left, increment, phase, got, even)
+				}
+			}
+		}
 	}
 }
 
@@ -94,7 +138,8 @@ func TestClockBudgetsFollowTheRoadmapFormula(t *testing.T) {
 		{"full material expects 50 moves", clock(time.Minute, 0, 0), 24, 1098 * ms, 3294 * ms},
 		{"bare kings expect 30 moves", clock(time.Minute, 0, 0), 0, 1896666666, 5689999998},
 		{"half the material expects 40 moves", clock(time.Minute, 0, 0), 12, 1397500 * us, 4192500 * us},
-		{"three quarters of the increment", clock(10*time.Second, time.Second, 0), 24, 848 * ms, 2544 * ms},
+		{"1.5 shares and 3/4 of the increment", clock(10*time.Second, time.Second, 0), 24, 947 * ms, 2544 * ms},
+		{"movestogo keeps an even share", clock(10*time.Second, time.Second, 50), 24, 848 * ms, 2544 * ms},
 		{"1 s left and a 10 s increment", clock(time.Second, 10*time.Second, 0), 24, 360 * ms, 360 * ms},
 		{"an empty clock still gets 1 ms", clock(0, 0, 0), 24, 400 * us, 400 * us},
 		{"a negative clock still gets 1 ms", clock(-2*time.Second, 0, 0), 24, 400 * us, 400 * us},

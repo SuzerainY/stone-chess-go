@@ -12,6 +12,7 @@ type TimeMode uint8
 const (
 	Untimed TimeMode = iota
 	Clock
+	Increment
 	MoveTime
 	numTimeModes
 )
@@ -40,9 +41,10 @@ type budget struct {
 }
 
 var budgets = [numTimeModes]func(*TimeControl, int) budget{
-	Untimed:  untimedBudget,
-	Clock:    clockBudget,
-	MoveTime: moveTimeBudget,
+	Untimed:   untimedBudget,
+	Clock:     clockBudget,
+	Increment: incrementBudget,
+	MoveTime:  moveTimeBudget,
 }
 
 func (tc *TimeControl) budget(phase int) budget {
@@ -59,11 +61,23 @@ func moveTimeBudget(tc *TimeControl, _ int) budget {
 }
 
 func clockBudget(tc *TimeControl, phase int) budget {
-	left := afterOverhead(tc.Left, tc.Overhead)
-	share := left/time.Duration(movesLeft(tc.MovesToGo, phase)) - tc.Overhead
-	soft := max(saturatingAdd(share, tc.Increment-tc.Increment/4), minimumTime)
-	hard := min(min(soft, NoTimeLimit/3)*3, left/5*2)
+	soft := tc.softLimit(tc.evenShare(phase))
+	hard := min(min(soft, NoTimeLimit/3)*3, afterOverhead(tc.Left, tc.Overhead)/5*2)
 	return budget{soft: min(soft, hard), hard: hard, timed: true}
+}
+
+func incrementBudget(tc *TimeControl, phase int) budget {
+	b, share := clockBudget(tc, phase), tc.evenShare(phase)
+	b.soft = min(tc.softLimit(share+share/2), b.hard)
+	return b
+}
+
+func (tc *TimeControl) evenShare(phase int) time.Duration {
+	return afterOverhead(tc.Left, tc.Overhead) / time.Duration(movesLeft(tc.MovesToGo, phase))
+}
+
+func (tc *TimeControl) softLimit(share time.Duration) time.Duration {
+	return max(saturatingAdd(share-tc.Overhead, tc.Increment-tc.Increment/4), minimumTime)
 }
 
 func afterOverhead(t, overhead time.Duration) time.Duration {
