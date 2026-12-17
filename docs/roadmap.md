@@ -398,6 +398,12 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
     - **An iteration predictor returns only if that log shows that it pays:** it must free at least 5% of the thinking time, and at most a third of the depths it skips may be ones that would have changed the move.
 - **Set up:** buy the mini PC, then move lichess-bot and the bot to it (P9). The 5800X now runs testing and data generation full time.
 - **Releases:** the first release with the Texel-tuned HCE is **`v1.0.0`**, the complete classical engine. The first release whose evaluation is an NNUE that beats the last HCE release is **`v2.0.0`**. Go ignores a `v2` tag unless the module path ends in `/v2`, so the module path changes in its own PR before `v2.0.0`'s first candidate.
+- **Stone Classic keeps the hand-written evaluation alive** after the net arrives, as hobby work and for events that allow no neural net. It is cut as the branch `classic` from the last `v1` release, before the PR that changes the module path, and continues as `v1.1.0`, `v1.2.0` and so on. Stone stays on `main`, with the net only.
+  - **A branch, not a second evaluation on `main`:** the search's margins are in centipawns of one evaluation, so sharing the search would mean two sets of constants and two SPRTs for each change.
+  - **The main line goes first.** Stone Classic uses the test machine only when no net, data or main search job is ready, and for at most one night a week. It never delays a release of the main line. The Lichess bot and the CCRL goal use the main line only.
+  - **What crosses over:** fixes for crashes, illegal moves and time losses go to both lines at once. Proven search features may be ported in a batch, once or twice a year, and the batch passes a gainer STC and the LTC guard against the last `v1` release.
+  - **Its evidence is its own:** an SPRT plays against its own branch or its own previous release, and it has its own batch-guard checkpoint. Its weights are tuned only on results of its own games, until the rules of the events it enters have been checked.
+  - **Its releases** come from its own branch, where the CI and release workflows name `classic` instead of `main`. They carry the name Stone Classic and are never marked as GitHub's latest release. The owner protects the branch as `main` is protected.
 - **Exit criteria:** the NNUE beats the tuned HCE by SPRT; the bot plays rated games on the mini PC with no time losses; the gauntlet estimate is about 2600–2850 CCRL.
 
 ### Phase 6: Strength scaling
