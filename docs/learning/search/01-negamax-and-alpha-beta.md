@@ -2,7 +2,7 @@
 
 **The question:** how does an engine choose a move, and how can it skip most of the tree without changing the answer?
 
-Written at commit `a591a53`. The code links point at the lines as they were then; if the code has moved, the function names still find it.
+Written at commit `a591a53`. Every code link opens the code as it was at that commit, so the links and the quoted code always agree. The search may have changed since: to find a function in today's code, search for its name.
 
 ## 1. The tree
 
@@ -47,7 +47,7 @@ Each side then simply takes the maximum:
 
 The root takes max(30, -40, 10) = 30, the same answer.
 
-Our tests keep this plain algorithm as a trusted reference, in [negamax_test.go:60-64](../../../internal/search/negamax_test.go#L60-L64):
+Our tests keep this plain algorithm as a trusted reference, in [negamax_test.go:60-64](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax_test.go#L60-L64):
 
 ```go
 	best := -Infinity
@@ -57,13 +57,13 @@ Our tests keep this plain algorithm as a trusted reference, in [negamax_test.go:
 	return best
 ```
 
-The negation is inside `childScore`, at [negamax_test.go:34](../../../internal/search/negamax_test.go#L34):
+The negation is inside `childScore`, at [negamax_test.go:34](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax_test.go#L34):
 
 ```go
 	return -minimax(p, depth-1, ply+1)
 ```
 
-The evaluation must also speak for the side to move. It does, in [eval.go:14](../../../internal/eval/eval.go#L14), where `tempo` is a small bonus for having the move:
+The evaluation must also speak for the side to move. It does, in [eval.go:14](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/eval/eval.go#L14), where `tempo` is a small bonus for having the move:
 
 ```go
 	return white*whiteSign[p.Side()] + tempo(ph)
@@ -151,7 +151,7 @@ So the search says Qxd5 is worth at most -682, when in truth White gets mated. I
 
 ## 6. Our code
 
-First, plain alpha-beta, our reference version in [pvs_test.go:38-48](../../../internal/search/pvs_test.go#L38-L48):
+First, plain alpha-beta, our reference version in [pvs_test.go:38-48](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/pvs_test.go#L38-L48):
 
 ```go
 	best := -Infinity
@@ -169,7 +169,7 @@ First, plain alpha-beta, our reference version in [pvs_test.go:38-48](../../../i
 
 Every idea so far is here: the negated score, the swapped window, the secured alpha and the cutoff. `Make` plays the move, and `Unmake` takes it back.
 
-Now the real engine, `searchInOrder` in [negamax.go:77-110](../../../internal/search/negamax.go#L77-L110). Look for the same skeleton:
+Now the real engine, `searchInOrder` in [negamax.go:77-110](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L77-L110). Look for the same skeleton:
 
 ```go
 func (s *Searcher) searchInOrder(
@@ -212,31 +212,31 @@ func (s *Searcher) searchInOrder(
 
 | Idea | Line |
 |---|---|
-| Start below every possible score | [80](../../../internal/search/negamax.go#L80) |
-| Play the move, take it back | [84](../../../internal/search/negamax.go#L84), [91](../../../internal/search/negamax.go#L91) |
-| Negate the child's score, swap the window | [87](../../../internal/search/negamax.go#L87) |
-| Keep the best score | [95](../../../internal/search/negamax.go#L95) |
-| Raise alpha: we've secured more | [96-97](../../../internal/search/negamax.go#L96-L97) |
-| The cutoff | [100-102](../../../internal/search/negamax.go#L100-L102) |
+| Start below every possible score | [80](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L80) |
+| Play the move, take it back | [84](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L84), [91](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L91) |
+| Negate the child's score, swap the window | [87](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L87) |
+| Keep the best score | [95](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L95) |
+| Raise alpha: we've secured more | [96-97](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L96-L97) |
+| The cutoff | [100-102](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L100-L102) |
 
 **What to ignore for now**
 
 | Code | Lesson |
 |---|---|
-| `s.pv.update`: remembers the best line ([pv.go](../../../internal/search/pv.go)) | 5 |
-| `order.next`: picks the most promising move next ([order.go](../../../internal/search/order.go)) | 6 |
-| `recordCutoff`: learns from the cutoff ([negamax.go:145](../../../internal/search/negamax.go#L145)) | 8 |
-| `scoutBeta`, `searchesAgain`, `searchAgain`: a narrower window for later moves ([negamax.go:112-137](../../../internal/search/negamax.go#L112-L137)) | 9 |
-| `childDepth`, `reduced`: less depth for unlikely moves ([reductions.go](../../../internal/search/reductions.go)) | 13 |
-| `skipRulesAt`, `skipMoves`, `quietsLeft`: moves not searched at all ([skips.go](../../../internal/search/skips.go)) | 14 |
-| `s.aborted`: time ran out ([searcher.go](../../../internal/search/searcher.go)) | 15 |
+| `s.pv.update`: remembers the best line ([pv.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/pv.go)) | 5 |
+| `order.next`: picks the most promising move next ([order.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/order.go)) | 6 |
+| `recordCutoff`: learns from the cutoff ([negamax.go:145](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L145)) | 8 |
+| `scoutBeta`, `searchesAgain`, `searchAgain`: a narrower window for later moves ([negamax.go:112-137](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L112-L137)) | 9 |
+| `childDepth`, `reduced`: less depth for unlikely moves ([reductions.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/reductions.go)) | 13 |
+| `skipRulesAt`, `skipMoves`, `quietsLeft`: moves not searched at all ([skips.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/skips.go)) | 14 |
+| `s.aborted`: time ran out ([searcher.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/searcher.go)) | 15 |
 
 Two details to notice:
 
 - **Line 87 passes `-scout` where the plain version passes `-beta`.** For the first move they are the same number. For later moves the window is narrower still.
 - **`best` and `alpha` are separate on purpose.** If a node fails low, alpha can't show how far short it fell, but `best` can. Returning `best` even when it lies outside the window is called **fail-soft**, and it gives the caller a tighter bound.
 
-Around that loop sits `negamax` itself, [negamax.go:9-29](../../../internal/search/negamax.go#L9-L29):
+Around that loop sits `negamax` itself, [negamax.go:9-29](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L9-L29):
 
 ```go
 func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPrevious bool) int {
@@ -264,12 +264,12 @@ func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPre
 
 Read it as a list of ways to avoid work:
 
-- Depth 0 goes to quiescence ([quiesce.go](../../../internal/search/quiesce.go), lesson 3).
-- The game may be over ([negamax.go:31-48](../../../internal/search/negamax.go#L31-L48), lesson 2).
-- The table may know the answer ([ttrules.go](../../../internal/search/ttrules.go), lesson 7).
-- The position may be too good to need a search ([reversefutility.go](../../../internal/search/reversefutility.go) and [nullmove.go](../../../internal/search/nullmove.go), lessons 11 and 12).
+- Depth 0 goes to quiescence ([quiesce.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/quiesce.go), lesson 3).
+- The game may be over ([negamax.go:31-48](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L31-L48), lesson 2).
+- The table may know the answer ([ttrules.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/ttrules.go), lesson 7).
+- The position may be too good to need a search ([reversefutility.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/reversefutility.go) and [nullmove.go](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/nullmove.go), lessons 11 and 12).
 
-If none applies, `moves` ([negamax.go:50-59](../../../internal/search/negamax.go#L50-L59)) generates and orders the moves and runs the loop above. The loop calls `negamax` for each child, and that recursion builds the whole tree.
+If none applies, `moves` ([negamax.go:50-59](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax.go#L50-L59)) generates and orders the moves and runs the loop above. The loop calls `negamax` for each child, and that recursion builds the whole tree.
 
 **Does it still give minimax's answer?** Alpha-beta and the narrower windows do, exactly. The shortcuts in lessons 11 to 14 give up that guarantee to search deeper.
 
@@ -298,7 +298,7 @@ Then run two tests:
 go test ./internal/search -run "TestAlphaBetaScoresMatchPlainMinimax|TestAMoveReachingBetaCutsOffItsSiblings" -v
 ```
 
-The first, [TestAlphaBetaScoresMatchPlainMinimax](../../../internal/search/negamax_test.go#L76), checks that our search matches plain minimax on a set of positions at depths 1 to 3. The second, [TestAMoveReachingBetaCutsOffItsSiblings](../../../internal/search/negamax_test.go#L140), checks that a move reaching beta stops the loop after one child.
+The first, [TestAlphaBetaScoresMatchPlainMinimax](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax_test.go#L76), checks that our search matches plain minimax on a set of positions at depths 1 to 3. The second, [TestAMoveReachingBetaCutsOffItsSiblings](https://github.com/SuzerainY/stone-chess-go/blob/a591a5378a441c0ce4ebcc5d842c2463e48b81f3/internal/search/negamax_test.go#L140), checks that a move reaching beta stops the loop after one child.
 
 ## 8. Check your understanding
 

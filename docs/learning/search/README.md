@@ -2,7 +2,9 @@
 
 A course on how Stone chooses a move, from negamax and alpha-beta to the whole search, taught with Stone's own Go code. It assumes you can read code and know chess, but not engine search terms: each lesson defines its terms the first time it uses them.
 
-Each lesson answers one question, needs only the lessons before it, and ends with something to run and questions to check your understanding. Code links point at the lines as they were when the lesson was written; each lesson names that commit.
+Each lesson answers one question, needs only the lessons before it, and ends with something to run and questions to check your understanding.
+
+The lessons quote Stone's real code, not generic examples, because the details are where the engine's strength and its bugs live. Each lesson names the commit on `main` it was written at, and its code links are GitHub permalinks to that commit, by full hash. Refactors therefore never break a lesson or make a quote disagree with its link, and a code change never needs a lesson edit. Each lesson names the functions it quotes, so they can be found in today's code by name.
 
 ## The big picture: one move through the search
 
