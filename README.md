@@ -151,4 +151,4 @@ go tool -modfile=tools/go.mod golangci-lint run ./...
 
 - **Licence:** MIT ([LICENSE](LICENSE)).
 - **Original code:** Stone takes ideas and techniques from other engines and the chess programming literature, but never their code.
-- **Training data:** neural networks are trained only on public-domain (CC0) data and Stone's own games ([roadmap](docs/roadmap.md), P4).
+- **Training data:** neural networks are trained only on Stone's own games and on positions from our own tools ([roadmap](docs/roadmap.md), P4).
