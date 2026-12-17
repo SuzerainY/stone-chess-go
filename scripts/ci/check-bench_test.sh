@@ -148,7 +148,7 @@ printf 'internal/eval/passer_test.go\ninternal/evalx/x.go\ncmd/eval/x.go\n' > "$
 printf 'internal/eval/passer.go\ninternal/search/negamax.go\n' > "$tmp/eval-and-search-change"
 printf 'docs/roadmap.md\ninternal/search/negamax.go\n' > "$tmp/search-change"
 printf 'nets/stone-3f9a1c0e2b7d.nnue\n' > "$tmp/net-change"
-printf 'internal/searchx/x.go\ninternal/eval/search/x.go\nscripts/nets/x.sh\n' > "$tmp/lookalike-change"
+printf 'internal/searchx/x.go\ninternal/board/search/x.go\nscripts/nets/x.sh\n' > "$tmp/lookalike-change"
 printf 'internal/search/tt_test.go\ninternal/search/ttx.go\ninternal/search/x/tt.go\n' > "$tmp/guarded-lookalike-change"
 printf 'internal/search/tt.go\r\n' > "$tmp/guarded-crlf-change"
 
