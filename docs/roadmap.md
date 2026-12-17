@@ -195,7 +195,7 @@ Three jobs need compute:
 | 2 | First playable engine, live on Lichess | ~1600–1900; measured 1732 ± 23 (`v0.1.0`) |
 | 3 | Test infrastructure | (method) |
 | 4 | Search core | ~2300–2500; measured 2491 ± 17 (`v0.3.0`) |
-| 5 | Evaluation, first NNUE, dedicated bot host | ~2450–2650 with the tuned HCE (`v1.0.0`); ~2600–2850 with the first NNUE (`v2.0.0`) |
+| 5 | Evaluation, first NNUE, dedicated bot host | ~2550–2700 with the tuned HCE (`v1.0.0`); ~2600–2850 with the first NNUE (`v2.0.0`) |
 | 6 | Strength scaling | **≥ 3000** on the way, exit about 3200 |
 | 7 | Production on Lichess | Lichess rating stable and free of time losses |
 | 8 | Top 100 on CCRL | **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU** (`v3.0.0`) |
