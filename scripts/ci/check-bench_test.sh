@@ -138,6 +138,7 @@ message exempt-twice "$stc_gainer" "$exemption" 'LTC-exempt: standard reverse fu
 message exempt-and-ltc "$stc_gainer" "$ltc_guard" "$exemption" "$base"
 message exempt-nonreg "$stc_nonreg" "$exemption" "$base"
 message exempt-term "$stc_gainer" 'LTC-exempt: standard mobility' "$base"
+message exempt-refit "$stc_gainer" 'LTC-exempt: standard evaluation weight fit' "$base"
 message exempt-nonreg-term "$stc_nonreg" 'LTC-exempt: standard mobility' "$base"
 message nonreg-ltc "$stc_nonreg" "$ltc_guard" "$base"
 message search-ltc "$stc_gainer" "$ltc_guard" "$base"
@@ -230,6 +231,7 @@ expect 1 "a non-regression change to internal/search/ without LTC fails" "$tmp/n
 expect 0 "a non-regression change to internal/search/ with the LTC guard passes" "$tmp/nonreg-ltc" 123 100 "$tmp/search-change"
 expect 1 "an evaluation gainer with neither LTC nor an exemption fails" "$tmp/bench-stc" 123 100 "$tmp/eval-change"
 expect 0 "an evaluation gainer counted towards the batch guard passes" "$tmp/exempt-term" 123 100 "$tmp/eval-change"
+expect 0 "a refit of the evaluation's weights counted towards the batch guard passes" "$tmp/exempt-refit" 123 100 "$tmp/eval-change"
 expect 0 "an evaluation gainer with the LTC guard passes" "$tmp/search-ltc" 123 100 "$tmp/eval-change"
 expect 0 "a non-regression evaluation change needs no LTC, even when it rewrites the search's test data" \
     "$tmp/nonreg" 123 100 "$tmp/eval-change"
