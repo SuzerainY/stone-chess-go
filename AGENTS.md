@@ -29,6 +29,7 @@ internal/
   search/          (Phase 2) search, transposition table, move ordering, time management
   bench/           the fixed benchmark whose node count is the Bench fingerprint
   uci/             the UCI loop: the only place the engine's input is parsed; tools reuse its position parser
+  training/        what cmd/training runs, one package a job: openings/ makes and checks our opening book
   version/         engine name and the version Go stamps from git
   conventions/     tests that enforce this file
 docs/              roadmap and long-form documents
