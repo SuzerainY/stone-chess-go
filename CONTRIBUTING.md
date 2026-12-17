@@ -103,7 +103,7 @@ Trailers go at the end of the message, one per line, in `Key: value` form.
 | `Play unchanged:` | Instead of SPRT evidence, when the bench count is unchanged and the change touches `limits.go`, `timecontrol.go` or `searcher.go` in `internal/search/` without altering play, or when only the bench itself changed (section 4) | `Play unchanged: moves the root search into its own function` |
 | `NPS:` | `perf` commits, copied from `scripts/nps-ab.sh` (section 4) | `NPS: 6.20M → 6.85M (+10.48% ± 0.40%), 15 paired rounds of samples of at least 2 s, 95% interval, PGO off/off, logical CPU 2 (ProcessorAffinity)` |
 | `Net:` | `net` commits | `Net: stone-3f9a1c0e2b7d.nnue` |
-| `Data:` | `net` commits | `Data: lichess-2026-10 positions rescored at 5k nodes, 1.2B; self-play v0.7, 400M` |
+| `Data:` | `net` commits | `Data: self-play v1.0.0, 100M positions at 5k nodes; generated endings, 1M` |
 | `Fixes:` | Fixes for a GitHub issue | `Fixes: #42` |
 
 ### 3.6 Example
