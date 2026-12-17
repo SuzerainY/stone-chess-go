@@ -16,7 +16,9 @@ const (
 
 var (
 	errStopped = errors.New("stopped")
-	testRecipe = Recipe{Seed: testSeed, Margin: testMargin}
+	testRecipe = Recipe{
+		Seed: testSeed, Margin: testMargin, FirstPlyNodes: testFirstPlyNodes, FirstPlyWindow: testWindow,
+	}
 )
 
 func keepQuiet(Tally) error {
@@ -48,14 +50,15 @@ func TestAShorterBookIsTheStartOfALongerOne(t *testing.T) {
 }
 
 func TestAnotherSeedGivesAnotherBook(t *testing.T) {
-	other := Recipe{Seed: testSeed + 1, Margin: testMargin}
+	other := testRecipe
+	other.Seed++
 	if first, second := makeLines(t, testRecipe, 1, 1), makeLines(t, other, 1, 1); slices.Equal(first, second) {
 		t.Fatalf("seeds %d and %d both gave %q", testRecipe.Seed, other.Seed, first)
 	}
 }
 
 func TestEveryLineIsAcceptedAndHasOneOfTheLengths(t *testing.T) {
-	a := newAnalyst()
+	a := newAnalyst(draftHashMB)
 	for _, l := range makeLines(t, testRecipe, testLines, testWorkers) {
 		moves, err := parseLine(l.UCI)
 		if err != nil {
@@ -64,6 +67,19 @@ func TestEveryLineIsAcceptedAndHasOneOfTheLengths(t *testing.T) {
 		p := finalPosition(moves)
 		if verdict, score := a.judge(&p); verdict != Accepted || !slices.Contains(lineLengths, len(moves)) {
 			t.Errorf("%q, %d plies, is judged %q at %d", l.UCI, len(moves), verdict, score)
+		}
+	}
+}
+
+func TestEveryLineOpensWithWeightedMoves(t *testing.T) {
+	plies := scoreFirstPlies(testRecipe, testWorkers)
+	for _, l := range makeLines(t, testRecipe, testLines, testWorkers) {
+		moves, err := parseLine(l.UCI)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(plies.first.moves, moves[0]) || !slices.Contains(plies.replies[moves[0]].moves, moves[1]) {
+			t.Errorf("%q opens with a move that has no weight", l.UCI)
 		}
 	}
 }

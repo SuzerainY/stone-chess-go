@@ -15,28 +15,33 @@ import (
 )
 
 const (
-	defaultLines  = 500_000
-	maxLines      = 1_000_000
-	defaultSeed   = 1
-	defaultMargin = 50
-	maxMargin     = 100
-	maxWorkers    = 1024
-	uciName       = "stone-openings.uci"
-	pgnName       = "stone-openings.pgn"
-	epdName       = "stone-openings.epd"
-	sumsName      = "SHA256SUMS"
-	directoryMode = 0o755
-	fileMode      = 0o644
+	defaultLines          = 500_000
+	maxLines              = 1_000_000
+	defaultSeed           = 1
+	defaultMargin         = 50
+	maxMargin             = 100
+	defaultFirstPlyNodes  = 200_000
+	maxFirstPlyNodes      = 10_000_000
+	defaultFirstPlyWindow = 30
+	maxWorkers            = 1024
+	uciName               = "stone-openings.uci"
+	pgnName               = "stone-openings.pgn"
+	epdName               = "stone-openings.epd"
+	sumsName              = "SHA256SUMS"
+	directoryMode         = 0o755
+	fileMode              = 0o644
 )
 
 var (
-	errNoDirectory = errors.New("want -out <dir>")
-	errArguments   = errors.New("unexpected arguments")
-	errLines       = fmt.Errorf("want 1 to %d lines", maxLines)
-	errMargin      = fmt.Errorf("want a margin of 0 to %d centipawns", maxMargin)
-	errWorkers     = fmt.Errorf("want 1 to %d workers", maxWorkers)
-	errCheckUsage  = errors.New("usage: training book-check [-workers n] <dir>")
-	errSums        = errors.New(sumsName + " does not match the files")
+	errNoDirectory    = errors.New("want -out <dir>")
+	errArguments      = errors.New("unexpected arguments")
+	errLines          = fmt.Errorf("want 1 to %d lines", maxLines)
+	errMargin         = fmt.Errorf("want a margin of 0 to %d centipawns", maxMargin)
+	errFirstPlyNodes  = fmt.Errorf("want 1 to %d nodes for the first plies", maxFirstPlyNodes)
+	errFirstPlyWindow = fmt.Errorf("want a window of 1 to %d centipawns for the first plies", maxMargin)
+	errWorkers        = fmt.Errorf("want 1 to %d workers", maxWorkers)
+	errCheckUsage     = errors.New("usage: training book-check [-workers n] <dir>")
+	errSums           = errors.New(sumsName + " does not match the files")
 )
 
 type bookRequest struct {
@@ -89,6 +94,10 @@ func parseBookRequest(args []string, stderr io.Writer) (bookRequest, error) {
 	flags.IntVar(&r.lines, "lines", defaultLines, "number of lines")
 	flags.Uint64Var(&r.recipe.Seed, "seed", defaultSeed, "seed for the drafts")
 	flags.IntVar(&r.recipe.Margin, "margin", defaultMargin, "centipawns a move may be below the best")
+	flags.Uint64Var(&r.recipe.FirstPlyNodes, "first-ply-nodes", defaultFirstPlyNodes,
+		"nodes that score each move of the first two plies")
+	flags.IntVar(&r.recipe.FirstPlyWindow, "first-ply-window", defaultFirstPlyWindow,
+		"centipawns below the best at which a move of the first two plies is never drawn")
 	flags.IntVar(&r.workers, "workers", runtime.NumCPU(), "searches at a time")
 	if err := flags.Parse(args); err != nil {
 		return bookRequest{}, fmt.Errorf("parse flags: %w", err)
@@ -110,6 +119,10 @@ func (r *bookRequest) validate() error {
 		return fmt.Errorf("%d: %w", r.lines, errLines)
 	case r.recipe.Margin < 0 || r.recipe.Margin > maxMargin:
 		return fmt.Errorf("%d: %w", r.recipe.Margin, errMargin)
+	case r.recipe.FirstPlyNodes < 1 || r.recipe.FirstPlyNodes > maxFirstPlyNodes:
+		return fmt.Errorf("%d: %w", r.recipe.FirstPlyNodes, errFirstPlyNodes)
+	case r.recipe.FirstPlyWindow < 1 || r.recipe.FirstPlyWindow > maxMargin:
+		return fmt.Errorf("%d: %w", r.recipe.FirstPlyWindow, errFirstPlyWindow)
 	}
 	return validateWorkers(r.workers)
 }

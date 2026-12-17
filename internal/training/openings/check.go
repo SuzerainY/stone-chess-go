@@ -13,19 +13,25 @@ import (
 
 const (
 	percent             = 100
-	maxFirstMovePercent = 25
+	minMainFirstPercent = 60
+	maxFirstMovePercent = 35
+	minMainReplyPercent = 50
 	shownReplies        = 20
 )
 
 var (
-	errOtherPGN    = errors.New("the PGN is not the one these lines give")
-	errOtherEPD    = errors.New("the EPD is not the one these lines give")
-	errRejected    = errors.New("the final position is not acceptable")
-	errLength      = errors.New("no line has this many plies")
-	errNoFirstMove = errors.New("no line starts with this move")
-	errCommonFirst = fmt.Errorf("more than %d%% of the lines start with this move", maxFirstMovePercent)
+	errOtherPGN     = errors.New("the PGN is not the one these lines give")
+	errOtherEPD     = errors.New("the EPD is not the one these lines give")
+	errRejected     = errors.New("the final position is not acceptable")
+	errLength       = errors.New("no line has this many plies")
+	errFewMainFirst = fmt.Errorf("fewer than %d%% of the lines start with one of %q",
+		minMainFirstPercent, mainFirstMoves)
+	errCommonFirst  = fmt.Errorf("more than %d%% of the lines start with this move", maxFirstMovePercent)
+	errFewMainReply = fmt.Errorf("fewer than %d%% of the lines go on with one of %q",
+		minMainReplyPercent, mainReplies)
 
 	mainFirstMoves = []string{"e2e4", "d2d4", "c2c4", "g1f3"}
+	mainReplies    = []string{"e7e5", "c7c5", "e7e6", "c7c6", "d7d5", "g8f6"}
 	scoreQuantiles = []int{0, 10, 25, 50, 75, 90, 100}
 )
 
@@ -41,7 +47,7 @@ func Check(f Files, workers int) (string, error) {
 	}
 	lines := make([]Line, len(moves))
 	verdicts, scores := make([]Verdict, len(moves)), make([]int, len(moves))
-	shareOut(workers, len(moves), func(a *analyst, job int) {
+	shareOut(workers, len(moves), draftHashMB, func(a *analyst, job int) {
 		p := finalPosition(moves[job])
 		lines[job] = newLine(moves[job])
 		verdicts[job], scores[job] = a.judge(&p)
@@ -83,18 +89,28 @@ func lineFaults(moves [][]chess.Move, lines []Line, verdicts []Verdict) error {
 
 func spreadFaults(lines []Line) error {
 	var faults []error
-	firsts := countPlies(lines, 1)
-	for _, move := range mainFirstMoves {
-		if !slices.ContainsFunc(firsts, func(c count) bool { return c.name == move }) {
-			faults = append(faults, fmt.Errorf("%s: %w", move, errNoFirstMove))
-		}
+	if main := linesPlaying(lines, 0, mainFirstMoves); main*percent < len(lines)*minMainFirstPercent {
+		faults = append(faults, fmt.Errorf("%d of %d: %w", main, len(lines), errFewMainFirst))
 	}
-	for _, c := range firsts {
+	for _, c := range countPlies(lines, 1) {
 		if c.lines*percent > len(lines)*maxFirstMovePercent {
 			faults = append(faults, fmt.Errorf("%s: %w", c.name, errCommonFirst))
 		}
 	}
+	if main := linesPlaying(lines, 1, mainReplies); main*percent < len(lines)*minMainReplyPercent {
+		faults = append(faults, fmt.Errorf("%d of %d: %w", main, len(lines), errFewMainReply))
+	}
 	return errors.Join(faults...)
+}
+
+func linesPlaying(lines []Line, ply int, moves []string) int {
+	playing := 0
+	for _, l := range lines {
+		if played := strings.Fields(l.UCI); ply < len(played) && slices.Contains(moves, played[ply]) {
+			playing++
+		}
+	}
+	return playing
 }
 
 func countPlies(lines []Line, plies int) []count {
@@ -124,6 +140,10 @@ func statistics(moves [][]chess.Move, lines []Line, scores []int) string {
 	}
 	writeCounts(&b, "line lengths", commonestFirst(lengths), len(lines))
 	writeCounts(&b, "first moves", countPlies(lines, 1), len(lines))
+	fmt.Fprintf(&b, "\nlines starting with one of %q\t%s\n", mainFirstMoves,
+		share(linesPlaying(lines, 0, mainFirstMoves), len(lines)))
+	fmt.Fprintf(&b, "lines going on with one of %q\t%s\n", mainReplies,
+		share(linesPlaying(lines, 1, mainReplies), len(lines)))
 	pairs := countPlies(lines, chess.NumColors)
 	fmt.Fprintf(&b, "\nfirst moves with their replies: %d\n", len(pairs))
 	writeCounts(&b, "commonest of them", pairs[:min(shownReplies, len(pairs))], len(lines))
@@ -138,6 +158,10 @@ func statistics(moves [][]chess.Move, lines []Line, scores []int) string {
 func writeCounts(b *strings.Builder, title string, counts []count, all int) {
 	fmt.Fprintf(b, "\n%s\n", title)
 	for _, c := range counts {
-		fmt.Fprintf(b, "%s\t%d\t%.1f%%\n", c.name, c.lines, percent*float64(c.lines)/float64(all))
+		fmt.Fprintf(b, "%s\t%s\n", c.name, share(c.lines, all))
 	}
+}
+
+func share(lines, all int) string {
+	return fmt.Sprintf("%d\t%.1f%%", lines, percent*float64(lines)/float64(all))
 }

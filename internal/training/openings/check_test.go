@@ -11,10 +11,13 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/notation"
 )
 
-func linesStarting(firsts ...string) []Line {
-	lines := make([]Line, len(firsts))
-	for i, first := range firsts {
-		lines[i] = Line{UCI: first + " e7e5"}
+func linesStarting(openings ...string) []Line {
+	lines := make([]Line, len(openings))
+	for i, opening := range openings {
+		if !strings.Contains(opening, " ") {
+			opening += " e7e5"
+		}
+		lines[i] = Line{UCI: opening}
 	}
 	return lines
 }
@@ -92,15 +95,18 @@ func TestLineFaultsAreLengthRepetitionAndVerdict(t *testing.T) {
 	}
 }
 
-func TestSpreadNeedsTheMainFirstMovesAndNoCommonOne(t *testing.T) {
+func TestSpreadNeedsMostlyMainFirstMovesNoCommonOneAndMostlyMainReplies(t *testing.T) {
 	tests := []struct {
 		name   string
 		firsts []string
 		want   error
 	}{
 		{"a quarter each", []string{"e2e4", "d2d4", "c2c4", "g1f3"}, nil},
-		{"no c4", []string{"e2e4", "d2d4", "g1f3", "b2b3"}, errNoFirstMove},
-		{"two of five", []string{"e2e4", "d2d4", "c2c4", "g1f3", "e2e4"}, errCommonFirst},
+		{"three main of five", []string{"e2e4", "d2d4", "c2c4", "b2b3", "g2g3"}, nil},
+		{"two main of four", []string{"e2e4", "d2d4", "b2b3", "g2g3"}, errFewMainFirst},
+		{"two of five the same", []string{"e2e4", "d2d4", "c2c4", "g1f3", "e2e4"}, errCommonFirst},
+		{"one main reply of two", []string{"e2e4 e7e5", "d2d4 g7g6", "c2c4 c7c5", "g1f3 b7b6"}, nil},
+		{"one main reply of three", []string{"e2e4 e7e5", "d2d4 g7g6", "c2c4 b7b6"}, errFewMainReply},
 	}
 	for _, tt := range tests {
 		if err := spreadFaults(linesStarting(tt.firsts...)); !errors.Is(err, tt.want) {
@@ -125,6 +131,8 @@ func TestStatisticsGiveLengthsFirstMovesRepliesAndScores(t *testing.T) {
 	for _, want := range []string{
 		"lines: 2\n", "10 plies\t1\t50.0%\n", "e2e4\t2\t100.0%\n", "e2e4 c7c5\t1\t50.0%\n",
 		"first moves with their replies: 2\n", "  0% of lines at most\t-20\n", "100% of lines at most\t+30\n",
+		"lines starting with one of [\"e2e4\" \"d2d4\" \"c2c4\" \"g1f3\"]\t2\t100.0%\n",
+		"lines going on with one of [\"e7e5\" \"c7c5\" \"e7e6\" \"c7c6\" \"d7d5\" \"g8f6\"]\t2\t100.0%\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the statistics lack %q:\n%s", want, text)

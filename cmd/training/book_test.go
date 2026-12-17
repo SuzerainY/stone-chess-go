@@ -24,7 +24,8 @@ func (closedWriter) Write([]byte) (int, error) {
 func TestDefaultsAreThePublishedBook(t *testing.T) {
 	got, err := parseBookRequest([]string{"-out", "dir"}, io.Discard)
 	want := bookRequest{
-		dir: "dir", recipe: openings.Recipe{Seed: 1, Margin: 50}, lines: 500_000, workers: runtime.NumCPU(),
+		dir: "dir", lines: 500_000, workers: runtime.NumCPU(),
+		recipe: openings.Recipe{Seed: 1, Margin: 50, FirstPlyNodes: 200_000, FirstPlyWindow: 30},
 	}
 	if err != nil || got != want {
 		t.Fatalf("parseBookRequest = %+v, %v, want %+v", got, err, want)
@@ -42,6 +43,10 @@ func TestBadBookRequestsAreRejected(t *testing.T) {
 		{"-out d -lines 1000001", errLines},
 		{"-out d -margin -1", errMargin},
 		{"-out d -margin 101", errMargin},
+		{"-out d -first-ply-nodes 0", errFirstPlyNodes},
+		{"-out d -first-ply-nodes 10000001", errFirstPlyNodes},
+		{"-out d -first-ply-window 0", errFirstPlyWindow},
+		{"-out d -first-ply-window 101", errFirstPlyWindow},
 		{"-out d -workers 0", errWorkers},
 		{"-out d -workers 1025", errWorkers},
 	}
@@ -67,7 +72,8 @@ func TestBadCheckRequestsAreRejected(t *testing.T) {
 func TestAMadeBookIsWrittenAndChecked(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "new", "book")
 	var progress, statistics strings.Builder
-	if err := run([]string{"book", "-out", dir, "-lines", "2", "-workers", "2"}, io.Discard, &progress); err != nil {
+	args := []string{"book", "-out", dir, "-lines", "2", "-first-ply-nodes", "1000", "-workers", "2"}
+	if err := run(args, io.Discard, &progress); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(progress.String(), "2 of 2 lines, ") {
@@ -113,7 +119,8 @@ func TestAMissingBookIsReported(t *testing.T) {
 }
 
 func TestMakingStopsWhenProgressCannotBeWritten(t *testing.T) {
-	err := run([]string{"book", "-out", t.TempDir(), "-lines", "1"}, io.Discard, closedWriter{})
+	args := []string{"book", "-out", t.TempDir(), "-lines", "1", "-first-ply-nodes", "1000"}
+	err := run(args, io.Discard, closedWriter{})
 	if !errors.Is(err, errClosed) {
 		t.Fatalf("a closed log gives %v, want %v", err, errClosed)
 	}

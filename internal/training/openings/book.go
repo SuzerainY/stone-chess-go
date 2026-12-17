@@ -12,8 +12,10 @@ const roundDrafts = 10_000
 var lineLengths = []int{8, 10, 12}
 
 type Recipe struct {
-	Seed   uint64
-	Margin int
+	Seed           uint64
+	Margin         int
+	FirstPlyNodes  uint64
+	FirstPlyWindow int
 }
 
 type Tally [numVerdicts]int
@@ -31,8 +33,9 @@ type book struct {
 
 func Make(r Recipe, lines, workers int, progress func(Tally) error) ([]Line, error) {
 	b := book{ends: make(map[string]bool, lines)}
+	opening := scoreFirstPlies(r, workers)
 	for number := uint64(0); len(b.lines) < lines; {
-		drafts := draftRound(r, number, min(lines-len(b.lines), roundDrafts), workers)
+		drafts := draftRound(r, &opening, number, min(lines-len(b.lines), roundDrafts), workers)
 		for i := range drafts {
 			b.add(&drafts[i])
 		}
@@ -44,28 +47,42 @@ func Make(r Recipe, lines, workers int, progress func(Tally) error) ([]Line, err
 	return b.lines, nil
 }
 
-func draftRound(r Recipe, first uint64, count, workers int) []draft {
+func draftRound(r Recipe, opening *firstPlies, first uint64, count, workers int) []draft {
 	drafts := make([]draft, count)
-	shareOut(workers, count, func(a *analyst, job int) {
-		drafts[job] = a.draft(r, first+uint64(job))
+	shareOut(workers, count, draftHashMB, func(a *analyst, job int) {
+		drafts[job] = a.draft(r, opening, first+uint64(job))
 	})
 	return drafts
 }
 
-func (a *analyst) draft(r Recipe, number uint64) draft {
+func (a *analyst) draft(r Recipe, opening *firstPlies, number uint64) draft {
 	source := draftSource(r.Seed, number)
 	p := board.StartPosition()
 	moves := make([]chess.Move, drawFrom(&source, lineLengths))
 	for i := range moves {
-		sound := a.soundMoves(&p, r.Margin)
-		if len(sound) == 0 {
+		m, ok := a.nextMove(&p, r.Margin, opening, moves[:i], &source)
+		if !ok {
 			return draft{verdict: GameOver}
 		}
-		moves[i] = drawFrom(&source, sound)
-		p.Make(moves[i])
+		moves[i] = m
+		p.Make(m)
 	}
 	verdict, _ := a.judge(&p)
 	return draft{line: newLine(moves), verdict: verdict}
+}
+
+func (a *analyst) nextMove(
+	p *board.Position, margin int, opening *firstPlies, played []chess.Move, source *chess.SplitMix,
+) (chess.Move, bool) {
+	if len(played) < weightedPlies {
+		choices := opening.choices(played)
+		return choices.draw(source), true
+	}
+	sound := a.soundMoves(p, margin)
+	if len(sound) == 0 {
+		return 0, false
+	}
+	return drawFrom(source, sound), true
 }
 
 func (b *book) add(d *draft) {

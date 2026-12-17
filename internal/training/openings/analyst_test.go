@@ -34,7 +34,7 @@ func TestJudgeNamesWhyAPositionIsTurnedDown(t *testing.T) {
 		{"a queen less", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1", Unbalanced},
 		{"a recapture", "rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4", CaptureNext},
 	}
-	a := newAnalyst()
+	a := newAnalyst(draftHashMB)
 	for _, tt := range tests {
 		p := position(t, tt.fen)
 		if got, score := a.judge(&p); got != tt.want {
@@ -44,7 +44,7 @@ func TestJudgeNamesWhyAPositionIsTurnedDown(t *testing.T) {
 }
 
 func TestJudgeAndSoundMovesLeaveThePositionAlone(t *testing.T) {
-	a := newAnalyst()
+	a := newAnalyst(draftHashMB)
 	p := board.StartPosition()
 	before := p.FEN()
 	key := p.Key()
@@ -56,7 +56,7 @@ func TestJudgeAndSoundMovesLeaveThePositionAlone(t *testing.T) {
 }
 
 func TestAWiderMarginOnlyAddsSoundMoves(t *testing.T) {
-	a := newAnalyst()
+	a := newAnalyst(draftHashMB)
 	p := board.StartPosition()
 	best, near, every := a.soundMoves(&p, 0), a.soundMoves(&p, testMargin), a.soundMoves(&p, math.MaxInt16)
 	var legal board.MoveList
@@ -73,7 +73,7 @@ func TestAWiderMarginOnlyAddsSoundMoves(t *testing.T) {
 }
 
 func TestSoundMovesAreThoseWithinTheMarginOfTheBest(t *testing.T) {
-	a := newAnalyst()
+	a := newAnalyst(draftHashMB)
 	p := position(t, "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2")
 	var legal board.MoveList
 	p.GenerateLegal(&legal)
@@ -92,7 +92,7 @@ func TestSoundMovesAreThoseWithinTheMarginOfTheBest(t *testing.T) {
 
 func TestAMatedSideHasNoSoundMoves(t *testing.T) {
 	p := position(t, foolsMate)
-	if sound := newAnalyst().soundMoves(&p, testMargin); len(sound) != 0 {
+	if sound := newAnalyst(draftHashMB).soundMoves(&p, testMargin); len(sound) != 0 {
 		t.Fatalf("a mated side has the sound moves %v", sound)
 	}
 }
@@ -111,7 +111,7 @@ func TestEveryVerdictHasItsOwnName(t *testing.T) {
 func TestEveryJobIsDoneOnce(t *testing.T) {
 	const jobs = 100
 	done := make([]int, jobs)
-	shareOut(3, jobs, func(_ *analyst, job int) { done[job]++ })
+	shareOut(3, jobs, draftHashMB, func(_ *analyst, job int) { done[job]++ })
 	if slices.Min(done) != 1 || slices.Max(done) != 1 {
 		t.Fatalf("jobs were done %v times, want once each", done)
 	}

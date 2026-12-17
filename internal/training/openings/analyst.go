@@ -12,10 +12,10 @@ import (
 )
 
 const (
-	moveNodes  = 1_000
-	finalNodes = 5_000
-	hashMB     = 1
-	maxScore   = 100
+	moveNodes   = 1_000
+	finalNodes  = 5_000
+	draftHashMB = 1
+	maxScore    = 100
 )
 
 type Verdict uint8
@@ -42,7 +42,7 @@ type analyst struct {
 	searcher *search.Searcher
 }
 
-func newAnalyst() *analyst {
+func newAnalyst(hashMB int) *analyst {
 	return &analyst{searcher: search.NewSearcher(ignoreInfo, time.Now, hashMB)}
 }
 
@@ -78,6 +78,11 @@ func (a *analyst) scoreAfter(p *board.Position, m chess.Move) int {
 	return score
 }
 
+func (a *analyst) scoreLine(moves []chess.Move, nodes uint64) int {
+	p := finalPosition(moves)
+	return -a.search(&p, nodes).Score
+}
+
 func (a *analyst) judge(p *board.Position) (Verdict, int) {
 	switch {
 	case over(p):
@@ -102,12 +107,12 @@ func over(p *board.Position) bool {
 	return legal.Len() == 0 || p.IsDraw(0)
 }
 
-func shareOut(workers, jobs int, do func(a *analyst, job int)) {
+func shareOut(workers, jobs, hashMB int, do func(a *analyst, job int)) {
 	var next atomic.Int64
 	var wg sync.WaitGroup
 	for range workers {
 		wg.Go(func() {
-			a := newAnalyst()
+			a := newAnalyst(hashMB)
 			for job := int(next.Add(1)) - 1; job < jobs; job = int(next.Add(1)) - 1 {
 				do(a, job)
 			}
