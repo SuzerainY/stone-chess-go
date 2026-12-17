@@ -32,7 +32,7 @@ func TestJudgeNamesWhyAPositionIsTurnedDown(t *testing.T) {
 		{"check", "rnbqk1nr/pppp1ppp/8/4p3/1b1P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 3", InCheck},
 		{"a queen more", "rnb1kbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", Unbalanced},
 		{"a queen less", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNB1KBNR w KQkq - 0 1", Unbalanced},
-		{"a recapture", "rnb1kbnr/ppp1pppp/8/8/8/2q5/PP1PPPPP/R1BQKBNR w KQkq - 0 4", CaptureNext},
+		{"a recapture", "rnbqkbnr/pp2pppp/3p4/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4", CaptureNext},
 	}
 	a := newAnalyst()
 	for _, tt := range tests {

@@ -96,7 +96,10 @@ func parseBookRequest(args []string, stderr io.Writer) (bookRequest, error) {
 	if flags.NArg() > 0 {
 		return bookRequest{}, fmt.Errorf("%q: %w", flags.Args(), errArguments)
 	}
-	return r, r.validate()
+	if err := r.validate(); err != nil {
+		return bookRequest{}, err
+	}
+	return r, nil
 }
 
 func (r *bookRequest) validate() error {
@@ -144,7 +147,10 @@ func parseCheckRequest(args []string, stderr io.Writer) (checkRequest, error) {
 	if flags.NArg() != 1 {
 		return checkRequest{}, errCheckUsage
 	}
-	return checkRequest{dir: flags.Arg(0), workers: *workers}, validateWorkers(*workers)
+	if err := validateWorkers(*workers); err != nil {
+		return checkRequest{}, err
+	}
+	return checkRequest{dir: flags.Arg(0), workers: *workers}, nil
 }
 
 func bookTexts(f openings.Files) []namedText {

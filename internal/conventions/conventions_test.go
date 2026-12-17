@@ -37,8 +37,8 @@ var layers = map[string][]string{
 	"internal/training/openings": {
 		"internal/search", "internal/notation", "internal/board", "internal/chess",
 	},
-	"internal/notation":    {"internal/board", "internal/chess"},
-	"internal/uciclient":   {},
+	"internal/notation":  {"internal/board", "internal/chess"},
+	"internal/uciclient": {},
 	"internal/uci": {
 		"internal/bench", "internal/search", "internal/board", "internal/chess", "internal/version",
 	},
