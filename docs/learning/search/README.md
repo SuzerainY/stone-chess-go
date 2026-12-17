@@ -1,0 +1,41 @@
+# Learning Stone's search
+
+A course on how Stone chooses a move, from negamax and alpha-beta to the whole search, taught with Stone's own Go code. It assumes you can read code and know chess, but not engine search terms: each lesson defines its terms the first time it uses them.
+
+Each lesson answers one question, needs only the lessons before it, and ends with something to run and questions to check your understanding. Code links point at the lines as they were when the lesson was written; each lesson names that commit.
+
+## The big picture: one move through the search
+
+1. **`Search`** sets the time budget and lists the legal moves.
+2. **Iterative deepening** searches to depth 1, then 2, then 3. Each pass makes the next one cheaper.
+3. **Aspiration windows** bet, from depth 5, that the score will land near the last one.
+4. **`root`** orders the moves in the position on the board.
+5. **`searchInOrder`**, the move loop, plays each move, asks `negamax` for its score, and takes it back.
+6. **`negamax`** runs at every position below the root. It tries the cheap ways out first, then calls the move loop one level deeper.
+7. **`quiesce`** takes over at depth 0 and plays out captures until the position is calm. Then it evaluates.
+8. **Scores travel back up**, negated at each level.
+9. **`complete`** reports the finished depth. Stone then goes deeper or plays the move.
+
+## Lessons
+
+| # | Lesson | The question it answers |
+|---|---|---|
+| 1 | [Negamax and alpha-beta](01-negamax-and-alpha-beta.md) | How can we skip most of the tree without changing the answer? |
+| 2 | Mate, stalemate and draws | What is a position worth when the game is over? |
+| 3 | Quiescence | Why can't we just evaluate at depth 0? |
+| 4 | Static exchange evaluation | Does this capture lose material? |
+| 5 | Iterative deepening and the best line | Why search depth 1, 2, 3 instead of going straight to 10? |
+| 6 | Move ordering: captures | Which moves should we try first? |
+| 7 | Transposition table | What if we've already searched this position? |
+| 8 | Killers and history | How do we rank moves that capture nothing? |
+| 9 | Principal variation search | How cheaply can we prove the other moves are no better? |
+| 10 | Aspiration windows | Can we guess the score first? |
+| 11 | Reverse futility pruning | When is a position too good to need searching? |
+| 12 | Null move and zugzwang | If I could pass and still be winning, must I search? |
+| 13 | Late move reductions | Must every move be searched equally deep? |
+| 14 | Skipping moves | Which moves need no search at all? |
+| 15 | Time and stopping | When do we stop thinking? |
+| 16 | How we know it works | How do we check a search that's allowed to be wrong? |
+| 17 | What we don't have yet | What comes next, and why in that order? |
+
+Lessons 1 to 10 find ways to do less work without changing the answer. From lesson 11, the search starts taking risks: it skips things that might matter, in exchange for depth.
