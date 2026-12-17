@@ -1,0 +1,41 @@
+package main
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"os"
+	"slices"
+)
+
+type command struct {
+	name string
+	run  func(args []string, stdout, stderr io.Writer) error
+}
+
+var errUsage = errors.New("usage: training book|book-check [arguments]")
+
+var commands = []command{
+	{"book", makeBook},
+	{"book-check", checkBook},
+}
+
+func main() {
+	log.SetFlags(0)
+	log.SetPrefix("training: ")
+	if err := run(os.Args[1:], os.Stdout, os.Stderr); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func run(args []string, stdout, stderr io.Writer) error {
+	if len(args) == 0 {
+		return errUsage
+	}
+	i := slices.IndexFunc(commands, func(c command) bool { return c.name == args[0] })
+	if i < 0 {
+		return fmt.Errorf("%q: %w", args[0], errUsage)
+	}
+	return commands[i].run(args[1:], stdout, stderr)
+}
