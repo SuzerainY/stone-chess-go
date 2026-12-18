@@ -1,0 +1,236 @@
+package positions
+
+import (
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/internal/notation"
+	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+)
+
+const (
+	testGames      = 60
+	testGamePlies  = 160
+	testWalkSeed   = 7
+	shuffleKnights = "g1f3 g8f6 f3g1 f6g8 "
+)
+
+var (
+	testRecipe   = selfplay.Recipe{Seed: 1, RandomPlies: 8}
+	scorePattern = []int{0, search.MateBound, 35, -search.MateBound, -12}
+)
+
+func walkGame(number uint64, plies int) selfplay.Game {
+	source := chess.NumberedSplitMix(testWalkSeed, number)
+	p := board.StartPosition()
+	g := selfplay.Game{Number: number, Starts: 1, Ending: selfplay.Checkmate}
+	for range plies {
+		var legal board.MoveList
+		p.GenerateLegal(&legal)
+		if legal.Len() == 0 {
+			break
+		}
+		m := legal.Moves()[source.Below(legal.Len())]
+		g.Moves = append(g.Moves, m)
+		p.Make(m)
+	}
+	for i := range max(len(g.Moves)-testRecipe.RandomPlies, 0) {
+		g.Scores = append(g.Scores, scorePattern[i%len(scorePattern)])
+	}
+	return g
+}
+
+func gameOf(t *testing.T, number uint64, moves string) selfplay.Game {
+	t.Helper()
+	p := board.StartPosition()
+	g := selfplay.Game{Number: number, Starts: 1, Ending: selfplay.Repetition}
+	for i, text := range strings.Fields(moves) {
+		m, err := notation.ParseUCI(&p, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		g.Moves = append(g.Moves, m)
+		p.Make(m)
+		if i >= testRecipe.RandomPlies {
+			g.Scores = append(g.Scores, 0)
+		}
+	}
+	return g
+}
+
+func walkGames() []selfplay.Game {
+	games := make([]selfplay.Game, testGames)
+	for i := range games {
+		games[i] = walkGame(uint64(i), testGamePlies)
+	}
+	return games
+}
+
+func lines(s *Sampler, games []selfplay.Game) []string {
+	var out []string
+	for i := range games {
+		for _, l := range s.Sample(&games[i]) {
+			out = append(out, l.Line())
+		}
+	}
+	return out
+}
+
+func playedAt(g *selfplay.Game, ply int) played {
+	p := board.StartPosition()
+	for _, m := range g.Moves[:ply] {
+		p.Make(m)
+	}
+	return played{position: &p, move: g.Moves[ply], score: g.Scores[ply-testRecipe.RandomPlies]}
+}
+
+func TestADrawTakesPassedPositionsAfterTheOpeningAtLeastTheGapApart(t *testing.T) {
+	s := NewSampler(&testRecipe)
+	for _, g := range walkGames() {
+		drawn := s.draw(g.Number, s.candidates(&g), len(g.Moves))
+		if len(drawn) > PerGame {
+			t.Fatalf("game %d: %d drawn, want at most %d", g.Number, len(drawn), PerGame)
+		}
+		for i, c := range drawn {
+			x := playedAt(&g, c.ply)
+			if c.ply < OpeningPlies || verdictOf(&x) != Passed {
+				t.Fatalf("game %d: drew ply %d, which is in the opening or refused", g.Number, c.ply)
+			}
+			if i > 0 && c.ply-drawn[i-1].ply < MinPlyGap {
+				t.Fatalf("game %d: drew plies %d and %d", g.Number, drawn[i-1].ply, c.ply)
+			}
+		}
+	}
+}
+
+func TestAGameWithThreeCandidatesForEachSlotFillsEverySlot(t *testing.T) {
+	s := NewSampler(&testRecipe)
+	filled := 0
+	for _, g := range walkGames() {
+		candidates := s.candidates(&g)
+		if len(candidates) < 3*PerGame {
+			continue
+		}
+		if drawn := s.draw(g.Number, candidates, len(g.Moves)); len(drawn) != PerGame {
+			t.Fatalf("game %d: %d of %d candidates drawn, want %d", g.Number, len(drawn), len(candidates), PerGame)
+		}
+		filled++
+	}
+	if filled == 0 {
+		t.Fatal("no game had enough candidates to test")
+	}
+}
+
+func TestTheSampleIsAPureFunctionOfTheGames(t *testing.T) {
+	games := walkGames()
+	first, second := lines(NewSampler(&testRecipe), games), lines(NewSampler(&testRecipe), games)
+	if len(first) == 0 || !slices.Equal(first, second) {
+		t.Fatalf("%d and %d lines from the same games, or none", len(first), len(second))
+	}
+}
+
+func TestTheGamesNumberChoosesItsDraw(t *testing.T) {
+	g := walkGame(0, testGamePlies)
+	s := NewSampler(&testRecipe)
+	draws := map[string]bool{}
+	for number := range uint64(testGames) {
+		var plies []byte
+		for _, c := range s.draw(number, s.candidates(&g), len(g.Moves)) {
+			plies = append(plies, byte(c.ply))
+		}
+		draws[string(plies)] = true
+	}
+	if len(draws) < testGames/2 {
+		t.Errorf("%d games numbered differently gave %d draws", testGames, len(draws))
+	}
+}
+
+func TestEveryLineIsAFENAndTheGamesResult(t *testing.T) {
+	games := walkGames()
+	s := NewSampler(&testRecipe)
+	for i := range games {
+		for _, l := range s.Sample(&games[i]) {
+			fen, result, ok := strings.Cut(strings.TrimSuffix(l.Line(), "\n"), " "+games[i].Result().String())
+			if _, err := board.ParseFEN(fen); err != nil || !ok || result != "" {
+				t.Fatalf("line %q: want a FEN and %v, %v", l.Line(), games[i].Result(), err)
+			}
+		}
+	}
+}
+
+func TestNoPositionOrColourFlipIsKeptTwice(t *testing.T) {
+	games := append(walkGames(), walkGames()...)
+	for i := range games {
+		games[i].Number = uint64(i)
+	}
+	s := NewSampler(&testRecipe)
+	keys := map[string]bool{}
+	for _, line := range lines(s, games) {
+		p := positionOf(t, strings.Join(strings.Fields(line)[:6], " "))
+		key := keyOf(p.FEN(), p.Side())
+		if keys[key] {
+			t.Fatalf("%q kept twice", key)
+		}
+		keys[key] = true
+	}
+	if s.Counts.Repeated == 0 {
+		t.Error("games played twice repeated no position")
+	}
+}
+
+func TestAPositionMetAgainInAGameIsOneCandidate(t *testing.T) {
+	g := gameOf(t, 1, strings.Repeat(shuffleKnights, 2*OpeningPlies/len(strings.Fields(shuffleKnights))))
+	s := NewSampler(&testRecipe)
+	candidates := s.candidates(&g)
+	keys := map[string]bool{}
+	for _, c := range candidates {
+		keys[c.key] = true
+	}
+	if len(keys) != len(candidates) || s.Counts.Repeated == 0 {
+		t.Errorf("%d candidates with %d keys, %d repeated", len(candidates), len(keys), s.Counts.Repeated)
+	}
+}
+
+func TestAGameWithNoResultGivesNoPositions(t *testing.T) {
+	g := walkGame(1, testGamePlies)
+	g.Ending = selfplay.PlyCap
+	s := NewSampler(&testRecipe)
+	if kept := s.Sample(&g); len(kept) != 0 || s.Counts.Unfinished != 1 {
+		t.Errorf("%d positions from an unfinished game, %d unfinished", len(kept), s.Counts.Unfinished)
+	}
+}
+
+func TestEveryTenthGameByNumberIsHeldOut(t *testing.T) {
+	for number := range uint64(3 * HeldOutEvery) {
+		want := Train
+		if number%HeldOutEvery == 0 {
+			want = HeldOut
+		}
+		if got := SetOf(&selfplay.Game{Number: number}); got != want {
+			t.Errorf("game %d in %v, want %v", number, got, want)
+		}
+	}
+}
+
+func TestTheCountsAddUp(t *testing.T) {
+	games := walkGames()
+	s := NewSampler(&testRecipe)
+	kept := len(lines(s, games))
+	considered := 0
+	for _, g := range games {
+		considered += max(len(g.Moves)-OpeningPlies, 0)
+	}
+	c := s.Counts
+	verdicts := 0
+	for _, n := range c.Verdicts {
+		verdicts += n
+	}
+	sets := c.Kept[Train] + c.Kept[HeldOut]
+	if c.Games != len(games) || verdicts != considered || sets != kept || c.Kept[HeldOut] == 0 {
+		t.Errorf("counts %+v for %d games, %d positions considered and %d kept", c, len(games), considered, kept)
+	}
+}
