@@ -17,15 +17,18 @@ import (
 const module = "github.com/SuzerainY/stone-chess-go"
 
 var layers = map[string][]string{
-	"cmd/stone":              {"internal/uci"},
-	"cmd/randommover":        {"internal/uci", "internal/board", "internal/chess", "internal/version"},
-	"cmd/endgamestarts":      {"internal/endgamestarts", "internal/chess"},
-	"cmd/gamereview":         {"internal/gamereview"},
-	"cmd/gauntlet":           {"internal/gauntlet"},
-	"cmd/pgoclean":           {"internal/pgoclean"},
-	"cmd/regression":         {"internal/regression"},
-	"cmd/searchstats":        {"internal/searchstats"},
-	"cmd/training":           {"internal/training/openings"},
+	"cmd/stone":         {"internal/uci"},
+	"cmd/randommover":   {"internal/uci", "internal/board", "internal/chess", "internal/version"},
+	"cmd/endgamestarts": {"internal/endgamestarts", "internal/chess"},
+	"cmd/gamereview":    {"internal/gamereview"},
+	"cmd/gauntlet":      {"internal/gauntlet"},
+	"cmd/pgoclean":      {"internal/pgoclean"},
+	"cmd/regression":    {"internal/regression"},
+	"cmd/searchstats":   {"internal/searchstats"},
+	"cmd/training": {
+		"internal/training/openings", "internal/training/selfplay", "internal/bench", "internal/search",
+		"internal/version",
+	},
 	"internal/endgamestarts": {"internal/board", "internal/chess"},
 	"internal/gamereview": {
 		"internal/uciclient", "internal/notation", "internal/eval", "internal/board", "internal/chess",
@@ -36,6 +39,9 @@ var layers = map[string][]string{
 	"internal/regression":  {"internal/uciclient", "internal/notation", "internal/board", "internal/chess"},
 	"internal/training/openings": {
 		"internal/search", "internal/notation", "internal/board", "internal/chess",
+	},
+	"internal/training/selfplay": {
+		"internal/search", "internal/eval", "internal/notation", "internal/board", "internal/chess",
 	},
 	"internal/notation":  {"internal/board", "internal/chess"},
 	"internal/uciclient": {},

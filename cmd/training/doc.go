@@ -14,5 +14,25 @@
 // with SHA256SUMS. It then checks the book, writes its statistics to stdout
 // and fails if the book breaks one of its rules.
 //
+// "training games -out <dir> [-games 200000] [-seed 1] [-nodes 20000]
+// [-ply-cap 1000] [-workers n]" plays the self-play games described in
+// internal/training/selfplay, from 8 random plies, with starts that a
+// 5,000-node search scores beyond 300 centipawns either way drawn again, and
+// a 16 MB table. It writes header.txt first: the recipe, the engine's
+// version, its bench count and the evaluation's fingerprint. A directory
+// whose header.txt differs is another run's, and is refused. The games go in
+// chunks of 1,000, each gzipped as games-NNNNNN.txt.gz, written under a
+// .partial name and renamed when complete, so a run that is stopped and
+// started again plays only the chunks it lacks and writes the same files.
+// SHA256SUMS, with the hash of the header and of every chunk, is written when
+// the last chunk is.
+//
+// "training games-summary <dir>" reads and checks every chunk written so far,
+// from the first until one is missing, and writes the header and the
+// summary: results, White's score, endings, the share of starts drawn again,
+// the length of the games, and the games identical to an earlier one.
+//
+// "training games-pgn [-first 0] [-count 20] <dir>" writes those games as PGN.
+//
 // -workers defaults to the number of logical CPUs.
 package main
