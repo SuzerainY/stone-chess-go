@@ -21,6 +21,7 @@ A change is finished when tests, vet and lint pass with zero findings. CI runs t
 
 ```
 cmd/stone/         the engine's entry point only: connects stdin and stdout to uci
+cmd/stone-wasm/    the engine's entry point in a browser's web worker: connects its messages to uci
 cmd/<tool>/        testing and data tools, one binary each; logic beyond a small main goes in internal/<tool>/
 internal/
   chess/           (Phase 1) squares, pieces, colours, bitboards, moves, attack tables
@@ -49,8 +50,8 @@ Nothing in the repository is tied to one machine. It holds no home-directory pat
 Packages form layers. A package imports only packages below it, and the standard library. There are no third-party Go dependencies.
 
 ```
-cmd/stone → uci → bench → search → eval → board → chess
-                └→ version
+cmd/stone, cmd/stone-wasm → uci → bench → search → eval → board → chess
+                                └→ version
 ```
 
 The exact table is `layers` in [internal/conventions/conventions_test.go](internal/conventions/conventions_test.go). A new package is added to that table in the same change, listing what it may import.
@@ -111,6 +112,11 @@ Go assembly (`.s` files) follows the Go rule: its only comments are `//go:build`
 - A fuzz test beside it, seeded with the edge cases, checks that the assembly and the Go version agree bit for bit. A stub with no result, such as a prefetch, has a test that calls it.
 - `go vet ./...` passes: its asmdecl check holds the assembly's argument names, offsets and frame size to the Go declaration. The lint does not run that check.
 - Each lands as its own `perf` change, with the evidence CONTRIBUTING.md section 4 asks of one: the `NPS:` trailer from `scripts/nps-ab.sh`, and an STC SPRT where that section requires it. A kernel's description also gives its profile share and projected gain.
+
+**WebAssembly** ([roadmap](docs/roadmap.md), Phase 5)
+- Code that only a browser build needs, such as `syscall/js`, goes in `<concept>_wasm.go` under `//go:build js && wasm`. `<concept>_other.go` (`//go:build !(js && wasm)`) holds what every other target runs, so the native build never sees `syscall/js`.
+- Where the native version must cost nothing, it is an empty method on a zero-size type, and the change shows that the native machine code of the functions that call it is unchanged.
+- The wasm files' tests run as a `GOOS=js GOARCH=wasm` build under Node, and vet and lint run for that target as well, because the native run does not see those files.
 
 ## Tests
 
