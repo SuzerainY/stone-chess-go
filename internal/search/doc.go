@@ -87,6 +87,8 @@
 // valuable victim, then least valuable attacker), with captures that promote
 // to a queen first; quiet queen promotions; the ply's first killer move,
 // then its second; the other quiet moves by their history, highest first;
+// below the root and out of check, losing captures, those whose SEE is
+// below zero, by MVV-LVA;
 // underpromotions, capturing or not, last. En passant is a pawn taking a pawn. The key is a
 // sum of two table lookups, one by victim and attacker and one by move kind
 // and promotion, so ordering has no branch per class. A castling move is the
@@ -114,7 +116,23 @@
 // only way the stages change the search. A node has no legal move only when
 // every stage has added none. Once LMP or SEE pruning starts at a node, it
 // also acts on each stage added after, so the same moves are skipped as from
-// one list. The root, whose moves are an argument, and quiescence fill one
+// one list.
+//
+// Out of check, a capture is tested for a losing exchange only when the
+// picker is about to return it, so a node cut off by an earlier capture
+// computes no SEE for the rest. A capture whose SEE is below zero is set
+// aside, its key lowered by losingCaptureDrop to sit below every quiet move
+// and above every underpromotion, and the picker picks again. Only keys in
+// the plain capture band are tested: the hinted moves, queen promotions,
+// capturing or not, and every key in check lie outside it, so a hinted
+// losing capture is still searched first. The set-aside entries wait at the
+// top of the order's own array and return to the order when the quiet stage
+// is added, which is when the noisy moves are used up, so no capture can be
+// set aside after them. The order and the set-aside entries together never
+// hold more than the node's legal moves, at most 218, and the array holds
+// board.MaxMoves, 512, so neither end needs a guard. A test checks that the
+// picker yields exactly the order of one full list keyed with SEE up front.
+// The root, whose moves are an argument, and quiescence fill one
 // full list; there the table's and the variation's moves only raise the key
 // of a generated move that equals them.
 //
@@ -246,8 +264,9 @@
 // Late move pruning (LMP) skips the quiet moves left once a node has searched
 // enough of them: 3 + depth squared, so 4, 7, 12 and 19 at depths 1 to 4, and
 // never deeper. The 3 covers a quiet table move and two killers. It counts
-// quiet moves, not all moves, because losing captures are searched before the
-// quiet ones. It applies only at a zero-window node whose side to move is not
+// quiet moves, not all moves, so the good captures searched before them do
+// not use up the count, and it never skips the losing captures that follow
+// them. It applies only at a zero-window node whose side to move is not
 // in check, and only once the node's best score is above -MateBound, so a side
 // that is being mated searches every defence, and the first legal move is
 // always searched. Captures, promotions and quiet moves that give check are
@@ -260,7 +279,9 @@
 // SEE pruning skips a capture whose static exchange evaluation is below -100
 // per ply of depth, at depths 1 to 4 and never deeper. It applies at the same
 // nodes as LMP and under the same guard on the best score, so the first move
-// is always searched, even a losing capture. A capture that gives check,
+// is always searched, even a losing capture the table or the variation names.
+// Any other losing capture comes after the quiet moves, where the rule sees
+// it. A capture that gives check,
 // directly or by uncovering one, is never skipped. No promotion or en passant
 // capture needs a guard of its own, because none has an exchange worth less
 // than -100. SEE ignores pins, so a capture whose only defender is pinned can

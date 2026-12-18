@@ -22,8 +22,32 @@ func (h hints) has(m chess.Move) bool {
 	return m == h.table || m == h.pv
 }
 
-func (o *moveOrder) begin(tableMove, pv chess.Move) {
+type captureBand struct {
+	low  int
+	span uint
+}
+
+var plainCaptures = newPlainCaptures()
+
+func newPlainCaptures() captureBand {
+	low := mvvLva(chess.Pawn, chess.King)
+	return captureBand{low: low, span: uint(mvvLva(chess.Queen, chess.Pawn) - low + 1)}
+}
+
+func (b captureBand) holds(key int) bool {
+	return uint(key-b.low) < b.span
+}
+
+func capturesToDefer(inCheck bool) captureBand {
+	if inCheck {
+		return captureBand{}
+	}
+	return plainCaptures
+}
+
+func (o *moveOrder) begin(tableMove, pv chess.Move, inCheck bool) {
 	o.count, o.stage, o.hints = 0, hintedStage, hints{table: tableMove, pv: pv}
+	o.aside, o.deferred = board.MaxMoves, capturesToDefer(inCheck)
 }
 
 func (o *moveOrder) push(m chess.Move, key int) {
@@ -32,11 +56,30 @@ func (o *moveOrder) push(m chess.Move, key int) {
 }
 
 func (s *Searcher) pick(p *board.Position, order *moveOrder, i, depth, ply int, rules *skipRules) bool {
-	if !order.has(i) && !s.restock(p, order, depth, ply, rules) {
-		return false
+	for order.has(i) || s.restock(p, order, depth, ply, rules) {
+		order.next(i)
+		if !order.loses(p, i) {
+			return true
+		}
+		order.setAside(i)
 	}
-	order.next(i)
-	return true
+	return false
+}
+
+func (o *moveOrder) loses(p *board.Position, i int) bool {
+	return o.deferred.holds(o.key(i)) && !see(p, o.searched(i), 0)
+}
+
+func (o *moveOrder) setAside(i int) {
+	o.aside--
+	o.entries[o.aside] = o.entries[i] - losingEntryDrop
+	o.count--
+	o.entries[i] = o.entries[o.count]
+}
+
+func (o *moveOrder) restoreLosing() {
+	o.count += copy(o.entries[o.count:], o.entries[o.aside:])
+	o.aside = board.MaxMoves
 }
 
 func (s *Searcher) restock(p *board.Position, order *moveOrder, depth, ply int, rules *skipRules) bool {
@@ -57,6 +100,7 @@ func (s *Searcher) stock(p *board.Position, order *moveOrder, ply int) {
 		p.GenerateNoisy(&s.generated)
 		order.pushNoisy(p, s.generated.Moves())
 	case quietStage:
+		order.restoreLosing()
 		p.GenerateQuiet(&s.generated)
 		quiet := s.quietScorerAt(p, ply)
 		order.pushQuiet(p, s.generated.Moves(), &quiet)

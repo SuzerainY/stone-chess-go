@@ -52,7 +52,7 @@ func terminal(p *board.Position, ply int) (int, bool) {
 func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevious bool, tableMove chess.Move) int {
 	order := &s.frames[ply].order
 	pv := s.previous.moveAt(ply, onPrevious)
-	order.begin(tableMove, pv)
+	order.begin(tableMove, pv, s.frames[ply].inCheck)
 	best, bestMove := s.searchInOrder(p, order, pv, depth, ply, alpha, beta)
 	if best == noMoveSearched {
 		return noMoveScore(p, ply)
