@@ -34,5 +34,15 @@
 //
 // "training games-pgn [-first 0] [-count 20] <dir>" writes those games as PGN.
 //
+// "training positions -out <new dir> <games dir>" reads and checks every
+// chunk of a games run, from the first until one is missing, and draws the
+// tuner's positions from them as internal/training/positions describes. It
+// makes <new dir>, refusing one that exists, and writes train.txt and
+// held-out.txt, one labelled position a line, each under a .partial name
+// until every chunk is read, then summary.txt: the games' header, then how
+// many games were read and left out unfinished, how many positions each rule
+// refused or passed, how many repeated a position already met, and how many
+// each set kept.
+//
 // -workers defaults to the number of logical CPUs.
 package main

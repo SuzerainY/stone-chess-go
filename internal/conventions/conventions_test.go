@@ -26,8 +26,8 @@ var layers = map[string][]string{
 	"cmd/regression":    {"internal/regression"},
 	"cmd/searchstats":   {"internal/searchstats"},
 	"cmd/training": {
-		"internal/training/openings", "internal/training/selfplay", "internal/bench", "internal/search",
-		"internal/version",
+		"internal/training/openings", "internal/training/selfplay", "internal/training/positions", "internal/bench",
+		"internal/search", "internal/version",
 	},
 	"internal/endgamestarts": {"internal/board", "internal/chess"},
 	"internal/gamereview": {
@@ -39,6 +39,9 @@ var layers = map[string][]string{
 	"internal/regression":  {"internal/uciclient", "internal/notation", "internal/board", "internal/chess"},
 	"internal/training/openings": {
 		"internal/search", "internal/notation", "internal/board", "internal/chess",
+	},
+	"internal/training/positions": {
+		"internal/training/selfplay", "internal/search", "internal/notation", "internal/board", "internal/chess",
 	},
 	"internal/training/selfplay": {
 		"internal/search", "internal/eval", "internal/notation", "internal/board", "internal/chess",
