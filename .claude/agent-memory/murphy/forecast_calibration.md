@@ -35,13 +35,13 @@ Correct my first guess by this record before giving any Elo range, and add a lin
 - Never price a bench-node drop as a speed-up. SEE cut 38% of bench nodes and gave a quarter ply: the pruned nodes were the cheap ones, so NPS fell 9%, and the bench set is sharper than real games.
 - "Standard feature" does not mean "safe gainer". Ask first what the search already does: quiescence already searched every evasion.
 - **Discount a sum of SPRT gains once, not twice.** For 891a5ee I shrank the gains for early stopping (about 350 Elo to 236), then took 10-25% more for transfer to other engines. The gauntlet gain was +251 ± 34 on the anchors shared with v0.2.0 (games only), and 288 by subtraction: 0.7-0.8 of the printed sum. Use that one factor.
-- A Lichess rating overrates Stone on the CCRL scale.
 
 **Open, to score**
 - RFP audit: under 2% wrong cuts at depth 1, several percent at depth 6; large-surplus errors mostly hanging or forked pieces, then king attacks.
 - Time management: spending more of the clock STC +15-35, LTC +5-18; stability with score drop +5-20.
 - Tuned HCE (v1.0.0, whole Phase 5 eval list) +60-180 over v0.3.0's 2491 gauntlet; I proposed its band move to 2550-2700 (2026-12-17).
 - v1.0.0 (tuned HCE) 2570-2680, centre 2610; v2.0.0 2650-2850, centre 2750 (Go scalar inference eats part of the net's gain); Phase 6: 3000 at 85%, 3200 at 55% (2026-12-17).
+- Cont. history: +8-40, centre 20, 75%; after warm nodes -1-2%: 0-25, centre 10, 50%.
 - 50-move draw scaling 0 to +5. First net +100-250 over the tuned HCE; one more net generation +20-80 early on. Variant positions in the data +5-20 on standard chess.
 - Node-only floor (depth 1 + quiescence) against humans: 1200-1500 Lichess blitz. My web spec put "Beginner" on nodes alone: wrong (2026-12-17).
 - Goal: 3000-3200 by the Phase 6 exit, then 4-6 years at hobby pace; 30-40% that we reach 3550.

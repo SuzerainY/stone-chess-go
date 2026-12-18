@@ -29,6 +29,8 @@ Measured 2026-12-17 on the 5800X under an SPRT's load (pinned to core 15), so ab
 - Turbopack turns `new Worker(new URL(...), { type: "module" })` into a classic bootstrap that calls `importScripts`: constructing that chunk URL yourself with `type: "module"` fails silently in a test. Use a classic Worker.
 - With the site's async stdout write, v0.3.0 answers uci/isready 24 ms after `start` in desktop Edge.
 - `playwright-core` with `channel: "msedge"` in the scratchpad works with no browser download. A second page brought to front does not hide the first in headless; override `visibilityState` and dispatch `visibilitychange`.
+- CDP `Emulation.setCPUThrottlingRate` (page session) slows the main thread, not the worker: the median NPS at 4x and 6x (0.64-1.13M) matched 1x. It tests UI latency, not phone engine speed.
+- A driver that feeds a native opponent must write castling as e1g1: chessops' king-takes-rook e1h1 is rejected by Stone, which then keeps its old position and searches it.
 - lichess.org answers headless Edge with a Cloudflare 403 challenge: an analysis link can't be checked end to end. lila's `/analysis/pgn/` replaces `_` and `+` with spaces.
 - Opening variety cost, v0.3.0 native: `go depth 6` on every root move warm-TT is 63k nodes at the start, 200-310k by ply 5-7; with `nodes 10000` half the roots at ply 5-7 stop at depth 4-5.
 
