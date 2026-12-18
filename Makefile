@@ -4,22 +4,26 @@ EXE     ?= stone
 GOAMD64 ?= v3
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LINT    := go tool -modfile=tools/go.mod golangci-lint
+LINTBIN := go tool -modfile=tools/go.mod -n golangci-lint
+WASM    := GOOS=js GOARCH=wasm
 BUILD   := go build -trimpath
 
-.PHONY: build check lint vet fmt test perft-deep perft-baseline bench pgo release clean
+.PHONY: build check lint vet fmt test perft-deep perft-baseline bench wasm-bench pgo release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
 
-check: lint vet test perft-deep
+check: lint vet test perft-deep wasm-bench
 
 lint:
 	$(LINT) run ./...
+	$(WASM) "$$($(LINTBIN))" run ./...
 
 vet:
 	go vet ./...
 	GOOS=darwin GOARCH=arm64 go vet ./...
 	GOOS=darwin GOARCH=arm64 go build ./...
+	$(WASM) go vet ./...
 
 fmt:
 	$(LINT) fmt ./...
@@ -33,6 +37,7 @@ test:
 	sh scripts/ci/check-release_test.sh
 	sh scripts/ci/lane_test.sh
 	sh scripts/ci/verdict_test.sh
+	sh scripts/ci/wasm-bench_test.sh
 	sh scripts/bot-start_test.sh
 	sh scripts/check-games_test.sh
 	sh scripts/evidence_test.sh
@@ -54,6 +59,10 @@ perft-baseline: build
 bench: build
 	./$(EXE) bench
 
+wasm-bench: build
+	$(WASM) $(BUILD) -o $(EXE).wasm ./cmd/stone
+	sh scripts/ci/wasm-bench.sh ./$(EXE) ./$(EXE).wasm
+
 pgo:
 	tmp=$$(mktemp -d) && . scripts/worktree-build.sh && . scripts/machine.sh && record_profile . "$$tmp/cpu.pprof" && \
 	go run ./cmd/pgoclean "$$tmp/cpu.pprof" cmd/stone/default.pgo; \
@@ -65,4 +74,4 @@ release:
 	GOOS=windows GOARCH=amd64 GOAMD64=v3 $(BUILD) -o dist/stone-$(VERSION)-windows-amd64-v3.exe ./cmd/stone
 
 clean:
-	rm -rf dist $(EXE) $(EXE).exe
+	rm -rf dist $(EXE) $(EXE).exe $(EXE).wasm
