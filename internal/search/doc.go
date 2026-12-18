@@ -385,12 +385,13 @@
 // or at the searched line's end if that is longer, so it restores what
 // cutoffs cut but adds nothing the search never looked at, a deep entry
 // being possibly stale; and it keeps a walk that ends in checkmate never and
-// one that ends in stalemate only for a draw score. Otherwise the searched
-// line is shown, so a score is never shown with a line that contradicts it.
-// The walk only reports: the next depth's ordering, the proven-mate check of
-// a timed search and the best move all use the searched line, so it changes
-// no node count and no move, and it works in the Searcher's own arrays, so
-// it allocates nothing.
+// one that ends in a draw, by stalemate or by rule (a repetition, counted as
+// the walk counts it, the fifty-move rule or too little material to mate),
+// only for a draw score. Otherwise the searched line is shown, so a score is
+// never shown with a line that contradicts it. The walk only reports: the
+// next depth's ordering, the proven-mate check of a timed search and the best
+// move all use the searched line, so it changes no node count and no move,
+// and it works in the Searcher's own arrays, so it allocates nothing.
 //
 // Search deepens one ply at a time up to Limits.Depth, at most MaxPly. Depth
 // 1 always completes. From depth 2 on, a node limit is checked at every
