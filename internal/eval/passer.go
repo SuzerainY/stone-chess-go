@@ -8,15 +8,8 @@ import (
 )
 
 const (
-	passerMG        = 4
-	passerEGBase    = 10
-	passerEG        = 6
-	freePasserMG    = 1
-	freePasserEG    = 3
-	passerKingSlope = 4
 	passerKingRank  = 2
 	kingDistanceCap = 5
-	enemyKingWeight = 2
 	rankShift       = chess.NumFiles
 )
 
@@ -26,9 +19,9 @@ var (
 )
 
 type passerEntry struct {
-	stop                              chess.Bitboard
-	mg, eg, freeMG, freeEG, kingSlope int
-	stopSquare                        chess.Square
+	stop                                       chess.Bitboard
+	mg, eg, freeMG, freeEG, enemyKing, ownKing int
+	stopSquare                                 chess.Square
 }
 
 func newPasserTable() [chess.NumSquares]passerEntry {
@@ -38,13 +31,15 @@ func newPasserTable() [chess.NumSquares]passerEntry {
 		_, r := fileRank(sq)
 		a := r - firstPawnRank
 		steps := a * (a + 1) / 2
+		kingRank := max(0, r-passerKingRank)
 		t[sq] = passerEntry{
 			stop:       stop,
-			mg:         passerMG * steps,
-			eg:         passerEGBase + passerEG*steps,
-			freeMG:     freePasserMG * steps,
-			freeEG:     freePasserEG * steps,
-			kingSlope:  passerKingSlope * max(0, r-passerKingRank),
+			mg:         weights[passerMG] * steps,
+			eg:         weights[passerEGBase] + weights[passerEG]*steps,
+			freeMG:     weights[freePasserMG] * steps,
+			freeEG:     weights[freePasserEG] * steps,
+			enemyKing:  weights[passerEnemyKingEG] * kingRank,
+			ownKing:    weights[passerOwnKingEG] * kingRank,
 			stopSquare: stop.LSB(),
 		}
 	}
@@ -87,13 +82,17 @@ func passedPawnsOf(p *board.Position, c chess.Color, occupied chess.Bitboard) (i
 		e := &passers[b.PopLSB()]
 		free := indicator(guarded&e.stop == 0)
 		mg += e.mg + free*e.freeMG
-		eg += e.eg + free*e.freeEG + e.kingSlope*kingRace(ownKing, enemyKing, e.stopSquare)
+		eg += e.eg + free*e.freeEG + kingRace(e, ownKing, enemyKing)
 	}
 	return mg, eg
 }
 
-func kingRace(own, enemy, stop chess.Square) int {
-	return enemyKingWeight*min(chebyshev(enemy, stop), kingDistanceCap) - min(chebyshev(own, stop), kingDistanceCap)
+func kingRace(e *passerEntry, own, enemy chess.Square) int {
+	return e.enemyKing*kingDistance(enemy, e.stopSquare) - e.ownKing*kingDistance(own, e.stopSquare)
+}
+
+func kingDistance(king, stop chess.Square) int {
+	return min(chebyshev(king, stop), kingDistanceCap)
 }
 
 func chebyshev(a, b chess.Square) int {
