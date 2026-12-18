@@ -16,7 +16,9 @@
 //     or a bishop and a knight. Pawns are not mating material. The term
 //     replaces both kings' placement, rewards driving the bare king to the
 //     edge and bringing the kings together, and with exactly a bishop and a
-//     knight also rewards driving it to a corner of the bishop's colour;
+//     knight also rewards driving it to a corner of the bishop's colour.
+//     MopUpApplies says whether it does, for tools that must leave such
+//     positions out;
 //  4. the drawish scale: the score is quartered when the side it favours
 //     has no pawns and leads by at most a bishop's endgame value in pieces;
 //  5. the sign for the side to move, then the tempo, 10 tapered by phase.

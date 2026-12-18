@@ -28,7 +28,7 @@ func TestMopUpAppliesOnlyAgainstABareKingWithMatingMaterial(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			p := mustParse(t, tt.fen)
 			attacker, applies := mopUpAttacker(&p)
-			if applies != tt.applies || applies && attacker != tt.attacker {
+			if applies != tt.applies || applies && attacker != tt.attacker || MopUpApplies(&p) != tt.applies {
 				t.Fatalf("mopUpAttacker = %v, %v, want %v, %v", attacker, applies, tt.attacker, tt.applies)
 			}
 		})
