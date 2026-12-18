@@ -310,4 +310,4 @@ PASS
 3. A fail-soft search that fails low returns its best score, which is at most alpha, and that score is only an upper bound: the position is worth *at most* alpha. An exact score has to lie strictly inside the window.
 4. Not wrong for the tree it searched. With its window, its pruning and the table as it stood, every root move scored −47 or below. The second search, with a wider window and a fuller table, searched a different tree and found 1.dxe6. In plain alpha-beta, with no table and nothing pruned, the two could not disagree. This is part of the price of the shortcuts.
 
-**Next:** lesson 11, reverse futility pruning: when is a position too good to need searching?
+**Next:** [lesson 11](11-reverse-futility-pruning.md), the frame and reverse futility pruning: when is a position too good to need searching?

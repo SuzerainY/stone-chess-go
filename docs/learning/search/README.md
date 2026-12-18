@@ -32,10 +32,10 @@ The lessons quote Stone's real code, not generic examples, because the details a
 | 8 | [Killers and history](08-killers-and-history.md) | How do we rank moves that capture nothing? |
 | 9 | [Principal variation search](09-principal-variation-search.md) | How cheaply can we prove the other moves are no better? |
 | 10 | [Aspiration windows](10-aspiration-windows.md) | Can we guess the score first? |
-| 11 | Reverse futility pruning | When is a position too good to need searching? |
-| 12 | Null move and zugzwang | If I could pass and still be winning, must I search? |
-| 13 | Late move reductions | Must every move be searched equally deep? |
-| 14 | Skipping moves | Which moves need no search at all? |
+| 11 | [The frame and reverse futility pruning](11-reverse-futility-pruning.md) | When is a position too good to need searching? |
+| 12 | [Null move and zugzwang](12-null-move-and-zugzwang.md) | If I could pass and still be winning, must I search? |
+| 13 | [Late move reductions](13-late-move-reductions.md) | Must every move be searched equally deep? |
+| 14 | [Skipping moves: late move and SEE pruning](14-late-move-and-see-pruning.md) | Which moves need no search at all? |
 | 15 | Time and stopping | When do we stop thinking? |
 | 16 | How we know it works | How do we check a search that's allowed to be wrong? |
 | 17 | What we don't have yet | What comes next, and why in that order? |
