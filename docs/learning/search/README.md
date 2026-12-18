@@ -36,8 +36,8 @@ The lessons quote Stone's real code, not generic examples, because the details a
 | 12 | [Null move and zugzwang](12-null-move-and-zugzwang.md) | If I could pass and still be winning, must I search? |
 | 13 | [Late move reductions](13-late-move-reductions.md) | Must every move be searched equally deep? |
 | 14 | [Skipping moves: late move and SEE pruning](14-late-move-and-see-pruning.md) | Which moves need no search at all? |
-| 15 | Time and stopping | When do we stop thinking? |
-| 16 | How we know it works | How do we check a search that's allowed to be wrong? |
-| 17 | What we don't have yet | What comes next, and why in that order? |
+| 15 | [Time and stopping](15-time-and-stopping.md) | When do we stop thinking? |
+| 16 | [How we know it works](16-how-we-know-it-works.md) | How do we check a search that's allowed to be wrong? |
+| 17 | [What we don't have yet](17-what-we-dont-have-yet.md) | What comes next, and why in that order? |
 
 Lessons 1 to 10 find ways to do less work without changing the answer. From lesson 11, the search starts taking risks: it skips things that might matter, in exchange for depth.

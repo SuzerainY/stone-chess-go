@@ -303,4 +303,4 @@ PASS
 3. No. Skipping waits until the best score is above −`MateBound`, so the node keeps searching until a move avoids the mate. Once one does, the remaining late quiet moves can be skipped.
 4. Captures are ordered before quiet moves, so by the time 3 + d² quiet moves have been searched, every capture has been searched too. Dropping them later would save nothing.
 
-**Next:** lesson 15, time and stopping: when do we stop thinking?
+**Next:** [lesson 15](15-time-and-stopping.md), time and stopping: when do we stop thinking?
