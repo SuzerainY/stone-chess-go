@@ -44,5 +44,18 @@
 // refused or passed, how many repeated a position already met, and how many
 // each set kept.
 //
+// "training texel-k <positions dir>" reads train.txt and writes the scale K
+// that best fits the current weights to its results, and the loss at it, as
+// internal/training/texel describes. K is found once and then fixed.
+//
+// "training texel-fit -k <k> -out <file> [-epochs 1000] [-rate 1]
+// [-workers n] <positions dir>" reads train.txt and held-out.txt and fits the
+// weights from the current ones, once for each pull toward them in the
+// tuner's grid. It writes the losses of the current weights and of each
+// fit, rounded, then the chosen pull, the one with the lowest held-out loss,
+// and the chosen weights' held-out loss through the evaluation's exact
+// integer arithmetic, and writes those weights to <file> as internal/eval's
+// weightvalues.go.
+//
 // -workers defaults to the number of logical CPUs.
 package main
