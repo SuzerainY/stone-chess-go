@@ -26,7 +26,7 @@ Both apply only where a skipped move can do the least harm:
 |---|---|---|---|---|---|
 | Quiet moves searched | 4 | 7 | 12 | 19 | all |
 
-The count includes the quiet moves that come first, the table's move and the two killers, which is what the 3 is for. Once the count is reached, the remaining quiet moves are dropped, except those that **give check**, which are always searched. Captures and promotions don't count and are never dropped by this rule.
+The count includes every quiet move searched, the table's move and the killers among them when they are quiet. Once the count is reached, the remaining quiet moves are dropped, except those that **give check**, which are always searched. Captures and promotions don't count and are never dropped by this rule.
 
 **SEE pruning.** At depth d, a capture is skipped when its exchange is worth less than −100 × d, a pawn per ply. Take some captures, each against a square defended once and with nothing else to recapture:
 
@@ -248,7 +248,7 @@ SEE pruning played the full 8,000 games, the cap, without reaching the upper bou
 STC: +8.22 ± 7.61 nElo, LLR 2.13 (-2.94, 2.94) [0.00, 10.00], 8000 games, 8+0.08
 ```
 
-An LLR above 0 at the cap passes a gainer under the project's rules, so it was merged, and the PR reads it as "the gain is likely but small". One reason it is small: nodes per second fell by about 10%, so the 16.8% fewer nodes to depth 8 became about 13% less time. Both rules are standard, so both are exempt from the LTC.
+An LLR above 0 at the cap passes a gainer under the project's rules, so it was merged, and the PR reads it as "the gain is likely but small". One reason it is small: nodes per second fell, by about 10% by the PR's estimate, and in its timed runs the 16.8% fewer nodes to depth 8 took only about 13% less time. Both rules are standard, so both are exempt from the LTC.
 
 Today, on the bench, `searchstats` reports:
 
