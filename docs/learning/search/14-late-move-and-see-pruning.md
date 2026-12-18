@@ -26,7 +26,7 @@ Both apply only where a skipped move can do the least harm:
 |---|---|---|---|---|---|
 | Quiet moves searched | 4 | 7 | 12 | 19 | all |
 
-The count includes every quiet move searched, the table's move and the killers among them when they are quiet. Once the count is reached, the remaining quiet moves are dropped, except those that **give check**, which are always searched. Captures and promotions don't count and are never dropped by this rule.
+The count includes every quiet move searched, the table's move and the killers among them when they are quiet. The package documentation, [doc.go:225-227](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/search/doc.go#L225-L227), gives the reason for the 3: it covers a quiet table move and two killers, which come first. Once the count is reached, the remaining quiet moves are dropped, except those that **give check**, which are always searched. Captures and promotions don't count and are never dropped by this rule.
 
 **SEE pruning.** At depth d, a capture is skipped when its exchange is worth less than −100 × d, a pawn per ply. Take some captures, each against a square defended once and with nothing else to recapture:
 
