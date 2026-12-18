@@ -30,8 +30,8 @@ The lessons quote Stone's real code, not generic examples, because the details a
 | 6 | [Move ordering: captures](06-move-ordering-captures.md) | Which moves should we try first? |
 | 7 | [Transposition table](07-transposition-table.md) | What if we've already searched this position? |
 | 8 | [Killers and history](08-killers-and-history.md) | How do we rank moves that capture nothing? |
-| 9 | Principal variation search | How cheaply can we prove the other moves are no better? |
-| 10 | Aspiration windows | Can we guess the score first? |
+| 9 | [Principal variation search](09-principal-variation-search.md) | How cheaply can we prove the other moves are no better? |
+| 10 | [Aspiration windows](10-aspiration-windows.md) | Can we guess the score first? |
 | 11 | Reverse futility pruning | When is a position too good to need searching? |
 | 12 | Null move and zugzwang | If I could pass and still be winning, must I search? |
 | 13 | Late move reductions | Must every move be searched equally deep? |
