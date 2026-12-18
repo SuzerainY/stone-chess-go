@@ -31,7 +31,7 @@ This is lesson 1's position again, White to move: `4r1k1/5ppp/2p5/3p4/8/8/5PPP/3
    a b c d e f g h
 ```
 
-Any queen move off the first rank allows 1...Re1#. Here is part of what Stone's depth-2 search does, from a one-off trace at commit `97069f0` that printed each Black reply and the ply-1 killers. The trace isn't kept in the repository. By the time White tries 1.Qc2, the two killers at ply 1 are ...f5 and ...g5, from earlier cutoffs:
+Most queen moves off the first rank allow 1...Re1#. Three don't: 1.Qd2 still guards e1, 1.Qe2 blocks the file and is taken by 1...Rxe2, and after 1.Qd3 the queen can block 1...Re1+ with 2.Qf1. Here is part of what Stone's depth-2 search does, from a one-off trace at commit `97069f0` that printed each Black reply and the ply-1 killers. The trace isn't kept in the repository. By the time White tries 1.Qc2, the two killers at ply 1 are ...f5 and ...g5, from earlier cutoffs:
 
 | White's move | Black's replies, in the order tried | Killers at ply 1 afterwards |
 |---|---|---|
