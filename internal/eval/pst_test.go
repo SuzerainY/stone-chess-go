@@ -9,7 +9,7 @@ import (
 func middlegameAt(pt chess.PieceType, squares ...chess.Square) []int {
 	values := make([]int, len(squares))
 	for i, sq := range squares {
-		values[i], _ = placements[pt](sq)
+		values[i], _ = placements[pt](&weights, sq)
 	}
 	return values
 }
@@ -17,7 +17,7 @@ func middlegameAt(pt chess.PieceType, squares ...chess.Square) []int {
 func endgameAt(pt chess.PieceType, squares ...chess.Square) []int {
 	values := make([]int, len(squares))
 	for i, sq := range squares {
-		_, values[i] = placements[pt](sq)
+		_, values[i] = placements[pt](&weights, sq)
 	}
 	return values
 }
@@ -39,8 +39,9 @@ func TestPlacementIsTheSameOnMirroredFiles(t *testing.T) {
 	const mirrorFiles chess.Square = 7
 	for pt := range chess.NoPieceType {
 		for sq := range chess.NoSquare {
-			mg, eg := placements[pt](sq)
-			if mirroredMG, mirroredEG := placements[pt](sq ^ mirrorFiles); mirroredMG != mg || mirroredEG != eg {
+			mg, eg := placements[pt](&weights, sq)
+			mirroredMG, mirroredEG := placements[pt](&weights, sq^mirrorFiles)
+			if mirroredMG != mg || mirroredEG != eg {
 				t.Fatalf("%v on %v and on %v differ: %d, %d against %d, %d",
 					pt, sq, sq^mirrorFiles, mg, eg, mirroredMG, mirroredEG)
 			}
@@ -50,8 +51,8 @@ func TestPlacementIsTheSameOnMirroredFiles(t *testing.T) {
 
 func TestPieceSquareAddsMaterialToPlacement(t *testing.T) {
 	for pt := range chess.NoPieceType {
-		mg, eg := pieceSquare(pt, chess.E4)
-		placementMG, placementEG := placements[pt](chess.E4)
+		mg, eg := pieceSquare(&weights, pt, chess.E4)
+		placementMG, placementEG := placements[pt](&weights, chess.E4)
 		if mg != weights[materialMG[pt]]+placementMG || eg != weights[materialEG[pt]]+placementEG {
 			t.Fatalf("%v on e4 = %d, %d, not material plus placement", pt, mg, eg)
 		}

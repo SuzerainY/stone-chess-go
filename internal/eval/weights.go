@@ -4,6 +4,17 @@ import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
 type weight uint8
 
+type Weights [numWeights]int
+
+type half uint8
+
+const (
+	middlegame half = iota
+	endgame
+	sideToMove
+	numHalves
+)
+
 const (
 	pawnValueMG weight = iota
 	knightValueMG
@@ -53,7 +64,7 @@ const (
 )
 
 var (
-	weights = [numWeights]int{
+	weights = Weights{
 		pawnValueMG: 85, knightValueMG: 320, bishopValueMG: 330, rookValueMG: 470, queenValueMG: 950,
 		pawnValueEG: 110, knightValueEG: 290, bishopValueEG: 310, rookValueEG: 520, queenValueEG: 950,
 		pawnAdvanceMG: 3, pawnCentreMG: 5, rookPawnMG: 10, pawnAdvanceEG: 4, rookPawnEG: 5,
@@ -78,6 +89,15 @@ var (
 		chess.Rook: rookValueEG, chess.Queen: queenValueEG, chess.King: noWeight,
 	}
 	kingShelterMG = [ringCentre + 1]weight{kingCentreFilesMG, kingNearCentreFilesMG, kingKnightFilesMG, kingRookFilesMG}
+
+	weightHalves = [numWeights]half{
+		pawnValueEG: endgame, knightValueEG: endgame, bishopValueEG: endgame, rookValueEG: endgame,
+		queenValueEG: endgame, pawnAdvanceEG: endgame, rookPawnEG: endgame, knightReachEG: endgame,
+		knightCentreEG: endgame, bishopRingEG: endgame, rookSeventhEG: endgame, queenRingEG: endgame,
+		kingCentreEG: endgame, bishopPairEG: endgame, passerEGBase: endgame, passerEG: endgame,
+		freePasserEG: endgame, passerEnemyKingEG: endgame, passerOwnKingEG: endgame,
+		tempoMG: sideToMove,
+	}
 
 	endgameMaterial = materialValues(materialEG)
 )

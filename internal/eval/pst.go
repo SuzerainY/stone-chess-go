@@ -20,7 +20,7 @@ var (
 	pawnCentreFiles  = [chess.NumFiles]int{0, 0, 0, 1, 1, 0, 0, 0}
 	rookPawnFiles    = [chess.NumFiles]int{1, 0, 0, 0, 0, 0, 0, 1}
 
-	placements = [chess.NumPieceTypes]func(chess.Square) (int, int){
+	placements = [chess.NumPieceTypes]func(*Weights, chess.Square) (int, int){
 		chess.Pawn:   pawnPlacement,
 		chess.Knight: knightPlacement,
 		chess.Bishop: bishopPlacement,
@@ -30,9 +30,9 @@ var (
 	}
 )
 
-func pieceSquare(pt chess.PieceType, sq chess.Square) (int, int) {
-	mg, eg := placements[pt](sq)
-	return weights[materialMG[pt]] + mg, weights[materialEG[pt]] + eg
+func pieceSquare(w *Weights, pt chess.PieceType, sq chess.Square) (int, int) {
+	mg, eg := placements[pt](w, sq)
+	return w[materialMG[pt]] + mg, w[materialEG[pt]] + eg
 }
 
 func fileRank(sq chess.Square) (int, int) {
@@ -60,44 +60,44 @@ func indicator(b bool) int {
 	return 0
 }
 
-func pawnPlacement(sq chess.Square) (int, int) {
+func pawnPlacement(w *Weights, sq chess.Square) (int, int) {
 	f, r := fileRank(sq)
 	advance := r - firstPawnRank
-	mg := weights[pawnAdvanceMG]*advance*pawnAdvanceFiles[f] +
-		weights[pawnCentreMG]*min(advance, pawnCentreCap)*pawnCentreFiles[f] -
-		weights[rookPawnMG]*rookPawnFiles[f]
-	eg := weights[pawnAdvanceEG]*advance*advance - weights[rookPawnEG]*rookPawnFiles[f]
+	mg := w[pawnAdvanceMG]*advance*pawnAdvanceFiles[f] +
+		w[pawnCentreMG]*min(advance, pawnCentreCap)*pawnCentreFiles[f] -
+		w[rookPawnMG]*rookPawnFiles[f]
+	eg := w[pawnAdvanceEG]*advance*advance - w[rookPawnEG]*rookPawnFiles[f]
 	return mg, eg
 }
 
-func knightPlacement(sq chess.Square) (int, int) {
+func knightPlacement(w *Weights, sq chess.Square) (int, int) {
 	reach := chess.KnightAttacks(sq).Count() - knightBaseline
 	centre := squareCentreDistance(sq)
-	mg := weights[knightReachMG]*reach - weights[knightCentreMG]*centre
-	eg := weights[knightReachEG]*reach - weights[knightCentreEG]*centre
+	mg := w[knightReachMG]*reach - w[knightCentreMG]*centre
+	eg := w[knightReachEG]*reach - w[knightCentreEG]*centre
 	return mg, eg
 }
 
-func bishopPlacement(sq chess.Square) (int, int) {
+func bishopPlacement(w *Weights, sq chess.Square) (int, int) {
 	c := ring(sq)
-	mg := weights[bishopRingMG]*c + weights[longDiagonalMG]*indicator(longDiagonals.Has(sq))
-	return mg, weights[bishopRingEG] * c
+	mg := w[bishopRingMG]*c + w[longDiagonalMG]*indicator(longDiagonals.Has(sq))
+	return mg, w[bishopRingEG] * c
 }
 
-func rookPlacement(sq chess.Square) (int, int) {
+func rookPlacement(w *Weights, sq chess.Square) (int, int) {
 	f, r := fileRank(sq)
 	seventh := indicator(r == seventhRank)
-	mg := weights[rookSeventhMG]*seventh + weights[rookFileMG]*(1-centreDistance(f))
-	return mg, weights[rookSeventhEG] * seventh
+	mg := w[rookSeventhMG]*seventh + w[rookFileMG]*(1-centreDistance(f))
+	return mg, w[rookSeventhEG] * seventh
 }
 
-func queenPlacement(sq chess.Square) (int, int) {
+func queenPlacement(w *Weights, sq chess.Square) (int, int) {
 	c := ring(sq)
-	return weights[queenRingMG] * c, weights[queenRingEG] * c
+	return w[queenRingMG] * c, w[queenRingEG] * c
 }
 
-func kingPlacement(sq chess.Square) (int, int) {
+func kingPlacement(w *Weights, sq chess.Square) (int, int) {
 	f, r := fileRank(sq)
-	mg := weights[kingShelterMG[centreDistance(f)]] - weights[kingAdvanceMG]*r
-	return mg, -weights[kingCentreEG] * squareCentreDistance(sq)
+	mg := w[kingShelterMG[centreDistance(f)]] - w[kingAdvanceMG]*r
+	return mg, -w[kingCentreEG] * squareCentreDistance(sq)
 }

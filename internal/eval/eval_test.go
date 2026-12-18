@@ -165,7 +165,7 @@ func TestEvaluateAllocatesNothing(t *testing.T) {
 	}
 }
 
-func positionsTwoPliesDeep(b *testing.B) []board.Position {
+func positionsTwoPliesDeep(b testing.TB) []board.Position {
 	var out []board.Position
 	var first, second board.MoveList
 	for _, fen := range testFENs {

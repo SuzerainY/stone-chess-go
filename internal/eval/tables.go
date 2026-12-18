@@ -10,10 +10,16 @@ const mirrorRanks chess.Square = 56
 var (
 	whiteView = [chess.NumColors]chess.Square{chess.White: 0, chess.Black: mirrorRanks}
 	whiteSign = [chess.NumColors]int{chess.White: 1, chess.Black: -1}
-	tables    = newPieceSquareTables(pieceSquare)
+	tables    = newPieceSquareTables(valuesOf(&weights))
 )
 
 type squareValue func(chess.PieceType, chess.Square) (int, int)
+
+func valuesOf(w *Weights) squareValue {
+	return func(pt chess.PieceType, sq chess.Square) (int, int) {
+		return pieceSquare(w, pt, sq)
+	}
+}
 
 type pieceSquareTables struct {
 	mg, eg [chess.NumPieces][chess.NumSquares]int32

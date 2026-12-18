@@ -6,11 +6,16 @@ import (
 )
 
 func bishopPairs(p *board.Position) (int, int) {
+	pairs := bishopPairBalance(p)
+	return weights[bishopPairMG] * pairs, weights[bishopPairEG] * pairs
+}
+
+func bishopPairBalance(p *board.Position) int {
 	pairs := 0
 	for c := range chess.Color(chess.NumColors) {
 		pairs += whiteSign[c] * indicator(onBothColours(p.Pieces(chess.NewPiece(c, chess.Bishop))))
 	}
-	return weights[bishopPairMG] * pairs, weights[bishopPairEG] * pairs
+	return pairs
 }
 
 func onBothColours(b chess.Bitboard) bool {
