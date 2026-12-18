@@ -31,6 +31,14 @@ func (o *moveOrder) push(m chess.Move, key int) {
 	o.count++
 }
 
+func (s *Searcher) pick(p *board.Position, order *moveOrder, i, depth, ply int, rules *skipRules) bool {
+	if !order.has(i) && !s.restock(p, order, depth, ply, rules) {
+		return false
+	}
+	order.next(i)
+	return true
+}
+
 func (s *Searcher) restock(p *board.Position, order *moveOrder, depth, ply int, rules *skipRules) bool {
 	from := order.count
 	for !order.has(from) && order.stage < doneStage {

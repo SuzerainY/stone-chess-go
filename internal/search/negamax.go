@@ -82,8 +82,8 @@ func (s *Searcher) searchInOrder(
 ) (int, chess.Move) {
 	best, bestMove := noMoveSearched, noMove
 	rules := s.skipRulesAt(depth, ply, alpha, beta)
-	for i := 0; order.has(i) || s.restock(p, order, depth, ply, &rules); i++ {
-		m := order.next(i)
+	for i := 0; s.pick(p, order, i, depth, ply, &rules); i++ {
+		m := order.searched(i)
 		u := p.Make(m)
 		scout := scoutBeta(i, alpha, beta)
 		reduced := s.childDepth(p, order, i, depth, ply, alpha, beta)
