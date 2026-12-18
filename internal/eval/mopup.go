@@ -24,6 +24,11 @@ func mopUpAttacker(p *board.Position) (chess.Color, bool) {
 	return chess.White, false
 }
 
+func MopUpApplies(p *board.Position) bool {
+	_, applies := mopUpAttacker(p)
+	return applies
+}
+
 func bareKing(p *board.Position, c chess.Color) bool {
 	own := p.Occupancy(c)
 	return own&(own-1) == 0
