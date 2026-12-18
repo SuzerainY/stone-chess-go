@@ -11,18 +11,20 @@ import (
 )
 
 const (
-	walkStartFEN     = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-	mateInThreeFEN   = "5rk1/5Npp/8/8/2Q5/8/6PP/6K1 w - - 0 1"
-	matedInOneFEN    = "k7/8/1K6/8/8/8/8/7R b - - 0 1"
-	stalemateNextFEN = "7k/8/6Q1/8/8/8/8/K7 w - - 0 1"
-	mateInThreeRest  = "g8h8 c4g8 f8g8 h6f7"
-	cutShortRest     = "g8h8 c4g8 f8g8"
-	cutShortLine     = "f7h6 " + cutShortRest
-	mateInThreeLine  = "f7h6 " + mateInThreeRest
-	searchedDepth    = 9
-	revisitedDepth   = 2
-	otherDepth       = 6
-	notAMate         = 500
+	walkStartFEN      = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+	mateInThreeFEN    = "5rk1/5Npp/8/8/2Q5/8/6PP/6K1 w - - 0 1"
+	matedInOneFEN     = "k7/8/1K6/8/8/8/8/7R b - - 0 1"
+	stalemateNextFEN  = "7k/8/6Q1/8/8/8/8/K7 w - - 0 1"
+	fiftyNextFEN      = "7k/8/8/8/8/8/8/K5R1 w - - 99 120"
+	bareKnightNextFEN = "k7/8/8/8/8/2r5/8/KN6 w - - 0 1"
+	mateInThreeRest   = "g8h8 c4g8 f8g8 h6f7"
+	cutShortRest      = "g8h8 c4g8 f8g8"
+	cutShortLine      = "f7h6 " + cutShortRest
+	mateInThreeLine   = "f7h6 " + mateInThreeRest
+	searchedDepth     = 9
+	revisitedDepth    = 2
+	otherDepth        = 6
+	notAMate          = 500
 )
 
 type walkCase struct {
@@ -38,8 +40,28 @@ var walkCases = []walkCase{
 	},
 	{name: "a missing entry ends the walk", fen: walkStartFEN, line: "e2e4", depth: 3, want: "e2e4"},
 	{
-		name: "a repetition ends the walk", fen: walkStartFEN, table: "g1f3 g8f6 f3g1 f6g8 g1f3",
-		depth: otherDepth, want: "g1f3 g8f6 f3g1 f6g8",
+		name: "a draw score shows a walk that ends in a repetition", fen: walkStartFEN,
+		table: "g1f3 g8f6 f3g1 f6g8 g1f3", depth: otherDepth, score: Draw, want: "g1f3 g8f6 f3g1 f6g8",
+	},
+	{
+		name: "another score shows the searched line when the walk repeats", fen: walkStartFEN,
+		table: "g1f3 g8f6 f3g1 f6g8 g1f3", depth: otherDepth, score: notAMate, want: "",
+	},
+	{
+		name: "a draw score shows a walk that ends by the fifty-move rule", fen: fiftyNextFEN, table: "a1b1",
+		depth: 1, score: Draw, want: "a1b1",
+	},
+	{
+		name: "another score shows the searched line when the walk ends by the fifty-move rule", fen: fiftyNextFEN,
+		table: "a1b1", depth: 1, score: notAMate, want: "",
+	},
+	{
+		name: "a draw score shows a walk that ends with too little material to mate", fen: bareKnightNextFEN,
+		table: "b1c3", depth: 1, score: Draw, want: "b1c3",
+	},
+	{
+		name: "another score shows the searched line when the walk leaves too little material",
+		fen:  bareKnightNextFEN, table: "b1c3", depth: 1, score: notAMate, want: "",
 	},
 	{
 		name: "a walk past the depth is cut at it", fen: walkStartFEN, line: "e2e4", table: "e7e5 g1f3 b8c6",
