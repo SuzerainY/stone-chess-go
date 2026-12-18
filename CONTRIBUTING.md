@@ -342,7 +342,7 @@ The release notes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 
 Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes under Added; `tune`, `net` and `perf` under Changed; `fix` under Fixed. Leave out `docs`, `ci`, `chore`, `test` and `tools` unless users would notice the change.
 
-A release that renames a UCI option, or changes what `Hash`, `Move Overhead`, `go nodes`, `go movetime` or `go depth N nodes M` do, says so under Changed: the website's `/play` depends on them, and would otherwise break without an error.
+A release that renames a UCI option, or changes what an option or `go` form that the website sends does, says so under Changed: the website's `/play` depends on them. `internal/uci/website_test.go` lists them and fails if one stops being accepted; a change in what one does passes that test, so the notes must say it.
 
 ---
 
