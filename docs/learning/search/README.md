@@ -23,9 +23,9 @@ The lessons quote Stone's real code, not generic examples, because the details a
 | # | Lesson | The question it answers |
 |---|---|---|
 | 1 | [Negamax and alpha-beta](01-negamax-and-alpha-beta.md) | How can we skip most of the tree without changing the answer? |
-| 2 | Mate, stalemate and draws | What is a position worth when the game is over? |
-| 3 | Quiescence | Why can't we just evaluate at depth 0? |
-| 4 | Static exchange evaluation | Does this capture lose material? |
+| 2 | [Mate, stalemate and draws](02-mate-stalemate-and-draws.md) | What is a position worth when the game is over? |
+| 3 | [Quiescence](03-quiescence.md) | Why can't we just evaluate at depth 0? |
+| 4 | [Static exchange evaluation](04-static-exchange-evaluation.md) | Does this capture lose material? |
 | 5 | Iterative deepening and the best line | Why search depth 1, 2, 3 instead of going straight to 10? |
 | 6 | Move ordering: captures | Which moves should we try first? |
 | 7 | Transposition table | What if we've already searched this position? |
