@@ -49,9 +49,12 @@
 // any running search and wait for its bestmove, so a command never changes
 // the position or the options under a search and the output never
 // interleaves. The end of the input does the same, so Run returns only after
-// the last bestmove. Stopping is race-free: the stop request is cleared before
-// each search starts, so a "stop" right after "go" ends that search, and a
-// "stop" after a search ended never reaches the next one.
+// the last bestmove. A client that skips "stop" and sends one of these during
+// "go infinite", as a web page might, gets exactly one bestmove for the old
+// search, before any output of the command, and must discard it. Stopping is
+// race-free: the stop request is cleared before each search starts, so a
+// "stop" right after "go" ends that search, and a "stop" after a search ended
+// never reaches the next one.
 //
 // The options are spin options, each a row of one table that gives its name,
 // default, range and setter, and is advertised in the reply to "uci":
