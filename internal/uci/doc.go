@@ -27,10 +27,12 @@
 // rejected: <reason>" line and starts no search. Values are clamped rather
 // than rejected: a negative increment, movestogo, movetime or node count is 0,
 // the depth is 1 to search.MaxPly, and times saturate. A negative clock is
-// kept, and search gives it its 1 ms. movetime takes precedence over a clock,
-// a clock is used when either side's time is given, and otherwise the search
-// is untimed. The time counts from the arrival of "go", read before anything
-// else is done, and Move Overhead is taken from it as search describes.
+// kept, however negative, and search gives it its 1 ms: the first depth
+// always completes, so the move is still searched, and an increment does not
+// lengthen it. movetime takes precedence over a clock, a clock is used when
+// either side's time is given, and otherwise the search is untimed. The
+// time counts from the arrival of "go", read before anything else is done,
+// and Move Overhead is taken from it as search describes.
 //
 // One "info depth <d> score cp <x>|mate <n> nodes <n> nps <n> time <ms> pv
 // <moves>" line is sent per completed depth; nps counts whole milliseconds,

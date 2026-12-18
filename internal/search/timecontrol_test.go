@@ -1,6 +1,7 @@
 package search
 
 import (
+	"math"
 	"math/rand/v2"
 	"testing"
 	"time"
@@ -24,6 +25,10 @@ func clock(left, increment time.Duration, movesToGo int) TimeControl {
 		tc.Mode = Increment
 	}
 	return tc
+}
+
+func hugeOneMove() TimeControl {
+	return TimeControl{Mode: Increment, Left: NoTimeLimit, Increment: time.Second, MovesToGo: 1, Overhead: overhead}
 }
 
 func lichessClock(left, increment time.Duration) TimeControl {
@@ -143,6 +148,9 @@ func TestClockBudgetsFollowTheRoadmapFormula(t *testing.T) {
 		{"1 s left and a 10 s increment", clock(time.Second, 10*time.Second, 0), 24, 360 * ms, 360 * ms},
 		{"an empty clock still gets 1 ms", clock(0, 0, 0), 24, 400 * us, 400 * us},
 		{"a negative clock still gets 1 ms", clock(-2*time.Second, 0, 0), 24, 400 * us, 400 * us},
+		{"the most negative clock still gets 1 ms", clock(math.MinInt64, 0, 0), 24, 400 * us, 400 * us},
+		{"an increment does not lift a negative clock", clock(-50*ms, 2*time.Second, 0), 24, 400 * us, 400 * us},
+		{"a huge clock for one move with an increment", hugeOneMove(), 24, hugeLimit, hugeLimit},
 		{"movestogo 1", clock(10*time.Second, 0, 1), 24, 3960 * ms, 3960 * ms},
 		{"movestogo replaces the material", clock(time.Minute, 0, 10), 0, 5890 * ms, 17670 * ms},
 		{"movestogo is capped at 50", clock(100*time.Second, 0, 80), 24, 1898 * ms, 5694 * ms},
@@ -192,6 +200,51 @@ func TestMovesLeftComeFromMovesToGoOrTheMaterial(t *testing.T) {
 	for _, tt := range tests {
 		if got := movesLeft(tt.movesToGo, tt.phase); got != tt.want {
 			t.Fatalf("movesLeft(%d, %d) = %d, want %d", tt.movesToGo, tt.phase, got, tt.want)
+		}
+	}
+}
+
+var (
+	extremeClocks     = []time.Duration{math.MinInt64, -50 * time.Millisecond, 0, time.Minute, NoTimeLimit}
+	extremeIncrements = []time.Duration{0, 2 * time.Second, NoTimeLimit}
+	extremeMovesToGo  = []int{0, 1, maxMovesToGo, math.MaxInt32}
+	extremeOverheads  = []time.Duration{0, overhead, 5 * time.Second}
+	timedModes        = []TimeMode{Clock, Increment}
+)
+
+func requireBoundedBudget(t *testing.T, tc *TimeControl, b budget) {
+	t.Helper()
+	twoFifths := max(0.4*(float64(tc.Left)-float64(tc.Overhead)), float64(minimumTime)*2/5)
+	if b.soft <= 0 || b.soft > b.hard || float64(b.hard) > twoFifths+1 {
+		t.Fatalf("%+v: soft %v, hard %v; want 0 < soft <= hard <= %.0f ns", *tc, b.soft, b.hard, twoFifths)
+	}
+}
+
+func TestClockBudgetsArePositiveAndWithinTwoFifthsOfTheClockAtEveryExtreme(t *testing.T) {
+	for _, mode := range timedModes {
+		for _, left := range extremeClocks {
+			for _, increment := range extremeIncrements {
+				for _, movesToGo := range extremeMovesToGo {
+					for _, o := range extremeOverheads {
+						tc := TimeControl{
+							Mode: mode, Left: left, Increment: increment, MovesToGo: movesToGo, Overhead: o,
+						}
+						requireBoundedBudget(t, &tc, tc.budget(eval.MaxPhase))
+						requireBoundedBudget(t, &tc, tc.budget(0))
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestMoveTimeBudgetsArePositiveAtEveryExtreme(t *testing.T) {
+	for _, moveTime := range []time.Duration{0, time.Millisecond, NoTimeLimit} {
+		for _, o := range extremeOverheads {
+			tc := TimeControl{Mode: MoveTime, MoveTime: moveTime, Overhead: o, Left: math.MinInt64}
+			if b := tc.budget(0); b.soft != b.hard || b.hard < minimumTime || b.hard > max(moveTime, minimumTime) {
+				t.Fatalf("movetime %v, overhead %v: budget %+v", moveTime, o, b)
+			}
 		}
 	}
 }
