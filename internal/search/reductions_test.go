@@ -52,7 +52,7 @@ func filledKey(t *testing.T, c *moveClassCase) int {
 	m := legalMove(t, &p, c.move)
 	var history [butterflySize]int32
 	history[butterfly(m)] = c.history
-	quiet := quietOrder{history: &history}
+	quiet := quietScorer{history: &history}
 	previous, table := noMove, noMove
 	if c.killer {
 		quiet.killers[0] = m

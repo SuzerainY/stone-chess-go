@@ -63,7 +63,7 @@ func (s *Searcher) orderMoves(
 ) (*moveOrder, chess.Move) {
 	pv := s.previous.moveAt(ply, onPrevious)
 	order := &s.frames[ply].order
-	quiet := s.quietOrderAt(p, ply)
+	quiet := s.quietScorerAt(p, ply)
 	order.fill(p, moves, pv, tableMove, &quiet)
 	return order, pv
 }

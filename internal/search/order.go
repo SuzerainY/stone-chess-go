@@ -63,13 +63,13 @@ type moveOrder struct {
 	count   int
 }
 
-func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move, quiet *quietOrder) {
+func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move, quiet *quietScorer) {
 	o.count = len(moves)
 	entries := o.entries[:len(moves)]
 	for i, m := range moves {
 		key := orderKey(p, m)
 		if key == quietKey {
-			key = quiet.key(m)
+			key = quiet.score(m)
 		}
 		if m == pv {
 			key = pvKey

@@ -82,7 +82,7 @@ func TestAFailingNodeSkipsExactlyItsLateQuietMovesAndLosingCapturesThatGiveNoChe
 			tableMove, s.frames[0].killers = quiets[0], killerPair{quiets[2], quiets[4]}
 		}
 		var order moveOrder
-		quiet := s.quietOrderAt(&p, 0)
+		quiet := s.quietScorerAt(&p, 0)
 		order.fill(&p, legalMoves(&p), noMove, tableMove, &quiet)
 		legal := order.count
 		want := searchedWithin(&p, &order, c.depth)
