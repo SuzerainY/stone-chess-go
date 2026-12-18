@@ -190,7 +190,7 @@ Three jobs need compute:
 
 ## 3. Phased plan
 
-**Current phase: 5.** Phases 0–4 are complete. `v0.3.0`, Phase 4's exit release, is estimated at 2491 ± 17 CCRL Blitz by our own gauntlet. It got there by search alone, on a hand-written evaluation whose values were set by rule and never tuned, so the evaluation is now the weaker half. Phase 5 tunes it (`v1.0.0`, about 2550–2700), then replaces it with a first net trained only on Stone's own games (`v2.0.0`, about 2650–2850).
+**Current phase: 5.** Phases 0–4 are complete. `v0.3.0`, Phase 4's exit release, is estimated at 2491 ± 17 CCRL Blitz by our own gauntlet. It got there mostly by search, on a hand-written evaluation whose values were set by rule and never tuned, so the evaluation is now the weaker half. Phase 5 tunes it (`v1.0.0`, about 2550–2700), then replaces it with a first net trained only on Stone's own games (`v2.0.0`, about 2650–2850).
 
 | Phase | Theme | Expected CCRL Blitz |
 |---|---|---|
