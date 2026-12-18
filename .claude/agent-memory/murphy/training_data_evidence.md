@@ -15,4 +15,6 @@ The plan is in the roadmap (P4, Phase 5). This is the evidence behind it, read o
 - **Go and SIMD:** Go does not vectorise. "Scalar is fine for a small net" was C++ thinking, and I withdrew it.
 - **Chess324 starts need no Chess960 code**, because king and rooks stand at home. Double Fischer Random does, and gives more variety.
 
+- **Book margins:** the HCE spreads all 20 first moves within 50 cp at 1,000 nodes and 46 at 200,000, so a uniform pick in a cp margin gave 1.g4 as often as 1.e4 (book trial 2026-12-17). Early plies need a weighted pick and a deeper search.
+
 Related: [[forecast-calibration]].

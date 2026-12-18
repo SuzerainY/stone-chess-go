@@ -13,6 +13,8 @@ metadata:
 - game 231: `1r3r1k/p6p/1q1pNnpb/4p3/2Q1B3/3NP1P1/PP5P/R3K2R w KQ - 5 21`. 21.Bf3? Qxe3+.
 - game 76: `3Q4/6r1/5kp1/2N5/8/6PP/5P1K/1qq5 b - - 3 45`. Kf7? or Kf5? lets an extra queen walk into a perpetual; Re7 wins (ref +6.5).
 - `7k/4Npbp/Q2P2pq/3Pp3/P3B3/7b/1r4PK/5R2 w - - 6 38`. Kg3?? loses, Kg1 is 0.00 (ref).
+- WAC.001 `2rr3k/pp3pp1/1nnqbN1p/3pN3/2pP4/2P3Q1/PPB4P/R4RK1 w - - 0 1`: Qg6 mates in 2, found only at depth 11 (816k nodes), exactly the 2N+7 RFP bound; without LMR depth 8 (08949bc).
+- CPW .001 rook ending at 08949bc: all on, Rf1 from d17, no mate in 30M (d44 +259); null off, mate in 10 at d19 (3.3M); LMP off, no mate. LMP off found it at 891a5ee (d19) but not since 83ba33f: the null move hides it. Roadmap P4 calls it a "pawn ending" and says either rule alone finds it: both wrong at 08949bc.
 - Not checked by the ref: `8/1r4kp/pq6/4QpP1/1P2p2P/K3P3/1R6/2qb1R2 b - - 7 52`. Two queens up, Stone dodged a perpetual and was mated.
 
 **Zugzwang (CPW null-move set; .001 is in the roadmap)**

@@ -10,6 +10,7 @@
 - [fastchess](fastchess.md) — before changing a match script or reading its output
 - [Gauntlet and release](gauntlet-and-release.md) — before vetting an anchor, moving blocks or running a gate
 - [Code costs](code-costs.md) — before optimising movegen, make/unmake or evaluation
+- [Stone in the browser](wasm-browser.md) — before any wasm build, browser engine worker or stop/yield design
 - [NNUE data](nnue-data.md) — before the Phase 5 data tool and first net
 - This PC, the Lichess bot and the website: `.claude/agent-memory-local/chad/` in the main checkout, ignored by git
 - Agreed designs not yet built are kept outside the repository: ask Angela

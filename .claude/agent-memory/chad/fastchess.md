@@ -23,6 +23,7 @@ metadata:
 - `-events file=` writes NDJSON. `game_finished` has the result, the termination (`normal`, `illegal_move`, `time_forfeit`, `disconnect`), the reason and `plies`.
 - Games cut short when an SPRT decides appear as `game_aborted`. They are not faults.
 - `DrawRatio` counts 1-1 pairs, not drawn games.
+- `move` events hold the fen after the move, its wall time, and the last info line's depth, nodes, nps and score. That score is White's view, the opposite of the PGN's for Black (180,000 moves compared). Skip depth 1: with one legal move Stone reports a static score, +4.50 in a perpetual check.
 - PGN comments hold each move's score from the mover's side, so "claimed a mate and didn't win" can be read from the PGN alone. With `timeleft=true`, `tl=` includes the increment.
 - Engine input and output is logged only at `level=trace engine=true`.
 - `sprt.sh` prints the game check's PASS before the SPRT's own verdict. Read the last line.

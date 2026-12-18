@@ -14,6 +14,11 @@ The checks and thresholds are in `internal/gamereview/doc.go`; the suite's forma
 
 **Baseline rates** (v0.1.0, over 5,000 Stone moves; only comparable with the same reference settings): about 3.7 mistakes and 1.6-1.8 blunders per 100 Stone moves. 12% of rechecks hit the cap, and in most of those the deeper look raised the loss.
 
+**Count in the next review (agreed 2026-12-16)**
+- Two types, each with its cost in points: (a) drawn endings Stone lost by a wrong move; (b) dead draws it scored as winning. Type b costs half a point only if Stone chose the draw over a win, and nothing once the position is dead.
+- Why: the owner kept the rook-pawn draw rule out of play, and the notes had cases but no rates. The count decides whether holding draws deserves work of its own.
+- Before calling a type (a) case a weakness, try the current build: the suite's three (`FaZvvqGu` 81, `zOrSYRDd` 99, `mSJnpWOo` 148) were all solved by 2026-12-16.
+
 **Traps**
 - Live games never measure a change: 50 games give about ±100 Elo.
 - A queen move or a pawn push that "loses" may be search, not evaluation. Fdt245ll 28...d2 looked like a passed-pawn error, but the pawn had been caging White's king.

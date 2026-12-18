@@ -31,3 +31,5 @@ All on the 5800X with `GOAMD64=v3`, December 2026. Measure again before relying 
 - Slider generation through a function value, pawns generated one by one, and the pin finder running with no snipers.
 
 **Quiescence:** about half of the bench CPU after LMP and 47% with SEE pruning. Evaluation is the largest part, and SEE there takes about 2.6%.
+
+**Clearing:** the TT clears by generation (0.26 µs). The 1.125 MiB continuation table takes about 47 µs, about 4% of one 5,000-node labelling search (2026-12-18, loaded machine). The quiet scorer with PieceOn and two row lookups costs 100 against the inline budget of 80.

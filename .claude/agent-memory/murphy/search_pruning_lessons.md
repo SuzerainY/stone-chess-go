@@ -23,6 +23,7 @@ The rules and the mate contract are in the roadmap (Phase 4) and `internal/searc
 
 **Guards**
 - Rules built on the static evaluation fail where it is blind: king attacks (its only king safety is a bonus by file in the king's table, which sees neither pawns nor attackers), an enemy pawn on the 7th, pawn endings.
+- RFP also fires at the defender's node: in m2-10 (1.O-O mates) every pruning was Black's node after 1.O-O, whose bar came from 1.Rxh7+. Mate at d8, d3 without RFP (08949bc trace).
 - The same node is rarely cut by two rules, but a child may be. Before forecasting a pruning rule, ask what its child would cost anyway.
 - History only orders moves so far, so a bug there costs speed. Once it steers reductions or pruning it costs Elo: check its ageing first.
 

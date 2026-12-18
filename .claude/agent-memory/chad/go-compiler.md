@@ -28,6 +28,7 @@ metadata:
 - A table held by value saves a pointer load and a nil check against a pointer to it.
 - A slice parameter added to share a hot generator cost 2.5%.
 - Calling a shared helper twice instead of one loop cost `IsDraw` 1 ns of 6.
+- A call through a function-value table leaks its pointer arguments: a local passed by `&` escapes and allocates on every call. Board's `IsLegal` did this with a table by move kind; an exhaustive `switch` fixed it.
 
 **Assembly and SIMD**
 - A call to user assembly costs about 1.1 ns and never inlines. The lint and `go test` skip the asmdecl check; only `go vet` runs it.
