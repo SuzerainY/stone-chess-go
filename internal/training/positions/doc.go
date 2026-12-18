@@ -8,11 +8,14 @@
 // random plies, gets a Verdict from the rules in order, the first that
 // refuses it naming it: the side to move is in check; the move played from
 // it captures or promotes; the halfmove clock is HalfmoveLimit or more; the
-// search's score is a mate; a side has only its king. The last rule keeps
-// out every position in which the evaluation's mop-up can apply, so every
-// position kept has a trace in the evaluation's weights. A position that
-// passes is a candidate unless its key was kept from an earlier game or met
-// earlier in this one, which Counts.Repeated counts.
+// search's score is a mate; eval.MopUpApplies, because the mop-up's values
+// are rules outside the evaluation's weights. The last rule is eval's own
+// predicate, so the two cannot drift apart, and a king with pawns, or with
+// material that cannot force mate, against a bare king stays in, scored by
+// the weights. A position that passes is a candidate unless its key was kept
+// from an earlier game, in either set, or met earlier in this one, which
+// Counts.Repeated counts. The games are read in order of their numbers, so
+// no position, nor its colour-flip, is in both sets.
 //
 // A position's key is its EPD: its FEN without the two clocks, whose en
 // passant square board writes only when a legal en passant capture exists.

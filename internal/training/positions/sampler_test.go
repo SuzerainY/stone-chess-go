@@ -234,3 +234,31 @@ func TestTheCountsAddUp(t *testing.T) {
 		t.Errorf("counts %+v for %d games, %d positions considered and %d kept", c, len(games), considered, kept)
 	}
 }
+
+func TestAPositionHeldOutIsNeverKeptForTraining(t *testing.T) {
+	var games []selfplay.Game
+	for _, g := range walkGames() {
+		heldOut, train := g, g
+		heldOut.Number, train.Number = g.Number*HeldOutEvery, g.Number*HeldOutEvery+1
+		games = append(games, heldOut, train)
+	}
+	s := NewSampler(&testRecipe)
+	var sets [NumSets]map[string]bool
+	for i := range sets {
+		sets[i] = map[string]bool{}
+	}
+	for i := range games {
+		for _, l := range s.Sample(&games[i]) {
+			p := positionOf(t, l.FEN)
+			sets[SetOf(&games[i])][keyOf(p.FEN(), p.Side())] = true
+		}
+	}
+	for key := range sets[Train] {
+		if sets[HeldOut][key] {
+			t.Fatalf("%q is in both sets", key)
+		}
+	}
+	if len(sets[HeldOut]) == 0 || s.Counts.Repeated == 0 {
+		t.Fatal("no held-out position was met again in training")
+	}
+}

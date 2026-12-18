@@ -40,8 +40,11 @@ func TestEachRuleGivesItsVerdict(t *testing.T) {
 		{"the largest score short of mate", startFEN, "e2e4", search.MateBound - 1, Passed},
 		{"a winning mate score", startFEN, "e2e4", search.MateBound, MateScore},
 		{"a losing mate score", startFEN, "e2e4", -search.MateBound, MateScore},
-		{"a bare king on the side to move", "4k3/8/8/8/8/8/8/R3K3 b Q - 0 1", "e8d7", quietScore, BareKing},
-		{"a bare king on the side not to move", "4k3/8/8/8/8/8/8/R3K3 w Q - 0 1", "e1d2", quietScore, BareKing},
+		{"the mop-up for the side not to move", "4k3/8/8/8/8/8/8/R3K3 b Q - 0 1", "e8d7", quietScore, MopUp},
+		{"the mop-up for the side to move", "4k3/8/8/8/8/8/8/R3K3 w Q - 0 1", "e1d2", quietScore, MopUp},
+		{"a king and pawn against a bare king", "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", "e1d2", quietScore, Passed},
+		{"king, bishop and pawn against a bare king", "4k3/8/8/8/8/8/4P3/2B1K3 b - - 0 1", "e8d7", quietScore, Passed},
+		{"two knights against a bare king", "4k3/8/8/8/8/8/8/1N2KN2 w - - 0 1", "e1d2", quietScore, Passed},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -3,6 +3,7 @@ package positions
 import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/internal/eval"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
@@ -18,13 +19,13 @@ const (
 	Noisy
 	StaleClock
 	MateScore
-	BareKing
+	MopUp
 	Passed
 	NumVerdicts
 )
 
 var verdictTexts = [NumVerdicts]string{
-	"in-check", "capture-or-promotion", "halfmove-clock", "mate-score", "bare-king", "passed",
+	"in-check", "capture-or-promotion", "halfmove-clock", "mate-score", "mop-up", "passed",
 }
 
 func (v Verdict) String() string {
@@ -42,7 +43,7 @@ var refusals = [Passed]func(*played) bool{
 	Noisy:      noisy,
 	StaleClock: staleClock,
 	MateScore:  mateScore,
-	BareKing:   bareKing,
+	MopUp:      mopUp,
 }
 
 func verdictOf(x *played) Verdict {
@@ -70,7 +71,6 @@ func mateScore(x *played) bool {
 	return x.score >= search.MateBound || x.score <= -search.MateBound
 }
 
-func bareKing(x *played) bool {
-	p := x.position
-	return min(p.Occupancy(chess.White).Count(), p.Occupancy(chess.Black).Count()) == 1
+func mopUp(x *played) bool {
+	return eval.MopUpApplies(x.position)
 }
