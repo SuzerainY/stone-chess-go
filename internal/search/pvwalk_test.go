@@ -11,40 +11,89 @@ import (
 )
 
 const (
-	walkStartFEN    = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
-	mateInThreeFEN  = "5rk1/5Npp/8/8/2Q5/8/6PP/6K1 w - - 0 1"
-	matedInOneFEN   = "k7/8/1K6/8/8/8/8/7R b - - 0 1"
-	mateInThreeRest = "g8h8 c4g8 f8g8 h6f7"
-	cutShortRest    = "g8h8 c4g8 f8g8"
-	cutShortLine    = "f7h6 " + cutShortRest
-	mateInThreeLine = "f7h6 " + mateInThreeRest
-	searchedDepth   = 9
-	revisitedDepth  = 2
-	otherDepth      = 6
-	notAMate        = 500
+	walkStartFEN     = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+	mateInThreeFEN   = "5rk1/5Npp/8/8/2Q5/8/6PP/6K1 w - - 0 1"
+	matedInOneFEN    = "k7/8/1K6/8/8/8/8/7R b - - 0 1"
+	stalemateNextFEN = "7k/8/6Q1/8/8/8/8/K7 w - - 0 1"
+	mateInThreeRest  = "g8h8 c4g8 f8g8 h6f7"
+	cutShortRest     = "g8h8 c4g8 f8g8"
+	cutShortLine     = "f7h6 " + cutShortRest
+	mateInThreeLine  = "f7h6 " + mateInThreeRest
+	searchedDepth    = 9
+	revisitedDepth   = 2
+	otherDepth       = 6
+	notAMate         = 500
 )
 
+type walkCase struct {
+	name, fen, line, table string
+	depth, score           int
+	want                   string
+}
+
+var walkCases = []walkCase{
+	{
+		name: "legal table moves extend the line", fen: walkStartFEN, line: "e2e4", table: "e7e5 g1f3",
+		depth: 3, want: "e2e4 e7e5 g1f3",
+	},
+	{name: "a missing entry ends the walk", fen: walkStartFEN, line: "e2e4", depth: 3, want: "e2e4"},
+	{
+		name: "a repetition ends the walk", fen: walkStartFEN, table: "g1f3 g8f6 f3g1 f6g8 g1f3",
+		depth: otherDepth, want: "g1f3 g8f6 f3g1 f6g8",
+	},
+	{
+		name: "a walk past the depth is cut at it", fen: walkStartFEN, line: "e2e4", table: "e7e5 g1f3 b8c6",
+		depth: 3, want: "e2e4 e7e5 g1f3",
+	},
+	{
+		name: "the searched line is never cut", fen: walkStartFEN, line: "e2e4 e7e5 g1f3", table: "b8c6",
+		depth: 2, want: "e2e4 e7e5 g1f3",
+	},
+	{
+		name: "a mate at its distance shows the walk past the depth", fen: mateInThreeFEN, line: "f7h6",
+		table: mateInThreeRest, depth: revisitedDepth, score: Mate - 5, want: mateInThreeLine,
+	},
+	{
+		name: "a mate at another distance shows the searched line", fen: mateInThreeFEN, line: "f7h6",
+		table: mateInThreeRest, depth: revisitedDepth, score: Mate - 3, want: "f7h6",
+	},
+	{
+		name: "a mate whose walk ends short shows the searched line", fen: mateInThreeFEN, line: "f7h6",
+		table: cutShortRest, depth: revisitedDepth, score: Mate - 5, want: "f7h6",
+	},
+	{
+		name: "a mate whose walk has its length but no checkmate shows the searched line", fen: mateInThreeFEN,
+		line: "f7h6", table: cutShortRest, depth: revisitedDepth, score: Mate - 4, want: "f7h6",
+	},
+	{
+		name: "being mated at its distance shows the walk", fen: matedInOneFEN, line: "a8b8", table: "h1h8",
+		depth: 1, score: -(Mate - 2), want: "a8b8 h1h8",
+	},
+	{
+		name: "no mate shows a walk that ends with moves left", fen: mateInThreeFEN, line: "f7h6",
+		table: cutShortRest, depth: 4, score: notAMate, want: cutShortLine,
+	},
+	{
+		name: "no mate shows the searched line when the walk mates", fen: mateInThreeFEN, line: "f7h6",
+		table: mateInThreeRest, depth: 5, score: notAMate, want: "f7h6",
+	},
+	{
+		name: "a draw score shows a walk that stalemates", fen: stalemateNextFEN, table: "g6f7",
+		depth: 1, score: Draw, want: "g6f7",
+	},
+	{
+		name: "another score shows the searched line when the walk stalemates", fen: stalemateNextFEN,
+		table: "g6f7", depth: 1, score: notAMate, want: "",
+	},
+}
+
 func TestTheShownLineWalksOnThroughTheTable(t *testing.T) {
-	tests := []struct {
-		name, fen, line, table string
-		score                  int
-		want                   string
-	}{
-		{"legal table moves extend the line", walkStartFEN, "e2e4", "e7e5 g1f3", 0, "e2e4 e7e5 g1f3"},
-		{"a missing entry ends the walk", walkStartFEN, "e2e4", "", 0, "e2e4"},
-		{"a repetition ends the walk", walkStartFEN, "", "g1f3 g8f6 f3g1 f6g8 g1f3", 0, "g1f3 g8f6 f3g1 f6g8"},
-		{"a mate at its distance shows the walk", mateInThreeFEN, "f7h6", mateInThreeRest, Mate - 5, mateInThreeLine},
-		{"a mate at another distance shows the searched", mateInThreeFEN, "f7h6", mateInThreeRest, Mate - 3, "f7h6"},
-		{"a mate whose walk ends short shows the searched", mateInThreeFEN, "f7h6", cutShortRest, Mate - 5, "f7h6"},
-		{"no mate shows the walk however it ends", mateInThreeFEN, "f7h6", cutShortRest, notAMate, cutShortLine},
-		{"being mated at its distance shows the walk", matedInOneFEN, "a8b8", "h1h8", -(Mate - 2), "a8b8 h1h8"},
-	}
-	for _, tt := range tests {
+	for _, tt := range walkCases {
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 		root, lineEnd := positionAfter(t, tt.fen, ""), positionAfter(t, tt.fen, tt.line)
 		line := movesOf(t, &root, tt.line)
 		storeLine(t, s, &lineEnd, tt.table)
-		if got := shownText(t, s, tt.fen, line, tt.score); got != tt.want {
+		if got := shownText(t, s, tt.fen, line, tt.depth, tt.score); got != tt.want {
 			t.Errorf("%s: shown %q, want %q", tt.name, got, tt.want)
 		}
 	}
@@ -55,7 +104,7 @@ func TestAnIllegalTableMoveEndsTheWalk(t *testing.T) {
 	start := positionAfter(t, walkStartFEN, "")
 	afterE4 := positionAfter(t, walkStartFEN, "e2e4")
 	s.tt.store(afterE4.Key(), newRecord(legalMove(t, &start, "g1f3"), 0, 1, exactBound))
-	if got := shownText(t, s, walkStartFEN, movesOf(t, &start, "e2e4"), 0); got != "e2e4" {
+	if got := shownText(t, s, walkStartFEN, movesOf(t, &start, "e2e4"), 3, 0); got != "e2e4" {
 		t.Fatalf("shown %q after a white move stored for Black, want e2e4", got)
 	}
 }
@@ -65,7 +114,7 @@ func TestTheWalkEndsAtThePlyLimit(t *testing.T) {
 	game := longGame(t, MaxPly+otherDepth)
 	start := positionAfter(t, walkStartFEN, "")
 	storeLine(t, s, &start, game)
-	if got := strings.Fields(shownText(t, s, walkStartFEN, nil, 0)); len(got) != MaxPly {
+	if got := strings.Fields(shownText(t, s, walkStartFEN, nil, MaxPly, 0)); len(got) != MaxPly {
 		t.Fatalf("the walk along a stored game of %d plies shows %d, want %d",
 			len(strings.Fields(game)), len(got), MaxPly)
 	}
@@ -138,11 +187,11 @@ func storeLine(t *testing.T, s *Searcher, from *board.Position, moves string) {
 	}
 }
 
-func shownText(t *testing.T, s *Searcher, fen string, line []chess.Move, score int) string {
+func shownText(t *testing.T, s *Searcher, fen string, line []chess.Move, depth, score int) string {
 	t.Helper()
 	p := positionAfter(t, fen, "")
 	before := p
-	shown := s.shownLine(&p, line, score)
+	shown := s.shownLine(&p, line, depth, score)
 	if p != before {
 		t.Fatalf("%s: the walk left the position as %s", fen, p.FEN())
 	}
