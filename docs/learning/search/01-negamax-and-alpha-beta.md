@@ -312,4 +312,4 @@ The first, [TestAlphaBetaScoresMatchPlainMinimax](https://github.com/SuzerainY/s
 2. The 10 becomes -10, which beats -50, so alpha rises to -10. The -35 becomes 35, which is at least 20, so that is a cutoff. The node returns 35.
 3. When White's other moves are just as bad. If White had secured only -900, Black's beta would be 900. Then 682 is no cutoff, so Stone goes on and finds 1...Re1#. The search looks closer exactly when the difference could change its choice.
 
-**Next:** lesson 2, how a line ends: why a mate in 2 scores higher than a mate in 5, and how Stone knows a position is drawn.
+**Next:** [lesson 2](02-mate-stalemate-and-draws.md), how a line ends: why a mate in 2 scores higher than a mate in 5, and how Stone knows a position is drawn.
