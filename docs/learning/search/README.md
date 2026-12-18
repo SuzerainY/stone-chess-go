@@ -40,4 +40,4 @@ The lessons quote Stone's real code, not generic examples, because the details a
 | 16 | [How we know it works](16-how-we-know-it-works.md) | How do we check a search that's allowed to be wrong? |
 | 17 | [What we don't have yet](17-what-we-dont-have-yet.md) | What comes next, and why in that order? |
 
-Lessons 1 to 10 find ways to do less work without changing the answer. From lesson 11, the search starts taking risks: it skips things that might matter, in exchange for depth.
+Lessons 1 to 10 find ways to do less work without changing the answer, apart from the transposition table, which can return a score from a deeper search or from another path to the same position (lesson 7). From lesson 11, the search starts taking risks: it skips things that might matter, in exchange for depth.

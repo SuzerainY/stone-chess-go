@@ -92,7 +92,7 @@ Four reasons recur through the roadmap:
 1. **Fix the weaker half first.** Phase 4's gains came mostly from search, so the evaluation is now the weaker half. A better evaluation improves every search decision at once.
 2. **Build what others depend on first.** The staged picker gives move ordering its stages; losing captures and continuation history fit into them. The net sets the score scale that margins and time management read.
 3. **Measure only what you can measure.** An STC capped at 8,000 games can't see a 3-Elo gain (lesson 16). Phase 8, where gains are a few Elo each, brings testing capacity of several times today's machine, and from Phase 6 SPSA tunes many constants at once instead of one SPRT each.
-4. **One CPU first.** Lazy SMP, MultiPV and Chess960 help the bot or its users, not the rating list, so they wait.
+4. **One CPU first.** Lazy SMP, MultiPV and playing Chess960 help the bot or its users, not the rating list, so they wait. Chess960 *starting positions* are another matter: Phase 5 tests them as training data for the net, and keeps them only if games of standard chess show that they help.
 
 ## 6. How the pieces fit together
 
@@ -109,7 +109,7 @@ Here is one move, from `go` to `bestmove`, with the lesson for each step:
 
 Around all of it sit the instruments of lesson 16: tests that hold the exact core to plain alpha-beta and the pruning to the mate contract, a bench count that notices any change, counters that show where each rule acts, suites of known answers, and games that decide whether a change stays.
 
-Lessons 1 to 10 make the search faster without changing its answer, apart from the transposition table's deeper scores. Lessons 11 to 14 are bets: they make it faster still, by accepting that it is sometimes wrong. Every bet stays only because games showed that the depth it buys is worth more than the positions it misjudges. What comes next follows the same rule. A better evaluation makes every bet better informed; continuation history and the later histories make move ordering, and so every reduction and skip that trusts it, more precise. And each idea, from the staged picker to the last Phase 8 refinement, has to pass the same tests as the ones in this course.
+Lessons 1 to 10 make the search faster without changing its answer, apart from the transposition table, which can return a score from a deeper search or from another path to the same position (lesson 7). Lessons 11 to 14 are bets: they make it faster still, by accepting that it is sometimes wrong. Every bet stays only because games showed that the depth it buys is worth more than the positions it misjudges. What comes next follows the same rule. A better evaluation makes every bet better informed; continuation history and the later histories make move ordering, and so every reduction and skip that trusts it, more precise. And each idea, from the staged picker to the last Phase 8 refinement, has to pass the same tests as the ones in this course.
 
 ### What to ignore for now
 
