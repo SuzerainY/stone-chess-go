@@ -234,4 +234,4 @@ PASS
 2. At depth 3, delta = 9, and the penalty uses −9: 1,561 + 32 × (−9) − 1,561 × 9 / 512 = 1,561 − 288 − 27 = **1,246**, since 14,049 / 512 truncates to 27.
 3. A killer belongs to a ply, and the positions at a given ply change completely after the game moves on. The history belongs to moves, by side and squares, and a good square for a knight tends to stay good for a while. Penalties and the pull towards 0 let it forget slowly, and `ucinewgame` clears it for a new game.
 
-**Next:** lesson 9, principal variation search: how cheaply can we prove that the other moves are no better?
+**Next:** [lesson 9](09-principal-variation-search.md), principal variation search: how cheaply can we prove that the other moves are no better?
