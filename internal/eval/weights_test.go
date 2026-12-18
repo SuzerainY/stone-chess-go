@@ -125,3 +125,13 @@ func weightReadCounter(reads map[string]int) func(ast.Node) bool {
 	}
 	return visit
 }
+
+func TestEachWeightsIdentifierIsItsConstantsName(t *testing.T) {
+	names := weightNames(packageSources(t))
+	if !slices.Equal(names, weightIdentifiers[:]) {
+		t.Errorf("identifiers %q, constants %q", weightIdentifiers, names)
+	}
+	if WeightIdentifier(NumTuned) != "noWeight" {
+		t.Errorf("weight %d is %s, want the sentinel", NumTuned, WeightIdentifier(NumTuned))
+	}
+}

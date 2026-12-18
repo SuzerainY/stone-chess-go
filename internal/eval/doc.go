@@ -63,7 +63,16 @@
 // because every rule is linear in the weights, and the passers, the bishop
 // pair and the scale read the same helpers Evaluate does. The scale's
 // stronger side is taken at the current weights. A position where the mop-up
-// fires has no trace: its values are rules, not weights.
+// fires has no trace: its values are rules, not weights. Trace.Coefficients
+// gives the tuner each weight's coefficient in White's score before the
+// divisions truncate: the count times the phase's share of its half, over
+// the drawish divisor, and for the tempo times the side to move's sign
+// instead; times the weights it is within 3 of Evaluate from White's view.
+//
+// The weights' values are in weightvalues.go, alone, because training
+// texel-fit writes that file. The first NumTuned weights are tuned and the
+// sentinel follows them, and WeightIdentifier gives each weight's constant's
+// name, which a test holds to the declarations.
 //
 // The piece-square tables hold material and placement together, indexed by
 // piece and square, with each piece's phase weight beside them. They are
