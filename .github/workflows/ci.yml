@@ -48,7 +48,7 @@ jobs:
       - name: Lint
         run: make lint
 
-      - name: Vet, and build for darwin/arm64
+      - name: Vet, for darwin/arm64 and js/wasm too, and build for darwin/arm64
         run: make vet
 
       - name: Test
@@ -59,6 +59,9 @@ jobs:
 
       - name: Build release targets
         run: make release
+
+      - name: Bench a js/wasm build under Node and compare its count with the native one
+        run: make wasm-bench
 
   ci:
     needs: [changes, checks]

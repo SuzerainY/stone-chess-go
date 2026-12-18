@@ -35,6 +35,7 @@ go.work.sum
 
 # Stone build outputs
 /stone
+/stone.wasm
 /dist/
 
 # Personal Claude Code files
