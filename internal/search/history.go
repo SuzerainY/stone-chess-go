@@ -11,9 +11,11 @@ const (
 	historyScale    = 32
 	historyDivisor  = 512
 	historyLimit    = historyScale * historyDivisor
+	historyTerms    = 1
+	quietScoreLimit = historyTerms * historyLimit
 	maxHistoryDelta = 400
-	secondKillerKey = historyLimit + 1
-	firstKillerKey  = historyLimit + 2
+	secondKillerKey = quietScoreLimit + 1
+	firstKillerKey  = quietScoreLimit + 2
 )
 
 type (

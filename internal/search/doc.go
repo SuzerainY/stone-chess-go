@@ -110,7 +110,11 @@
 // is rewarded by delta = min(depth squared, 400), and every quiet move
 // searched before it at that node is penalised by the same delta. An entry
 // moves by 32 delta less entry times |delta| / 512, so it stays within
-// ±16384, below the killers' keys. A capture's cutoff changes neither.
+// ±16384, historyLimit. A capture's cutoff changes neither. One constant,
+// quietScoreLimit, the sum of the history terms' limits, bounds a quiet
+// move's score; the killers' keys sit just above it, and every other key
+// is a multiple of it, so a new history term widens every band and changes
+// nothing else. A test checks that the bands stay in order and fit the key.
 // Quiescence orders its quiet evasions the same way and teaches nothing.
 // Killers are cleared when a search starts, because a ply's killers in the
 // last search belong to positions two plies away; the history is kept
@@ -198,7 +202,7 @@
 // captures included; the move is quiet and not a killer; the node is not in
 // check; and the move does not give check. The move's class is read from its
 // order key with one unsigned comparison: only a quiet move's history key
-// lies within ±16384, and the table's and the variation's moves, captures,
+// lies within ±quietScoreLimit, and the table's and the variation's moves, captures,
 // en passant, promotions, underpromotions included, and the killers are all
 // keyed outside it. Castling is quiet, so it can be reduced. Whether the move
 // gives check is asked last, of the child after Make, so only a move that

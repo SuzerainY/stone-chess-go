@@ -9,13 +9,13 @@ const noMove chess.Move = 0
 
 const (
 	quietKey          = 0
-	queenPromotionKey = 1 << 15
-	captureKey        = 1 << 16
-	underpromotionKey = -(1 << 17)
-	pvKey             = 1 << 18
+	queenPromotionKey = 2 * quietScoreLimit
+	captureKey        = 2 * queenPromotionKey
+	underpromotionKey = -2 * captureKey
+	pvKey             = 4 * captureKey
 	tableKey          = pvKey + 1
 	victimWeight      = 8
-	keyBias           = 1 << 18
+	keyBias           = pvKey
 	keyShift          = 32
 	indexShift        = 16
 )

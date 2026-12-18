@@ -42,7 +42,7 @@ func pvNodeDiscount(alpha, beta int) int {
 }
 
 func orderedByHistory(key int) bool {
-	return uint(key+historyLimit) <= 2*historyLimit
+	return uint(key+quietScoreLimit) <= 2*quietScoreLimit
 }
 
 type Reductions struct {
