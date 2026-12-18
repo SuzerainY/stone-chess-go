@@ -19,6 +19,7 @@ const (
 
 const (
 	NoTimeLimit   = time.Duration(math.MaxInt64)
+	earliestTime  = time.Duration(math.MinInt64)
 	minimumTime   = time.Millisecond
 	maxMovesToGo  = 50
 	fewMovesLeft  = 30
@@ -68,7 +69,7 @@ func clockBudget(tc *TimeControl, phase int) budget {
 
 func incrementBudget(tc *TimeControl, phase int) budget {
 	b, share := clockBudget(tc, phase), tc.evenShare(phase)
-	b.soft = min(tc.softLimit(share+share/2), b.hard)
+	b.soft = min(tc.softLimit(saturatingAdd(share, share/2)), b.hard)
 	return b
 }
 
@@ -81,7 +82,7 @@ func (tc *TimeControl) softLimit(share time.Duration) time.Duration {
 }
 
 func afterOverhead(t, overhead time.Duration) time.Duration {
-	return max(t-overhead, minimumTime)
+	return max(saturatingSub(t, overhead), minimumTime)
 }
 
 func movesLeft(movesToGo, phase int) int {
@@ -93,4 +94,8 @@ func movesLeft(movesToGo, phase int) int {
 
 func saturatingAdd(a, b time.Duration) time.Duration {
 	return min(a, NoTimeLimit-b) + b
+}
+
+func saturatingSub(a, b time.Duration) time.Duration {
+	return max(a, earliestTime+b) - b
 }

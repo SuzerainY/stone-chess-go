@@ -404,19 +404,20 @@
 //     closer to flagging;
 //   - for a movetime, both limits are the movetime less the overhead.
 //
-// The arithmetic saturates instead of overflowing, so a huge clock or
-// increment still ends at two fifths of the clock. The increment, movestogo
-// and Move Overhead are never negative: uci validates them. Elapsed time is
-// counted from TimeControl.Start, the arrival of go, read through the clock
-// function given to NewSearcher, so tests drive time without sleeping. A
-// timed search starts a new depth only before half the soft limit has
-// passed, but searches a depth again whatever the soft limit says, and moves
-// at once after a completed depth when the root has one legal move, or when
-// the score is a mate for the side to move and the variation, played out on
-// the board, ends in checkmate at exactly that distance. Table cutoffs make
-// mate scores inexact, so only a mate the variation shows is trusted, and a
-// score of being mated never ends the search early: a longer search may find
-// a longer defence.
+// The arithmetic saturates at both ends instead of overflowing, so a huge
+// clock or increment still ends at two fifths of the clock, and the most
+// negative clock, less Move Overhead, still leaves its 1 ms. The increment,
+// movestogo and Move Overhead are never negative: uci validates them. Elapsed
+// time is counted from TimeControl.Start, the arrival of go, read through the
+// clock function given to NewSearcher, so tests drive time without sleeping. A
+// timed search starts a new depth only before half the soft limit has passed,
+// but searches a depth again whatever the soft limit says, and moves at once
+// after a completed depth when the root has one legal move, or when the score
+// is a mate for the side to move and the variation, played out on the board,
+// ends in checkmate at exactly that distance. Table cutoffs make mate scores
+// inexact, so only a mate the variation shows is trusted, and a score of being
+// mated never ends the search early: a longer search may find a longer
+// defence.
 //
 // Each Searcher owns a transposition table, sized in MB by NewSearcher and
 // ResizeHash: 16384 buckets of 64 bytes, one cache line, per MB, in one

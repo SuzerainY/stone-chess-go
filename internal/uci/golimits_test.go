@@ -3,10 +3,12 @@ package uci
 import (
 	"errors"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
@@ -106,6 +108,116 @@ func TestBadGoArgumentsAreRejected(t *testing.T) {
 	for _, tt := range tests {
 		if _, err := parseGo(strings.Fields(tt.args), chess.White); !errors.Is(err, tt.want) {
 			t.Errorf("go %s = %v, want %v", tt.args, err, tt.want)
+		}
+	}
+}
+
+const (
+	firstClockRead   = time.Millisecond
+	cappedDepth      = 3
+	hangingQueenFEN  = "4k3/8/3p4/4p3/3Q4/8/8/4K3 w - - 0 1"
+	oneLegalMoveFEN  = "7k/8/8/8/8/8/6q1/7K w - - 0 1"
+	negativeClock    = "wtime -50"
+	mostNegative     = "wtime -9223372036854"
+	mostPositive     = "wtime 9223372036854"
+	normalClock      = "wtime 60000"
+	positionCommand  = "position fen "
+	depthCapArgument = " depth 3"
+)
+
+func depthsSearched(lines []string) int {
+	depths := 0
+	for _, l := range lines {
+		if strings.HasPrefix(l, "info depth") {
+			depths++
+		}
+	}
+	return depths
+}
+
+func searchClock(t *testing.T, fen, clock string) []string {
+	t.Helper()
+	return searchWithClock(t, firstClockRead, positionCommand+fen, "go "+clock+depthCapArgument)
+}
+
+func TestANegativeOrEmptyClockSearchesOneDepthAndMoves(t *testing.T) {
+	for _, clock := range []string{
+		negativeClock, negativeClock + " winc 2000", negativeClock + " movestogo 10",
+		negativeClock + " winc 2000 movestogo 10", "wtime 0", "wtime 0 winc 2000", mostNegative,
+		mostNegative + " winc 2000", "wtime -9223372036854775808",
+	} {
+		got := searchClock(t, startFEN, clock)
+		if depthsSearched(got) != 1 || !slices.Contains(legalTexts(t, startFEN), bestmoveOf(t, got)) {
+			t.Errorf("go %s: output %q, want one depth and a legal move", clock, got)
+		}
+	}
+}
+
+func TestAClockSearchesDeeperWhenItHasTime(t *testing.T) {
+	clocks := []string{normalClock, normalClock + " btime -50", mostPositive, mostPositive + " winc 9223372036854"}
+	for _, clock := range clocks {
+		if got := searchClock(t, startFEN, clock); depthsSearched(got) != cappedDepth {
+			t.Errorf("go %s: output %q, want all %d depths", clock, got, cappedDepth)
+		}
+	}
+}
+
+func TestANegativeClockStillPlaysAMateInOne(t *testing.T) {
+	for _, clock := range []string{negativeClock, negativeClock + " winc 2000", mostNegative} {
+		if got := bestmoveOf(t, searchClock(t, mateInOneFEN, clock)); got != "a1a8" {
+			t.Errorf("go %s: bestmove %s, want the mate a1a8", clock, got)
+		}
+	}
+}
+
+func TestANegativeClockDoesNotLeaveTheQueenHanging(t *testing.T) {
+	for _, clock := range []string{negativeClock, negativeClock + " winc 2000", mostNegative} {
+		move := bestmoveOf(t, searchClock(t, hangingQueenFEN, clock))
+		if !strings.HasPrefix(move, "d4") || queenCanBeTaken(t, hangingQueenFEN, move) {
+			t.Errorf("go %s: bestmove %s leaves the queen to be taken", clock, move)
+		}
+	}
+}
+
+func queenCanBeTaken(t *testing.T, fen, move string) bool {
+	t.Helper()
+	p, err := board.ParseFEN(fen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var legal board.MoveList
+	p.GenerateLegal(&legal)
+	i := slices.IndexFunc(legal.Moves(), func(m chess.Move) bool { return m.String() == move })
+	if i < 0 {
+		t.Fatalf("%s is not legal in %s", move, fen)
+	}
+	m := legal.Moves()[i]
+	p.Make(m)
+	var replies board.MoveList
+	p.GenerateLegal(&replies)
+	return slices.ContainsFunc(replies.Moves(), func(r chess.Move) bool { return r.To() == m.To() })
+}
+
+func TestOneLegalMoveIsPlayedAfterOneDepthWhateverTheClock(t *testing.T) {
+	for _, clock := range []string{negativeClock, normalClock, mostNegative, mostPositive + " winc 9223372036854"} {
+		got := searchClock(t, oneLegalMoveFEN, clock)
+		if depthsSearched(got) != 1 || bestmoveOf(t, got) != "h1g2" {
+			t.Errorf("go %s: output %q, want h1g2 after one depth", clock, got)
+		}
+	}
+}
+
+func TestAMoveTimeAtEveryExtremeSearchesAsLongAsItGives(t *testing.T) {
+	tests := []struct {
+		moveTime string
+		depths   int
+	}{
+		{"-50", 1}, {"0", 1}, {"-9223372036854775808", 1}, {"9223372036854775807", cappedDepth},
+	}
+	for _, tt := range tests {
+		got := searchClock(t, startFEN, "movetime "+tt.moveTime)
+		if depthsSearched(got) != tt.depths || !slices.Contains(legalTexts(t, startFEN), bestmoveOf(t, got)) {
+			t.Errorf("go movetime %s: output %q, want %d depths and a legal move", tt.moveTime, got, tt.depths)
 		}
 	}
 }
