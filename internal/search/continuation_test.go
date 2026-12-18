@@ -130,6 +130,61 @@ func TestAQuietCutoffTeachesTheRowsOfBothMovesBefore(t *testing.T) {
 	}
 }
 
+func TestACutoffOnAPlayedLineTeachesAndScoresTheRowsOfThePliesBefore(t *testing.T) {
+	const depth, ply, firstReward = 3, 6, historyScale * 3 * 3
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	p := positionAfter(t, suiteFENs[0], "")
+	for i, uci := range []string{"e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5"} {
+		s.play(&p, legalMove(t, &p, uci), i)
+	}
+	capture, tried := legalMove(t, &p, "f3e5"), []chess.Move{legalMove(t, &p, "d2d3"), legalMove(t, &p, "b1c3")}
+	castling := legalMove(t, &p, "e1g1")
+	order := &moveOrder{}
+	for _, m := range append([]chess.Move{capture}, append(tried, castling)...) {
+		order.push(m, quietKey)
+	}
+	s.recordCutoff(&p, order, order.count-1, depth, ply)
+	reply, before := &s.cont.table[chess.BlackBishop][chess.C5], &s.cont.table[chess.WhiteBishop][chess.C4]
+	want := map[*int16]int16{
+		&reply[chess.WhiteKing][chess.H1]: firstReward, &before[chess.WhiteKing][chess.H1]: firstReward,
+		&reply[chess.WhitePawn][chess.D3]: -firstReward, &before[chess.WhitePawn][chess.D3]: -firstReward,
+		&reply[chess.WhiteKnight][chess.C3]: -firstReward, &before[chess.WhiteKnight][chess.C3]: -firstReward,
+	}
+	if got := countNonZero(&s.cont.table); got != len(want) {
+		t.Fatalf("the cutoff wrote %d entries, want the %d of the castling move and two quiet moves in two rows",
+			got, len(want))
+	}
+	for entry, value := range want {
+		if *entry != value {
+			t.Fatalf("an entry holds %d, want %d", *entry, value)
+		}
+	}
+	s.frames[ply].killers = killerPair{}
+	quiet := s.quietScorerAt(&p, ply)
+	if got := quiet.score(castling); got != 3*firstReward {
+		t.Fatalf("castling scores %d, want its history and both rows' %d each", got, firstReward)
+	}
+	if got := quiet.score(tried[0]); got != -3*firstReward {
+		t.Fatalf("d2d3 scores %d, want its history and both rows' %d each", got, -firstReward)
+	}
+}
+
+func countNonZero(table *contTable) int {
+	n := 0
+	for i := range table {
+		for j := range table[i] {
+			for k := range table[i][j] {
+				for _, e := range table[i][j][k] {
+					if e != 0 {
+						n++
+					}
+				}
+			}
+		}
+	}
+	return n
+}
+
 func TestContinuationEntriesStayWithinTheHistoryLimit(t *testing.T) {
 	var row contRow
 	for _, delta := range []int{maxHistoryDelta, -maxHistoryDelta} {
