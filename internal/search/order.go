@@ -61,10 +61,12 @@ func orderKey(p *board.Position, m chess.Move) int {
 type moveOrder struct {
 	entries [board.MaxMoves]uint64
 	count   int
+	stage   stage
+	hints   hints
 }
 
 func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move, quiet *quietScorer) {
-	o.count = len(moves)
+	o.count, o.stage = len(moves), doneStage
 	entries := o.entries[:len(moves)]
 	for i, m := range moves {
 		key := orderKey(p, m)
