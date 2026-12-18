@@ -26,10 +26,10 @@ The lessons quote Stone's real code, not generic examples, because the details a
 | 2 | [Mate, stalemate and draws](02-mate-stalemate-and-draws.md) | What is a position worth when the game is over? |
 | 3 | [Quiescence](03-quiescence.md) | Why can't we just evaluate at depth 0? |
 | 4 | [Static exchange evaluation](04-static-exchange-evaluation.md) | Does this capture lose material? |
-| 5 | Iterative deepening and the best line | Why search depth 1, 2, 3 instead of going straight to 10? |
-| 6 | Move ordering: captures | Which moves should we try first? |
-| 7 | Transposition table | What if we've already searched this position? |
-| 8 | Killers and history | How do we rank moves that capture nothing? |
+| 5 | [Iterative deepening and the best line](05-iterative-deepening-and-the-best-line.md) | Why search depth 1, 2, 3 instead of going straight to 10? |
+| 6 | [Move ordering: captures](06-move-ordering-captures.md) | Which moves should we try first? |
+| 7 | [Transposition table](07-transposition-table.md) | What if we've already searched this position? |
+| 8 | [Killers and history](08-killers-and-history.md) | How do we rank moves that capture nothing? |
 | 9 | Principal variation search | How cheaply can we prove the other moves are no better? |
 | 10 | Aspiration windows | Can we guess the score first? |
 | 11 | Reverse futility pruning | When is a position too good to need searching? |

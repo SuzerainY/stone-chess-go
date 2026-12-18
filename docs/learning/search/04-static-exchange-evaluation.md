@@ -288,4 +288,4 @@ After 1.Rxe5+ itself, Black's best is worth -604: the same as 1.Bxd7+, seen from
 2. Because the callers only need yes or no, and a yes-or-no answer can often be given early. The bishop-for-knight case was settled by the second test, without looking for a single attacker.
 3. Quiescence only judges the leaves, where a wrong answer costs a little accuracy in one line. In the main search, SEE pruning never skips a capture that gives check, so once the position is within the main search's depth, 1.Rxe5+ is tried like any other move. Nobody has measured how often pins fool SEE in quiescence. The roadmap's Phase 4 measured pins for the other caller, SEE pruning: a pinned defender was behind 14% of the captures it skipped wrongly on the bench positions at depth 8, and the rule was kept as it is.
 
-**Next:** lesson 5, iterative deepening and the best line: why Stone searches depth 1, then 2, then 3, instead of going straight to depth 10.
+**Next:** [lesson 5](05-iterative-deepening-and-the-best-line.md), iterative deepening and the best line: why Stone searches depth 1, then 2, then 3, instead of going straight to depth 10.
