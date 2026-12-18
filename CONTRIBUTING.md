@@ -317,6 +317,7 @@ A release happens only after these steps pass, in this order:
    It then builds the linux/amd64 and windows/amd64 binaries with `make release VERSION=vX.Y.Z` (`GOAMD64=v3`, with PGO from `cmd/stone/default.pgo`), and `scripts/ci/check-pgo.sh` checks that every binary was built with the profile. The version is pinned to the release tag because the candidate's tag is on the same commit. It publishes the binaries with a `SHA256SUMS` file, and uses the tag message, which names the embedded net, as the release notes. If a check fails, nothing is published: delete the tag, fix the problem, and tag again.
 7. **Deploy:** restart the Lichess bot on the new binary. Then watch the first games for errors.
 8. **Record the strength:** a `docs` PR adds the release's row to the release strength table in the [roadmap](docs/roadmap.md) (section 3), with the figures from its notes.
+9. **Update the website:** a stone-chess-web PR moves stonechess.com to the new release: the browser build that `/play` runs, and the status and results copy. Its build script refuses unless the native and wasm bench counts both equal the release's. The site's strength text copies the release notes' figures and wording unchanged: the estimated CCRL Blitz rating with its ±, and the wider ± allowing for the anchors' disagreement where the notes give one. The release is already published by then, so if this step fails, for example because the wasm bench differs from the native one, the site stays on the previous release and the fix ships in a patch release.
 
 If any step fails, the freeze ends: fix the problem on `main`, then start again from step 2 with the next candidate, `-rc.2`.
 
@@ -340,6 +341,8 @@ The release notes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ```
 
 Write it from `git log vPREV..HEAD --oneline`, grouped by type: `feat` goes under Added; `tune`, `net` and `perf` under Changed; `fix` under Fixed. Leave out `docs`, `ci`, `chore`, `test` and `tools` unless users would notice the change.
+
+A release that renames a UCI option, or changes what `Hash`, `Move Overhead`, `go nodes`, `go movetime` or `go depth N nodes M` do, says so under Changed: the website's `/play` depends on them, and would otherwise break without an error.
 
 ---
 
