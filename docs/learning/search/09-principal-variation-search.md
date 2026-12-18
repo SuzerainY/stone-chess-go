@@ -24,7 +24,7 @@ A window one point wide is a **zero window**, also called a null window. A searc
 Two kinds of node follow from this, told apart by the window alone:
 
 - a **PV node** has a window wider than one point. The root is one. So is the first child of a PV node, and so is any move searched again with the node's window. PV nodes lie along the line the search expects to be best, the principal variation of [lesson 5](05-iterative-deepening-and-the-best-line.md).
-- a **zero-window node** has beta = alpha + 1. In a one-off count, not kept in the repository, Stone's search of the starting position to depth 10 visited 173 main-search nodes with a wide window and 33,425 with a zero window.
+- a **zero-window node** has beta = alpha + 1. In a one-off count, not kept in the repository, Stone's search of the starting position to depth 10, all ten iterations together, visited 173 main-search nodes below the root with a wide window and 33,425 with a zero window.
 
 At a zero-window node, the scout's window is the node's own window, so step 3 never happens there. A yes is already a cutoff.
 
