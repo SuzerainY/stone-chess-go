@@ -56,7 +56,7 @@ func draftRound(r Recipe, opening *firstPlies, first uint64, count, workers int)
 }
 
 func (a *analyst) draft(r Recipe, opening *firstPlies, number uint64) draft {
-	source := draftSource(r.Seed, number)
+	source := chess.NumberedSplitMix(r.Seed, number)
 	p := board.StartPosition()
 	moves := make([]chess.Move, drawFrom(&source, lineLengths))
 	for i := range moves {

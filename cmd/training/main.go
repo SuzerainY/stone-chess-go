@@ -14,11 +14,14 @@ type command struct {
 	run  func(args []string, stdout, stderr io.Writer) error
 }
 
-var errUsage = errors.New("usage: training book|book-check [arguments]")
+var errUsage = errors.New("usage: training book|book-check|games|games-summary|games-pgn [arguments]")
 
 var commands = []command{
 	{"book", makeBook},
 	{"book-check", checkBook},
+	{"games", playGames},
+	{"games-summary", summariseGames},
+	{"games-pgn", writeGamesPGN},
 }
 
 func main() {

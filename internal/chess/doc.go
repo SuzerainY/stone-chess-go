@@ -3,6 +3,11 @@
 // shifted in, moves, the attack tables of every piece, and SplitMix, the
 // splitmix64 generator behind every table built from a fixed seed.
 //
+// NumberedSplitMix gives item n of a run its own stream, a pure function of
+// the run's seed and n, so items can be made in any order and by any number
+// of workers. Below maps one output onto 0 to n-1 by the high half of a
+// 128-bit product, which is as even as a modulo and needs no division.
+//
 // Squares are numbered rank by rank from a1 = 0 to h8 = 63, so bit n of a
 // Bitboard is square n, the file is the low three bits and the rank the next
 // three. White is 0 and Black is 1, so tables indexed by colour have two

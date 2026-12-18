@@ -1,5 +1,7 @@
 package chess
 
+import "math/bits"
+
 type SplitMix uint64
 
 const (
@@ -14,4 +16,15 @@ func (s *SplitMix) Next() uint64 {
 	z = (z ^ z>>30) * splitMixMultiply1
 	z = (z ^ z>>27) * splitMixMultiply2
 	return z ^ z>>31
+}
+
+func NumberedSplitMix(seed, number uint64) SplitMix {
+	seeds := SplitMix(seed)
+	numbered := SplitMix(seeds.Next() + number)
+	return SplitMix(numbered.Next())
+}
+
+func (s *SplitMix) Below(n int) int {
+	index, _ := bits.Mul64(s.Next(), uint64(n))
+	return int(index)
 }
