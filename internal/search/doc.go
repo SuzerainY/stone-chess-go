@@ -178,9 +178,9 @@
 // profile-guided inlining budget, so it would add a call at every node. The
 // second search, which also counts itself, is a helper, and so is the
 // full-depth search that checks a reduction: each runs at a small share of
-// the nodes. Adding a stage of moves is a helper too, restock, called only
-// when a stage runs out, and so is childDepth, which gives each move its
-// depth.
+// the nodes. Picking the next move is a helper too, pick, which calls
+// restock only when a stage runs out, and so is childDepth, which gives each
+// move its depth.
 //
 // From depth 5 a depth starts with an aspiration window, the last completed
 // depth's score ± 30, instead of the full window: a narrower window cuts off

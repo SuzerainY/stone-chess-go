@@ -40,8 +40,8 @@ func picked(s *Searcher, p *board.Position, tableMove, pv chess.Move) []chess.Mo
 	order.begin(tableMove, pv)
 	rules := skipNothing
 	var got []chess.Move
-	for i := 0; order.has(i) || s.restock(p, order, 1, pickerPly, &rules); i++ {
-		got = append(got, order.next(i))
+	for i := 0; s.pick(p, order, i, 1, pickerPly, &rules); i++ {
+		got = append(got, order.searched(i))
 	}
 	return got
 }
