@@ -8,8 +8,8 @@ func TestBishopPairNeedsBishopsOnBothColours(t *testing.T) {
 		fen    string
 		mg, eg int
 	}{
-		{"White's pair", "4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1", bishopPairMG, bishopPairEG},
-		{"Black's pair", "2b1kb2/8/8/8/8/8/8/4K3 w - - 0 1", -bishopPairMG, -bishopPairEG},
+		{"White's pair", "4k3/8/8/8/8/8/8/2B1KB2 w - - 0 1", weights[bishopPairMG], weights[bishopPairEG]},
+		{"Black's pair", "2b1kb2/8/8/8/8/8/8/4K3 w - - 0 1", -weights[bishopPairMG], -weights[bishopPairEG]},
 		{"both pairs cancel", "2b1kb2/8/8/8/8/8/8/2B1KB2 w - - 0 1", 0, 0},
 		{"two bishops on one colour", "4k3/8/8/8/8/4B3/8/2B1K3 w - - 0 1", 0, 0},
 		{"one bishop each", "2b1k3/8/8/8/8/8/8/2B1K3 w - - 0 1", 0, 0},

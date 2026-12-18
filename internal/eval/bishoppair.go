@@ -5,17 +5,12 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
-const (
-	bishopPairMG = 30
-	bishopPairEG = 50
-)
-
 func bishopPairs(p *board.Position) (int, int) {
 	pairs := 0
 	for c := range chess.Color(chess.NumColors) {
 		pairs += whiteSign[c] * indicator(onBothColours(p.Pieces(chess.NewPiece(c, chess.Bishop))))
 	}
-	return bishopPairMG * pairs, bishopPairEG * pairs
+	return weights[bishopPairMG] * pairs, weights[bishopPairEG] * pairs
 }
 
 func onBothColours(b chess.Bitboard) bool {

@@ -5,8 +5,6 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
-const tempoMG = 10
-
 func Evaluate(p *board.Position) int {
 	pieces := tables.sum(p, chess.WhitePawn, chess.WhiteKing)
 	ph := gamePhase(pieces)
@@ -26,5 +24,5 @@ func whiteScore(p *board.Position, pieces sums, ph int) int {
 }
 
 func tempo(ph int) int {
-	return tempoMG * ph / MaxPhase
+	return weights[tempoMG] * ph / MaxPhase
 }

@@ -49,7 +49,7 @@ func TestPhaseCountsMinorsRooksAndQueensUpToTheCap(t *testing.T) {
 }
 
 func TestTempoIsTaperedAndTruncated(t *testing.T) {
-	tests := []struct{ phase, want int }{{MaxPhase, tempoMG}, {0, 0}, {4, 1}, {12, tempoMG / 2}}
+	tests := []struct{ phase, want int }{{MaxPhase, weights[tempoMG]}, {0, 0}, {4, 1}, {12, weights[tempoMG] / 2}}
 	for _, tt := range tests {
 		if got := tempo(tt.phase); got != tt.want {
 			t.Fatalf("tempo(%d) = %d, want %d", tt.phase, got, tt.want)

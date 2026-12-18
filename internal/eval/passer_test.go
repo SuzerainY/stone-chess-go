@@ -1,23 +1,24 @@
 package eval
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
 func TestPasserValuesFollowTheTriangularFormulaByRank(t *testing.T) {
-	want := [][5]int{
-		{0, 10, 0, 0, 0},
-		{4, 16, 1, 3, 0},
-		{12, 28, 3, 9, 4},
-		{24, 46, 6, 18, 8},
-		{40, 70, 10, 30, 12},
-		{60, 100, 15, 45, 16},
+	want := [][6]int{
+		{0, 10, 0, 0, 0, 0},
+		{4, 16, 1, 3, 0, 0},
+		{12, 28, 3, 9, 8, 4},
+		{24, 46, 6, 18, 16, 8},
+		{40, 70, 10, 30, 24, 12},
+		{60, 100, 15, 45, 32, 16},
 	}
 	for i, w := range want {
 		e := passers[chess.NewSquare(chess.FileE, chess.Rank2+chess.Rank(i))]
-		if got := [...]int{e.mg, e.eg, e.freeMG, e.freeEG, e.kingSlope}; got != w {
+		if got := [...]int{e.mg, e.eg, e.freeMG, e.freeEG, e.enemyKing, e.ownKing}; got != w {
 			t.Fatalf("relative rank %d: values %v, want %v", i+2, got, w)
 		}
 	}
@@ -75,6 +76,57 @@ func TestPassedPawnEndgameTermRewardsAFreeStopSquareAndTheKingRace(t *testing.T)
 			}
 		})
 	}
+}
+
+func TestAPasserGainsAsTheEnemyKingGoesFartherAndLosesAsItsOwnKingGoesFarther(t *testing.T) {
+	tests := []struct {
+		name         string
+		nearestFirst []string
+		ordered      func([]int) bool
+	}{
+		{"the enemy king", []string{
+			"8/8/6k1/4P3/8/8/8/7K w - - 0 1",
+			"8/8/7k/4P3/8/8/8/7K w - - 0 1",
+			"8/8/8/4P3/8/8/k7/7K w - - 0 1",
+			"8/8/8/4P3/8/8/8/k6K w - - 0 1",
+		}, strictlyAscending},
+		{"its own king", []string{
+			"k7/8/8/3KP3/8/8/8/8 w - - 0 1",
+			"k7/8/8/4P3/2K5/8/8/8 w - - 0 1",
+			"k7/8/8/4P3/8/1K6/8/8 w - - 0 1",
+			"k7/8/8/4P3/8/8/K7/8 w - - 0 1",
+			"k7/8/8/4P3/8/8/8/K7 w - - 0 1",
+		}, strictlyDescending},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, c := range []chess.Color{chess.White, chess.Black} {
+				if values := passerEndgameValues(t, tt.nearestFirst, c); !tt.ordered(values) {
+					t.Fatalf("colour %v: the passer's endgame values, king nearest first, are %v", c, values)
+				}
+			}
+		})
+	}
+}
+
+func strictlyAscending(values []int) bool {
+	reversed := slices.Clone(values)
+	slices.Reverse(reversed)
+	return strictlyDescending(reversed)
+}
+
+func passerEndgameValues(t *testing.T, whiteFENs []string, c chess.Color) []int {
+	t.Helper()
+	values := make([]int, len(whiteFENs))
+	for i, fen := range whiteFENs {
+		if c == chess.Black {
+			fen = mirroredFEN(fen)
+		}
+		p := mustParse(t, fen)
+		_, eg := passedPawns(&p)
+		values[i] = eg * whiteSign[c]
+	}
+	return values
 }
 
 func TestPassedPawnTermIsNegatedForTheMirroredPosition(t *testing.T) {

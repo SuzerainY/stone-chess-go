@@ -30,20 +30,32 @@
 // square is the square in front; it is free when empty and not adjacent to
 // the enemy king. With a the relative rank less 2 and A = a(a+1)/2, a passer
 // scores 4A in the middlegame and 10 + 6A in the endgame, a free one A and 3A
-// more, and from the fourth rank 4(rank - 3) times 2 min(dE, 5) - min(dO, 5)
+// more, and from the fourth rank (rank - 3) times 8 min(dE, 5) - 4 min(dO, 5)
 // in the endgame, where dE and dO are the enemy and own kings' king-move
-// distances to the stop square. The values come from that formula, not from
-// tuning, and Phase 5's Texel tuning re-fits them. Each side's pawns are seen
-// from White's side of the board, Black's by a byte swap, so one table by
-// square and fills toward the first rank serve both colours.
+// distances to the stop square, and the rank is counted from the pawn's own
+// side. The values come from that formula, not from tuning, and Phase 5's
+// Texel tuning re-fits them. Each side's pawns are seen from White's side of
+// the board, Black's by a byte swap, so one table by square and fills toward
+// the first rank serve both colours.
+//
+// Every value the evaluation adds is one entry of the weights table, indexed
+// by a named weight, so a tuner can read and rewrite them all in one place;
+// each term multiplies its weight by a feature of the position, and a product
+// of two values is split into two weights. The drawish margin reads the
+// bishop's endgame value, so it follows the material. Rules stay named
+// constants outside the table: ranks, caps, phase weights, the drawish
+// divisor, and the mop-up's values, because the mop-up fires only against a
+// bare king, where every position is a win, so a fit would only inflate them.
+// The sentinel weight noWeight is always zero and gives the king's material.
 //
 // The piece-square tables hold material and placement together, indexed by
 // piece and square, with each piece's phase weight beside them. They are
 // built once by newPieceSquareTables from a function giving White's values
 // for a piece type on a square; each placement rule is a small function of
-// file, rank, distance from the centre and knight mobility. Black's entries
-// are White's on the rank-mirrored square, negated, so one loop over the
-// piece bitboards sums White's view and the phase with no branch on colour.
+// file, rank, distance from the centre and the number of squares a knight
+// reaches. Black's entries are White's on the rank-mirrored square, negated,
+// so one loop over the piece bitboards sums White's view and the phase with
+// no branch on colour.
 // The kings are summed separately so the mop-up can leave them out.
 //
 // Phase gives the same game phase, 0 to MaxPhase, for time management to

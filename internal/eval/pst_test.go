@@ -52,7 +52,7 @@ func TestPieceSquareAddsMaterialToPlacement(t *testing.T) {
 	for pt := range chess.NoPieceType {
 		mg, eg := pieceSquare(pt, chess.E4)
 		placementMG, placementEG := placements[pt](chess.E4)
-		if mg != materialMG[pt]+placementMG || eg != materialEG[pt]+placementEG {
+		if mg != weights[materialMG[pt]]+placementMG || eg != weights[materialEG[pt]]+placementEG {
 			t.Fatalf("%v on e4 = %d, %d, not material plus placement", pt, mg, eg)
 		}
 	}
@@ -107,8 +107,8 @@ func TestKnightsAreWorstInTheCorner(t *testing.T) {
 
 func TestBishopsOnALongDiagonalGainInTheMiddlegameOnly(t *testing.T) {
 	onDiagonal, offDiagonal := chess.C3, chess.D3
-	if got := gain(middlegameAt(chess.Bishop, onDiagonal, offDiagonal)); got != longDiagonalMG {
-		t.Fatalf("a bishop on the long diagonal gains %d in the middlegame, want %d", got, longDiagonalMG)
+	if got := gain(middlegameAt(chess.Bishop, onDiagonal, offDiagonal)); got != weights[longDiagonalMG] {
+		t.Fatalf("a bishop on the long diagonal gains %d in the middlegame, want %d", got, weights[longDiagonalMG])
 	}
 	if got := gain(endgameAt(chess.Bishop, onDiagonal, offDiagonal)); got != 0 {
 		t.Fatalf("a bishop on the long diagonal gains %d in the endgame, want 0", got)
@@ -125,8 +125,8 @@ func TestLongDiagonalsAreTheTwoCornerToCornerDiagonals(t *testing.T) {
 }
 
 func TestRooksGainOnTheSeventhRankAndOnCentralFiles(t *testing.T) {
-	if gain(middlegameAt(chess.Rook, chess.A7, chess.A6)) != rookSeventhMG ||
-		gain(endgameAt(chess.Rook, chess.A7, chess.A6)) != rookSeventhEG {
+	if gain(middlegameAt(chess.Rook, chess.A7, chess.A6)) != weights[rookSeventhMG] ||
+		gain(endgameAt(chess.Rook, chess.A7, chess.A6)) != weights[rookSeventhEG] {
 		t.Fatal("a rook on the seventh rank does not gain the seventh-rank bonus")
 	}
 	if !strictlyDescending(middlegameAt(chess.Rook, chess.D1, chess.C1, chess.A1)) {
@@ -139,8 +139,8 @@ func TestKingsShelterInTheMiddlegameAndCentraliseInTheEndgame(t *testing.T) {
 		!strictlyDescending(middlegameAt(chess.King, chess.B1, chess.D1)) {
 		t.Fatal("a middlegame king is not safer on b1 or g1 than in the centre")
 	}
-	if got := gain(middlegameAt(chess.King, chess.G1, chess.G2)); got != kingAdvanceMG {
-		t.Fatalf("a middlegame king loses %d per rank, want %d", got, kingAdvanceMG)
+	if got := gain(middlegameAt(chess.King, chess.G1, chess.G2)); got != weights[kingAdvanceMG] {
+		t.Fatalf("a middlegame king loses %d per rank, want %d", got, weights[kingAdvanceMG])
 	}
 	if !strictlyDescending(endgameAt(chess.King, chess.E4, chess.E1, chess.A1)) {
 		t.Fatal("an endgame king does not prefer the centre")
