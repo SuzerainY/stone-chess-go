@@ -177,7 +177,7 @@ It checks three rules, in this order.
 
 **The fifty-move rule.** The **halfmove clock** counts the plies since the last capture or pawn move. At `FiftyMovePlies`, which is 100, the game is a draw, unless the side to move is checkmated. Checkmate ends the game at once, so a mate given on the hundredth ply still wins.
 
-**Insufficient material** (`insufficientMaterial`): besides the kings, a single knight, or only bishops all on squares of one colour. Two knights against a bare king are *not* a draw here: mate is impossible to force, but it can still happen.
+**Insufficient material** (`insufficientMaterial`): besides the kings, nothing, a single knight, or only bishops all on squares of one colour. Two knights against a bare king are *not* a draw here: mate is impossible to force, but it can still happen.
 
 **Repetition** (`repetition`), [draw.go:42-56](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/board/draw.go#L42-L56):
 
@@ -205,6 +205,8 @@ To compare positions quickly, each one has a **hash**, or key: a 64-bit number c
 - It reaches back no further than the halfmove clock, because a capture or pawn move can never be undone, so nothing before it can come back.
 - If the earlier occurrence lies inside the search tree, `back < ply`, the position is a draw at once. That is a **twofold** repetition.
 - If it lies at the root or before it, in the game itself, it is history, and two such occurrences are needed. That is the real **threefold** rule.
+
+A Go detail: the keys are kept in a ring of 256 entries, indexed by a `uint8`. Arithmetic on a `uint8` wraps around at 256, so `head-uint8(back)` always lands inside the ring, with no check needed.
 
 Why is twofold enough inside the tree? If a line returns to a position, the side that wanted to avoid a draw had its chance the first time, and every choice it had then is still there. In a search with no clock, deviating later is no better than deviating now, so the cycle may as well go on for ever: a draw.
 
@@ -251,7 +253,7 @@ At depth 4 White thinks it is lost, and its best move is a queen retreat. At dep
 
 ### The root never asks
 
-`root` doesn't call `enter` or `terminal`, and so never asks `IsDraw`. Even in a position that is already drawn by rule, Stone always returns a legal move, which is what a GUI needs. Every move from that root then scores as a draw.
+`root` doesn't call `enter` or `terminal`, and so never asks `IsDraw`. Even in a position that is already drawn by rule, Stone always returns a legal move, which is what a GUI needs. Each move is then searched as usual, and its own node asks `IsDraw`. In the fifty-move example of section 6, no move is a capture or a pawn move, so none resets the clock, and every move scores as a draw.
 
 ## 5. What to ignore for now
 
@@ -264,7 +266,7 @@ At depth 4 White thinks it is lost, and its best move is a queen retreat. At dep
 
 ## 6. Try it
 
-Build Stone from the repository root, as in [AGENTS.md](../../../AGENTS.md): `go build -o stone ./cmd/stone` (`stone.exe` on Windows), then start `./stone`. Type each command, and `quit` only at the end, because it stops a running search.
+Build Stone from the repository root, as in [AGENTS.md](../../../AGENTS.md): `go build -o stone ./cmd/stone` (`stone.exe` on Windows), then start `./stone`. Type each command, and `quit` only at the end, because it stops a running search. Type `ucinewgame` before each new `position`: Stone keeps its transposition table and move history from one search to the next, so without it the node counts can differ from those shown. The `nps` and `time` figures depend on the machine.
 
 **A mate in 1, and being mated.**
 

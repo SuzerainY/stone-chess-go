@@ -126,7 +126,7 @@ func exchangeHolds(p *board.Position, m chess.Move, balance int) bool {
 Two new terms:
 
 - A **bitboard** is a 64-bit number with one bit per square. `occ` is the bitboard of occupied squares.
-- **Lifting** a piece means clearing its bit from `occ`. `AttackersTo(to, occ)` then finds the attackers as if that piece were gone, and so it finds the x-ray attackers behind it. The `& occ` drops the pieces already used up.
+- **Lifting** a piece means clearing its bit from `occ`, with Go's and-not operator: `occ &^= sq.Bitboard()` clears every bit of `occ` that is set in `sq.Bitboard()`. `AttackersTo(to, occ)` then finds the attackers as if that piece were gone, and so it finds the x-ray attackers behind it. The `& occ` drops the pieces already used up.
 
 The loop, step by step:
 
@@ -153,7 +153,7 @@ func leastValuableAttacker(p *board.Position, ours chess.Bitboard, side chess.Co
 }
 ```
 
-It tries pawns, then knights, bishops, rooks and queens, and the king last.
+It tries pawns, then knights, bishops, rooks and queens, and the king last. `range chess.King` counts from 0 up to one below `King`, and the piece types are numbered in that order, so the loop covers pawn to queen. Among pieces of one type, `LSB` (least significant bit) picks the lowest square.
 
 ### 1.Rxd5, traced
 
@@ -195,7 +195,7 @@ SEE is fast because it ignores almost everything except the one square.
 - **A pawn that recaptures on the last rank** is counted as a pawn, not as the queen it becomes.
 - **Everything else on the board:** checks, mate threats, overloaded defenders, pieces left hanging elsewhere.
 
-That is acceptable where SEE is used: as a cheap filter at the leaves, where a wrong answer costs a little accuracy, not a lost game. The main search still plays out every capture at its full nodes. The pinned knight costs Stone nothing once the position is within its depth.
+That is acceptable where SEE is used: as a cheap filter near the leaves, where a wrong answer costs a little accuracy, not a lost game. Quiescence drops every capture SEE wrongly calls losing. The main search skips one only through SEE pruning (section 5), at nodes with at most 4 plies left, and never a capture that gives check, so it always searches 1.Rxe5+. The pinned knight costs Stone nothing once the position is within its depth.
 
 A test, [TestSEEAgreesWithAnExchangeMinimaxOnRandomPositions](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/see_test.go#L137), checks SEE against a slow exchange minimax, like the table in section 1, on positions from random games. That reference shares SEE's blind spots, so it checks the arithmetic, not the chess.
 
@@ -238,7 +238,7 @@ go test ./internal/search -run "TestSEE" -v
 PASS
 ```
 
-SEE only filters the leaves; the main search still tries every move. Ask Stone about the pinned-knight position:
+At the root, Stone searches every move, whatever SEE says. Ask Stone about the pinned-knight position, starting it as in [lesson 3](03-quiescence.md#6-try-it):
 
 ```
 position fen 4k3/3n4/8/1B2p3/8/8/8/4RK2 w - - 0 1
@@ -286,6 +286,6 @@ After 1.Rxe5+ itself, Black's best is worth -604: the same as 1.Bxd7+, seen from
 
 1. Without the bishop, the king recaptures: 100 − 500 = **−400**. With a bishop on c4, the bishop guards f7, so the king may not recapture, and White keeps the pawn: **+100**. Both cases are in the test table.
 2. Because the callers only need yes or no, and a yes-or-no answer can often be given early. The bishop-for-knight case was settled by the second test, without looking for a single attacker.
-3. Quiescence only judges the leaves. A capture with check that SEE misjudges is still searched wherever the main search reaches it, and pins like this are rare among all captures. The roadmap's Phase 4 records the measured cost: a pinned defender was behind 14% of the captures that SEE pruning skipped wrongly on the bench positions at depth 8, and the rule was kept.
+3. Quiescence only judges the leaves. A capture with check that SEE misjudges is still searched wherever the main search reaches it, and pins like this are rare among all captures. The roadmap's Phase 4 measured pins for the other caller, SEE pruning: a pinned defender was behind 14% of the captures it skipped wrongly on the bench positions at depth 8, and the rule was kept as it is.
 
 **Next:** lesson 5, iterative deepening and the best line: why Stone searches depth 1, then 2, then 3, instead of going straight to depth 10.

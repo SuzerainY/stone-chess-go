@@ -215,7 +215,7 @@ Compare it with plain alpha-beta in lesson 1. It is the same skeleton: make, neg
 - `best` starts at the stand-pat score, or at `-Infinity` in check.
 - Its own child is `quiesce`, never `negamax`.
 
-Does it always end? Every capture removes a piece, and every promotion uses up a pawn, so the captures run out. A check evasion can be a quiet move, but it is followed by the other side's captures only. And `MaxPly` still stops everything at 128 plies.
+Does it always end? Every capture removes a piece, and every promotion uses up a pawn, so the captures run out. A check evasion can be a quiet move, and it is followed by the other side's captures only, unless the evasion gives check in turn. A series of such cross-checks can't go on for ever either: it repeats a position, a draw by the rules of lesson 2, or reaches `MaxPly`, which stops everything at 128 plies.
 
 ### What to ignore for now
 
@@ -267,7 +267,7 @@ From a player's point of view, this is the price of the design: quiescence settl
 
 ## 6. Try it
 
-Build Stone from the repository root, as in [AGENTS.md](../../../AGENTS.md): `go build -o stone ./cmd/stone` (`stone.exe` on Windows), then start `./stone`. Type each command, and `quit` only at the end.
+Build Stone from the repository root, as in [AGENTS.md](../../../AGENTS.md): `go build -o stone ./cmd/stone` (`stone.exe` on Windows), then start `./stone`. Type each command, and `quit` only at the end. Type `ucinewgame` before each new `position`: Stone keeps its transposition table and move history from one search to the next, so without it the node counts can differ from those shown. The `nps` and `time` figures depend on the machine.
 
 Run the three positions above: the defended pawn with `go depth 1`, the knight fork with check with `go depth 1`, and the fork beyond the horizon with `go depth 3`. The outputs are shown in each section. Then play the fork out and watch quiescence finish it:
 
