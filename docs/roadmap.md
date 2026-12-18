@@ -350,7 +350,11 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
     - Its NPS cost is measured and reported, and so is, in the data-generation tool, the cost of clearing it before every labelled move.
   - **A tuned HCE, finished before any position is labelled,** because the first net learns from its scores. It has three weeks from a working Texel tuner, and closes on that date with whatever has passed. Each term has one attempt, and no term is added to the list. It stops there because each later net relabels the data: as long as the WDL comes from real game results, the first teacher's strength sets only the first net's start. Stormphrax trained its nets from random weights and Akimbo from material values. The order:
     1. While the tuner is being built: every weight moved into one table with the bench count unchanged. The mop-up's values stay outside the table and the fit: it fires only against a bare king, where every label is a win, so a fit would only inflate them. Null-move verification (Phase 4, with LMP) is considered here too. The label audit waits for the tuner's games.
-    2. A Texel fit of the existing terms.
+    2. A Texel fit of the existing terms. Placement is fitted square by square, about 736 values, starting from the tables today's rules build, because rules can't say that a knight on f3 differs from one on c3:
+       - The fit is pulled toward the starting tables, not toward zero, with a strength chosen on the held-out games, so squares a piece rarely stands on keep their rule values.
+       - After every step each table's average moves into that piece's material, which can't otherwise be told apart from it, and the king's tables are centred, because the king has no material.
+       - No left-right symmetry is forced: kingside and queenside differ once the kings castle. Whole-position chess-truth tests, run for both castling sides, replace the mirrored-files test.
+       - The same PR first fits the rule weights, and the per-square fit ships only if its held-out loss is lower. It is still one STC and one attempt.
     3. Mobility.
     4. King safety, which reads mobility's attack sets. If mobility fails, king safety is still tested, and carries the cost of those sets itself.
     5. Isolated, doubled and backward pawns, and rooks on open and half-open files: two changes, in the order the audit suggests.
