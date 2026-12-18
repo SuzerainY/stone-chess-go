@@ -10,9 +10,10 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
-func noQuietScorer() *quietScorer {
+func noQuietScorer(p *board.Position) *quietScorer {
 	var none historyTable
-	return &quietScorer{history: &none[chess.White]}
+	var zero contRow
+	return &quietScorer{history: &none[chess.White], before: [contPlies]*contRow{&zero, &zero}, pieces: p}
 }
 
 func orderedWith(p *board.Position, moves []chess.Move, quiet *quietScorer) []chess.Move {
@@ -43,7 +44,7 @@ func TestOnlyQuietMovesHaveTheQuietKey(t *testing.T) {
 func TestKillersOrderAfterQuietQueenPromotionsAndBeforeOtherQuietMoves(t *testing.T) {
 	p := positionAfter(t, orderFENs[0], "")
 	quiets := quietMoves(&p)
-	quiet := noQuietScorer()
+	quiet := noQuietScorer(&p)
 	quiet.killers = killerPair{quiets[len(quiets)-1], quiets[len(quiets)-2]}
 	got := orderedWith(&p, legalMoves(&p), quiet)
 	first, second := slices.Index(got, quiet.killers[0]), slices.Index(got, quiet.killers[1])
@@ -60,7 +61,7 @@ func TestKillersOrderAfterQuietQueenPromotionsAndBeforeOtherQuietMoves(t *testin
 
 func TestOtherQuietMovesOrderByHistoryHighestFirst(t *testing.T) {
 	p := positionAfter(t, suiteFENs[1], "")
-	quiet := noQuietScorer()
+	quiet := noQuietScorer(&p)
 	quiets := quietMoves(&p)
 	for i, m := range quiets {
 		quiet.history[butterfly(m)] = int32((i*7919)%201 - 100)
@@ -81,9 +82,9 @@ func TestOtherQuietMovesOrderByHistoryHighestFirst(t *testing.T) {
 func TestAKillerThatCapturesHereOrdersAsACapture(t *testing.T) {
 	p := positionAfter(t, orderFENs[0], "")
 	plain := chess.NewMove(chess.E4, chess.F6, chess.Normal)
-	quiet := noQuietScorer()
+	quiet := noQuietScorer(&p)
 	quiet.killers = killerPair{plain, noMove}
-	want := orderedWith(&p, legalMoves(&p), noQuietScorer())
+	want := orderedWith(&p, legalMoves(&p), noQuietScorer(&p))
 	if got := orderedWith(&p, legalMoves(&p), quiet); !slices.Equal(got, want) {
 		t.Fatalf("a capturing killer %v changed the order to %v, want %v", plain, got, want)
 	}
@@ -166,7 +167,7 @@ func cutoffOrder(t *testing.T, p *board.Position) (*moveOrder, int) {
 	t.Helper()
 	const quietsBefore = 2
 	order := &moveOrder{}
-	order.fill(p, legalMoves(p), noMove, noMove, noQuietScorer())
+	order.fill(p, legalMoves(p), noMove, noMove, noQuietScorer(p))
 	quiets := 0
 	for i := range order.count {
 		if !isQuiet(p, order.next(i)) {
@@ -207,13 +208,13 @@ func TestACaptureCutoffTeachesNothing(t *testing.T) {
 	p := positionAfter(t, suiteFENs[1], "")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	order := &moveOrder{}
-	order.fill(&p, legalMoves(&p), noMove, noMove, noQuietScorer())
+	order.fill(&p, legalMoves(&p), noMove, noMove, noQuietScorer(&p))
 	if m := order.next(0); isQuiet(&p, m) {
 		t.Fatalf("the first move %v is quiet, want a capture", m)
 	}
 	s.recordCutoff(&p, order, 0, 6, 3)
-	if holdsKillers(s) || s.history != (historyTable{}) {
-		t.Fatal("a capture's cutoff changed the killers or the history")
+	if holdsKillers(s) || s.history != (historyTable{}) || s.cont.table != (contTable{}) {
+		t.Fatal("a capture's cutoff changed the killers, the history or the continuation rows")
 	}
 }
 

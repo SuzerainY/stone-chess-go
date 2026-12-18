@@ -3,7 +3,8 @@
 // board.Position, scored by eval.Evaluate.
 //
 // A Searcher is built once and reused. It holds one move list to generate
-// into, the root's own move list, a frame for every ply, the history table, the
+// into, the root's own move list, a frame for every ply, the history and
+// continuation tables, the
 // principal-variation tables and the transposition table, so a search allocates
 // nothing. Search makes and unmakes moves in the caller's position and leaves it
 // exactly as it was. It
@@ -154,6 +155,26 @@
 // Killers are cleared when a search starts, because a ply's killers in the
 // last search belong to positions two plies away; the history is kept
 // through a game and cleared by NewGame.
+//
+// Continuation history adds two terms to a quiet move's score, of equal
+// weight with its history entry, so historyTerms is 3: the entries for its
+// piece and target square in the rows of the moves played one and two plies
+// before it. A row belongs to a moved piece and its target square, the piece
+// on the from square before the move, so a promotion is the pawn's and
+// castling, the king taking its rook, is the king's on the rook's square.
+// One table of 768 rows of 768 16-bit entries, 1.125 MiB, serves both plies:
+// the move one ply before is the other side's and the move two plies before
+// is the same side's, so the colours of the two pieces keep the plies apart.
+// Every move the search makes goes through play, and a null move through
+// pass, which point that ply's slot in played at the move's row, or at the
+// passing side's null row, before the move is made; a test fails if any other
+// function of the package makes a move. A slot holds a row to read and a row
+// to write, the same one for a played move. The slots no move has set, the
+// two before the root among them, read a row of zeros that is never written
+// and write to a row that is never read, so no lookup needs a guard. A quiet
+// cutoff rewards and penalises the two rows' entries by the same delta and
+// the same rule as the history entry, computed in int and stored in 16 bits,
+// which hold ±16384. NewGame clears the table and the null rows.
 //
 // A ply's frame holds what the node at that ply keeps while its children are
 // searched: its ordered moves, its killers, whether a null move reached it,
@@ -471,9 +492,9 @@
 //     entry with the lowest depth less 8 times its age, a vacant one first,
 //     and of equal ones the first.
 //
-// The table and the history are cleared only by NewGame, which uci calls on
-// ucinewgame and bench before each position, never between the moves of a
-// game.
+// The table, the history and the continuation history are cleared only by
+// NewGame, which uci calls on ucinewgame and bench before each position,
+// never between the moves of a game.
 //
 // MaxPly is 128 so that 100 plies of game history plus the deepest search
 // fit in board's history ring; a test checks the sum.

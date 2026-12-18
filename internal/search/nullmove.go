@@ -15,7 +15,7 @@ func (s *Searcher) nullMove(p *board.Position, depth, ply, alpha, beta int) (int
 	if !s.nullAllowed(p, depth, ply, alpha, beta) {
 		return 0, false
 	}
-	u := p.MakeNull()
+	u := s.pass(p, ply)
 	child := &s.frames[ply+1]
 	child.afterNull = true
 	score := -s.negamax(p, nullDepth(depth), ply+1, -beta, 1-beta, false)

@@ -84,7 +84,7 @@ func (s *Searcher) searchInOrder(
 	rules := s.skipRulesAt(depth, ply, alpha, beta)
 	for i := 0; s.pick(p, order, i, depth, ply, &rules); i++ {
 		m := order.searched(i)
-		u := p.Make(m)
+		u := s.play(p, m, ply)
 		scout := scoutBeta(i, alpha, beta)
 		reduced := s.childDepth(p, order, i, depth, ply, alpha, beta)
 		score := -s.negamax(p, reduced, ply+1, -scout, -alpha, m == pv)
@@ -153,10 +153,10 @@ func (s *Searcher) recordCutoff(p *board.Position, order *moveOrder, cut, depth,
 	}
 	s.frames[ply].killers.add(m)
 	delta := historyDelta(depth)
-	s.history.reward(p.Side(), m, delta)
+	s.rewardQuiet(p, m, ply, delta)
 	for i := range cut {
 		if tried := order.searched(i); isQuiet(p, tried) {
-			s.history.reward(p.Side(), tried, -delta)
+			s.rewardQuiet(p, tried, ply, -delta)
 		}
 	}
 }

@@ -45,6 +45,8 @@ type Searcher struct {
 	previous       previousPV
 	undo           [MaxPly]board.Undo
 	history        historyTable
+	played         [MaxPly + contPlies]rowLink
+	cont           continuation
 	cutoffs        Cutoffs
 	researches     Researches
 	reduced        Reductions
@@ -59,11 +61,15 @@ type Searcher struct {
 }
 
 func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {
-	return &Searcher{
+	s := &Searcher{
 		report: report, now: now, reductions: &lateMoveReductions,
 		futility: &reverseFutilityMargins, lateMoves: &lateMovesByDepth, losingCaptures: &losingCaptureFloors,
 		windows: &aspirationWindows, tt: newTable(hashMB),
 	}
+	for i := range s.played {
+		s.played[i] = s.cont.unplayed()
+	}
+	return s
 }
 
 func (s *Searcher) ResizeHash(mb int) {
@@ -73,6 +79,7 @@ func (s *Searcher) ResizeHash(mb int) {
 func (s *Searcher) NewGame() {
 	s.tt.clear()
 	s.history = historyTable{}
+	s.cont.forget()
 }
 
 func (s *Searcher) ClearStop() {
@@ -160,7 +167,7 @@ func (s *Searcher) provenMate(p *board.Position, score int) bool {
 
 func (s *Searcher) endsInMate(p *board.Position, line []chess.Move) bool {
 	for i, m := range line {
-		s.undo[i] = p.Make(m)
+		s.undo[i] = s.play(p, m, i)
 	}
 	p.GenerateLegal(&s.generated)
 	mated := s.generated.Len() == 0 && p.InCheck()

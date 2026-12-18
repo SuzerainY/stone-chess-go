@@ -50,9 +50,8 @@ func filledKey(t *testing.T, c *moveClassCase) int {
 	t.Helper()
 	p := positionAfter(t, c.fen, "")
 	m := legalMove(t, &p, c.move)
-	var history [butterflySize]int32
-	history[butterfly(m)] = c.history
-	quiet := quietScorer{history: &history}
+	quiet := noQuietScorer(&p)
+	quiet.history[butterfly(m)] = c.history
 	previous, table := noMove, noMove
 	if c.killer {
 		quiet.killers[0] = m
@@ -64,7 +63,7 @@ func filledKey(t *testing.T, c *moveClassCase) int {
 		table = m
 	}
 	var order moveOrder
-	order.fill(&p, legalMoves(&p), previous, table, &quiet)
+	order.fill(&p, legalMoves(&p), previous, table, quiet)
 	for i := range order.count {
 		if order.searched(i) == m {
 			return order.key(i)

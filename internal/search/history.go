@@ -11,7 +11,7 @@ const (
 	historyScale    = 32
 	historyDivisor  = 512
 	historyLimit    = historyScale * historyDivisor
-	historyTerms    = 1
+	historyTerms    = 1 + contPlies
 	quietScoreLimit = historyTerms * historyLimit
 	maxHistoryDelta = 400
 	secondKillerKey = quietScoreLimit + 1
@@ -25,11 +25,15 @@ type (
 
 type quietScorer struct {
 	history *[butterflySize]int32
+	before  [contPlies]*contRow
+	pieces  *board.Position
 	killers killerPair
 }
 
 func (s *Searcher) quietScorerAt(p *board.Position, ply int) quietScorer {
-	return quietScorer{history: &s.history[p.Side()], killers: s.frames[ply].killers}
+	return quietScorer{
+		history: &s.history[p.Side()], before: s.rowsBefore(ply), pieces: p, killers: s.frames[ply].killers,
+	}
 }
 
 func butterfly(m chess.Move) int {
@@ -47,7 +51,8 @@ func (q *quietScorer) score(m chess.Move) int {
 	case q.killers[1]:
 		return secondKillerKey
 	}
-	return int(q.history[butterfly(m)])
+	piece, to := q.pieces.PieceOn(m.From()), m.To()
+	return int(q.history[butterfly(m)]) + int(q.before[0][piece][to]) + int(q.before[1][piece][to])
 }
 
 func (k *killerPair) add(m chess.Move) {
@@ -60,7 +65,11 @@ func historyDelta(depth int) int {
 	return min(depth*depth, maxHistoryDelta)
 }
 
+func gravity(entry, delta int) int {
+	return entry + historyScale*delta - entry*max(delta, -delta)/historyDivisor
+}
+
 func (h *historyTable) reward(side chess.Color, m chess.Move, delta int) {
 	entry := &h[side][butterfly(m)]
-	*entry += int32(historyScale*delta - int(*entry)*max(delta, -delta)/historyDivisor)
+	*entry = int32(gravity(int(*entry), delta))
 }

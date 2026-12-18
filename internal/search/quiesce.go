@@ -49,7 +49,7 @@ func (s *Searcher) quiesceMoves(p *board.Position, ply, alpha, beta, best int, m
 	order.fill(p, moves, noMove, noMove, &quiet)
 	for i := range order.count {
 		m := order.next(i)
-		u := p.Make(m)
+		u := s.play(p, m, ply)
 		score := -s.quiesce(p, ply+1, -beta, -alpha)
 		p.Unmake(m, u)
 		if s.aborted {
