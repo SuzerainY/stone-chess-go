@@ -180,7 +180,7 @@ Now ask which instrument should have caught it when SEE pruning merged:
 - **The suites** don't contain this position.
 - **The SPRT** passed. One position in a pawn-and-rook ending is invisible in 8,000 games.
 
-Every instrument did its job, and none of them looks at a sentence in a document. The lesson for the team: **a claim about one position is either a test or a dated observation.** If it must stay true, it belongs in a test, which fails when it stops being true. If it is only information, it names the commit it was measured at, so a reader knows it may have aged. The roadmap sentence is to be corrected in its own docs change.
+Every instrument did its job, and none of them looks at a sentence in a document. The lesson for the team: **a claim about one position is either a test or a dated observation.** If it must stay true, it belongs in a test, which fails when it stops being true. If it is only information, it names the commit it was measured at, so a reader knows it may have aged. The roadmap sentence was corrected in its own docs change, #181, and now names the commits its figures come from.
 
 ### What to ignore for now
 
