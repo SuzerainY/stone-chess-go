@@ -1,10 +1,11 @@
 - [Forecast calibration](forecast_calibration.md) — read before giving any Elo range; score open forecasts here when results arrive
-- [Gauntlet anchors](gauntlet_anchors.md) — read before naming anchors or judging a gauntlet; holds the fixed 2340 forecast for main 891a5ee
+- [Gauntlet anchors](gauntlet_anchors.md) — read before naming anchors, or judging or publishing a gauntlet
 - [Reading SPRT results](reading_sprt_results.md) — read before judging an SPRT, a speed figure, shadow counts or a game scan
 - [Search pruning lessons](search_pruning_lessons.md) — read before ruling on a search feature, a mate row or a regression-suite change
 - [Positions outside the suites](positions_outside_the_suites.md) — FENs for checking search, null-move, conversion and draw-knowledge changes
-- [Stone's weaknesses](stone_weaknesses.md) — read before setting priorities, reviewing losses or designing a conversion test
+- [Stone's weaknesses](stone_weaknesses.md) — read before setting priorities, reviewing losses, designing a conversion test or a move picker
 - [Reviewing games](reviewing_games.md) — read before a game-review batch or a new regression-suite entry; lag and lichess-bot facts
 - [Training data evidence](training_data_evidence.md) — read when Phase 5 labels, node limits, result weight or the first teacher are debated
 - [Public wording](public_wording.md) — read before reviewing the website, release notes, README or the bot's profile
 - [Process rulings](process_rulings.md) — owner decisions and the untimed-bench gap; read before proposing a goal or a test rule
+- [Teaching lessons](teaching_lessons.md) — read before writing or reviewing a docs/learning/search lesson

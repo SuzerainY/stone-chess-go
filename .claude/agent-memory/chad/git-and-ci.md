@@ -20,7 +20,6 @@ metadata:
 - A PR's base is the merge ref's first parent (`scripts/ci/base.sh`), not `pull_request.base.sha`.
 - Merge queue needs an organisation; this repository belongs to a user.
 - Feature branches get no CI until a PR is open. The team has no GitHub token, so job logs return 403; the public API gives step timings only.
-- Runners differ in speed by 2x. Compare a step's time with the deep perft step of the same run.
-- The Test step's time follows the bench fingerprint test under `-race`. `internal/bench`, `search`, `eval`, `board` and `chess` start no goroutines of their own.
+- The Test step's time follows `internal/search`'s tests: about 17 s of CI per local second without `-race` (2026-12-16). Compare runs by their Lint time, as runner speed varies 1.5 times. `internal/bench`, `search`, `eval`, `board` and `chess` start no goroutines of their own.
 - Workflow YAML can't be checked on the dev machine: no actionlint, jq or YAML parser.
-- `check-bench.sh` stops before reading `STC:` when the bench count is unchanged, so that line is never validated there.
+- `check-bench.sh` reads only plain trailer lines (`STC:`, `LTC:`, `Base bench:`, `LTC-exempt:`, `Bench:`) at line start: one inside a bullet or backticks doesn't count. Run it on a PR description before handing it over.

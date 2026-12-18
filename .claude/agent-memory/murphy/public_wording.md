@@ -13,7 +13,9 @@ Engine developers and titled players check these claims.
 - Name the lists, "CCRL Blitz and 40/15". Plain "CCRL" also covers lists that aren't our goal.
 - Round in headlines ("about 2150"); give the exact figure once, beside its conditions.
 - Don't publish the Elo of an SPRT that stopped early as the size of a gain. Use the paired gauntlet difference.
-- Phase bands are targets, not forecasts.
+- Phase bands are targets, not forecasts. A band whose low end is below the latest estimate reads as already met: take it to the owner, don't patch it with a clause.
+- When the anchors disagree beyond the ±, the wider figure goes beside the result on the site too.
+- "Draw scaling" means near the 50-move rule only: known draws get no rule, so never "draw scaling for known draws".
 - A Lichess rating always says "Lichess", in the card's title or the label. Show no number while it is provisional: the first ones read 2500-3000.
 
 **Originality**
@@ -29,5 +31,7 @@ Engine developers and titled players check these claims.
 **Downloads:** say there is no board of its own (a double-click shows a blank console), and that a load failure usually means no AVX2.
 
 **Profile:** a Lichess bio holds 400 characters, and each line break may count as 2.
+
+**Named engines:** never claim on the site that Stone passes a named engine by setting our estimate beside its CCRL rating; head-to-head results against an anchor read high when that anchor can't convert endings.
 
 Related: [[gauntlet-anchors]].
