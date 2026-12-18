@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"math"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
@@ -122,6 +123,37 @@ func TestThePieceSquareCountsRebuildEveryTableEntryForOtherWeights(t *testing.T)
 			if s[middlegame] != mg || s[endgame] != eg || s[sideToMove] != 0 {
 				t.Fatalf("%v on %v: counts give %v, the rules %d and %d", pt, sq, s, mg, eg)
 			}
+		}
+	}
+}
+
+const truncationsInEvaluate = 3
+
+func TestTheCoefficientsTimesTheWeightsAreWhitesScoreBeforeTruncation(t *testing.T) {
+	tr := NewTracer()
+	for _, p := range tracedPositions(t) {
+		trace, ok := tr.Trace(&p)
+		if !ok {
+			continue
+		}
+		c := trace.Coefficients()
+		linear := 0.0
+		for k, x := range c {
+			linear += x * float64(weights[k])
+		}
+		white := float64(Evaluate(&p) * whiteSign[p.Side()])
+		if math.Abs(linear-white) >= truncationsInEvaluate {
+			t.Fatalf("%s: the coefficients give %.3f, Evaluate %v from White's view", p.FEN(), linear, white)
+		}
+	}
+}
+
+func TestOnlyTunedWeightsHaveCoefficients(t *testing.T) {
+	tr := NewTracer()
+	for _, p := range tracedPositions(t) {
+		trace, _ := tr.Trace(&p)
+		if c := trace.Coefficients(); c[NumTuned] != 0 {
+			t.Fatalf("%s: the sentinel has coefficient %v", p.FEN(), c[NumTuned])
 		}
 	}
 }

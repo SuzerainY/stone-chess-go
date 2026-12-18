@@ -105,3 +105,20 @@ func (t *Trace) Evaluate(w *Weights) int {
 	white := t.white(w) / drawishDivisors[indicator(t.Drawish)]
 	return white*whiteSign[t.Side] + taper(t.sums(w)[sideToMove], 0, t.Phase)
 }
+
+type Coefficients [numWeights]float64
+
+func (t *Trace) Coefficients() Coefficients {
+	phase := float64(t.Phase) / MaxPhase
+	divisor := float64(drawishDivisors[indicator(t.Drawish)])
+	scales := [numHalves]float64{
+		middlegame: phase / divisor,
+		endgame:    (1 - phase) / divisor,
+		sideToMove: float64(whiteSign[t.Side]) * phase,
+	}
+	var c Coefficients
+	for k, n := range t.Counts {
+		c[k] = float64(n) * scales[weightHalves[k]]
+	}
+	return c
+}
