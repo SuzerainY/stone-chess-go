@@ -84,6 +84,7 @@ func TestAFailingNodeSkipsExactlyItsLateQuietMovesAndLosingCapturesThatGiveNoChe
 		var order moveOrder
 		quiet := s.quietScorerAt(&p, 0)
 		order.fill(&p, legalMoves(&p), noMove, tableMove, &quiet)
+		keyLosingCapturesLast(&p, &order)
 		legal := order.count
 		want := searchedWithin(&p, &order, c.depth)
 		s.assess(&p, 0)
@@ -94,6 +95,23 @@ func TestAFailingNodeSkipsExactlyItsLateQuietMovesAndLosingCapturesThatGiveNoChe
 			t.Errorf("%+v: searched %v and counted %d late and %d losing moves skipped, want %v searched of %d",
 				c, got, late, losing, want, legal)
 		}
+	}
+}
+
+func TestLateMovePruningNeverSkipsALosingCapture(t *testing.T) {
+	const fen, depth = "6k1/5p2/4p3/8/3N4/8/8/Q5K1 w - - 0 1", 3
+	p := positionAfter(t, fen, "")
+	capture := legalMove(t, &p, "d4e6")
+	if see(&p, capture, 0) || !see(&p, capture, losingCaptureFloors[depth]) || givesCheck(&p, capture) {
+		t.Fatalf("%v in %q must lose material, stay above the floor and give no check", capture, fen)
+	}
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s.assess(&p, 0)
+	s.moves(&p, depth, 0, unreachable, unreachable+1, false, noMove)
+	searched := searchedMoves(&s.frames[0].order)
+	if s.Prunings().LateMoves[depth] == 0 || slices.Index(searched, capture) != len(searched)-1 {
+		t.Errorf("searched %v with %d late moves skipped, want late moves skipped and %v searched last",
+			searched, s.Prunings().LateMoves[depth], capture)
 	}
 }
 

@@ -12,12 +12,14 @@ const (
 	queenPromotionKey = 2 * quietScoreLimit
 	captureKey        = 2 * queenPromotionKey
 	underpromotionKey = -2 * captureKey
+	losingCaptureDrop = captureKey + queenPromotionKey
 	pvKey             = 4 * captureKey
 	tableKey          = pvKey + 1
 	victimWeight      = 8
 	keyBias           = pvKey
 	keyShift          = 32
 	indexShift        = 16
+	losingEntryDrop   = uint64(losingCaptureDrop) << keyShift
 )
 
 var (
@@ -59,14 +61,16 @@ func orderKey(p *board.Position, m chess.Move) int {
 }
 
 type moveOrder struct {
-	entries [board.MaxMoves]uint64
-	count   int
-	stage   stage
-	hints   hints
+	entries  [board.MaxMoves]uint64
+	count    int
+	aside    int
+	stage    stage
+	hints    hints
+	deferred captureBand
 }
 
 func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move, quiet *quietScorer) {
-	o.count, o.stage = len(moves), doneStage
+	o.count, o.stage, o.deferred = len(moves), doneStage, captureBand{}
 	entries := o.entries[:len(moves)]
 	for i, m := range moves {
 		key := orderKey(p, m)

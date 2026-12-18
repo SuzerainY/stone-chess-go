@@ -52,7 +52,7 @@ func terminal(p *board.Position, ply int) (int, bool) {
 func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevious bool, tableMove chess.Move) int {
 	order := &s.frames[ply].order
 	pv := s.previous.moveAt(ply, onPrevious)
-	order.begin(tableMove, pv)
+	order.begin(tableMove, pv, s.frames[ply].inCheck)
 	best, bestMove := s.searchInOrder(p, order, pv, depth, ply, alpha, beta)
 	if best == noMoveSearched {
 		return noMoveScore(p, ply)
@@ -82,8 +82,8 @@ func (s *Searcher) searchInOrder(
 ) (int, chess.Move) {
 	best, bestMove := noMoveSearched, noMove
 	rules := s.skipRulesAt(depth, ply, alpha, beta)
-	for i := 0; order.has(i) || s.restock(p, order, depth, ply, &rules); i++ {
-		m := order.next(i)
+	for i := 0; s.pick(p, order, i, depth, ply, &rules); i++ {
+		m := order.searched(i)
 		u := p.Make(m)
 		scout := scoutBeta(i, alpha, beta)
 		reduced := s.childDepth(p, order, i, depth, ply, alpha, beta)

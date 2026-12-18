@@ -148,7 +148,11 @@ func TestOrderKeysKeepTheirBandsAroundTheQuietScoreLimit(t *testing.T) {
 		{"the highest capture and its queen promotion", highestCapture, highestCapture + queenPromotionKey},
 		{"the highest queen promotion and the PV move", highestCapture + queenPromotionKey, pvKey},
 		{"the PV move and the table's move", pvKey, tableKey},
-		{"a capturing underpromotion and the lowest quiet score", highestCapture + underpromotionKey, -quietScoreLimit},
+		{"the highest losing capture and the lowest quiet score", highestCapture - losingCaptureDrop, -quietScoreLimit},
+		{
+			"a capturing underpromotion and the lowest losing capture",
+			highestCapture + underpromotionKey, lowestCapture - losingCaptureDrop,
+		},
 		{"a quiet underpromotion and the highest capturing one", underpromotionKey, highestCapture + underpromotionKey},
 	}
 	for _, b := range bands {
