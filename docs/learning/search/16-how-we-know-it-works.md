@@ -6,7 +6,7 @@ Written at commit `08949bc`. Every code link opens the code as it was at that co
 
 ## 1. Two kinds of correct
 
-Lessons 1 to 10 changed how much work the search does, never its answer. That is easy to check: compare the answer with plain alpha-beta's.
+Lessons 1 to 10 changed how much work the search does, and, apart from the transposition table, never its answer. The table can change it, because an entry may hold a deeper search's score and its key leaves out the game's history (lesson 7). That is easy to check: turn the table off and compare the answer with plain alpha-beta's.
 
 From lesson 11 on, the search is allowed to be wrong. Reverse futility pruning, the null move, LMR, LMP and SEE pruning each bet that something doesn't matter, and lessons 11 to 14 showed real positions where the bet loses. A pruning rule is "correct" if Stone wins more games with it than without it, which no single position can show.
 
@@ -96,7 +96,7 @@ func TestBenchCountIsTheFingerprint(t *testing.T) {
 }
 ```
 
-`fingerprint` is the constant 3,182,378 ([bench_test.go:12](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/bench/bench_test.go#L12)). Every commit on `main` carries a `Bench:` line, and CI checks that it matches.
+`fingerprint` is the constant 3,182,378 ([bench_test.go:12](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/bench/bench_test.go#L12)). Every commit on `main` since the bench was added carries a `Bench:` line, and CI checks that it matches.
 
 The count is a **fingerprint**: it says nothing about strength, only whether the search changed. That is what makes it useful:
 
@@ -253,7 +253,7 @@ Stone plays 1.Rf1, the right move, but never sees the mate: its last depth, 44, 
 
 1. The search now explores a different tree, so the change is not a pure refactor: something changed play, perhaps by accident. It doesn't tell you whether the change is better or worse; only games can. Either find the change in behaviour or test it with an SPRT.
 2. No. The bench has no clock, so it can't see time management. CI treats the file as bench-blind and asks for the SPRT a changed count needs, or a `Play unchanged:` line with a reason that review checks.
-3. Yes, exactly at the limit: 2 × 2 + 6 + 1 = 11. Passing says only that LMR's delay stays within the contract; it says nothing about whether three extra plies on this position cost games. That is the SPRT's question, and LMR's answer was +190 nElo.
+3. Searched on a fresh table, yes, exactly at the limit: 2 × 2 + 6 + 1 = 11. The test shares one table across the suite, so in the suite it could differ. Passing says only that LMR's delay stays within the contract; it says nothing about whether three extra plies on this position cost games. That is the SPRT's question, and LMR's answer was +190 nElo.
 4. Yes: a gainer passes at the cap when its LLR is above 0. It doesn't prove a gain: the interval runs from about −2.5 to +12.7 nElo. The rule accepts that risk, because small gains cost more games than the project can play.
 5. The SPRT might show a small loss after thousands of games, and would not say why. The bench count would only say "changed". `searchstats` names the rule and the depth.
 

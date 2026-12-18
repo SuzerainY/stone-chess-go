@@ -54,10 +54,9 @@ In the evaluation's own list, three search items wait their turn:
 - **The check extension's changed idea**, from section 2.
 - **A null-move verification search**, considered, not promised. Lesson 12's rook ending, and lesson 16's finding that the null move is the rule hiding its mate, are the reason to look. It is built only if an audit shows that null-move cuts are clearly worse where the side that passes has exactly one piece besides king and pawns, and kept only if it converts at least 5 more of about 60 won endings from Stone's own games.
 
-After the first net:
+After the first net's data run, **MultiPV**, for analysis in a GUI or on the website: several best lines at once. It adds no Elo, so it waits whenever it competes with the net for time.
 
-- **Time that follows the search** (lesson 15's "Find it"): the soft limit shrinks while the best move stays the same from depth to depth, and grows when it changes or the score drops. It waits for the net because it reads Stone's scores, and the net changes how they move.
-- **MultiPV**, for analysis in a GUI or on the website: several best lines at once. It adds no Elo, so it waits whenever it competes with the net for time.
+After the first net, **time that follows the search** (lesson 15's "Find it"): the soft limit shrinks while the best move stays the same from depth to depth, and grows when it changes or the score drops. It waits for the net because it reads Stone's scores, and the net changes how they move.
 
 **Why the evaluation first?** Because the search's margins are in centipawns of one evaluation. Lesson 11's 100 × depth and lesson 10's windows of 30 and 120 were set for today's scores. A new evaluation with a different scale changes what every margin means, so the roadmap fixes the tuner's centipawn scale before the first fit, and says that "RFP's margins and futility pruning wait for the net".
 
@@ -110,7 +109,7 @@ Here is one move, from `go` to `bestmove`, with the lesson for each step:
 
 Around all of it sit the instruments of lesson 16: tests that hold the exact core to plain alpha-beta and the pruning to the mate contract, a bench count that notices any change, counters that show where each rule acts, suites of known answers, and games that decide whether a change stays.
 
-Lessons 1 to 10 make the search faster without changing its answer. Lessons 11 to 14 are bets: they make it faster still, by accepting that it is sometimes wrong. Every bet stays only because games showed that the depth it buys is worth more than the positions it misjudges. What comes next follows the same rule. A better evaluation makes every bet better informed; continuation history and the later histories make move ordering, and so every reduction and skip that trusts it, more precise. And each idea, from the staged picker to the last Phase 8 refinement, has to pass the same tests as the ones in this course.
+Lessons 1 to 10 make the search faster without changing its answer, apart from the transposition table's deeper scores. Lessons 11 to 14 are bets: they make it faster still, by accepting that it is sometimes wrong. Every bet stays only because games showed that the depth it buys is worth more than the positions it misjudges. What comes next follows the same rule. A better evaluation makes every bet better informed; continuation history and the later histories make move ordering, and so every reduction and skip that trusts it, more precise. And each idea, from the staged picker to the last Phase 8 refinement, has to pass the same tests as the ones in this course.
 
 ### What to ignore for now
 

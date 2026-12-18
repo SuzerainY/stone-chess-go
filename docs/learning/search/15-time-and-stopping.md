@@ -55,7 +55,7 @@ moves left = 30 + 20 × phase / 24 = 30 + 20 × 24 / 24 = **50**
 
 **An even share** of the clock, after the overhead: (60,000 − 100) / 50 = **1,198 ms**.
 
-**The soft limit.** A clock without increment would get its share, less the overhead, plus three quarters of the increment. With an increment, Stone spends more freely, so its share is multiplied by 1.5:
+**The soft limit.** The Clock mode's soft limit is the share, less the overhead, plus three quarters of the increment; Stone works it out here too, because the hard limit below is built from it. The Increment mode spends more freely: it multiplies the share by 1.5 first:
 
 | | Clock | Increment |
 |---|---|---|
