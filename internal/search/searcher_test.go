@@ -477,3 +477,26 @@ func TestSearchDepthStopsAtMaxPly(t *testing.T) {
 		t.Fatalf("searched to depth %d, want at most %d", got.Depth, MaxPly)
 	}
 }
+
+func TestTheRootEntryIsTheLastCompletedDepthsWhereverTheSearchIsInterrupted(t *testing.T) {
+	const firstLimit, lastLimit, step = 2_000, 400_000, 3
+	for _, fen := range suiteFENs[:4] {
+		p := positionAfter(t, fen, "")
+		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		for limit := uint64(firstLimit); limit <= lastLimit; limit *= step {
+			s.NewGame()
+			got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: limit})
+			if root := s.tt.probe(p.Key()); !keepsTheCompletedDepth(root, got) {
+				t.Errorf("%s, %d nodes: root entry depth %d, bound %d, move %v after the result %+v",
+					fen, limit, root.depth(), root.bound(), root.move(), got)
+			}
+		}
+	}
+}
+
+func keepsTheCompletedDepth(root record, got Result) bool {
+	if root.bound() == exactBound {
+		return root.depth() == got.Depth && root.move() == got.Best
+	}
+	return root.depth() == got.Depth+1
+}

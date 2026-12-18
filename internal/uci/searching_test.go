@@ -304,8 +304,13 @@ func awaitClosed(t *testing.T, ch <-chan struct{}, failure string) {
 
 func awaitOutput(t *testing.T, e engineOutput, want string) {
 	t.Helper()
+	awaitOutputFrom(t, e, 0, want)
+}
+
+func awaitOutputFrom(t *testing.T, e engineOutput, start int, want string) {
+	t.Helper()
 	deadline := time.Now().Add(eventWait)
-	for !strings.Contains(e.out.String(), want) {
+	for !strings.Contains(e.out.String()[start:], want) {
 		if time.Now().After(deadline) {
 			t.Fatalf("output %q, want %q within %v", e.out.String(), want, eventWait)
 		}
