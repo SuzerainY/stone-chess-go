@@ -127,7 +127,7 @@ func (s *Searcher) root(p *board.Position, moves []chess.Move, depth, alpha, bet
 func (s *Searcher) complete(p *board.Position, depth, score int) Result {
 	line := s.pv.line()
 	s.previous.keep(line)
-	s.report(Info{Depth: depth, Score: score, Nodes: s.nodes, PV: s.shownLine(p, line, score)})
+	s.report(Info{Depth: depth, Score: score, Nodes: s.nodes, PV: s.shownLine(p, line, depth, score)})
 	var best chess.Move
 	if len(line) > 0 {
 		best = line[0]
