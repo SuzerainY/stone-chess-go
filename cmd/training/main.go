@@ -14,7 +14,8 @@ type command struct {
 	run  func(args []string, stdout, stderr io.Writer) error
 }
 
-var errUsage = errors.New("usage: training book|book-check|games|games-summary|games-pgn|positions [arguments]")
+var errUsage = errors.New(
+	"usage: training book|book-check|games|games-summary|games-pgn|positions|texel-k|texel-fit [arguments]")
 
 var commands = []command{
 	{"book", makeBook},
@@ -23,6 +24,8 @@ var commands = []command{
 	{"games-summary", summariseGames},
 	{"games-pgn", writeGamesPGN},
 	{"positions", samplePositions},
+	{"texel-k", fitK},
+	{"texel-fit", fitWeights},
 }
 
 func main() {
