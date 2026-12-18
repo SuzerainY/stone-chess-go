@@ -9,13 +9,13 @@ const noMove chess.Move = 0
 
 const (
 	quietKey          = 0
-	queenPromotionKey = 1 << 15
-	captureKey        = 1 << 16
-	underpromotionKey = -(1 << 17)
-	pvKey             = 1 << 18
+	queenPromotionKey = 2 * quietScoreLimit
+	captureKey        = 2 * queenPromotionKey
+	underpromotionKey = -2 * captureKey
+	pvKey             = 4 * captureKey
 	tableKey          = pvKey + 1
 	victimWeight      = 8
-	keyBias           = 1 << 18
+	keyBias           = pvKey
 	keyShift          = 32
 	indexShift        = 16
 )
@@ -61,15 +61,17 @@ func orderKey(p *board.Position, m chess.Move) int {
 type moveOrder struct {
 	entries [board.MaxMoves]uint64
 	count   int
+	stage   stage
+	hints   hints
 }
 
-func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move, quiet *quietOrder) {
-	o.count = len(moves)
+func (o *moveOrder) fill(p *board.Position, moves []chess.Move, pv, tableMove chess.Move, quiet *quietScorer) {
+	o.count, o.stage = len(moves), doneStage
 	entries := o.entries[:len(moves)]
 	for i, m := range moves {
 		key := orderKey(p, m)
 		if key == quietKey {
-			key = quiet.key(m)
+			key = quiet.score(m)
 		}
 		if m == pv {
 			key = pvKey

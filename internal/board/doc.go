@@ -78,6 +78,19 @@
 // function as a slice slowed GenerateLegal from 102.1 to 104.6 ns per
 // position.
 //
+// GenerateQuiet fills the list with every other legal move: quiet moves,
+// castling and every underpromotion, capturing or not. GenerateNoisy and
+// GenerateQuiet together make exactly the legal moves, each once, which tests
+// check on random playouts, so the search can generate the quiet moves only
+// at nodes that need them. Within each list the moves come in GenerateLegal's
+// relative order, so a stable ordering is the same either way.
+//
+// IsLegal reports whether a move, which may be any 16-bit value, such as a
+// move from the transposition table that belongs to another position, is
+// legal here. It checks the one move with the masks generation uses instead
+// of generating, and tests check it against the generator on every 16-bit
+// value in the test positions.
+//
 // The MoveList holds MaxMoves (512) moves. A test derives 323 as the most
 // legal moves any position ParseFEN accepts can have, from the attack tables
 // and the material rule, so a count masked to the capacity never wraps.

@@ -45,7 +45,7 @@ func withoutLosingCaptures(p *board.Position, moves []chess.Move) []chess.Move {
 
 func (s *Searcher) quiesceMoves(p *board.Position, ply, alpha, beta, best int, moves []chess.Move) int {
 	order := &s.frames[ply].order
-	quiet := s.quietOrderAt(p, ply)
+	quiet := s.quietScorerAt(p, ply)
 	order.fill(p, moves, noMove, noMove, &quiet)
 	for i := range order.count {
 		m := order.next(i)

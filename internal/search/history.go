@@ -11,9 +11,11 @@ const (
 	historyScale    = 32
 	historyDivisor  = 512
 	historyLimit    = historyScale * historyDivisor
+	historyTerms    = 1
+	quietScoreLimit = historyTerms * historyLimit
 	maxHistoryDelta = 400
-	secondKillerKey = historyLimit + 1
-	firstKillerKey  = historyLimit + 2
+	secondKillerKey = quietScoreLimit + 1
+	firstKillerKey  = quietScoreLimit + 2
 )
 
 type (
@@ -21,13 +23,13 @@ type (
 	historyTable [chess.NumColors][butterflySize]int32
 )
 
-type quietOrder struct {
+type quietScorer struct {
 	history *[butterflySize]int32
 	killers killerPair
 }
 
-func (s *Searcher) quietOrderAt(p *board.Position, ply int) quietOrder {
-	return quietOrder{history: &s.history[p.Side()], killers: s.frames[ply].killers}
+func (s *Searcher) quietScorerAt(p *board.Position, ply int) quietScorer {
+	return quietScorer{history: &s.history[p.Side()], killers: s.frames[ply].killers}
 }
 
 func butterfly(m chess.Move) int {
@@ -38,7 +40,7 @@ func isQuiet(p *board.Position, m chess.Move) bool {
 	return m.Kind() != chess.Promotion && !p.IsCapture(m)
 }
 
-func (q *quietOrder) key(m chess.Move) int {
+func (q *quietScorer) score(m chess.Move) int {
 	switch m {
 	case q.killers[0]:
 		return firstKillerKey

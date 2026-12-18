@@ -84,6 +84,18 @@ func (p *Position) GenerateNoisy(list *MoveList) {
 	p.addEnPassant(list)
 }
 
+func (p *Position) GenerateQuiet(list *MoveList) {
+	list.count = 0
+	ks := p.kingSafety()
+	empty := ^p.occupied()
+	quiet := empty & ks.checkMask
+	p.addKingMoves(list, &ks, empty)
+	p.addQuietPawnMoves(list, &ks, quiet)
+	p.addKnightMoves(list, &ks, quiet)
+	p.addSliderMoves(list, &ks, quiet)
+	p.addCastling(list, &ks)
+}
+
 func (p *Position) generate(list *MoveList, targets chess.Bitboard) {
 	ks := p.kingSafety()
 	p.addKingMoves(list, &ks, targets)
@@ -122,6 +134,16 @@ func (p *Position) addNoisyPawnMoves(list *MoveList, ks *kingSafety, captures ch
 		to := p.pawnTargets(from) & ks.checkMask & ks.pinRay(from)
 		addMoves(list, from, to&captures&^promotions)
 		addQueenPromotions(list, from, to&promotions)
+	}
+}
+
+func (p *Position) addQuietPawnMoves(list *MoveList, ks *kingSafety, quiet chess.Bitboard) {
+	promotions := promotionRank[p.side]
+	for pawns := p.pieces[chess.NewPiece(p.side, chess.Pawn)]; pawns != 0; {
+		from := pawns.PopLSB()
+		to := p.pawnTargets(from) & ks.checkMask & ks.pinRay(from)
+		addMoves(list, from, to&quiet&^promotions)
+		addUnderpromotions(list, from, to&promotions)
 	}
 }
 
@@ -208,5 +230,14 @@ func addPromotions(list *MoveList, from chess.Square, targets chess.Bitboard) {
 func addQueenPromotions(list *MoveList, from chess.Square, targets chess.Bitboard) {
 	for targets != 0 {
 		list.add(chess.NewPromotion(from, targets.PopLSB(), chess.Queen))
+	}
+}
+
+func addUnderpromotions(list *MoveList, from chess.Square, targets chess.Bitboard) {
+	for targets != 0 {
+		to := targets.PopLSB()
+		list.add(chess.NewPromotion(from, to, chess.Rook))
+		list.add(chess.NewPromotion(from, to, chess.Bishop))
+		list.add(chess.NewPromotion(from, to, chess.Knight))
 	}
 }

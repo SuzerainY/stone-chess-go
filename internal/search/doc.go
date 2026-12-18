@@ -96,10 +96,27 @@
 // on the target. Each move's key, its generation index and the move are
 // packed into one integer, and the largest is picked lazily before each move
 // is searched, so a cut-off pays only for the moves it searched, and moves
-// with equal keys keep the order of generation. The table's and the
-// variation's moves only raise the key of a generated legal move that equals
-// them, so a move from a colliding entry is never made. Of moves that score
-// the same, the first searched is kept.
+// with equal keys keep the order of generation. Of moves that score the
+// same, the first searched is kept.
+//
+// Below the root, the main search adds its moves in stages, so a node that
+// cuts off early never generates or scores the moves it doesn't reach. The
+// table's move and then the variation's move come first, each only if
+// board's IsLegal accepts it here, so a move from a colliding entry is never
+// made; then GenerateNoisy's captures and queen promotions; then
+// GenerateQuiet's quiet moves, castling and underpromotions, scored by a
+// quiet scorer built when that stage starts. Each stage leaves out the two
+// hinted moves and appends to the same order with the same keys, so a move's
+// index, which LMR reads, counts every move searched at the node, and with
+// the history unchanged the stages pick exactly the order of one full list,
+// move for move, which a test checks. The history is read when the quiet
+// stage starts, after the captures' subtrees have taught it, and that is the
+// only way the stages change the search. A node has no legal move only when
+// every stage has added none. Once LMP or SEE pruning starts at a node, it
+// also acts on each stage added after, so the same moves are skipped as from
+// one list. The root, whose moves are an argument, and quiescence fill one
+// full list; there the table's and the variation's moves only raise the key
+// of a generated move that equals them.
 //
 // A quiet move is one that neither captures nor promotes; castling is quiet.
 // The two lookups give every quiet move, and only a quiet move, the key 0,
@@ -110,7 +127,11 @@
 // is rewarded by delta = min(depth squared, 400), and every quiet move
 // searched before it at that node is penalised by the same delta. An entry
 // moves by 32 delta less entry times |delta| / 512, so it stays within
-// ±16384, below the killers' keys. A capture's cutoff changes neither.
+// ±16384, historyLimit. A capture's cutoff changes neither. One constant,
+// quietScoreLimit, the sum of the history terms' limits, bounds a quiet
+// move's score; the killers' keys sit just above it, and every other key
+// is a multiple of it, so a new history term widens every band and changes
+// nothing else. A test checks that the bands stay in order and fit the key.
 // Quiescence orders its quiet evasions the same way and teaches nothing.
 // Killers are cleared when a search starts, because a ply's killers in the
 // last search belong to positions two plies away; the history is kept
@@ -157,9 +178,9 @@
 // profile-guided inlining budget, so it would add a call at every node. The
 // second search, which also counts itself, is a helper, and so is the
 // full-depth search that checks a reduction: each runs at a small share of
-// the nodes. Generating and ordering a node's moves is a helper too,
-// orderMoves, called once per node rather than once per move, and so is
-// childDepth, which gives each move its depth.
+// the nodes. Adding a stage of moves is a helper too, restock, called only
+// when a stage runs out, and so is childDepth, which gives each move its
+// depth.
 //
 // From depth 5 a depth starts with an aspiration window, the last completed
 // depth's score ± 30, instead of the full window: a narrower window cuts off
@@ -198,7 +219,7 @@
 // captures included; the move is quiet and not a killer; the node is not in
 // check; and the move does not give check. The move's class is read from its
 // order key with one unsigned comparison: only a quiet move's history key
-// lies within ±16384, and the table's and the variation's moves, captures,
+// lies within ±quietScoreLimit, and the table's and the variation's moves, captures,
 // en passant, promotions, underpromotions included, and the killers are all
 // keyed outside it. Castling is quiet, so it can be reduced. Whether the move
 // gives check is asked last, of the child after Make, so only a move that

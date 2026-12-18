@@ -13,8 +13,8 @@ func TestMovesAreSkippedOnlyAtAShallowZeroWindowNodeOutOfCheck(t *testing.T) {
 		inCheck     bool
 		want        skipRules
 	}{
-		{"a zero-window node", 2, alpha + 1, false, skipRules{7, -200}},
-		{"the deepest limited depth", 4, alpha + 1, false, skipRules{19, -400}},
+		{"a zero-window node", 2, alpha + 1, false, skipRules{quietsLeft: 7, exchangeFloor: -200}},
+		{"the deepest limited depth", 4, alpha + 1, false, skipRules{quietsLeft: 19, exchangeFloor: -400}},
 		{"one ply deeper", 5, alpha + 1, false, skipNothing},
 		{"a PV node", 2, alpha + 2, false, skipNothing},
 		{"a node in check", 2, alpha + 1, true, skipNothing},

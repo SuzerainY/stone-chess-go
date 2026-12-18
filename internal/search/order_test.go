@@ -68,7 +68,7 @@ func specOf(p *board.Position, m, pv, tableMove chess.Move) orderSpec {
 
 func ordered(p *board.Position, moves []chess.Move, pv, tableMove chess.Move) []chess.Move {
 	var order moveOrder
-	order.fill(p, moves, pv, tableMove, noQuietOrder())
+	order.fill(p, moves, pv, tableMove, noQuietScorer())
 	got := make([]chess.Move, order.count)
 	for i := range got {
 		got[i] = order.next(i)
@@ -131,5 +131,33 @@ func TestTableMoveRanksFirstAndThePVMoveSecond(t *testing.T) {
 	}
 	if got := ordered(&p, moves, pv, pv); got[0] != pv || got[1].String() != "b7c8q" {
 		t.Fatalf("order starts %v, want %v once, then the best capture", got[:2], pv)
+	}
+}
+
+func TestOrderKeysKeepTheirBandsAroundTheQuietScoreLimit(t *testing.T) {
+	lowestCapture := captureKeys[chess.Pawn][chess.King]
+	highestCapture := captureKeys[chess.Queen][chess.Pawn]
+	bands := []struct {
+		name         string
+		below, above int
+	}{
+		{"the highest quiet score and the second killer", quietScoreLimit, secondKillerKey},
+		{"the second killer and the first", secondKillerKey, firstKillerKey},
+		{"the first killer and a quiet queen promotion", firstKillerKey, queenPromotionKey},
+		{"a quiet queen promotion and the lowest capture", queenPromotionKey, lowestCapture},
+		{"the highest capture and its queen promotion", highestCapture, highestCapture + queenPromotionKey},
+		{"the highest queen promotion and the PV move", highestCapture + queenPromotionKey, pvKey},
+		{"the PV move and the table's move", pvKey, tableKey},
+		{"a capturing underpromotion and the lowest quiet score", highestCapture + underpromotionKey, -quietScoreLimit},
+		{"a quiet underpromotion and the highest capturing one", underpromotionKey, highestCapture + underpromotionKey},
+	}
+	for _, b := range bands {
+		if b.below >= b.above {
+			t.Errorf("%s: %d is not below %d", b.name, b.below, b.above)
+		}
+	}
+	if underpromotionKey+keyBias < 0 || uint64(tableKey+keyBias) >= 1<<(64-keyShift) {
+		t.Fatalf("keys from %d to %d with bias %d do not fit the key field",
+			underpromotionKey, tableKey, keyBias)
 	}
 }

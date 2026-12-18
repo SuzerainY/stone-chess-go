@@ -37,6 +37,8 @@ func (s *Searcher) enter(p *board.Position, ply int) (int, bool) {
 	return terminal(p, ply)
 }
 
+const noMoveSearched = -Infinity
+
 func terminal(p *board.Position, ply int) (int, bool) {
 	if ply == MaxPly {
 		return eval.Evaluate(p), true
@@ -48,12 +50,13 @@ func terminal(p *board.Position, ply int) (int, bool) {
 }
 
 func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevious bool, tableMove chess.Move) int {
-	p.GenerateLegal(&s.generated)
-	order, pv := s.orderMoves(p, s.generated.Moves(), ply, onPrevious, tableMove)
-	if order.count == 0 {
+	order := &s.frames[ply].order
+	pv := s.previous.moveAt(ply, onPrevious)
+	order.begin(tableMove, pv)
+	best, bestMove := s.searchInOrder(p, order, pv, depth, ply, alpha, beta)
+	if best == noMoveSearched {
 		return noMoveScore(p, ply)
 	}
-	best, bestMove := s.searchInOrder(p, order, pv, depth, ply, alpha, beta)
 	s.remember(p, bestMove, best, depth, ply, alpha, beta)
 	return best
 }
@@ -63,7 +66,7 @@ func (s *Searcher) orderMoves(
 ) (*moveOrder, chess.Move) {
 	pv := s.previous.moveAt(ply, onPrevious)
 	order := &s.frames[ply].order
-	quiet := s.quietOrderAt(p, ply)
+	quiet := s.quietScorerAt(p, ply)
 	order.fill(p, moves, pv, tableMove, &quiet)
 	return order, pv
 }
@@ -77,9 +80,9 @@ func (s *Searcher) remember(p *board.Position, m chess.Move, score, depth, ply, 
 func (s *Searcher) searchInOrder(
 	p *board.Position, order *moveOrder, pv chess.Move, depth, ply, alpha, beta int,
 ) (int, chess.Move) {
-	best, bestMove := -Infinity, noMove
+	best, bestMove := noMoveSearched, noMove
 	rules := s.skipRulesAt(depth, ply, alpha, beta)
-	for i := 0; order.has(i); i++ {
+	for i := 0; order.has(i) || s.restock(p, order, depth, ply, &rules); i++ {
 		m := order.next(i)
 		u := p.Make(m)
 		scout := scoutBeta(i, alpha, beta)

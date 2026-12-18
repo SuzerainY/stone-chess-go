@@ -23,7 +23,7 @@ func TestCutoffsCountTheCuttingMoveByKindAndPlaceInTheOrder(t *testing.T) {
 	p.GenerateLegal(&list)
 	quiet, capture := legalMove(t, &p, "a2a3"), legalMove(t, &p, "e5f7")
 	var order moveOrder
-	order.fill(&p, list.Moves(), capture, quiet, noQuietOrder())
+	order.fill(&p, list.Moves(), capture, quiet, noQuietScorer())
 	for i := range order.count {
 		order.next(i)
 	}
