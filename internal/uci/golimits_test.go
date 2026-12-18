@@ -206,3 +206,18 @@ func TestOneLegalMoveIsPlayedAfterOneDepthWhateverTheClock(t *testing.T) {
 		}
 	}
 }
+
+func TestAMoveTimeAtEveryExtremeSearchesAsLongAsItGives(t *testing.T) {
+	tests := []struct {
+		moveTime string
+		depths   int
+	}{
+		{"-50", 1}, {"0", 1}, {"-9223372036854775808", 1}, {"9223372036854775807", cappedDepth},
+	}
+	for _, tt := range tests {
+		got := searchClock(t, startFEN, "movetime "+tt.moveTime)
+		if depthsSearched(got) != tt.depths || !slices.Contains(legalTexts(t, startFEN), bestmoveOf(t, got)) {
+			t.Errorf("go movetime %s: output %q, want %d depths and a legal move", tt.moveTime, got, tt.depths)
+		}
+	}
+}
