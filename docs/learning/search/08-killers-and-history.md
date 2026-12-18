@@ -11,7 +11,7 @@ Written at commit `97069f0`. Every code link opens the code as it was at that co
 So Stone learns. Every time a quiet move causes a cutoff, the search remembers it in two ways:
 
 - **Killer moves**: each ply keeps the last two quiet moves that caused a cutoff there. A move that refuted one position at this ply often refutes its **siblings**, the other positions at the same ply reached by other moves of the parent. The name comes from the idea that the move "kills" the opponent's previous move.
-- **The history table**: a score for every quiet move, by side to move and from-square and to-square. It rises when the move causes a cutoff, anywhere in the tree, and falls when the move was tried and failed before another move cut off. Over a search it learns which moves tend to work.
+- **The history table**: a score for every quiet move, by side to move and from-square and to-square. It rises when the move causes a cutoff, anywhere in the tree, and falls when the move was tried and failed before another quiet move cut off. Over a search it learns which moves tend to work.
 
 Both use the same chess intuition. If ...Re1 mated after one White move, it probably mates after many others.
 
@@ -167,7 +167,7 @@ move	hash	noisy	quiet	all	all cumulative	quiet cumulative
 4	0	308	5104	5412	98.13%	91.81%
 ```
 
-Of all the cutoffs made by quiet moves on the bench positions, 86.15% came from one of the first three moves searched. Before the killers and history arrived, quiet moves were tried in the order the generator happened to produce them.
+Of all the cutoffs made by quiet moves on the bench positions, not counting the table's or the old PV's move, 86.15% came from one of the first three moves searched. Before the killers and history arrived, quiet moves were tried in the order the generator happened to produce them.
 
 ### What Stone doesn't have yet
 

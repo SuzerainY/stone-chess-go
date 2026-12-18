@@ -42,7 +42,7 @@ info depth 8 score cp 14 nodes 14698 nps 2449666 time 6 pv d2d4 e5d4 f3d4 g8f6 b
 bestmove d2d4
 ```
 
-The second move order is the same position, so up to depth 7 the table answers almost at once: 344 nodes instead of tens of thousands. At depth 8 it still has to search, and with all it remembers it reaches a different verdict, 2.d4 instead of 2.Nc3. That is normal. A search that starts with a full table is not the same search as one that starts empty, which is why every exercise starts with `ucinewgame`: it clears the table.
+The second move order is the same position, so up to depth 7 the table answers almost at once: 344 nodes, where the first search needed 10,839 to finish depth 7. At depth 8 it still has to search, and with all it remembers it reaches a different verdict, 2.d4 instead of 2.Nc3. That is normal. A search that starts with a full table is not the same search as one that starts empty, which is why every exercise starts with `ucinewgame`: it clears the table.
 
 ## 2. What a stored score means
 
@@ -186,7 +186,7 @@ In all three cases the stored move is still ordered first. Only the score is dis
 
 The table is one big array, sized by the UCI option `Hash` in megabytes, 16 by default. The layout, from `tt.go`, [tt.go:43-77](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/tt.go#L43-L77):
 
-- An **entry** is two 64-bit words: the full key, and a **record** that packs the move (bits 0 to 15), the score as a 16-bit number (16 to 31), the depth (32 to 39), the bound (40 and 41) and the generation (42 to 63), built by `newRecord`.
+- An **entry** is two 64-bit words: the full key, and a **record** that packs the move (bits 0 to 15), the score as a 16-bit number (16 to 31), the depth (32 to 39), the bound (40 and 41) and the generation (42 to 63). `newRecord` packs all but the generation, which `put` adds when the entry is written.
 - A **bucket** is four entries, 64 bytes: one cache line, so a lookup reads memory once. 16 MB hold 262,144 buckets, a little over a million entries.
 - A key picks its bucket with its high bits, as the top half of key × bucket count (`bits.Mul64`). That spreads keys evenly over any number of buckets. `probe` then checks the four entries for the full key.
 
@@ -240,13 +240,13 @@ func (t *table) worth(e entry) int {
 ```
 
 - **The same position is already there:** it is overwritten, unless the old entry is from this search, at least 4 plies deeper, and the new result is only a bound (`keeps`). A deep result is worth more than a shallow bound. If the new result has no move, a fail low, the old move is kept.
-- **A new position:** the entry with the lowest **worth**, its depth less 8 times its age, is replaced. An empty or stale entry is replaced first.
+- **A new position:** the entry with the lowest **worth**, its depth less 8 times its age, is replaced; of entries of equal worth, the first in the bucket. An empty or stale entry is replaced first.
 
 ### Generations: aging and clearing in an instant
 
 Each `Search` calls `advance`, which adds one to the table's **generation**. Every entry is stamped with the generation it was stored in, so its **age** is the number of searches since then. Entries from earlier moves of the same game stay usable, which is why section 1's second search was so fast, but old ones lose worth and get replaced first.
 
-`ucinewgame` calls `NewGame`, which clears the table by moving its **floor** up to the current generation, [tt.go:146-168](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/tt.go#L146-L168). Every older entry is then dead at once, without touching a byte of the array. That matters for the roadmap's Phase 5, which labels training positions with many small searches, each starting from a cleared table.
+`ucinewgame` calls `NewGame`, which clears the table by starting a new generation and moving its **floor** up to it, [tt.go:146-168](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/tt.go#L146-L168). Every older entry is then dead at once, without touching a byte of the array. That matters for the roadmap's Phase 5, which labels training positions with many small searches, each starting from a cleared table.
 
 ## 7. The table that wins an ending
 
@@ -283,7 +283,7 @@ info depth 24 score cp 338 nodes 271097 ... pv a1b1 a7b7 b1c1 b7c7 c1d1 c7d7 ...
 bestmove a1b1
 ```
 
-Stone finds 1.Kb1 at depth 20, after under 35,000 nodes. In a one-off test at commit `97069f0`, not kept in the repository, a build with the table switched off searched 30 million nodes, reached only depth 21, and still played 1.Kb2. [TestFine70IsWonWithinItsNodeBudget](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/ttrules_test.go#L140) keeps the result.
+Stone finds 1.Kb1 at depth 20, after under 35,000 nodes. In a one-off test at commit `97069f0`, not kept in the repository, a build with the table switched off searched 30 million nodes, reached only depth 21, and still played 1.Kb2. [TestFine70IsWonWithinItsNodeBudget](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/ttrules_test.go#L140) checks that, with the table, Stone plays 1.Kb1 with a score of at least 250 within 2.5 million nodes.
 
 ### What to ignore for now
 

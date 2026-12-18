@@ -13,7 +13,7 @@ At first sight this wastes work: depth 10 searches everything depth 9 searched, 
 - **Time.** A game has a clock, and nobody knows in advance how deep the search can go before the move is due. With iterative deepening, a finished depth is always ready. When time runs out in the middle of depth 12, Stone plays the move from depth 11. A single search straight to depth 12 would have nothing to play if it were stopped early.
 - **Order.** [Lesson 1](01-negamax-and-alpha-beta.md) showed that alpha-beta saves most when the best move is searched first. The previous iteration has just told us which moves were best, all along its main line. Searching those first gives the next iteration early cutoffs almost everywhere that matters.
 
-And the shallow iterations are cheap. The tree grows several times over with each ply, so all the depths before the last cost less than the last one, or about the same.
+And the shallow iterations are usually cheap. The tree grows several times over with each ply, so the depths before the last tend to cost less than the last one, or about the same. That is a tendency, not a rule: in section 2, depths 1 to 8 together cost less than depth 9, but depth 10 cost only a third of depths 1 to 9.
 
 ## 2. The best line
 
@@ -39,7 +39,7 @@ Four things to notice:
 
 - **The node counts are running totals.** Depth 9 alone took 62,847 − 14,825 = 48,022 nodes, and depth 10 only 83,929 − 62,847 = 21,082. All of depths 1 to 8 together cost 14,825, less than depth 9 alone.
 - **The move can change.** Up to depth 8, Stone plays 1.Nc3. At depth 9 it finds 1.e4 better, and keeps it.
-- **The score swings** between odd and even depths: 24, 10, 24, 10. With an odd depth, White makes one more move in the line than Black, and nothing answers White's last move, so the score leans White's way. This odd-even effect is common to alpha-beta engines.
+- **The score swings** between odd and even depths at first: 24, 10, 24, 10. With an odd depth, White makes one more move in the line than Black, and only captures answer White's last move, so the score tends to lean White's way. This odd-even effect is common to alpha-beta engines, but it is only a tendency. Stone's evaluation gives the side to move a small bonus (lesson 1), which pulls the other way, and at depths 5 to 8 the odd depths score lower here: 6, 10, 6, 10.
 - **The depth-9 line is only three moves long.** A line can end early when the search reuses a stored result instead of searching on. That is the transposition table of [lesson 7](07-transposition-table.md).
 
 ### Does iterative deepening really save work?
@@ -246,7 +246,7 @@ info depth 10 score cp 14 nodes 1055 nps 1055000 time 0 pv e2e4
 bestmove e2e4
 ```
 
-From depth 2 on, the transposition table already holds the depth-10 answer for this position: 1,055 nodes in all, and a PV of one move. Lesson 7 explains it.
+From depth 2 on, each root move leads to a position the first search left in the transposition table, searched to depth 9, so most are answered at once: 1,055 nodes in all. The PV is one move long, because a node answered from the table adds nothing to the line. Lesson 7 explains it.
 
 The tests for this lesson:
 

@@ -189,7 +189,7 @@ move	hash	noisy	quiet	all	all cumulative	quiet cumulative
 
 ## 5. What Stone doesn't do yet
 
-Today, every capture is searched before every quiet move, even a capture that loses material, like a queen taking a defended pawn. [Lesson 4](04-static-exchange-evaluation.md)'s SEE could tell those apart, but the ordering doesn't use it. The roadmap's Phase 5 plans a **staged move picker**, which generates the quiet moves only once the table's move and the captures have failed to cut. Straight after it comes a change that puts **captures that lose material after the quiet moves**.
+Today, every capture except an underpromotion is searched before every quiet move, even a capture that loses material, like a queen taking a defended pawn. [Lesson 4](04-static-exchange-evaluation.md)'s SEE could tell those apart, but the ordering doesn't use it. The roadmap's Phase 5 plans a **staged move picker**, which generates the quiet moves only once the table's move and the captures have failed to cut. Straight after it comes a change that puts **captures that lose material after the quiet moves**.
 
 ### What to ignore for now
 
