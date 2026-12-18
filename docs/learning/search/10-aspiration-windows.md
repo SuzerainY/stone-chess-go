@@ -205,7 +205,7 @@ The first search failed high with 157, exactly beta. `widen` sees only that fail
 
 On a single search, not always. In a one-off comparison at the same commit, with windows switched off, the starting position to depth 10, Kiwipete to depth 10 and the Win at Chess position to depth 11 each took *fewer* nodes than with them: 82,251 against 83,929; 479,814 against 628,904; 578,429 against 816,359.
 
-Three positions prove nothing either way. The windows were measured over many positions before they were merged ([#159](https://github.com/SuzerainY/stone-chess-go/pull/159)): over 1,000 positions from games, the nodes to reach depth 15, deeper than the searches above, fell to 0.955 of the old count, geometric mean, with a 95% interval of 0.930 to 0.980, and an STC SPRT passed. A gain on average leaves room for single positions that lose, as these three did. On the bench, `searchstats` reports how often a window fails:
+Three positions prove nothing either way. The windows were measured over many positions before they were merged ([#159](https://github.com/SuzerainY/stone-chess-go/pull/159)): over 1,000 positions from games, searched to depth 15, deeper than the searches above, the nodes fell to 0.955 of the old count (geometric mean; 95% interval 0.930 to 0.980). Then an STC SPRT passed. A gain on average leaves room for single positions that lose, as these three did. On the bench, `searchstats` reports how often a window fails:
 
 ```
 aspiration windows: 233 depths, 16 searched again, 6.87% of those depths, 7 failing low, 9 failing high, 0 both, 3 opened below, 3 opened above
