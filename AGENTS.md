@@ -102,7 +102,7 @@ Go assembly (`.s` files) follows the Go rule: its only comments are `//go:build`
 - Never suppress a finding or loosen a rule to land a change. Changing a rule is a separate PR that explains why.
 
 **Performance**
-- The search allocates nothing on the heap. Tests check this with `testing.AllocsPerRun`.
+- The search allocates nothing on the heap. Tests check this with `testing.AllocsPerRun`. The one exception is a browser build's pause, under WebAssembly below.
 - Hot functions stay within the compiler's inline budget without PGO. `hotFunctions` in [internal/conventions/inline_test.go](internal/conventions/inline_test.go) names them, from the bench profile, and the test fails when one stops inlining. Restructure the function; remove it from the list only when a profile shows it is no longer hot.
 - Back speed claims with bench NPS figures ([CONTRIBUTING.md](CONTRIBUTING.md), section 4).
 
@@ -116,6 +116,7 @@ Go assembly (`.s` files) follows the Go rule: its only comments are `//go:build`
 **WebAssembly** ([roadmap](docs/roadmap.md), Phase 5)
 - Code that only a browser build needs, such as `syscall/js`, goes in `<concept>_wasm.go` under `//go:build js && wasm`. `<concept>_other.go` (`//go:build !(js && wasm)`) holds what every other target runs, so the native build never sees `syscall/js`.
 - Where the native version must cost nothing, it is an empty method on a zero-size type, and the change shows that the native machine code of the functions that call it is unchanged.
+- A wasm search allocates only when it pauses for the browser: 5 objects a pause, all inside `syscall/js`, with at most about 60 pauses a second. Between pauses it allocates nothing, and a test checks this.
 - The wasm files' tests run as a `GOOS=js GOARCH=wasm` build under Node, and vet and lint run for that target as well, because the native run does not see those files.
 
 ## Tests
