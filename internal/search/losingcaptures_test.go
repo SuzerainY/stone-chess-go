@@ -69,7 +69,7 @@ func TestACaptureIsSkippedOnlyWhenItsExchangeFallsBelowTheFloorOfItsDepth(t *tes
 
 func TestALosingCaptureSearchedFirstOrGivingCheckIsNotSkipped(t *testing.T) {
 	cases := []struct{ name, fen, tableMove, capture string }{
-		{"searched first", "6k1/8/4p3/3p4/8/8/3R4/6K1 w - - 0 1", "", "d2d5"},
+		{"searched first as the table's move", "6k1/8/4p3/3p4/8/8/3R4/6K1 w - - 0 1", "d2d5", "d2d5"},
 		{"giving check, the defender pinned", "4k3/3n4/8/1B2p3/8/8/8/4RK2 w - - 0 1", "f1f2", "e1e5"},
 		{"uncovering a check", "4k3/8/2p5/3p4/4B3/8/8/4RK2 w - - 0 1", "f1f2", "e4d5"},
 	}
@@ -103,8 +103,9 @@ func TestNoLosingCaptureIsSkippedWhileEveryMoveGetsMated(t *testing.T) {
 	p := positionAfter(t, fen, "")
 	capture := legalMove(t, &p, losing)
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s.previous.keep([]chess.Move{capture})
 	s.assess(&p, 0)
-	score := s.moves(&p, depth, 0, -MateBound, 1-MateBound, false, legalMove(t, &p, getsMated))
+	score := s.moves(&p, depth, 0, -MateBound, 1-MateBound, true, legalMove(t, &p, getsMated))
 	second, skipped := s.frames[0].order.searched(1), s.Prunings().LosingCaptures[depth]
 	if see(&p, capture, losingCaptureFloors[depth]) || second != capture || skipped != 0 || score <= -MateBound {
 		t.Fatalf("after %s the node searched %v, skipped %d captures and scores %d; want %s searched, "+
