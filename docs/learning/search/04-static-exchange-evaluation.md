@@ -195,7 +195,7 @@ SEE is fast because it ignores almost everything except the one square.
 - **A pawn that recaptures on the last rank** is counted as a pawn, not as the queen it becomes.
 - **Everything else on the board:** checks, mate threats, overloaded defenders, pieces left hanging elsewhere.
 
-That is acceptable where SEE is used: as a cheap filter near the leaves, where a wrong answer costs a little accuracy, not a lost game. Quiescence drops every capture SEE wrongly calls losing. The main search skips one only through SEE pruning (section 5), at nodes with at most 4 plies left, and never a capture that gives check, so it always searches 1.Rxe5+. The pinned knight costs Stone nothing once the position is within its depth.
+That is acceptable where SEE is used: as a cheap filter near the leaves, where a wrong answer costs a little accuracy, not a lost game. Out of check, quiescence drops every capture that SEE calls losing, rightly or wrongly. The main search skips one only through SEE pruning (section 5), at some nodes with at most 4 plies left, and never a capture that gives check, so SEE pruning never skips 1.Rxe5+. The pinned knight costs Stone nothing once the position is within its depth.
 
 A test, [TestSEEAgreesWithAnExchangeMinimaxOnRandomPositions](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/see_test.go#L137), checks SEE against a slow exchange minimax, like the table in section 1, on positions from random games. That reference shares SEE's blind spots, so it checks the arithmetic, not the chess.
 
@@ -204,7 +204,7 @@ A test, [TestSEEAgreesWithAnExchangeMinimaxOnRandomPositions](https://github.com
 At this commit, `see` has two callers:
 
 - **Quiescence** drops captures below t = 0, in `withoutLosingCaptures`, [quiesce.go:36-44](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/quiesce.go#L36-L44) ([lesson 3](03-quiescence.md)).
-- **SEE pruning** skips captures below t = −100 × depth at shallow nodes of the main search, in `skipLosingCaptures`, [losingcaptures.go:34-39](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/losingcaptures.go#L34-L39) (lesson 14).
+- **SEE pruning** skips captures below t = −100 × depth at shallow nodes of the main search, unless they give check, in `skipLosingCaptures`, [losingcaptures.go:34-39](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/search/losingcaptures.go#L34-L39) (lesson 14).
 
 Move ordering doesn't use it yet. It orders captures by the victim's and the attacker's type alone (lesson 6).
 
@@ -286,6 +286,6 @@ After 1.Rxe5+ itself, Black's best is worth -604: the same as 1.Bxd7+, seen from
 
 1. Without the bishop, the king recaptures: 100 − 500 = **−400**. With a bishop on c4, the bishop guards f7, so the king may not recapture, and White keeps the pawn: **+100**. Both cases are in the test table.
 2. Because the callers only need yes or no, and a yes-or-no answer can often be given early. The bishop-for-knight case was settled by the second test, without looking for a single attacker.
-3. Quiescence only judges the leaves. A capture with check that SEE misjudges is still searched wherever the main search reaches it, and pins like this are rare among all captures. The roadmap's Phase 4 measured pins for the other caller, SEE pruning: a pinned defender was behind 14% of the captures it skipped wrongly on the bench positions at depth 8, and the rule was kept as it is.
+3. Quiescence only judges the leaves, where a wrong answer costs a little accuracy in one line. In the main search, SEE pruning never skips a capture that gives check, so once the position is within the main search's depth, 1.Rxe5+ is tried like any other move. Nobody has measured how often pins fool SEE in quiescence. The roadmap's Phase 4 measured pins for the other caller, SEE pruning: a pinned defender was behind 14% of the captures it skipped wrongly on the bench positions at depth 8, and the rule was kept as it is.
 
 **Next:** lesson 5, iterative deepening and the best line: why Stone searches depth 1, then 2, then 3, instead of going straight to depth 10.

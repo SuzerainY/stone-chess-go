@@ -177,7 +177,7 @@ It checks three rules, in this order.
 
 **The fifty-move rule.** The **halfmove clock** counts the plies since the last capture or pawn move. At `FiftyMovePlies`, which is 100, the game is a draw, unless the side to move is checkmated. Checkmate ends the game at once, so a mate given on the hundredth ply still wins.
 
-**Insufficient material** (`insufficientMaterial`): besides the kings, nothing, a single knight, or only bishops all on squares of one colour. Two knights against a bare king are *not* a draw here: mate is impossible to force, but it can still happen.
+**Insufficient material** (`insufficientMaterial`): the two kings alone, the kings and a single knight, or the kings and bishops that all stand on squares of one colour. Two knights against a bare king are *not* a draw here: mate is impossible to force, but it can still happen.
 
 **Repetition** (`repetition`), [draw.go:42-56](https://github.com/SuzerainY/stone-chess-go/blob/97069f01b6adbfd7476208e049c52396ad61cc8f/internal/board/draw.go#L42-L56):
 
