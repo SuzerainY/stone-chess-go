@@ -81,6 +81,7 @@ func crossCheckPlayout(t *testing.T, p *Position, rng *chess.SplitMix, stats *cr
 			t.Fatalf("%q: generated %v, oracle %v", p.FEN(), got, want)
 		}
 		crossCheckNoisy(t, p, got, stats)
+		crossCheckQuiet(t, p, got)
 		if len(got) == 0 {
 			return
 		}
@@ -235,6 +236,81 @@ func BenchmarkGenerateNoisy(b *testing.B) {
 	for b.Loop() {
 		for i := range positions {
 			positions[i].GenerateNoisy(&list)
+		}
+	}
+}
+
+func crossCheckQuiet(t *testing.T, p *Position, legal []chess.Move) {
+	t.Helper()
+	var noisy, quiet MoveList
+	p.GenerateNoisy(&noisy)
+	p.GenerateQuiet(&quiet)
+	got := slices.Sorted(slices.Values(slices.Concat(noisy.Moves(), quiet.Moves())))
+	if !slices.Equal(got, legal) {
+		t.Fatalf("%q: noisy %v and quiet %v do not make the legal moves %v",
+			p.FEN(), noisy.Moves(), quiet.Moves(), legal)
+	}
+	for _, m := range legal {
+		if !p.IsLegal(m) {
+			t.Fatalf("%q: IsLegal(%v) = false for a legal move", p.FEN(), m)
+		}
+	}
+}
+
+func TestGenerateQuietKeepsTheMovesGenerateNoisyLeaves(t *testing.T) {
+	tests := []struct {
+		name, fen string
+		want      []string
+	}{
+		{"a push underpromotes", "8/4P3/8/8/8/8/k7/4K3 w - - 0 1", []string{
+			"e1d1", "e1d2", "e1e2", "e1f1", "e1f2", "e7e8b", "e7e8n", "e7e8r",
+		}},
+		{"a capture underpromotes", "3rk3/4P3/8/8/8/8/8/K7 w - - 0 1", []string{
+			"a1a2", "a1b1", "a1b2", "e7d8b", "e7d8n", "e7d8r",
+		}},
+		{"castling is quiet", "4k3/8/8/8/8/8/P7/R3K3 w Q - 0 1", []string{
+			"a1b1", "a1c1", "a1d1", "a2a3", "a2a4", "e1c1", "e1d1", "e1d2", "e1e2", "e1f1", "e1f2",
+		}},
+		{"captures and en passant are left out", "4k3/8/5n2/3pP3/8/8/8/4K3 w - d6 0 1", []string{
+			"e1d1", "e1d2", "e1e2", "e1f1", "e1f2", "e5e6",
+		}},
+		{"in check only quiet evasions", "4k3/8/8/8/8/8/3q4/R3K3 w - - 0 1", []string{"e1f1"}},
+		{"in double check only king steps", "4k3/8/8/8/8/5n2/8/4K2r w - - 0 1", []string{"e1e2", "e1f2"}},
+	}
+	for _, tt := range tests {
+		p := mustParse(t, tt.fen)
+		var list MoveList
+		p.GenerateQuiet(&list)
+		got := make([]string, 0, list.Len())
+		for _, m := range list.Moves() {
+			got = append(got, m.String())
+		}
+		slices.Sort(got)
+		if !slices.Equal(got, tt.want) {
+			t.Errorf("%s: quiet moves %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+func TestGenerateQuietDoesNotAllocate(t *testing.T) {
+	positions, _ := everyPerftMove(t)
+	var list MoveList
+	allocs := testing.AllocsPerRun(100, func() {
+		for i := range positions {
+			positions[i].GenerateQuiet(&list)
+		}
+	})
+	if allocs != 0 {
+		t.Fatalf("GenerateQuiet allocates %v times per run", allocs)
+	}
+}
+
+func BenchmarkGenerateQuiet(b *testing.B) {
+	positions, _ := everyPerftMove(b)
+	var list MoveList
+	for b.Loop() {
+		for i := range positions {
+			positions[i].GenerateQuiet(&list)
 		}
 	}
 }
