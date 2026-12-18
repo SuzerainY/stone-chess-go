@@ -8,12 +8,16 @@ import (
 const drawishDivisor = 4
 
 func scaleDrawish(p *board.Position, white int) int {
-	strong := strongerSide(white)
-	if p.Pieces(chess.NewPiece(strong, chess.Pawn)) == 0 &&
-		pieceMaterialEG(p, strong)-pieceMaterialEG(p, strong.Other()) <= endgameMaterial[chess.Bishop] {
+	if drawish(p, white) {
 		return white / drawishDivisor
 	}
 	return white
+}
+
+func drawish(p *board.Position, white int) bool {
+	strong := strongerSide(white)
+	return p.Pieces(chess.NewPiece(strong, chess.Pawn)) == 0 &&
+		pieceMaterialEG(p, strong)-pieceMaterialEG(p, strong.Other()) <= endgameMaterial[chess.Bishop]
 }
 
 func strongerSide(white int) chess.Color {

@@ -18,6 +18,11 @@ var (
 	passers  = newPasserTable()
 )
 
+type passerView struct {
+	passed, guarded    chess.Bitboard
+	ownKing, enemyKing chess.Square
+}
+
 type passerEntry struct {
 	stop                                       chess.Bitboard
 	mg, eg, freeMG, freeEG, enemyKing, ownKing int
@@ -29,9 +34,7 @@ func newPasserTable() [chess.NumSquares]passerEntry {
 	for sq := range chess.NoSquare {
 		stop := sq.Bitboard() << rankShift
 		_, r := fileRank(sq)
-		a := r - firstPawnRank
-		steps := a * (a + 1) / 2
-		kingRank := max(0, r-passerKingRank)
+		steps, kingRank := passerSteps(r), raceRanks(r)
 		t[sq] = passerEntry{
 			stop:       stop,
 			mg:         weights[passerMG] * steps,
@@ -44,6 +47,15 @@ func newPasserTable() [chess.NumSquares]passerEntry {
 		}
 	}
 	return t
+}
+
+func passerSteps(rank int) int {
+	a := rank - firstPawnRank
+	return a * (a + 1) / 2
+}
+
+func raceRanks(rank int) int {
+	return max(0, rank-passerKingRank)
 }
 
 func whiteViewOf(b chess.Bitboard, c chess.Color) chess.Bitboard {
@@ -69,6 +81,22 @@ func passedPawns(p *board.Position) (int, int) {
 	whiteMG, whiteEG := passedPawnsOf(p, chess.White, occupied)
 	blackMG, blackEG := passedPawnsOf(p, chess.Black, occupied)
 	return whiteMG - blackMG, whiteEG - blackEG
+}
+
+func viewPassers(p *board.Position, c chess.Color, occupied chess.Bitboard) passerView {
+	own := whiteViewOf(p.Pieces(chess.NewPiece(c, chess.Pawn)), c)
+	enemy := whiteViewOf(p.Pieces(chess.NewPiece(c.Other(), chess.Pawn)), c)
+	enemyKing := kingSquare(p, c.Other()) ^ whiteView[c]
+	return passerView{
+		passed:    passedPawnSet(own, enemy),
+		guarded:   whiteViewOf(occupied, c) | chess.KingAttacks(enemyKing),
+		ownKing:   kingSquare(p, c) ^ whiteView[c],
+		enemyKing: enemyKing,
+	}
+}
+
+func (v *passerView) free(e *passerEntry) int {
+	return indicator(v.guarded&e.stop == 0)
 }
 
 func passedPawnsOf(p *board.Position, c chess.Color, occupied chess.Bitboard) (int, int) {

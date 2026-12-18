@@ -47,6 +47,21 @@
 // divisor, and the mop-up's values, because the mop-up fires only against a
 // bare king, where every position is a win, so a fit would only inflate them.
 // The sentinel weight noWeight is always zero and gives the king's material.
+// Each weight belongs to one half: the middlegame, the endgame, or, for the
+// tempo alone, the side to move's middlegame, which is added after the sign.
+//
+// A Trace is what the Texel tuner fits: for one position, how many times each
+// weight counts from White's view, with the phase, the side to move and
+// whether the drawish scale applies. Trace.Evaluate multiplies the counts by
+// a set of weights and runs the same taper, scale, sign and tempo, so with
+// the current weights it equals Evaluate exactly; a test holds that on every
+// position of the suites and of long random walks. The counts come from the
+// evaluation's own feature functions: a Tracer rebuilds each piece-square
+// entry from the placement rules with one weight set to 1, which works
+// because every rule is linear in the weights, and the passers, the bishop
+// pair and the scale read the same helpers Evaluate does. The scale's
+// stronger side is taken at the current weights. A position where the mop-up
+// fires has no trace: its values are rules, not weights.
 //
 // The piece-square tables hold material and placement together, indexed by
 // piece and square, with each piece's phase weight beside them. They are

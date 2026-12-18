@@ -31,6 +31,25 @@ func TestEveryWeightIsReadOutsideTheTable(t *testing.T) {
 	}
 }
 
+func TestEachWeightsHalfIsTheOneItsNameGives(t *testing.T) {
+	for i, name := range weightNames(packageSources(t)) {
+		if want := halfNamed(name); weightHalves[i] != want {
+			t.Errorf("%s is in half %d, its name says %d", name, weightHalves[i], want)
+		}
+	}
+}
+
+func halfNamed(name string) half {
+	switch {
+	case name == "tempoMG":
+		return sideToMove
+	case strings.Contains(name, "EG"):
+		return endgame
+	default:
+		return middlegame
+	}
+}
+
 func packageSources(t *testing.T) []*ast.File {
 	t.Helper()
 	paths, err := filepath.Glob("*.go")
