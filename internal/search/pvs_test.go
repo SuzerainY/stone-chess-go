@@ -216,10 +216,10 @@ func TestPrincipalVariationIsLegalAndEndsEarlyOnlyAtATableEntryOrATerminalNode(t
 	var ends [endsUnexplained + 1]int
 	for _, c := range cases {
 		for depth := shallowest; depth <= deepest; depth++ {
-			var pv []chess.Move
-			s := NewSearcher(func(info Info) { pv = append(pv[:0], info.PV...) }, time.Now, DefaultHashMB)
+			s := NewSearcher(ignoreInfo, time.Now, DefaultHashMB)
 			p := c.position
 			got := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
+			pv := slices.Clone(s.pv.line())
 			end := howTheLineEnds(t, s, &p, depth, pv)
 			if len(pv) == 0 || pv[0] != got.Best || end == endsUnexplained {
 				t.Fatalf("%q depth %d: PV %v for best %v ends early with no table entry or terminal node behind it",

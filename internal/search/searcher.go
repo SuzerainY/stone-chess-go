@@ -43,6 +43,7 @@ type Searcher struct {
 	frames         [MaxPly + 1]frame
 	pv             pvTable
 	previous       previousPV
+	walked         walkedPV
 	undo           [MaxPly]board.Undo
 	history        historyTable
 	cutoffs        Cutoffs
@@ -98,7 +99,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 		if s.aborted {
 			break
 		}
-		result = s.complete(depth, score)
+		result = s.complete(p, depth, score)
 		if s.settled(p, score) || s.overdue(s.budget.soft/2) {
 			break
 		}
@@ -123,10 +124,10 @@ func (s *Searcher) root(p *board.Position, moves []chess.Move, depth, alpha, bet
 	return best
 }
 
-func (s *Searcher) complete(depth, score int) Result {
+func (s *Searcher) complete(p *board.Position, depth, score int) Result {
 	line := s.pv.line()
 	s.previous.keep(line)
-	s.report(Info{Depth: depth, Score: score, Nodes: s.nodes, PV: line})
+	s.report(Info{Depth: depth, Score: score, Nodes: s.nodes, PV: s.shownLine(p, line, score)})
 	var best chess.Move
 	if len(line) > 0 {
 		best = line[0]
