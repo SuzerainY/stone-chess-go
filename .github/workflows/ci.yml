@@ -63,6 +63,9 @@ jobs:
       - name: Bench a js/wasm build under Node and compare its count with the native one
         run: make wasm-bench
 
+      - name: Run the js/wasm tests under Node
+        run: make wasm-test
+
   ci:
     needs: [changes, checks]
     if: always()

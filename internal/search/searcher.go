@@ -31,6 +31,7 @@ type Result struct {
 
 type Searcher struct {
 	report         func(Info)
+	pause          pauser
 	now            func() time.Time
 	stop           atomic.Bool
 	limits         Limits
@@ -62,7 +63,7 @@ func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher 
 	return &Searcher{
 		report: report, now: now, reductions: &lateMoveReductions,
 		futility: &reverseFutilityMargins, lateMoves: &lateMovesByDepth, losingCaptures: &losingCaptureFloors,
-		windows: &aspirationWindows, tt: newTable(hashMB),
+		windows: &aspirationWindows, tt: newTable(hashMB), pause: newPauser(),
 	}
 }
 
@@ -142,6 +143,7 @@ func (s *Searcher) aborting() bool {
 }
 
 func (s *Searcher) interrupted() bool {
+	s.pause.poll()
 	return s.stop.Load() || s.overdue(s.budget.hard)
 }
 

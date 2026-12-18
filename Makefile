@@ -8,12 +8,12 @@ LINTBIN := go tool -modfile=tools/go.mod -n golangci-lint
 WASM    := GOOS=js GOARCH=wasm
 BUILD   := go build -trimpath
 
-.PHONY: build check lint vet fmt test perft-deep perft-baseline bench wasm-bench pgo release clean
+.PHONY: build check lint vet fmt test perft-deep perft-baseline bench wasm-bench wasm-test pgo release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
 
-check: lint vet test perft-deep wasm-bench
+check: lint vet test perft-deep wasm-bench wasm-test
 
 lint:
 	$(LINT) run ./...
@@ -62,6 +62,9 @@ bench: build
 wasm-bench: build
 	$(WASM) $(BUILD) -o $(EXE).wasm ./cmd/stone
 	sh scripts/ci/wasm-bench.sh ./$(EXE) ./$(EXE).wasm
+
+wasm-test:
+	PATH="$$(go env GOROOT)/lib/wasm:$$PATH" $(WASM) go test -run Wasm ./...
 
 pgo:
 	tmp=$$(mktemp -d) && . scripts/worktree-build.sh && . scripts/machine.sh && record_profile . "$$tmp/cpu.pprof" && \
