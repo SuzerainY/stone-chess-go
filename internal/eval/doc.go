@@ -52,9 +52,10 @@
 // piece and square, with each piece's phase weight beside them. They are
 // built once by newPieceSquareTables from a function giving White's values
 // for a piece type on a square; each placement rule is a small function of
-// file, rank, distance from the centre and knight mobility. Black's entries
-// are White's on the rank-mirrored square, negated, so one loop over the
-// piece bitboards sums White's view and the phase with no branch on colour.
+// file, rank, distance from the centre and the number of squares a knight
+// reaches. Black's entries are White's on the rank-mirrored square, negated,
+// so one loop over the piece bitboards sums White's view and the phase with
+// no branch on colour.
 // The kings are summed separately so the mop-up can leave them out.
 //
 // Phase gives the same game phase, 0 to MaxPhase, for time management to

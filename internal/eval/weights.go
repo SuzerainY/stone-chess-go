@@ -20,9 +20,9 @@ const (
 	rookPawnMG
 	pawnAdvanceEG
 	rookPawnEG
-	knightMobilityMG
+	knightReachMG
 	knightCentreMG
-	knightMobilityEG
+	knightReachEG
 	knightCentreEG
 	bishopRingMG
 	longDiagonalMG
@@ -57,7 +57,7 @@ var (
 		pawnValueMG: 85, knightValueMG: 320, bishopValueMG: 330, rookValueMG: 470, queenValueMG: 950,
 		pawnValueEG: 110, knightValueEG: 290, bishopValueEG: 310, rookValueEG: 520, queenValueEG: 950,
 		pawnAdvanceMG: 3, pawnCentreMG: 5, rookPawnMG: 10, pawnAdvanceEG: 4, rookPawnEG: 5,
-		knightMobilityMG: 5, knightCentreMG: 3, knightMobilityEG: 4, knightCentreEG: 2,
+		knightReachMG: 5, knightCentreMG: 3, knightReachEG: 4, knightCentreEG: 2,
 		bishopRingMG: 4, longDiagonalMG: 6, bishopRingEG: 3,
 		rookSeventhMG: 20, rookFileMG: 4, rookSeventhEG: 10,
 		queenRingMG: 1, queenRingEG: 3,

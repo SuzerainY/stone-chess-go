@@ -71,10 +71,10 @@ func pawnPlacement(sq chess.Square) (int, int) {
 }
 
 func knightPlacement(sq chess.Square) (int, int) {
-	mobility := chess.KnightAttacks(sq).Count() - knightBaseline
+	reach := chess.KnightAttacks(sq).Count() - knightBaseline
 	centre := squareCentreDistance(sq)
-	mg := weights[knightMobilityMG]*mobility - weights[knightCentreMG]*centre
-	eg := weights[knightMobilityEG]*mobility - weights[knightCentreEG]*centre
+	mg := weights[knightReachMG]*reach - weights[knightCentreMG]*centre
+	eg := weights[knightReachEG]*reach - weights[knightCentreEG]*centre
 	return mg, eg
 }
 
