@@ -44,7 +44,7 @@ var referenceScores = []struct {
 	{"O5A", "7k/8/8/8/8/8/8/2B1KN2 w - - 0 1", 1079},
 	{"O5B", "k7/8/8/8/8/8/8/2B1KN2 w - - 0 1", 791},
 	{"O6A", "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQ1RK1 w - - 8 6", 12},
-	{"O6B", "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQ - 8 6", -60},
+	{"O6B", "r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQ - 8 6", -58},
 	{"O7A", "rnbqkbnr/pppppppp/8/8/8/2N5/PPPPPPPP/R1BQKBNR b KQkq - 1 1", -57},
 	{"O7B", "rnbqkbnr/pppppppp/8/8/8/N7/PPPPPPPP/R1BQKBNR b KQkq - 1 1", -8},
 	{"O8A", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", -89},

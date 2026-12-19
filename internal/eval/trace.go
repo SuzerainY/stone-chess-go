@@ -82,7 +82,8 @@ func (t *Trace) addMobility(p *board.Position, c chess.Color) {
 		t.addMobilityCount(s, chess.Bishop, v.diagonalReach(b.PopLSB(), v.bishopBlockers))
 	}
 	for b := v.rooks; b != 0; {
-		t.addMobilityCount(s, chess.Rook, v.straightReach(b.PopLSB(), v.rookBlockers))
+		sq := b.PopLSB()
+		t.addMobilityCount(s, chess.Rook, v.straightReach(sq, v.rookBlockers(sq)))
 	}
 	for b := v.queens; b != 0; {
 		sq := b.PopLSB()

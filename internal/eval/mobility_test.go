@@ -44,7 +44,7 @@ func bishopCount(v *mobilityView, sq chess.Square) int {
 }
 
 func rookCount(v *mobilityView, sq chess.Square) int {
-	return v.straightReach(sq, v.rookBlockers)
+	return v.straightReach(sq, v.rookBlockers(sq))
 }
 
 func queenCount(v *mobilityView, sq chess.Square) int {
@@ -71,12 +71,20 @@ var mobilityCases = []struct {
 		bishopCount, 1,
 	},
 	{
-		"a rook sees through its own rook", "4k3/8/8/8/8/8/8/RR2K3 w - - 0 1", chess.A1,
+		"a rook sees through its own rook along its file", "4k3/8/8/8/8/8/R7/R3K3 w - - 0 1", chess.A1,
 		rookCount, 10,
 	},
 	{
-		"a rook sees through its own queen", "4k3/8/8/8/8/8/8/RQ2K3 w - - 0 1", chess.A1,
+		"a rook sees through its own queen along its file", "4k3/8/8/8/8/8/Q7/R3K3 w - - 0 1", chess.A1,
 		rookCount, 10,
+	},
+	{
+		"a rook stops at its own rook along its rank", "4k3/8/8/8/8/8/8/RR2K3 w - - 0 1", chess.A1,
+		rookCount, 8,
+	},
+	{
+		"a rook stops at its own queen along its rank", "4k3/8/8/8/8/8/8/RQ2K3 w - - 0 1", chess.A1,
+		rookCount, 8,
 	},
 	{
 		"a rook stops at an enemy rook", "4k3/8/8/8/8/8/8/Rr2K3 w - - 0 1", chess.A1,

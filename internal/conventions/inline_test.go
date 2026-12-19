@@ -56,6 +56,7 @@ var hotFunctions = []string{
 	"eval.(*mobilityView).knight",
 	"eval.(*mobilityView).diagonalReach",
 	"eval.(*mobilityView).straightReach",
+	"eval.(*mobilityView).rookBlockers",
 	"eval.(*packedScore).addMobility",
 	"search.(*moveOrder).next",
 	"search.orderKey",

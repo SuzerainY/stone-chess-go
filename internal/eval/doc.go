@@ -50,8 +50,9 @@
 // is every square except those the enemy pawns attack, the side's own king,
 // and its own pawns that are blocked by any piece or still on their second or
 // third rank; squares holding other pieces of either side count. Bishops see
-// through their own queens, rooks through their own rooks and queens, and a
-// queen through nothing. Pins are ignored. The tables the evaluation reads
+// through their own queens, rooks through their own rooks and queens along
+// their file but never along a rank, and a queen through nothing. Pins are
+// ignored. The tables the evaluation reads
 // have 64 entries per piece type, indexed by the count masked to six bits,
 // so every count has an entry and the lookup needs no bounds check. Each
 // entry packs the two halves into one int64, the endgame value times 2^32
