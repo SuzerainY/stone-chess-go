@@ -75,6 +75,8 @@ release:
 	mkdir -p dist
 	GOOS=linux   GOARCH=amd64 GOAMD64=v3 $(BUILD) -o dist/stone-$(VERSION)-linux-amd64-v3       ./cmd/stone
 	GOOS=windows GOARCH=amd64 GOAMD64=v3 $(BUILD) -o dist/stone-$(VERSION)-windows-amd64-v3.exe ./cmd/stone
+	$(WASM) $(BUILD) -o dist/stone-wasm-$(VERSION)-js-wasm.wasm ./cmd/stone-wasm
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" dist/stone-wasm-$(VERSION)-wasm_exec.js
 
 clean:
 	rm -rf dist $(EXE) $(EXE).exe $(EXE).wasm
