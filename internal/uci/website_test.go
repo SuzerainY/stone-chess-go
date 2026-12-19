@@ -296,9 +296,8 @@ func analysisOf(t *testing.T, fen string, lines []string) analysis {
 		if err != nil {
 			t.Fatalf("depth %d: pv %v is not legal from %s: %v", d.depth, d.pv, fen, err)
 		}
-		if plies, mate := matePlies(t, d.score); mate && !startsTheMate(&end, len(d.pv), plies) {
-			t.Fatalf("depth %d: %s with pv %v, want at most %d plies, all of them ending in checkmate",
-				d.depth, d.score, d.pv, plies)
+		if plies, mate := matePlies(t, d.score); mate && (len(d.pv) != plies || !checkmated(&end)) {
+			t.Fatalf("depth %d: %s with pv %v, want %d plies ending in checkmate", d.depth, d.score, d.pv, plies)
 		}
 		a.depths = append(a.depths, d)
 	}
@@ -337,8 +336,8 @@ func matePlies(t *testing.T, score string) (int, bool) {
 	return -2 * moves, true
 }
 
-func startsTheMate(end *board.Position, pvPlies, matePlies int) bool {
+func checkmated(p *board.Position) bool {
 	var list board.MoveList
-	end.GenerateLegal(&list)
-	return pvPlies < matePlies || pvPlies == matePlies && list.Len() == 0 && end.InCheck()
+	p.GenerateLegal(&list)
+	return list.Len() == 0 && p.InCheck()
 }

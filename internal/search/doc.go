@@ -374,6 +374,25 @@
 // move, a draw or the ply limit, and never a scout's score, since only a
 // move searched with the node's own window raises alpha inside it.
 //
+// The variation reported for a depth is that line walked on through the
+// table: from its last position, the table's move is followed while the
+// board's IsLegal accepts it, until a draw, counting the root among the
+// earlier positions so any repetition ends it, a position without an entry
+// or the ply limit. The walk is shown only if its end agrees with the score.
+// A mate score keeps it only if it ends in checkmate at the stated distance,
+// with no other limit, since a mate in three can be found at depth 2 with
+// five plies. Any other score stops it at the depth, in plies from the root,
+// or at the searched line's end if that is longer, so it restores what
+// cutoffs cut but adds nothing the search never looked at, a deep entry
+// being possibly stale; and it keeps a walk that ends in checkmate never and
+// one that ends in a draw, by stalemate or by rule (a repetition, counted as
+// the walk counts it, the fifty-move rule or too little material to mate),
+// only for a draw score. Otherwise the searched line is shown, so a score is
+// never shown with a line that contradicts it. The walk only reports: the
+// next depth's ordering, the proven-mate check of a timed search and the best
+// move all use the searched line, so it changes no node count and no move,
+// and it works in the Searcher's own arrays, so it allocates nothing.
+//
 // Search deepens one ply at a time up to Limits.Depth, at most MaxPly. Depth
 // 1 always completes. From depth 2 on, a node limit is checked at every
 // node, the root of every search of a depth included, so a node limit is
