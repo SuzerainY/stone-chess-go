@@ -14,6 +14,7 @@ Stone is a UCI chess engine in Go, aiming for the top 100 of the CCRL Blitz and 
 | Build | `go build -o stone ./cmd/stone` (`stone.exe` on Windows) |
 | Bench | `./stone bench` |
 | Check the browser build's bench count against the native one, under Node | `make wasm-bench` |
+| Run the browser build's tests under Node | `make wasm-test` |
 | Refresh the PGO profile (release gate) | `make pgo` |
 | Everything CI runs (Linux, macOS) | `make check` |
 
@@ -120,6 +121,7 @@ Go assembly (`.s` files) follows the Go rule: its only comments are `//go:build`
 - Where the native version must cost nothing, it is an empty method on a zero-size type, and the change shows that the native machine code of the functions that call it is unchanged.
 - A wasm search allocates only when it pauses for the browser: 5 objects a pause, all inside `syscall/js`, with at most about 60 pauses a second. Between pauses it allocates nothing, and a test checks this.
 - The wasm files' tests run as a `GOOS=js GOARCH=wasm` build under Node, and vet and lint run for that target as well, because the native run does not see those files.
+- Every test in a `_wasm_test.go` file has `Wasm` in its name, because `make wasm-test` runs `go test -run Wasm ./...`; a test in `internal/conventions` checks this.
 
 ## Tests
 

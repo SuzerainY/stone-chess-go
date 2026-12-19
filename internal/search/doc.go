@@ -405,6 +405,20 @@
 // just after a search ends never reaches the next. Search itself never
 // clears it, because only the caller knows when a search has begun.
 //
+// In a browser build (js/wasm) the search also pauses at those polls, once
+// 16 ms have passed since its last pause. Go's wasm runtime returns to
+// JavaScript only when no goroutine can run, so without the pause a running
+// search would never see "stop". The search posts itself a wake-up and blocks
+// until it arrives, and JavaScript first handles what was queued before it,
+// such as the page's "stop". The wake-up is setImmediate where JavaScript has
+// it, as Node does, because Node's event loop delivers a MessageChannel's
+// messages ahead of its timers and input, and a MessageChannel elsewhere. A
+// pause changes no node count. pause_wasm.go holds it, and pause_other.go
+// gives every other target an empty pauser that compiles to nothing, so the
+// native search's machine code is unchanged. A pause allocates a few objects
+// inside syscall/js, to receive the wake-up; between pauses a wasm search
+// allocates nothing, as a native one does.
+//
 // Limits.Time is a TimeControl. Its zero value is Untimed, for go depth,
 // nodes and infinite: such a search never reads the clock. Clock, Increment
 // and MoveTime searches get a soft and a hard limit, set once per search by
