@@ -80,6 +80,7 @@ func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 			p := positionAfter(t, fen, "")
 			want := minimax(&p, depth, 0)
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+			withoutPruning(s)
 			if got := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit}); got.Score != want {
 				t.Fatalf("depth %d on %q scores %d, minimax gives %d", depth, fen, got.Score, want)
 			}

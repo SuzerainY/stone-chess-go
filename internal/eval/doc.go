@@ -1,7 +1,8 @@
 // Package eval owns the static evaluation: a score in centipawns from the
-// side to move's view, computed from scratch for each position. The values
-// are Phase 2's hand-written rules, with Phase 4's passed-pawn term, and
-// Phase 5 replaces them with NNUE.
+// side to move's view, computed from scratch for each position. The terms
+// are Phase 2's, with Phase 4's passed-pawn term; their values are fitted to
+// the results of self-play games by training texel-fit, and Phase 5 replaces
+// them with NNUE.
 //
 // Evaluate runs in a fixed order, and the reference values in the tests pin
 // it:
@@ -21,7 +22,7 @@
 //     positions out;
 //  4. the drawish scale: the score is quartered when the side it favours
 //     has no pawns and leads by at most a bishop's endgame value in pieces;
-//  5. the sign for the side to move, then the tempo, 10 tapered by phase.
+//  5. the sign for the side to move, then the tempo, tapered by phase.
 //
 // Every division truncates toward zero, never shifts, because truncation is
 // symmetric under negation: a position and its colour-flipped mirror score
@@ -31,12 +32,13 @@
 // adjacent file, and no own pawn stands ahead of it on its file. Its stop
 // square is the square in front; it is free when empty and not adjacent to
 // the enemy king. With a the relative rank less 2 and A = a(a+1)/2, a passer
-// scores 4A in the middlegame and 10 + 6A in the endgame, a free one A and 3A
-// more, and from the fourth rank (rank - 3) times 8 min(dE, 5) - 4 min(dO, 5)
-// in the endgame, where dE and dO are the enemy and own kings' king-move
-// distances to the stop square, and the rank is counted from the pawn's own
-// side. The values come from that formula, not from tuning, and Phase 5's
-// Texel tuning re-fits them. Each side's pawns are seen from White's side of
+// scores passerMG times A in the middlegame and passerEGBase plus passerEG
+// times A in the endgame, a free one freePasserMG and freePasserEG times A
+// more, and from the fourth rank (rank - 3) times passerEnemyKingEG min(dE, 5)
+// less passerOwnKingEG min(dO, 5) in the endgame, where dE and dO are the
+// enemy and own kings' king-move distances to the stop square, and the rank
+// is counted from the pawn's own side. The shape is a rule and the seven
+// weights are fitted. Each side's pawns are seen from White's side of
 // the board, Black's by a byte swap, so one table by square and fills toward
 // the first rank serve both colours.
 //
