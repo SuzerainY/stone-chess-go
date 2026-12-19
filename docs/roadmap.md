@@ -444,7 +444,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 - **Exit criteria:** the NNUE beats the tuned HCE by SPRT; the bot plays rated games on the mini PC with no time losses; the gauntlet estimate is about 2650–2850 CCRL.
 
 ### Phase 6: Strength scaling
-- **Build:** bigger nets: king input buckets with mirroring, output buckets and a larger first layer; more and better data from self-play; AVX2 inference in `archsimd` behind build tags, with a scalar fallback (P8); singular extensions with multicut; continuation history from Phase 5, then LMR adjusted by history, in two PRs in that order; capture history and correction histories; SPSA tuning through OpenBench.
+- **Build:** bigger nets: king input buckets with mirroring, output buckets and a larger first layer; more and better data from self-play; AVX2 inference in `archsimd` behind build tags, with a scalar fallback (P8); internal iterative reduction (one ply when a node at depth 4 or more has no hash move; a standard feature, gainer STC, LTC-exempt); singular extensions with multicut; continuation history from Phase 5, then LMR adjusted by history, in two PRs in that order; capture history and correction histories; SPSA tuning through OpenBench.
 - **Set up:** OpenBench; add testing capacity when testing limits progress (P9); the SPRT book calibration when its trigger fires (P6).
 - **Exit criteria:** gauntlet estimate **about 3200 CCRL Blitz**, passing ≥ 3000 on the way.
 
