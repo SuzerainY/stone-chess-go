@@ -1,4 +1,4 @@
-# Publishes a GitHub Release with the binaries when a release tag vX.Y.Z is pushed (CONTRIBUTING.md, section 7).
+# Publishes a GitHub Release with the binaries and the browser engine when a release tag vX.Y.Z is pushed (CONTRIBUTING.md, section 7).
 
 name: release
 
@@ -41,10 +41,10 @@ jobs:
           NODES: ${{ steps.bench.outputs.nodes }}
         run: sh scripts/ci/check-release.sh "$TAG" origin/main "$NODES" "$RUNNER_TEMP/notes.md"
 
-      - name: Build the binaries
+      - name: Build the binaries and the browser engine
         run: |
           make release VERSION="$TAG"
-          sh scripts/ci/check-pgo.sh dist/stone-*
+          sh scripts/ci/check-pgo.sh dist/stone-"$TAG"-*
           (cd dist && sha256sum -- stone-* > SHA256SUMS)
 
       - name: Publish the release
