@@ -21,7 +21,8 @@
 //     MopUpApplies says whether it does, for tools that must leave such
 //     positions out;
 //  4. the drawish scale: the score is quartered when the side it favours
-//     has no pawns and leads by at most a bishop's endgame value in pieces;
+//     has no pawns and leads by at most a minor piece's endgame value in
+//     pieces, the larger of the knight's and the bishop's;
 //  5. the sign for the side to move, then the tempo, tapered by phase.
 //
 // Every division truncates toward zero, never shifts, because truncation is
@@ -47,7 +48,7 @@
 // and rewrite them all in one place;
 // each term multiplies its weight by a feature of the position, and a product
 // of two values is split into two weights. The drawish margin reads the
-// bishop's endgame value, so it follows the material. Rules stay named
+// minor pieces' endgame values, so it follows the material. Rules stay named
 // constants outside the table: ranks, caps, phase weights, the drawish
 // divisor, and the mop-up's values, because the mop-up fires only against a
 // bare king, where every position is a win, so a fit would only inflate them.
