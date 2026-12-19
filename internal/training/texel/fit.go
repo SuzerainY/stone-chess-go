@@ -13,7 +13,20 @@ const (
 	pullSlope   = 2
 )
 
-var pulls = [...]float64{0, 1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 1e-6}
+var (
+	pulls = [...]float64{0, 1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 1e-6}
+	free  = newFree()
+)
+
+func newFree() Params {
+	var f Params
+	for k := range f {
+		if !eval.Pinned(k) {
+			f[k] = 1
+		}
+	}
+	return f
+}
 
 type Fit struct {
 	K       float64
@@ -55,7 +68,7 @@ func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
 	for epoch := range f.Epochs {
 		g := train.sums(f.K, &p, f.Workers).gradient
 		for k := range g {
-			g[k] += pullSlope * pull * (p[k] - anchor[k])
+			g[k] = (g[k] + pullSlope*pull*(p[k]-anchor[k])) * free[k]
 		}
 		a.step(&p, &g, f.Rate*(1-float64(epoch)/float64(f.Epochs)))
 		centre(&p)
@@ -64,7 +77,7 @@ func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
 }
 
 func centre(p *Params) {
-	eval.CentrePlacement((*[eval.NumTuned]float64)(p))
+	eval.Centre((*[eval.NumTuned]float64)(p))
 }
 
 func (f *Fit) Results(train, heldOut *Set, start *Params) []Result {

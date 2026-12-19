@@ -8,10 +8,11 @@ import (
 var drawishDivisors = [2]int{1, drawishDivisor}
 
 type Trace struct {
-	Counts  [numWeights]int
-	Phase   int
-	Side    chess.Color
-	Drawish bool
+	Counts   [numWeights]int
+	Mobility MobilityTally
+	Phase    int
+	Side     chess.Color
+	Drawish  bool
 }
 
 func CurrentWeights() Weights {
@@ -92,6 +93,7 @@ func (t *Trace) addMobilityCount(sign int, pt chess.PieceType, count int) {
 	for h := range numPlacedHalves {
 		t.add(sign, mobilityWeight(half(h), pt, count), 1)
 	}
+	t.Mobility[pt][count]++
 }
 
 func (t *Trace) sums(w *Weights) [numHalves]int {

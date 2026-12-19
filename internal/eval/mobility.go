@@ -22,8 +22,10 @@ var (
 		chess.Knight: knightReach + 1, chess.Bishop: bishopReach + 1,
 		chess.Rook: rookReach + 1, chess.Queen: queenReach + 1,
 	}
-	mobilityOffsets = newMobilityOffsets()
-	pawnCaptures    = [chess.NumColors][2]chess.Direction{
+	mobilityOffsets   = newMobilityOffsets()
+	mobileTypes       = [...]chess.PieceType{chess.Knight, chess.Bishop, chess.Rook, chess.Queen}
+	mobilityReference = [chess.NumPieceTypes]int{chess.Knight: 4, chess.Bishop: 6, chess.Rook: 6, chess.Queen: 12}
+	pawnCaptures      = [chess.NumColors][2]chess.Direction{
 		chess.White: {chess.NorthEast, chess.NorthWest},
 		chess.Black: {chess.SouthEast, chess.SouthWest},
 	}
@@ -36,6 +38,8 @@ var (
 )
 
 type packedScore int64
+
+type MobilityTally [chess.NumPieceTypes][queenReach + 1]int
 
 type mobilityTable [chess.NumPieceTypes][mobilityRow]packedScore
 
@@ -152,6 +156,10 @@ func mobility(p *board.Position) (int, int) {
 
 func MobilityCounts(pt chess.PieceType) int {
 	return mobilityCounts[pt]
+}
+
+func MobilityReference(pt chess.PieceType) int {
+	return mobilityReference[pt]
 }
 
 func MobilityWeights(pt chess.PieceType, count int) (int, int) {

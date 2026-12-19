@@ -29,7 +29,7 @@ func linearScore(c *Coefficients, p *[NumTuned]float64) float64 {
 func TestCentringLeavesEveryTracedScoreUnchanged(t *testing.T) {
 	before := randomTuned(walkSeed)
 	after := before
-	CentrePlacement(&after)
+	Centre(&after)
 	for _, p := range tracedPositions(t) {
 		trace, ok := TraceOf(&p)
 		if !ok {
@@ -45,7 +45,7 @@ func TestCentringLeavesEveryTracedScoreUnchanged(t *testing.T) {
 
 func TestCentredTablesAverageZeroOverTheSquaresAPieceCanStandOn(t *testing.T) {
 	p := randomTuned(walkSeed)
-	CentrePlacement(&p)
+	Centre(&p)
 	for h := range numPlacedHalves {
 		for pt := range chess.NoPieceType {
 			sum := 0.0
@@ -62,7 +62,7 @@ func TestCentredTablesAverageZeroOverTheSquaresAPieceCanStandOn(t *testing.T) {
 func TestCentringLeavesAPawnsFirstAndLastRanksAlone(t *testing.T) {
 	before := randomTuned(walkSeed)
 	after := before
-	CentrePlacement(&after)
+	Centre(&after)
 	for h := range numPlacedHalves {
 		for b := ^occupiable[chess.Pawn]; b != 0; {
 			k := placementWeight(half(h), chess.Pawn, b.PopLSB())
@@ -78,5 +78,40 @@ func TestOnlyPawnsHaveSquaresTheyCannotStandOn(t *testing.T) {
 		if want := chess.NumSquares - 2*chess.NumFiles*indicator(pt == chess.Pawn); occupiable[pt].Count() != want {
 			t.Errorf("%v can stand on %d squares, want %d", pt, occupiable[pt].Count(), want)
 		}
+	}
+}
+
+func TestCentredMobilityTablesAreZeroAtTheReferenceCount(t *testing.T) {
+	p := randomTuned(walkSeed + 1)
+	Centre(&p)
+	for h := range numPlacedHalves {
+		for _, pt := range mobileTypes {
+			if v := p[mobilityWeight(half(h), pt, mobilityReference[pt])]; v != 0 {
+				t.Errorf("half %d, %v: %g at the reference count after centring", h, pt, v)
+			}
+		}
+	}
+}
+
+func TestTheStartingMobilityTablesAreAlreadyCentred(t *testing.T) {
+	for h := range numPlacedHalves {
+		for _, pt := range mobileTypes {
+			if v := weights[mobilityWeight(half(h), pt, mobilityReference[pt])]; v != 0 {
+				t.Errorf("half %d, %v: %d at the reference count", h, pt, v)
+			}
+		}
+	}
+}
+
+func TestOnlyEachMobilityTablesReferenceCountIsPinned(t *testing.T) {
+	n := 0
+	for k := range NumTuned {
+		n += indicator(Pinned(k))
+	}
+	if want := numPlacedHalves * len(mobileTypes); n != want {
+		t.Errorf("%d weights are pinned, want %d", n, want)
+	}
+	if mg, eg := MobilityWeights(chess.Queen, mobilityReference[chess.Queen]); !Pinned(mg) || !Pinned(eg) {
+		t.Errorf("the queen's reference count is not pinned")
 	}
 }

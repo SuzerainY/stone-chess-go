@@ -117,11 +117,16 @@
 // square, the value the tables hold, and Occupiable the squares a piece can
 // stand on, every square but a pawn's first and last ranks.
 //
-// CentrePlacement is for the tuner: it moves each placement table's mean,
-// over the squares its piece can stand on, into that piece's material, and
-// subtracts the kings' means, which have no material and cancel between the
-// two kings. No position's score changes, since each piece counts its
-// material and one placement entry.
+// Centre is for the tuner: it moves each placement table's mean, over the
+// squares its piece can stand on, into that piece's material, and subtracts
+// the kings' means, which have no material and cancel between the two kings.
+// It also moves each mobility table's value at its piece's reference count,
+// 4 for a knight, 6 for a bishop or rook and 12 for a queen, into that
+// piece's material, so material is the value of a piece with typical
+// mobility and the reference entry is always 0. No position's score
+// changes, since each piece counts its material, one placement entry and, if
+// it is mobile, one mobility entry. Pinned names the reference entries, which
+// a tuner must leave at 0.
 //
 // Phase gives the same game phase, 0 to MaxPhase, for time management to
 // estimate the moves left. It reuses the table sum, which costs about as
