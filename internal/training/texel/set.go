@@ -56,9 +56,9 @@ func (s *Set) score(i int, p *Params) float64 {
 	return e
 }
 
-func ReadSet(r io.Reader, tr *eval.Tracer) (*Set, error) {
+func ReadSet(r io.Reader) (*Set, error) {
 	s := NewSet()
-	err := readLines(r, tr, func(t *eval.Trace, result float64) {
+	err := readLines(r, func(t *eval.Trace, result float64) {
 		c := t.Coefficients()
 		s.Add(&c, result)
 	})
@@ -68,13 +68,13 @@ func ReadSet(r io.Reader, tr *eval.Tracer) (*Set, error) {
 	return s, nil
 }
 
-func readLines(r io.Reader, tr *eval.Tracer, use func(t *eval.Trace, result float64)) error {
+func readLines(r io.Reader, use func(t *eval.Trace, result float64)) error {
 	lines := bufio.NewScanner(r)
 	lines.Buffer(make([]byte, maxLineBytes), maxLineBytes)
 	n := 0
 	for lines.Scan() {
 		n++
-		trace, result, err := parseLine(lines.Text(), tr)
+		trace, result, err := parseLine(lines.Text())
 		if err != nil {
 			return fmt.Errorf("line %d: %w", n, err)
 		}
@@ -89,7 +89,7 @@ func readLines(r io.Reader, tr *eval.Tracer, use func(t *eval.Trace, result floa
 	return nil
 }
 
-func parseLine(line string, tr *eval.Tracer) (eval.Trace, float64, error) {
+func parseLine(line string) (eval.Trace, float64, error) {
 	fen, resultText, cut := strings.CutLast(line, " ")
 	result, known := resultsOf[resultText]
 	if !cut || !known {
@@ -99,7 +99,7 @@ func parseLine(line string, tr *eval.Tracer) (eval.Trace, float64, error) {
 	if err != nil {
 		return eval.Trace{}, 0, err
 	}
-	trace, ok := tr.Trace(&p)
+	trace, ok := eval.TraceOf(&p)
 	if !ok {
 		return eval.Trace{}, 0, fmt.Errorf("%q: %w", line, errMopUp)
 	}

@@ -109,6 +109,15 @@ func TestAPasserGainsAsTheEnemyKingGoesFartherAndLosesAsItsOwnKingGoesFarther(t 
 	}
 }
 
+func strictlyDescending(values []int) bool {
+	for i := 1; i < len(values); i++ {
+		if values[i] >= values[i-1] {
+			return false
+		}
+	}
+	return true
+}
+
 func strictlyAscending(values []int) bool {
 	reversed := slices.Clone(values)
 	slices.Reverse(reversed)

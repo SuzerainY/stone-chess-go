@@ -110,7 +110,7 @@ func readPositions(dir string, set positions.Set) (*texel.Set, error) {
 	var s *texel.Set
 	err := withPositions(dir, set, func(f *os.File) error {
 		var err error
-		s, err = texel.ReadSet(f, eval.NewTracer())
+		s, err = texel.ReadSet(f)
 		return err
 	})
 	return s, err
@@ -120,7 +120,7 @@ func exactHeldOutLoss(dir string, w *eval.Weights, k float64) (float64, error) {
 	var loss float64
 	err := withPositions(dir, positions.HeldOut, func(f *os.File) error {
 		var err error
-		loss, err = texel.ExactLoss(f, eval.NewTracer(), w, k)
+		loss, err = texel.ExactLoss(f, w, k)
 		return err
 	})
 	return loss, err

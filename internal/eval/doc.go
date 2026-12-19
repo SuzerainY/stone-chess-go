@@ -41,7 +41,8 @@
 // the first rank serve both colours.
 //
 // Every value the evaluation adds is one entry of the weights table, indexed
-// by a named weight, so a tuner can read and rewrite them all in one place;
+// by a named weight or by a half, piece type and square, so a tuner can read
+// and rewrite them all in one place;
 // each term multiplies its weight by a feature of the position, and a product
 // of two values is split into two weights. The drawish margin reads the
 // bishop's endgame value, so it follows the material. Rules stay named
@@ -58,10 +59,9 @@
 // a set of weights and runs the same taper, scale, sign and tempo, so with
 // the current weights it equals Evaluate exactly; a test holds that on every
 // position of the suites and of long random walks. The counts come from the
-// evaluation's own feature functions: a Tracer rebuilds each piece-square
-// entry from the placement rules with one weight set to 1, which works
-// because every rule is linear in the weights, and the passers, the bishop
-// pair and the scale read the same helpers Evaluate does. The scale's
+// evaluation's own feature functions: TraceOf counts each piece once for its
+// material and once for its placement on its square, in each half, and the
+// passers, the bishop pair and the scale read the same helpers Evaluate does. The scale's
 // stronger side is taken at the current weights. A position where the mop-up
 // fires has no trace: its values are rules, not weights. Trace.Coefficients
 // gives the tuner each weight's coefficient in White's score before the
@@ -70,18 +70,25 @@
 // instead; times the weights it is within 3 of Evaluate from White's view.
 //
 // The weights' values are in weightvalues.go, alone, because training
-// texel-fit writes that file. The first NumTuned weights are tuned and the
-// sentinel follows them, and WeightIdentifier gives each weight's constant's
-// name, which a test holds to the declarations.
+// texel-fit writes that file. The first NumNamed weights each have a named
+// constant; the placement weights follow them, one for each half, piece type
+// and square, and the sentinel follows those, so the first NumTuned weights
+// are tuned. WeightIdentifier gives a named weight its constant's name, which
+// a test holds to the declarations, and a placement weight a name such as
+// nMG@f3. In the file each placement table is eight rows of eight, rank 8
+// first, as a board is printed; a pawn's entries on ranks 1 and 8 are 0,
+// since no pawn stands there.
 //
 // The piece-square tables hold material and placement together, indexed by
 // piece and square, with each piece's phase weight beside them. They are
 // built once by newPieceSquareTables from a function giving White's values
-// for a piece type on a square; each placement rule is a small function of
-// file, rank, distance from the centre and the number of squares a knight
-// reaches. Black's entries are White's on the rank-mirrored square, negated,
-// so one loop over the piece bitboards sums White's view and the phase with
-// no branch on colour.
+// for a piece type on a square: its material plus its placement there. The
+// placement is a value for each square, not a rule, because a rule cannot
+// say that a knight on f3 differs from one on c3, and it has no left-right
+// symmetry, since kingside and queenside differ once the kings castle.
+// Black's entries are White's on the rank-mirrored square, negated, so one
+// loop over the piece bitboards sums White's view and the phase with no
+// branch on colour.
 // The kings are summed separately so the mop-up can leave them out.
 //
 // Phase gives the same game phase, 0 to MaxPhase, for time management to

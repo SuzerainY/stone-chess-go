@@ -47,3 +47,28 @@ func TestTableSumOverAPieceRangeCountsOnlyThosePieces(t *testing.T) {
 		t.Fatalf("pieces below the kings sum to %d, want the rook's %d", allMG-kingMG, rookMG)
 	}
 }
+
+func TestATablesEntryIsMaterialPlusPlacement(t *testing.T) {
+	w := randomWeights(walkSeed)
+	value := valuesOf(&w)
+	for pt := range chess.NoPieceType {
+		for sq := range chess.NoSquare {
+			mg, eg := value(pt, sq)
+			if mg != w[materialMG[pt]]+w[placementWeight(middlegame, pt, sq)] ||
+				eg != w[materialEG[pt]]+w[placementWeight(endgame, pt, sq)] {
+				t.Fatalf("%v on %v = %d, %d, not material plus placement", pt, sq, mg, eg)
+			}
+		}
+	}
+}
+
+func TestPawnsHaveNoPlacementOnTheFirstOrLastRank(t *testing.T) {
+	for h := range numPlacedHalves {
+		for b := chess.Rank1.Bitboard() | chess.Rank8.Bitboard(); b != 0; {
+			sq := b.PopLSB()
+			if v := weights[placementWeight(half(h), chess.Pawn, sq)]; v != 0 {
+				t.Errorf("a pawn on %v has placement %d in half %d", sq, v, h)
+			}
+		}
+	}
+}

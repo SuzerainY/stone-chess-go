@@ -17,7 +17,8 @@ type squareValue func(chess.PieceType, chess.Square) (int, int)
 
 func valuesOf(w *Weights) squareValue {
 	return func(pt chess.PieceType, sq chess.Square) (int, int) {
-		return pieceSquare(w, pt, sq)
+		return w[materialMG[pt]] + w[placementWeight(middlegame, pt, sq)],
+			w[materialEG[pt]] + w[placementWeight(endgame, pt, sq)]
 	}
 }
 
