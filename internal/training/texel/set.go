@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
@@ -27,7 +28,16 @@ type Set struct {
 	columns []uint16
 	values  []float32
 	results []float64
+	seen    Occupancy
 }
+
+type labelled struct {
+	position board.Position
+	trace    eval.Trace
+	result   float64
+}
+
+var whiteView = [chess.NumColors]chess.Square{chess.White: 0, chess.Black: 56}
 
 func NewSet() *Set {
 	return &Set{starts: []int32{0}}
@@ -48,6 +58,18 @@ func (s *Set) Add(c *eval.Coefficients, result float64) {
 	s.results = append(s.results, result)
 }
 
+func (s *Set) Occupancy() *Occupancy {
+	return &s.seen
+}
+
+func (s *Set) see(p *board.Position) {
+	for pc := range chess.NoPiece {
+		for b := p.Pieces(pc); b != 0; {
+			s.seen[pc.Type()][b.PopLSB()^whiteView[pc.Color()]]++
+		}
+	}
+}
+
 func (s *Set) score(i int, p *Params) float64 {
 	e := 0.0
 	for j := s.starts[i]; j < s.starts[i+1]; j++ {
@@ -56,11 +78,12 @@ func (s *Set) score(i int, p *Params) float64 {
 	return e
 }
 
-func ReadSet(r io.Reader, tr *eval.Tracer) (*Set, error) {
+func ReadSet(r io.Reader) (*Set, error) {
 	s := NewSet()
-	err := readLines(r, tr, func(t *eval.Trace, result float64) {
-		c := t.Coefficients()
-		s.Add(&c, result)
+	err := readLines(r, func(l *labelled) {
+		c := l.trace.Coefficients()
+		s.Add(&c, l.result)
+		s.see(&l.position)
 	})
 	if err != nil {
 		return nil, err
@@ -68,17 +91,17 @@ func ReadSet(r io.Reader, tr *eval.Tracer) (*Set, error) {
 	return s, nil
 }
 
-func readLines(r io.Reader, tr *eval.Tracer, use func(t *eval.Trace, result float64)) error {
+func readLines(r io.Reader, use func(l *labelled)) error {
 	lines := bufio.NewScanner(r)
 	lines.Buffer(make([]byte, maxLineBytes), maxLineBytes)
 	n := 0
 	for lines.Scan() {
 		n++
-		trace, result, err := parseLine(lines.Text(), tr)
+		l, err := parseLine(lines.Text())
 		if err != nil {
 			return fmt.Errorf("line %d: %w", n, err)
 		}
-		use(&trace, result)
+		use(&l)
 	}
 	if err := lines.Err(); err != nil {
 		return fmt.Errorf("read positions: %w", err)
@@ -89,19 +112,19 @@ func readLines(r io.Reader, tr *eval.Tracer, use func(t *eval.Trace, result floa
 	return nil
 }
 
-func parseLine(line string, tr *eval.Tracer) (eval.Trace, float64, error) {
+func parseLine(line string) (labelled, error) {
 	fen, resultText, cut := strings.CutLast(line, " ")
 	result, known := resultsOf[resultText]
 	if !cut || !known {
-		return eval.Trace{}, 0, fmt.Errorf("%q: %w", line, errLine)
+		return labelled{}, fmt.Errorf("%q: %w", line, errLine)
 	}
 	p, err := board.ParseFEN(fen)
 	if err != nil {
-		return eval.Trace{}, 0, err
+		return labelled{}, err
 	}
-	trace, ok := tr.Trace(&p)
+	trace, ok := eval.TraceOf(&p)
 	if !ok {
-		return eval.Trace{}, 0, fmt.Errorf("%q: %w", line, errMopUp)
+		return labelled{}, fmt.Errorf("%q: %w", line, errMopUp)
 	}
-	return trace, result, nil
+	return labelled{position: p, trace: trace, result: result}, nil
 }

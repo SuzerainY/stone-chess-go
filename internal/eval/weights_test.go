@@ -8,9 +8,11 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
-const weightCount = "numWeights"
+const weightCount = "numNamed"
 
 func TestEveryWeightIsReadOutsideTheTable(t *testing.T) {
 	files := packageSources(t)
@@ -18,8 +20,8 @@ func TestEveryWeightIsReadOutsideTheTable(t *testing.T) {
 	for _, name := range weightNames(files) {
 		reads[name] = 0
 	}
-	if len(reads) != int(numWeights) {
-		t.Fatalf("found %d weight constants, want %d", len(reads), numWeights)
+	if len(reads) != int(numNamed) {
+		t.Fatalf("found %d weight constants, want %d", len(reads), numNamed)
 	}
 	for _, f := range files {
 		ast.Inspect(f, weightReadCounter(reads))
@@ -128,10 +130,45 @@ func weightReadCounter(reads map[string]int) func(ast.Node) bool {
 
 func TestEachWeightsIdentifierIsItsConstantsName(t *testing.T) {
 	names := weightNames(packageSources(t))
-	if !slices.Equal(names, weightIdentifiers[:]) {
+	if !slices.Equal(names, weightIdentifiers[:numNamed]) {
 		t.Errorf("identifiers %q, constants %q", weightIdentifiers, names)
 	}
 	if WeightIdentifier(NumTuned) != "noWeight" {
 		t.Errorf("weight %d is %s, want the sentinel", NumTuned, WeightIdentifier(NumTuned))
+	}
+}
+
+func TestAPlacementWeightsIdentifierNamesItsPieceHalfAndSquare(t *testing.T) {
+	mg, eg := PlacementWeights(chess.Knight, chess.F3)
+	if WeightIdentifier(mg) != "nMG@f3" || WeightIdentifier(eg) != "nEG@f3" {
+		t.Errorf("a knight on f3 is %s and %s", WeightIdentifier(mg), WeightIdentifier(eg))
+	}
+}
+
+func TestPlacementWeightsFillTheRangeBetweenTheNamedWeightsAndTheSentinel(t *testing.T) {
+	seen := map[weight]bool{}
+	for h := range numPlacedHalves {
+		for pt := range chess.NoPieceType {
+			for sq := range chess.NoSquare {
+				seen[placementWeight(half(h), pt, sq)] = true
+			}
+		}
+	}
+	for k := firstPlacement; k < noWeight; k++ {
+		if !seen[k] {
+			t.Fatalf("weight %d is in the placement range but no piece and square gives it", k)
+		}
+	}
+	if len(seen) != int(noWeight-firstPlacement) {
+		t.Fatalf("%d placement weights, want %d", len(seen), noWeight-firstPlacement)
+	}
+}
+
+func TestTheStoredTablesListRankEightFirst(t *testing.T) {
+	var tables placementTables
+	tables[endgame][chess.Rook][0] = 1
+	w := newWeights(&namedWeights{}, &tables)
+	if w[placementWeight(endgame, chess.Rook, chess.A8)] != 1 {
+		t.Fatal("the first entry of a stored table is not a8")
 	}
 }

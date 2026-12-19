@@ -32,6 +32,12 @@ func randomParams(source *chess.SplitMix, limit int) Params {
 	return p
 }
 
+func centred(p *Params) Params {
+	c := *p
+	centre(&c)
+	return c
+}
+
 func syntheticSet(seed uint64, truth *Params) *Set {
 	source := chess.NumberedSplitMix(seed, 0)
 	s := NewSet()
@@ -62,7 +68,8 @@ func plusNoise(p *Params, seed uint64) Params {
 
 func TestAFitRecoversTheWeightsBehindSoftLabels(t *testing.T) {
 	source := chess.NumberedSplitMix(1, 2)
-	truth := randomParams(&source, weightCap)
+	raw := randomParams(&source, weightCap)
+	truth := centred(&raw)
 	start := plusNoise(&truth, 1)
 	f := testFit()
 	got := f.Run(syntheticSet(1, &truth), &start, 0)
@@ -79,9 +86,10 @@ func TestAStrongPullKeepsTheStartingWeights(t *testing.T) {
 	start := plusNoise(&truth, 2)
 	f := testFit()
 	got := f.Run(syntheticSet(2, &truth), &start, strongPull)
+	anchor := centred(&start)
 	for k := range got {
-		if math.Abs(got[k]-start[k]) > recovered {
-			t.Errorf("weight %d moved from %v to %.2f under a strong pull", k, start[k], got[k])
+		if math.Abs(got[k]-anchor[k]) > recovered {
+			t.Errorf("weight %d moved from %v to %.2f under a strong pull", k, anchor[k], got[k])
 		}
 	}
 }
@@ -113,10 +121,16 @@ func TestTheSumsAreTheSameForAnyNumberOfWorkers(t *testing.T) {
 	}
 }
 
-func TestTheBestResultHasTheLowestHeldOutLoss(t *testing.T) {
-	results := []Result{{Pull: 0, HeldOut: 0.2}, {Pull: 1, HeldOut: 0.1}, {Pull: 2, HeldOut: 0.3}}
-	if got := Best(results); got.Pull != 1 {
-		t.Errorf("best pull %v, want 1", got.Pull)
+func TestTheBestResultHasTheLowestExactLossAmongThoseThatPassTheChecks(t *testing.T) {
+	failed := []string{"material"}
+	results := []Result{
+		{Pull: 0, Exact: 0.05, Failures: failed}, {Pull: 1, Exact: 0.2}, {Pull: 2, Exact: 0.1}, {Pull: 3, Exact: 0.3},
+	}
+	if got, found := Best(results); !found || got.Pull != 2 {
+		t.Errorf("best pull %v, found %v, want 2", got.Pull, found)
+	}
+	if _, found := Best(results[:1]); found {
+		t.Error("a result that fails a check was chosen")
 	}
 }
 

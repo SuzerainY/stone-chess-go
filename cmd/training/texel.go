@@ -24,7 +24,8 @@ var (
 	errTexelKUsage   = errors.New("usage: training texel-k <positions dir>")
 	errTexelFitUsage = errors.New(
 		"usage: training texel-fit -k <k> -out <file> [-epochs n] [-rate r] [-workers n] <positions dir>")
-	errFitSettings = errors.New("want a positive k, epochs and rate")
+	errFitSettings  = errors.New("want a positive k, epochs and rate")
+	errNoPullPasses = errors.New("no pull's weights pass the checks")
 )
 
 type fitRequest struct {
@@ -68,20 +69,41 @@ func fitWeights(args []string, stdout, stderr io.Writer) error {
 		train.Loss(r.fit.K, &start, r.fit.Workers), heldOut.Loss(r.fit.K, &start, r.fit.Workers))
 	results := r.fit.Results(train, heldOut, &start)
 	for i := range results {
-		fitted := &results[i]
-		fmt.Fprintf(&report, "pull %g train %.6f held-out %.6f\n", fitted.Pull, fitted.Train, fitted.HeldOut)
+		if err := judge(&r, &results[i], &current, train.Occupancy()); err != nil {
+			return err
+		}
+		reportResult(&report, &results[i])
 	}
-	best := texel.Best(results)
-	exact, err := exactHeldOutLoss(r.dir, &best.Weights, r.fit.K)
-	if err != nil {
-		return err
+	best, found := texel.Best(results)
+	if !found {
+		_, err := io.WriteString(stdout, report.String())
+		return errors.Join(errNoPullPasses, err)
 	}
-	fmt.Fprintf(&report, "chose pull %g\nheld-out exact %.6f\n", best.Pull, exact)
+	fmt.Fprintf(&report, "chose pull %g\nheld-out exact %.6f\n", best.Pull, best.Exact)
 	if err := writeWeights(r.out, &best.Weights); err != nil {
 		return err
 	}
 	_, err = io.WriteString(stdout, report.String())
 	return err
+}
+
+func judge(r *fitRequest, fitted *texel.Result, start *eval.Weights, seen *texel.Occupancy) error {
+	exact, err := exactHeldOutLoss(r.dir, &fitted.Weights, r.fit.K)
+	if err != nil {
+		return err
+	}
+	fitted.Exact = exact
+	fitted.Failures, err = texel.Failures(&fitted.Weights, start, seen)
+	return err
+}
+
+func reportResult(report *strings.Builder, fitted *texel.Result) {
+	verdict := "pass"
+	if len(fitted.Failures) > 0 {
+		verdict = "fail " + strings.Join(fitted.Failures, ", ")
+	}
+	fmt.Fprintf(report, "pull %g train %.6f held-out %.6f exact %.6f checks %s\n",
+		fitted.Pull, fitted.Train, fitted.HeldOut, fitted.Exact, verdict)
 }
 
 func parseFitRequest(args []string, stderr io.Writer) (fitRequest, error) {
@@ -110,7 +132,7 @@ func readPositions(dir string, set positions.Set) (*texel.Set, error) {
 	var s *texel.Set
 	err := withPositions(dir, set, func(f *os.File) error {
 		var err error
-		s, err = texel.ReadSet(f, eval.NewTracer())
+		s, err = texel.ReadSet(f)
 		return err
 	})
 	return s, err
@@ -120,7 +142,7 @@ func exactHeldOutLoss(dir string, w *eval.Weights, k float64) (float64, error) {
 	var loss float64
 	err := withPositions(dir, positions.HeldOut, func(f *os.File) error {
 		var err error
-		loss, err = texel.ExactLoss(f, eval.NewTracer(), w, k)
+		loss, err = texel.ExactLoss(f, w, k)
 		return err
 	})
 	return loss, err

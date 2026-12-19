@@ -15,26 +15,80 @@ import (
 
 const committedWeights = "../../eval/weightvalues.go"
 
-func parsedWeights(t *testing.T, source []byte) map[string]int {
+func parsedWeights(t *testing.T, source []byte) eval.Weights {
 	t.Helper()
 	f, err := parser.ParseFile(token.NewFileSet(), "weightvalues.go", source, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	values := map[string]int{}
+	var w eval.Weights
 	ast.Inspect(f, func(n ast.Node) bool {
-		kv, ok := n.(*ast.KeyValueExpr)
+		lit, ok := n.(*ast.CompositeLit)
 		if !ok {
 			return true
 		}
-		key, ok := kv.Key.(*ast.Ident)
-		if !ok {
-			t.Fatalf("a key of type %T", kv.Key)
-		}
-		values[key.Name] = literalInt(t, kv.Value)
+		readLiteral(t, lit, &w)
 		return false
 	})
-	return values
+	return w
+}
+
+func readLiteral(t *testing.T, lit *ast.CompositeLit, w *eval.Weights) {
+	t.Helper()
+	switch typeName(lit) {
+	case "namedWeights":
+		for _, e := range lit.Elts {
+			kv := nodeAs[*ast.KeyValueExpr](t, e)
+			w[namedIndex(t, nodeAs[*ast.Ident](t, kv.Key).Name)] = literalInt(t, kv.Value)
+		}
+	case "placementTables":
+		for h, half := range lit.Elts {
+			readHalf(t, h, keyedLiteral(t, half), w)
+		}
+	default:
+		t.Fatalf("a literal of type %q", typeName(lit))
+	}
+}
+
+func typeName(lit *ast.CompositeLit) string {
+	if id, ok := lit.Type.(*ast.Ident); ok {
+		return id.Name
+	}
+	return ""
+}
+
+func readHalf(t *testing.T, h int, tables *ast.CompositeLit, w *eval.Weights) {
+	t.Helper()
+	for pt, table := range tables.Elts {
+		for i, e := range keyedLiteral(t, table).Elts {
+			w[placementIndex(h, chess.PieceType(pt), chess.Square(i)^rankEightFirst)] = literalInt(t, e)
+		}
+	}
+}
+
+func nodeAs[N ast.Node](t *testing.T, n ast.Node) N {
+	t.Helper()
+	as, ok := n.(N)
+	if !ok {
+		t.Fatalf("a %T where the weights file has a %T", n, as)
+	}
+	return as
+}
+
+func keyedLiteral(t *testing.T, e ast.Expr) *ast.CompositeLit {
+	t.Helper()
+	return nodeAs[*ast.CompositeLit](t, nodeAs[*ast.KeyValueExpr](t, e).Value)
+}
+
+func namedIndex(t *testing.T, name string) int {
+	t.Helper()
+	for k := range eval.NumNamed {
+		if eval.WeightIdentifier(k) == name {
+			return k
+		}
+	}
+	t.Fatalf("no weight is named %s", name)
+	return 0
 }
 
 func literalInt(t *testing.T, e ast.Expr) int {
@@ -62,13 +116,11 @@ func TestTheWrittenWeightsParseBackToTheSameValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	values := parsedWeights(t, text)
-	if len(values) != eval.NumTuned {
-		t.Fatalf("%d weights written, want %d", len(values), eval.NumTuned)
-	}
-	for k := range eval.NumTuned {
-		if got := values[eval.WeightIdentifier(k)]; got != w[k] {
-			t.Errorf("%s = %d, want %d", eval.WeightIdentifier(k), got, w[k])
+	if got := parsedWeights(t, text); got != w {
+		for k := range eval.NumTuned {
+			if got[k] != w[k] {
+				t.Errorf("%s = %d, want %d", eval.WeightIdentifier(k), got[k], w[k])
+			}
 		}
 	}
 }

@@ -80,6 +80,7 @@ func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 			p := positionAfter(t, fen, "")
 			want := minimax(&p, depth, 0)
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+			withoutPruning(s)
 			if got := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit}); got.Score != want {
 				t.Fatalf("depth %d on %q scores %d, minimax gives %d", depth, fen, got.Score, want)
 			}
@@ -127,13 +128,13 @@ func depthOneScore(t *testing.T, p *board.Position, uci string) int {
 }
 
 func TestTiedBestMovesKeepTheFirstSearched(t *testing.T) {
-	const fen = "4k3/8/8/8/8/8/8/1N2K1N1 w - - 0 1"
+	const fen = "k7/8/1K6/8/8/8/7R/3R4 w - - 0 1"
 	p := positionAfter(t, fen, "")
-	if first, second := depthOneScore(t, &p, "b1c3"), depthOneScore(t, &p, "g1f3"); first != second {
-		t.Fatalf("b1c3 scores %d and g1f3 scores %d, want the mirrored knight moves tied", first, second)
+	if first, second := depthOneScore(t, &p, "d1d8"), depthOneScore(t, &p, "h2h8"); first != second {
+		t.Fatalf("d1d8 scores %d and h2h8 scores %d, want the two mates in one tied", first, second)
 	}
-	if got := searchTo(t, fen, "", 1); got.Best.String() != "b1c3" {
-		t.Fatalf("best move %v, want b1c3, the first of the tied moves searched", got.Best)
+	if got := searchTo(t, fen, "", 1); got.Best.String() != "d1d8" {
+		t.Fatalf("best move %v, want d1d8, the first of the tied moves searched", got.Best)
 	}
 }
 

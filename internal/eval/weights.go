@@ -2,7 +2,7 @@ package eval
 
 import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
-type weight uint8
+type weight uint16
 
 type Weights [numWeights]int
 
@@ -15,6 +15,8 @@ const (
 	numHalves
 )
 
+const numPlacedHalves = int(endgame) + 1
+
 const (
 	pawnValueMG weight = iota
 	knightValueMG
@@ -26,29 +28,6 @@ const (
 	bishopValueEG
 	rookValueEG
 	queenValueEG
-	pawnAdvanceMG
-	pawnCentreMG
-	rookPawnMG
-	pawnAdvanceEG
-	rookPawnEG
-	knightReachMG
-	knightCentreMG
-	knightReachEG
-	knightCentreEG
-	bishopRingMG
-	longDiagonalMG
-	bishopRingEG
-	rookSeventhMG
-	rookFileMG
-	rookSeventhEG
-	queenRingMG
-	queenRingEG
-	kingCentreFilesMG
-	kingNearCentreFilesMG
-	kingKnightFilesMG
-	kingRookFilesMG
-	kingAdvanceMG
-	kingCentreEG
 	bishopPairMG
 	bishopPairEG
 	passerMG
@@ -59,9 +38,18 @@ const (
 	passerEnemyKingEG
 	passerOwnKingEG
 	tempoMG
-	noWeight
-	numWeights
+	numNamed
 )
+
+const (
+	firstPlacement = numNamed
+	noWeight       = firstPlacement + weight(numPlacedHalves*chess.NumPieceTypes*chess.NumSquares)
+	numWeights     = noWeight + 1
+)
+
+type namedWeights [numNamed]int
+
+type placementTables [numPlacedHalves][chess.NumPieceTypes][chess.NumSquares]int
 
 var (
 	materialMG = [chess.NumPieceTypes]weight{
@@ -72,30 +60,65 @@ var (
 		chess.Pawn: pawnValueEG, chess.Knight: knightValueEG, chess.Bishop: bishopValueEG,
 		chess.Rook: rookValueEG, chess.Queen: queenValueEG, chess.King: noWeight,
 	}
-	kingShelterMG = [ringCentre + 1]weight{kingCentreFilesMG, kingNearCentreFilesMG, kingKnightFilesMG, kingRookFilesMG}
+	materials = [numPlacedHalves][chess.NumPieceTypes]weight{middlegame: materialMG, endgame: materialEG}
 
-	weightHalves = [numWeights]half{
-		pawnValueEG: endgame, knightValueEG: endgame, bishopValueEG: endgame, rookValueEG: endgame,
-		queenValueEG: endgame, pawnAdvanceEG: endgame, rookPawnEG: endgame, knightReachEG: endgame,
-		knightCentreEG: endgame, bishopRingEG: endgame, rookSeventhEG: endgame, queenRingEG: endgame,
-		kingCentreEG: endgame, bishopPairEG: endgame, passerEGBase: endgame, passerEG: endgame,
-		freePasserEG: endgame, passerEnemyKingEG: endgame, passerOwnKingEG: endgame,
-		tempoMG: sideToMove,
-	}
+	weightHalves = newWeightHalves()
 
 	endgameMaterial = materialValues(materialEG)
 
-	weightIdentifiers = [numWeights]string{
-		"pawnValueMG", "knightValueMG", "bishopValueMG", "rookValueMG", "queenValueMG", "pawnValueEG",
-		"knightValueEG", "bishopValueEG", "rookValueEG", "queenValueEG", "pawnAdvanceMG", "pawnCentreMG",
-		"rookPawnMG", "pawnAdvanceEG", "rookPawnEG", "knightReachMG", "knightCentreMG", "knightReachEG",
-		"knightCentreEG", "bishopRingMG", "longDiagonalMG", "bishopRingEG", "rookSeventhMG", "rookFileMG",
-		"rookSeventhEG", "queenRingMG", "queenRingEG", "kingCentreFilesMG", "kingNearCentreFilesMG",
-		"kingKnightFilesMG", "kingRookFilesMG", "kingAdvanceMG", "kingCentreEG", "bishopPairMG", "bishopPairEG",
-		"passerMG", "passerEGBase", "passerEG", "freePasserMG", "freePasserEG", "passerEnemyKingEG",
-		"passerOwnKingEG", "tempoMG", "noWeight",
-	}
+	weightIdentifiers = newWeightIdentifiers()
 )
+
+func placementWeight(h half, pt chess.PieceType, sq chess.Square) weight {
+	return firstPlacement + weight((int(h)*chess.NumPieceTypes+int(pt))*chess.NumSquares+int(sq))
+}
+
+func newWeights(named *namedWeights, tables *placementTables) Weights {
+	var w Weights
+	copy(w[:], named[:])
+	for h := range numPlacedHalves {
+		for pt := range chess.NoPieceType {
+			for i, v := range &tables[h][pt] {
+				w[placementWeight(half(h), pt, chess.Square(i)^mirrorRanks)] = v
+			}
+		}
+	}
+	return w
+}
+
+func newWeightHalves() [numWeights]half {
+	h := [numWeights]half{
+		pawnValueEG: endgame, knightValueEG: endgame, bishopValueEG: endgame, rookValueEG: endgame,
+		queenValueEG: endgame, bishopPairEG: endgame, passerEGBase: endgame, passerEG: endgame,
+		freePasserEG: endgame, passerEnemyKingEG: endgame, passerOwnKingEG: endgame,
+		tempoMG: sideToMove,
+	}
+	for pt := range chess.NoPieceType {
+		for sq := range chess.NoSquare {
+			h[placementWeight(endgame, pt, sq)] = endgame
+		}
+	}
+	return h
+}
+
+func newWeightIdentifiers() [numWeights]string {
+	ids := [numWeights]string{
+		"pawnValueMG", "knightValueMG", "bishopValueMG", "rookValueMG", "queenValueMG", "pawnValueEG",
+		"knightValueEG", "bishopValueEG", "rookValueEG", "queenValueEG", "bishopPairMG", "bishopPairEG",
+		"passerMG", "passerEGBase", "passerEG", "freePasserMG", "freePasserEG", "passerEnemyKingEG",
+		"passerOwnKingEG", "tempoMG",
+	}
+	halfNames := [numPlacedHalves]string{middlegame: "MG", endgame: "EG"}
+	for h, name := range halfNames {
+		for pt := range chess.NoPieceType {
+			for sq := range chess.NoSquare {
+				ids[placementWeight(half(h), pt, sq)] = pt.String() + name + "@" + sq.String()
+			}
+		}
+	}
+	ids[noWeight] = "noWeight"
+	return ids
+}
 
 func materialValues(material [chess.NumPieceTypes]weight) [chess.NumPieceTypes]int {
 	var values [chess.NumPieceTypes]int
@@ -105,8 +128,15 @@ func materialValues(material [chess.NumPieceTypes]weight) [chess.NumPieceTypes]i
 	return values
 }
 
-const NumTuned = int(noWeight)
+const (
+	NumTuned = int(noWeight)
+	NumNamed = int(numNamed)
+)
 
 func WeightIdentifier(k int) string {
 	return weightIdentifiers[k]
+}
+
+func PlacementWeights(pt chess.PieceType, sq chess.Square) (int, int) {
+	return int(placementWeight(middlegame, pt, sq)), int(placementWeight(endgame, pt, sq))
 }

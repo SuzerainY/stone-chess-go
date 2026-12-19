@@ -248,8 +248,8 @@ type failingDepth struct {
 var perpetualFound = failingDepth{"a perpetual found", perpetualFEN, 5, true}
 
 var failsWithALongSecondSearch = []failingDepth{
-	{"a better move found", suiteFENs[5], 6, true},
-	{"a piece lost", "1r3r1k/p6p/1q1pNnpb/4p3/2Q1B3/3NP1P1/PP5P/R3K2R w KQ - 5 21", 6, false},
+	{"a higher score found", suiteFENs[3], 7, true},
+	{"a piece lost", "1r3r1k/p6p/1q1pNnpb/4p3/2Q1B3/3NP1P1/PP5P/R3K2R w KQ - 5 21", 5, false},
 }
 
 var failingDepths = append([]failingDepth{perpetualFound}, failsWithALongSecondSearch...)

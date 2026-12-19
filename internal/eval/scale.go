@@ -7,6 +7,12 @@ import (
 
 const drawishDivisor = 4
 
+var drawishMargin = largerMinor(&endgameMaterial)
+
+func largerMinor(material *[chess.NumPieceTypes]int) int {
+	return max(material[chess.Knight], material[chess.Bishop])
+}
+
 func scaleDrawish(p *board.Position, white int) int {
 	if drawish(p, white) {
 		return white / drawishDivisor
@@ -17,7 +23,7 @@ func scaleDrawish(p *board.Position, white int) int {
 func drawish(p *board.Position, white int) bool {
 	strong := strongerSide(white)
 	return p.Pieces(chess.NewPiece(strong, chess.Pawn)) == 0 &&
-		pieceMaterialEG(p, strong)-pieceMaterialEG(p, strong.Other()) <= endgameMaterial[chess.Bishop]
+		pieceMaterialEG(p, strong)-pieceMaterialEG(p, strong.Other()) <= drawishMargin
 }
 
 func strongerSide(white int) chess.Color {

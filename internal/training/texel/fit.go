@@ -13,7 +13,7 @@ const (
 	pullSlope   = 2
 )
 
-var pulls = [...]float64{0, 1e-7, 1e-6, 1e-5, 1e-4}
+var pulls = [...]float64{0, 1e-9, 3e-9, 1e-8, 3e-8, 1e-7, 1e-6}
 
 type Fit struct {
 	K       float64
@@ -23,10 +23,12 @@ type Fit struct {
 }
 
 type Result struct {
-	Pull    float64
-	Weights eval.Weights
-	Train   float64
-	HeldOut float64
+	Pull     float64
+	Weights  eval.Weights
+	Train    float64
+	HeldOut  float64
+	Exact    float64
+	Failures []string
 }
 
 func ParamsOf(w *eval.Weights) Params {
@@ -47,6 +49,7 @@ func Rounded(p *Params) eval.Weights {
 
 func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
 	anchor := *start
+	centre(&anchor)
 	p := anchor
 	a := newAdam()
 	for epoch := range f.Epochs {
@@ -55,8 +58,13 @@ func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
 			g[k] += pullSlope * pull * (p[k] - anchor[k])
 		}
 		a.step(&p, &g, f.Rate*(1-float64(epoch)/float64(f.Epochs)))
+		centre(&p)
 	}
 	return p
+}
+
+func centre(p *Params) {
+	eval.CentrePlacement((*[eval.NumTuned]float64)(p))
 }
 
 func (f *Fit) Results(train, heldOut *Set, start *Params) []Result {
@@ -77,14 +85,15 @@ func (f *Fit) result(train, heldOut *Set, p *Params, pull float64) Result {
 	}
 }
 
-func Best(results []Result) Result {
-	best := 0
+func Best(results []Result) (Result, bool) {
+	best, found := Result{}, false
 	for i := range results {
-		if results[i].HeldOut < results[best].HeldOut {
-			best = i
+		r := &results[i]
+		if len(r.Failures) == 0 && (!found || r.Exact < best.Exact) {
+			best, found = *r, true
 		}
 	}
-	return results[best]
+	return best, found
 }
 
 type adam struct {

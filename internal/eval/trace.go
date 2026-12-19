@@ -14,35 +14,16 @@ type Trace struct {
 	Drawish bool
 }
 
-type Tracer struct {
-	pieceSquare [chess.NumPieceTypes][chess.NumSquares][numWeights]int32
-}
-
 func CurrentWeights() Weights {
 	return weights
 }
 
-func NewTracer() *Tracer {
-	t := &Tracer{}
-	for k := range noWeight {
-		var unit Weights
-		unit[k] = 1
-		for pt := range chess.NoPieceType {
-			for sq := range chess.NoSquare {
-				mg, eg := pieceSquare(&unit, pt, sq)
-				t.pieceSquare[pt][sq][k] = int32(mg + eg)
-			}
-		}
-	}
-	return t
-}
-
-func (tr *Tracer) Trace(p *board.Position) (Trace, bool) {
+func TraceOf(p *board.Position) (Trace, bool) {
 	if _, ok := mopUpAttacker(p); ok {
 		return Trace{}, false
 	}
 	t := Trace{Phase: Phase(p), Side: p.Side()}
-	tr.addPieces(p, &t)
+	t.addPieces(p)
 	t.add(1, bishopPairMG, bishopPairBalance(p))
 	t.add(1, bishopPairEG, bishopPairBalance(p))
 	occupied := p.Occupancy(chess.White) | p.Occupancy(chess.Black)
@@ -54,13 +35,14 @@ func (tr *Tracer) Trace(p *board.Position) (Trace, bool) {
 	return t, true
 }
 
-func (tr *Tracer) addPieces(p *board.Position, t *Trace) {
+func (t *Trace) addPieces(p *board.Position) {
 	for pc := range chess.NoPiece {
-		c := pc.Color()
+		c, pt := pc.Color(), pc.Type()
 		for b := p.Pieces(pc); b != 0; {
-			row := &tr.pieceSquare[pc.Type()][b.PopLSB()^whiteView[c]]
-			for k, n := range row {
-				t.Counts[k] += whiteSign[c] * int(n)
+			sq := b.PopLSB() ^ whiteView[c]
+			for h := range numPlacedHalves {
+				t.add(whiteSign[c], materials[h][pt], 1)
+				t.add(whiteSign[c], placementWeight(half(h), pt, sq), 1)
 			}
 		}
 	}
@@ -90,7 +72,7 @@ func (t *Trace) addPassers(p *board.Position, c chess.Color, occupied chess.Bitb
 
 func (t *Trace) sums(w *Weights) [numHalves]int {
 	var s [numHalves]int
-	for k, n := range t.Counts {
+	for k, n := range &t.Counts {
 		s[weightHalves[k]] += n * w[k]
 	}
 	return s
@@ -117,7 +99,7 @@ func (t *Trace) Coefficients() Coefficients {
 		sideToMove: float64(whiteSign[t.Side]) * phase,
 	}
 	var c Coefficients
-	for k, n := range t.Counts {
+	for k, n := range &t.Counts {
 		c[k] = float64(n) * scales[weightHalves[k]]
 	}
 	return c

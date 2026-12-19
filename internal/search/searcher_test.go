@@ -274,13 +274,13 @@ func TestRepeatingAPositionOnceIsNotADraw(t *testing.T) {
 }
 
 func TestWinningSideAvoidsTheThreefoldRepetition(t *testing.T) {
-	const fen = "4k3/8/8/8/3Q4/8/8/4K3 b - - 0 1"
-	if got := searchTo(t, fen, "e8f8 d4d2 f8e8", 1); got.Best.String() != "d2d4" {
-		t.Fatalf("before any repetition the best move is %v, want d2d4", got.Best)
+	const fen = "4k3/8/8/3Q4/8/8/8/4K3 b - - 0 1"
+	if got := searchTo(t, fen, "e8f8 d5d2 f8e8", 1); got.Best.String() != "d2d5" {
+		t.Fatalf("before any repetition the best move is %v, want d2d5", got.Best)
 	}
-	got := searchTo(t, fen, "e8f8 d4d2 f8e8 d2d4 e8f8 d4d2 f8e8", 1)
-	if got.Best.String() == "d2d4" || got.Score <= Draw {
-		t.Fatalf("best %v scoring %d, want a winning move other than the threefold d2d4", got.Best, got.Score)
+	got := searchTo(t, fen, "e8f8 d5d2 f8e8 d2d5 e8f8 d5d2 f8e8", 1)
+	if got.Best.String() == "d2d5" || got.Score <= Draw {
+		t.Fatalf("best %v scoring %d, want a winning move other than the threefold d2d5", got.Best, got.Score)
 	}
 }
 
@@ -323,7 +323,7 @@ func TestDepthOneStaysWithinItsNodeBound(t *testing.T) {
 		name, fen string
 		bound     uint64
 	}{
-		{"ten queens in a melee", "1q1q1q2/1k6/8/2QqQq2/2qQqQ2/8/1K6/1Q1Q1Q2 w - - 0 1", 300_000},
+		{"ten queens in a melee", "1q1q1q2/1k6/8/2QqQq2/2qQqQ2/8/1K6/1Q1Q1Q2 w - - 0 1", 500_000},
 		{"kiwipete", suiteFENs[1], 5_000},
 	}
 	for _, tt := range tests {

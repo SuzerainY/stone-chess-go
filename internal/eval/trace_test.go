@@ -65,10 +65,9 @@ func referenceFENs() []string {
 }
 
 func TestATraceTimesTheWeightsIsEvaluateExactly(t *testing.T) {
-	tr := NewTracer()
 	traced, drawish := 0, 0
 	for _, p := range tracedPositions(t) {
-		trace, ok := tr.Trace(&p)
+		trace, ok := TraceOf(&p)
 		if !ok {
 			continue
 		}
@@ -84,45 +83,56 @@ func TestATraceTimesTheWeightsIsEvaluateExactly(t *testing.T) {
 }
 
 func TestEveryWeightCountsInSomeTracedPosition(t *testing.T) {
-	tr := NewTracer()
 	var seen [numWeights]bool
 	for _, p := range tracedPositions(t) {
-		trace, _ := tr.Trace(&p)
+		trace, _ := TraceOf(&p)
 		for k, n := range trace.Counts {
 			seen[k] = seen[k] || n != 0
 		}
 	}
-	for k := range numWeights {
-		if !seen[k] && k != noWeight {
-			t.Errorf("weight %d never counts", k)
+	for k := range numNamed {
+		if !seen[k] {
+			t.Errorf("weight %s never counts", WeightIdentifier(int(k)))
 		}
 	}
 }
 
 func TestAPositionWithABareKingHasNoTrace(t *testing.T) {
 	p := mustParse(t, "7k/8/5K2/8/8/8/8/1R6 w - - 0 1")
-	if _, ok := NewTracer().Trace(&p); ok {
+	if _, ok := TraceOf(&p); ok {
 		t.Fatal("a rook against a bare king was traced, but the mop-up is outside the weights")
 	}
 }
 
-func TestThePieceSquareCountsRebuildEveryTableEntryForOtherWeights(t *testing.T) {
-	tr := NewTracer()
-	source := chess.SplitMix(walkSeed)
-	var other Weights
+func randomWeights(seed uint64) Weights {
+	source := chess.SplitMix(seed)
+	var w Weights
 	for k := range noWeight {
-		other[k] = below(&source, 2*weightCap) - weightCap
+		w[k] = below(&source, 2*weightCap) - weightCap
 	}
-	for pt := range chess.NoPieceType {
-		for sq := range chess.NoSquare {
-			mg, eg := pieceSquare(&other, pt, sq)
-			var s [numHalves]int
-			for k, n := range tr.pieceSquare[pt][sq] {
-				s[weightHalves[k]] += int(n) * other[k]
-			}
-			if s[middlegame] != mg || s[endgame] != eg || s[sideToMove] != 0 {
-				t.Fatalf("%v on %v: counts give %v, the rules %d and %d", pt, sq, s, mg, eg)
-			}
+	return w
+}
+
+func pieceWeight(k weight) bool {
+	return k <= queenValueEG || k >= firstPlacement
+}
+
+func TestThePieceCountsGiveTheTableSumsForOtherWeights(t *testing.T) {
+	other := randomWeights(walkSeed)
+	tables := newPieceSquareTables(valuesOf(&other))
+	for _, p := range tracedPositions(t) {
+		trace, ok := TraceOf(&p)
+		if !ok {
+			continue
+		}
+		var s [numHalves]int
+		for k, n := range trace.Counts {
+			s[weightHalves[k]] += n * other[k] * indicator(pieceWeight(weight(k)))
+		}
+		want := tables.sum(&p, chess.WhitePawn, chess.NoPiece)
+		if s[middlegame] != want.mg || s[endgame] != want.eg {
+			t.Fatalf("%s: the piece counts give %d and %d, the tables %d and %d",
+				p.FEN(), s[middlegame], s[endgame], want.mg, want.eg)
 		}
 	}
 }
@@ -130,9 +140,8 @@ func TestThePieceSquareCountsRebuildEveryTableEntryForOtherWeights(t *testing.T)
 const truncationsInEvaluate = 3
 
 func TestTheCoefficientsTimesTheWeightsAreWhitesScoreBeforeTruncation(t *testing.T) {
-	tr := NewTracer()
 	for _, p := range tracedPositions(t) {
-		trace, ok := tr.Trace(&p)
+		trace, ok := TraceOf(&p)
 		if !ok {
 			continue
 		}
@@ -149,9 +158,8 @@ func TestTheCoefficientsTimesTheWeightsAreWhitesScoreBeforeTruncation(t *testing
 }
 
 func TestOnlyTunedWeightsHaveCoefficients(t *testing.T) {
-	tr := NewTracer()
 	for _, p := range tracedPositions(t) {
-		trace, _ := tr.Trace(&p)
+		trace, _ := TraceOf(&p)
 		if c := trace.Coefficients(); c[NumTuned] != 0 {
 			t.Fatalf("%s: the sentinel has coefficient %v", p.FEN(), c[NumTuned])
 		}

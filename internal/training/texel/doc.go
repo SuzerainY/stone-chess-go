@@ -20,11 +20,38 @@
 // A Fit is full-batch gradient descent in float64 with Adam's step, its rate
 // falling linearly to zero over the epochs, from the current weights. Each
 // step adds a pull of strength λ toward the starting weights, the gradient of
-// λ × the squared distance, and Fit.Results runs one fit for each λ in a
-// fixed grid, rounds each, and reports its training and held-out loss; Best
-// is the lowest held-out loss. The positions are scored in blocks of
-// blockSize by Fit.Workers goroutines, and the blocks' sums are added in
-// order, so the fit is the same for any number of workers.
+// λ × the squared distance, so squares a piece rarely stands on keep their
+// starting values, and Fit.Results runs one fit for each λ in a fixed grid,
+// rounds each, and reports its training and held-out loss. After every step
+// eval.CentrePlacement moves each placement table's mean into its piece's
+// material, which no position can tell apart from it, and centres the kings'
+// tables; the starting weights are centred once the same way, so the pull
+// never works against it. The positions are scored in blocks of blockSize by
+// Fit.Workers goroutines, and the blocks' sums are added in order, so the fit
+// is the same for any number of workers.
+//
+// Best is the lowest exact held-out loss among the fits whose weights pass
+// every check in checks.go. The held-out loss scores only positions that
+// games reach, and the search evaluates many they never do, so a square
+// fitted from a few positions can drift to values no chess player would
+// accept while the loss cannot see it. The checks are chess truths a fit must
+// keep: the whole-position pairs in truth.go, each scored higher for the
+// better side, for both castling sides; squares seen in fewer than
+// thinSquare training positions stay within thinDrift of their start, a
+// king's table compared by its shape since the king has no material; a rook
+// is worth one to two and a half pawns more than either minor in the
+// middlegame, two rooks at least a queen in the endgame, and a minor three to
+// four and a half pawns there; the knight's rim is knightRimGap below its
+// centre and d4, e4, d5 and e5 are each in the upper quarter of its squares,
+// in both halves; and a rook on the seventh rank is at most rookSeventhCap
+// above one on the first. The knight's centre asks for the upper quarter, not
+// the top few squares, because outposts on the fifth and sixth ranks, such as
+// e6, d6, f6 and f5, may rightly outrank d4 and e4; the bound was set after
+// the first per-square fit, whose table ranked d4 thirteenth behind such
+// outposts, while a stronger pull ranked it higher only by flattening the
+// table back toward the rules. Material is a table's mean, over the squares its piece can
+// stand on. Set.Occupancy counts, from each piece's own side, how often a
+// piece stands on each square in the training positions.
 //
 // ExactLoss scores the same lines through Trace.Evaluate instead, the
 // evaluation's own integer arithmetic with its truncations, for the one

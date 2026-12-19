@@ -21,7 +21,7 @@ const (
 
 func readText(t *testing.T, text string) *Set {
 	t.Helper()
-	s, err := ReadSet(strings.NewReader(text), eval.NewTracer())
+	s, err := ReadSet(strings.NewReader(text))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestBadPositionsAreRefused(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := ReadSet(strings.NewReader(tt.text), eval.NewTracer()); !errors.Is(err, tt.want) {
+			if _, err := ReadSet(strings.NewReader(tt.text)); !errors.Is(err, tt.want) {
 				t.Errorf("%v, want %v", err, tt.want)
 			}
 		})
@@ -73,9 +73,8 @@ func FuzzReadSet(f *testing.F) {
 	for _, seed := range []string{positionsText, italian + " 1-1", "1-0", "", " ", "8/8/8/8/8/8/8/8 w - - 0 1 1-0"} {
 		f.Add(seed)
 	}
-	tr := eval.NewTracer()
 	f.Fuzz(func(t *testing.T, text string) {
-		s, err := ReadSet(strings.NewReader(text), tr)
+		s, err := ReadSet(strings.NewReader(text))
 		if err != nil {
 			return
 		}
