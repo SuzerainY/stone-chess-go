@@ -44,8 +44,8 @@ type MobilityTally [chess.NumPieceTypes][queenReach + 1]int
 type mobilityTable [chess.NumPieceTypes][mobilityRow]packedScore
 
 type mobilityView struct {
-	area, occupied, diagonal, straight chess.Bitboard
-	knights, bishops, rooks, queens    chess.Bitboard
+	area, occupied, bishopBlockers, rookBlockers chess.Bitboard
+	knights, bishops, rooks, queens              chess.Bitboard
 }
 
 func newMobilityOffsets() [chess.NumPieceTypes]int {
@@ -92,14 +92,14 @@ func viewMobility(p *board.Position, c chess.Color) mobilityView {
 	rooks := p.Pieces(chess.NewPiece(c, chess.Rook))
 	queens := p.Pieces(chess.NewPiece(c, chess.Queen))
 	return mobilityView{
-		area:     mobilityArea(p, c, occupied),
-		occupied: occupied,
-		diagonal: occupied &^ queens,
-		straight: occupied &^ (rooks | queens),
-		knights:  p.Pieces(chess.NewPiece(c, chess.Knight)),
-		bishops:  p.Pieces(chess.NewPiece(c, chess.Bishop)),
-		rooks:    rooks,
-		queens:   queens,
+		area:           mobilityArea(p, c, occupied),
+		occupied:       occupied,
+		bishopBlockers: occupied &^ queens,
+		rookBlockers:   occupied &^ (rooks | queens),
+		knights:        p.Pieces(chess.NewPiece(c, chess.Knight)),
+		bishops:        p.Pieces(chess.NewPiece(c, chess.Bishop)),
+		rooks:          rooks,
+		queens:         queens,
 	}
 }
 
@@ -107,16 +107,12 @@ func (v *mobilityView) knight(sq chess.Square) int {
 	return (chess.KnightAttacks(sq) & v.area).Count()
 }
 
-func (v *mobilityView) bishop(sq chess.Square) int {
-	return (chess.BishopAttacks(sq, v.diagonal) & v.area).Count()
+func (v *mobilityView) diagonalReach(sq chess.Square, blockers chess.Bitboard) int {
+	return (chess.BishopAttacks(sq, blockers) & v.area).Count()
 }
 
-func (v *mobilityView) rook(sq chess.Square) int {
-	return (chess.RookAttacks(sq, v.straight) & v.area).Count()
-}
-
-func (v *mobilityView) queen(sq chess.Square) int {
-	return ((chess.BishopAttacks(sq, v.occupied) | chess.RookAttacks(sq, v.occupied)) & v.area).Count()
+func (v *mobilityView) straightReach(sq chess.Square, blockers chess.Bitboard) int {
+	return (chess.RookAttacks(sq, blockers) & v.area).Count()
 }
 
 func pack(mg, eg int) packedScore {
@@ -139,13 +135,14 @@ func (m *mobilityTable) sum(p *board.Position, c chess.Color) packedScore {
 		s.addMobility(&m[chess.Knight], v.knight(b.PopLSB()))
 	}
 	for b := v.bishops; b != 0; {
-		s.addMobility(&m[chess.Bishop], v.bishop(b.PopLSB()))
+		s.addMobility(&m[chess.Bishop], v.diagonalReach(b.PopLSB(), v.bishopBlockers))
 	}
 	for b := v.rooks; b != 0; {
-		s.addMobility(&m[chess.Rook], v.rook(b.PopLSB()))
+		s.addMobility(&m[chess.Rook], v.straightReach(b.PopLSB(), v.rookBlockers))
 	}
 	for b := v.queens; b != 0; {
-		s.addMobility(&m[chess.Queen], v.queen(b.PopLSB()))
+		sq := b.PopLSB()
+		s.addMobility(&m[chess.Queen], v.diagonalReach(sq, v.occupied)+v.straightReach(sq, v.occupied))
 	}
 	return s
 }

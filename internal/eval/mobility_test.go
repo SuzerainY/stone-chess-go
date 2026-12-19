@@ -3,6 +3,7 @@ package eval
 import (
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
@@ -38,6 +39,18 @@ func TestAPawnIsHeldOnItsSecondAndThirdRanksOrWhenBlocked(t *testing.T) {
 	}
 }
 
+func bishopCount(v *mobilityView, sq chess.Square) int {
+	return v.diagonalReach(sq, v.bishopBlockers)
+}
+
+func rookCount(v *mobilityView, sq chess.Square) int {
+	return v.straightReach(sq, v.rookBlockers)
+}
+
+func queenCount(v *mobilityView, sq chess.Square) int {
+	return v.diagonalReach(sq, v.occupied) + v.straightReach(sq, v.occupied)
+}
+
 var mobilityCases = []struct {
 	name  string
 	fen   string
@@ -51,27 +64,27 @@ var mobilityCases = []struct {
 	},
 	{
 		"a bishop sees through its own queen", "4k3/8/8/8/8/8/1Q6/B3K3 w - - 0 1", chess.A1,
-		(*mobilityView).bishop, 7,
+		bishopCount, 7,
 	},
 	{
 		"a bishop stops at its own rook", "4k3/8/8/8/8/8/1R6/B3K3 w - - 0 1", chess.A1,
-		(*mobilityView).bishop, 1,
+		bishopCount, 1,
 	},
 	{
 		"a rook sees through its own rook", "4k3/8/8/8/8/8/8/RR2K3 w - - 0 1", chess.A1,
-		(*mobilityView).rook, 10,
+		rookCount, 10,
 	},
 	{
 		"a rook sees through its own queen", "4k3/8/8/8/8/8/8/RQ2K3 w - - 0 1", chess.A1,
-		(*mobilityView).rook, 10,
+		rookCount, 10,
 	},
 	{
 		"a rook stops at an enemy rook", "4k3/8/8/8/8/8/8/Rr2K3 w - - 0 1", chess.A1,
-		(*mobilityView).rook, 8,
+		rookCount, 8,
 	},
 	{
 		"a queen sees through nothing", "4k3/8/8/8/8/8/1B6/QR2K3 w - - 0 1", chess.A1,
-		(*mobilityView).queen, 9,
+		queenCount, 9,
 	},
 }
 
@@ -96,9 +109,9 @@ type mobilePieces struct {
 func mobilePiecesOf(v *mobilityView) []mobilePieces {
 	return []mobilePieces{
 		{chess.Knight, v.knights, v.knight},
-		{chess.Bishop, v.bishops, v.bishop},
-		{chess.Rook, v.rooks, v.rook},
-		{chess.Queen, v.queens, v.queen},
+		{chess.Bishop, v.bishops, func(sq chess.Square) int { return bishopCount(v, sq) }},
+		{chess.Rook, v.rooks, func(sq chess.Square) int { return rookCount(v, sq) }},
+		{chess.Queen, v.queens, func(sq chess.Square) int { return queenCount(v, sq) }},
 	}
 }
 
@@ -114,6 +127,36 @@ func TestNoPieceCountsMoreThanItsTableHolds(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func tallyMobility(p *board.Position) MobilityTally {
+	var tally MobilityTally
+	for c := range chess.Color(chess.NumColors) {
+		v := viewMobility(p, c)
+		for _, m := range mobilePiecesOf(&v) {
+			for b := m.pieces; b != 0; {
+				tally[m.pt][m.count(b.PopLSB())]++
+			}
+		}
+	}
+	return tally
+}
+
+func TestTheTraceTalliesEachPieceAtItsCount(t *testing.T) {
+	traced := 0
+	for _, p := range randomWalkPositions(t) {
+		tr, ok := TraceOf(&p)
+		if !ok {
+			continue
+		}
+		traced++
+		if want := tallyMobility(&p); tr.Mobility != want {
+			t.Fatalf("%s: the trace tallies %v, want %v", p.FEN(), tr.Mobility, want)
+		}
+	}
+	if traced == 0 {
+		t.Fatal("no position was traced")
 	}
 }
 
