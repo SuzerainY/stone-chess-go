@@ -13,7 +13,7 @@ const (
 	pullSlope   = 2
 )
 
-var pulls = [...]float64{0, 1e-7, 1e-6, 1e-5, 1e-4}
+var pulls = [...]float64{0, 1e-7, 1e-6, 1e-5, 1e-4, 1e-3}
 
 type Fit struct {
 	K       float64
@@ -47,6 +47,7 @@ func Rounded(p *Params) eval.Weights {
 
 func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
 	anchor := *start
+	centre(&anchor)
 	p := anchor
 	a := newAdam()
 	for epoch := range f.Epochs {
@@ -55,8 +56,13 @@ func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
 			g[k] += pullSlope * pull * (p[k] - anchor[k])
 		}
 		a.step(&p, &g, f.Rate*(1-float64(epoch)/float64(f.Epochs)))
+		centre(&p)
 	}
 	return p
+}
+
+func centre(p *Params) {
+	eval.CentrePlacement((*[eval.NumTuned]float64)(p))
 }
 
 func (f *Fit) Results(train, heldOut *Set, start *Params) []Result {

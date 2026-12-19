@@ -20,9 +20,13 @@
 // A Fit is full-batch gradient descent in float64 with Adam's step, its rate
 // falling linearly to zero over the epochs, from the current weights. Each
 // step adds a pull of strength λ toward the starting weights, the gradient of
-// λ × the squared distance, and Fit.Results runs one fit for each λ in a
-// fixed grid, rounds each, and reports its training and held-out loss; Best
-// is the lowest held-out loss. The positions are scored in blocks of
+// λ × the squared distance, so squares a piece rarely stands on keep their
+// starting values, and Fit.Results runs one fit for each λ in a fixed grid,
+// rounds each, and reports its training and held-out loss; Best is the
+// lowest held-out loss. After every step eval.CentrePlacement moves each
+// placement table's mean into its piece's material, which no position can
+// tell apart from it, and centres the kings' tables; the starting weights
+// are centred once the same way, so the pull never works against it. The positions are scored in blocks of
 // blockSize by Fit.Workers goroutines, and the blocks' sums are added in
 // order, so the fit is the same for any number of workers.
 //

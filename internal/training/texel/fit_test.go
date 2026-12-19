@@ -32,6 +32,12 @@ func randomParams(source *chess.SplitMix, limit int) Params {
 	return p
 }
 
+func centred(p *Params) Params {
+	c := *p
+	centre(&c)
+	return c
+}
+
 func syntheticSet(seed uint64, truth *Params) *Set {
 	source := chess.NumberedSplitMix(seed, 0)
 	s := NewSet()
@@ -62,7 +68,8 @@ func plusNoise(p *Params, seed uint64) Params {
 
 func TestAFitRecoversTheWeightsBehindSoftLabels(t *testing.T) {
 	source := chess.NumberedSplitMix(1, 2)
-	truth := randomParams(&source, weightCap)
+	raw := randomParams(&source, weightCap)
+	truth := centred(&raw)
 	start := plusNoise(&truth, 1)
 	f := testFit()
 	got := f.Run(syntheticSet(1, &truth), &start, 0)
@@ -79,9 +86,10 @@ func TestAStrongPullKeepsTheStartingWeights(t *testing.T) {
 	start := plusNoise(&truth, 2)
 	f := testFit()
 	got := f.Run(syntheticSet(2, &truth), &start, strongPull)
+	anchor := centred(&start)
 	for k := range got {
-		if math.Abs(got[k]-start[k]) > recovered {
-			t.Errorf("weight %d moved from %v to %.2f under a strong pull", k, start[k], got[k])
+		if math.Abs(got[k]-anchor[k]) > recovered {
+			t.Errorf("weight %d moved from %v to %.2f under a strong pull", k, anchor[k], got[k])
 		}
 	}
 }

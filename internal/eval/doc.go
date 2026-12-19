@@ -91,6 +91,12 @@
 // branch on colour.
 // The kings are summed separately so the mop-up can leave them out.
 //
+// CentrePlacement is for the tuner: it moves each placement table's mean,
+// over the squares its piece can stand on, into that piece's material, and
+// subtracts the kings' means, which have no material and cancel between the
+// two kings. No position's score changes, since each piece counts its
+// material and one placement entry.
+//
 // Phase gives the same game phase, 0 to MaxPhase, for time management to
 // estimate the moves left. It reuses the table sum, which costs about as
 // much as an evaluation, so it is meant for once per search, not per node.
