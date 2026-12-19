@@ -58,11 +58,51 @@ var (
 			"rnbqkbnr/pppp1ppp/8/4p3/4P3/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 2",
 			"rnbqkbnr/pppp1ppp/8/4p3/4P3/N7/PPPP1PPP/R1BQKBNR b KQkq - 1 2",
 		},
+		{
+			"a free bishop on a7 beats one caged by b6",
+			"r5k1/Bpp2pp1/7p/8/8/8/1PP2PPP/3R2K1 w - - 0 25",
+			"r5k1/B1p2pp1/1p5p/8/8/8/1PP2PPP/3R2K1 w - - 0 25",
+		},
+		{
+			"a free bishop on h7 beats one caged by g6",
+			"1k5r/1pp2ppB/p7/8/8/8/PPP2PP1/1K2R3 w - - 0 25",
+			"1k5r/1pp2p1B/p5p1/8/8/8/PPP2PP1/1K2R3 w - - 0 25",
+		},
+		{
+			"a rook on the open d-file beats one behind its d-pawn",
+			"r5k1/pp3ppp/2p5/8/8/4P3/PP3PPP/3R2K1 w - - 0 25",
+			"r5k1/pp3ppp/2p5/8/8/3P4/PP3PPP/3R2K1 w - - 0 25",
+		},
+		{
+			"a rook on the open e-file beats one behind its e-pawn",
+			"1k5r/ppp3pp/5p2/8/8/3P4/PPP3PP/1K2R3 w - - 0 25",
+			"1k5r/ppp3pp/5p2/8/8/4P3/PPP3PP/1K2R3 w - - 0 25",
+		},
+		{
+			"rooks doubled on the open d-file beat a rook buried on h1",
+			"r4rk1/pp3ppp/2p5/8/8/4P3/PP1R1PPP/3R2K1 w - - 0 25",
+			"r4rk1/pp3ppp/2p5/8/8/4P3/PP3PPP/3R2KR w - - 0 25",
+		},
+		{
+			"rooks doubled on the open e-file beat a rook buried on a1",
+			"1kr4r/ppp3pp/5p2/8/8/3P4/PPP1R1PP/1K2R3 w - - 0 25",
+			"1kr4r/ppp3pp/5p2/8/8/3P4/PPP3PP/RK2R3 w - - 0 25",
+		},
+		{
+			"a knight on the e5 outpost beats one on h3",
+			"r5k1/pp4bp/4p1p1/3pN3/3P4/8/PP3PPP/2R3K1 w - - 0 25",
+			"r5k1/pp4bp/4p1p1/3p4/3P4/7N/PP3PPP/2R3K1 w - - 0 25",
+		},
+		{
+			"a knight on the d5 outpost beats one on a3",
+			"1k5r/pb4pp/1p1p4/3Np3/4P3/8/PPP3PP/1K3R2 w - - 0 25",
+			"1k5r/pb4pp/1p1p4/4p3/4P3/N7/PPP3PP/1K3R2 w - - 0 25",
+		},
 	}
 )
 
 func passesTruthPairs(in *checkInput) (bool, error) {
-	for _, pair := range truthPairs {
+	for _, pair := range &truthPairs {
 		better, err := whiteScore(pair.better, in.fitted)
 		if err != nil {
 			return false, err

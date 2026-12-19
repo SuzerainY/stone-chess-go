@@ -149,7 +149,7 @@ func TestAKingTableMovedAsAWholeStaysNearItsStart(t *testing.T) {
 
 func TestEveryTruthPairIsAPositionTheWeightsScore(t *testing.T) {
 	w := eval.CurrentWeights()
-	for _, pair := range truthPairs {
+	for _, pair := range &truthPairs {
 		for _, fen := range []string{pair.better, pair.worse} {
 			if _, err := whiteScore(fen, &w); err != nil {
 				t.Errorf("%s: %v", pair.name, err)
