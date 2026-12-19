@@ -27,6 +27,8 @@ r1bR4/2p3pk/1pP1p3/1P3P2/1br1Q1PP/2q2N2/3B1P2/6K1 b - - bm Qxd2; hmvc 9; fmvn 34
 r1bqkb1r/5n1p/p3pp2/2ppP1p1/8/1P2QN1P/P1P2PPB/RN3RK1 b kq - am d4; hmvc 1; fmvn 13; id "K1FNDmgZ 26"; tag pos; c0 "played d4, loses 31.5 win%"; c1 "reference f5 +158 / g4 +69";
 8/1pp2kp1/2nnppr1/p6r/P2PPP1P/7R/1P1N1B2/3R1K2 w - - am e5; hmvc 1; fmvn 31; id "O0Uppxjn 61"; tag pos; c0 "played e5, loses 17.4 win%"; c1 "reference Ke2 0 / Rc1 -11";
 r1k4r/p2N2Rp/3b2p1/3np1B1/8/3p3P/P4PP1/5K1R b - - am d2; hmvc 1; fmvn 28; id "Fdt245ll 56"; tag pos; c0 "played d2, loses 43.1 win%"; c1 "reference Nf4 +705 / h6 +685";
+1rbq1rk1/p1p3bp/2p1n1p1/3p4/3P1p2/PN1Q1N2/1PPB1PPP/3RR1K1 b - - bm Ng5; hmvc 2; fmvn 17; id "U1iyPBrT 34"; tag pos; c0 "played Rf6, loses 21.0 win%"; c1 "reference Ng5 -13 / Bd7 -171";
+2b1q1k1/2p3bp/prp1nr2/N2pN1p1/1B1P1pP1/P1P2Q2/1P3P1P/3RR1K1 b - - bm h5; hmvc 0; fmvn 26; id "U1iyPBrT 52"; tag pos; c0 "played Bd7, loses 22.2 win%"; c1 "reference h5 -86 / h6 -267";
 5r2/2p3k1/1b4p1/p5Pp/2P2P2/3R4/1P2K3/2B5 w - - am Be3; hmvc 1; fmvn 31; id "qkDAcFzm 61"; tag end; c0 "played Be3, loses 45.7 win%"; c1 "reference b3 +38 / Bd2 +32";
 4k3/1p3p1p/p2p1Pp1/3P4/P1P4P/5P2/8/5K2 w - - am a5; hmvc 1; fmvn 41; id "FaZvvqGu 81"; tag pass; c0 "played a5, loses 41.6 win%"; c1 "reference Kg2 0 / Ke2 0 (d61)";
 8/pp2kp1p/3p3p/P2P1PP1/4K3/2P5/8/8 w - - bm gxh6; hmvc 0; fmvn 50; id "zOrSYRDd 99"; tag pass; c0 "played f6+, loses 41.4 win%"; c1 "reference gxh6 -2 / f6+ -647";

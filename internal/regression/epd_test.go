@@ -117,8 +117,8 @@ func TestCommittedSuiteHasEveryVettedEntry(t *testing.T) {
 		byKind[suite[i].kind]++
 		byTag[suite[i].tag]++
 	}
-	if len(suite) != 38 || byKind != [kinds]int{15, 23} || byTag != [tags]int{6, 13, 5, 4, 4, 5, 1} {
-		t.Errorf("%d entries, by kind %v, by tag %v; want 38, [15 23], [6 13 5 4 4 5 1]", len(suite), byKind, byTag)
+	if len(suite) != 40 || byKind != [kinds]int{17, 23} || byTag != [tags]int{6, 13, 5, 6, 4, 5, 1} {
+		t.Errorf("%d entries, by kind %v, by tag %v; want 40, [17 23], [6 13 5 6 4 5 1]", len(suite), byKind, byTag)
 	}
 }
 
