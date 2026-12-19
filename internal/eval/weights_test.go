@@ -145,7 +145,7 @@ func TestAPlacementWeightsIdentifierNamesItsPieceHalfAndSquare(t *testing.T) {
 	}
 }
 
-func TestPlacementWeightsFillTheRangeBetweenTheNamedWeightsAndTheSentinel(t *testing.T) {
+func TestPlacementWeightsFillTheRangeBetweenTheNamedWeightsAndMobility(t *testing.T) {
 	seen := map[weight]bool{}
 	for h := range numPlacedHalves {
 		for pt := range chess.NoPieceType {
@@ -154,20 +154,53 @@ func TestPlacementWeightsFillTheRangeBetweenTheNamedWeightsAndTheSentinel(t *tes
 			}
 		}
 	}
-	for k := firstPlacement; k < noWeight; k++ {
-		if !seen[k] {
-			t.Fatalf("weight %d is in the placement range but no piece and square gives it", k)
+	assertFills(t, seen, firstPlacement, firstMobility)
+}
+
+func TestMobilityWeightsFillTheRangeBetweenPlacementAndTheSentinel(t *testing.T) {
+	seen := map[weight]bool{}
+	for h := range numPlacedHalves {
+		for pt := range chess.NoPieceType {
+			for count := range MobilityCounts(pt) {
+				seen[mobilityWeight(half(h), pt, count)] = true
+			}
 		}
 	}
-	if len(seen) != int(noWeight-firstPlacement) {
-		t.Fatalf("%d placement weights, want %d", len(seen), noWeight-firstPlacement)
+	assertFills(t, seen, firstMobility, noWeight)
+}
+
+func assertFills(t *testing.T, seen map[weight]bool, first, end weight) {
+	t.Helper()
+	for k := first; k < end; k++ {
+		if !seen[k] {
+			t.Fatalf("weight %d (%s) is in the range but nothing gives it", k, WeightIdentifier(int(k)))
+		}
+	}
+	if len(seen) != int(end-first) {
+		t.Fatalf("%d weights, want %d", len(seen), end-first)
+	}
+}
+
+func TestAMobilityWeightsIdentifierNamesItsPieceHalfAndCount(t *testing.T) {
+	mg, eg := MobilityWeights(chess.Bishop, 7)
+	if WeightIdentifier(mg) != "bMG#7" || WeightIdentifier(eg) != "bEG#7" {
+		t.Errorf("a bishop seeing 7 squares is %s and %s", WeightIdentifier(mg), WeightIdentifier(eg))
+	}
+}
+
+func TestOnlyKnightsBishopsRooksAndQueensHaveMobility(t *testing.T) {
+	want := [chess.NumPieceTypes]int{chess.Knight: 9, chess.Bishop: 14, chess.Rook: 15, chess.Queen: 28}
+	for pt := range chess.NoPieceType {
+		if MobilityCounts(pt) != want[pt] {
+			t.Errorf("%s has %d mobility counts, want %d", pt, MobilityCounts(pt), want[pt])
+		}
 	}
 }
 
 func TestTheStoredTablesListRankEightFirst(t *testing.T) {
 	var tables placementTables
 	tables[endgame][chess.Rook][0] = 1
-	w := newWeights(&namedWeights{}, &tables)
+	w := newWeights(&namedWeights{}, &tables, &mobilityTables{})
 	if w[placementWeight(endgame, chess.Rook, chess.A8)] != 1 {
 		t.Fatal("the first entry of a stored table is not a8")
 	}

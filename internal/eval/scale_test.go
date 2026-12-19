@@ -26,6 +26,7 @@ func TestDrawishScaleQuartersOnlyAPawnlessSmallLead(t *testing.T) {
 		want  int
 	}{
 		{"rook against bishop", "4k3/8/8/2b5/8/8/8/R3K3 w - - 0 1", 200, 50},
+		{"rook against knight", "4k3/8/8/2n5/8/8/8/R3K3 w - - 0 1", 200, 50},
 		{"rook against bishop, favouring Black", "4k3/8/8/2b5/8/8/8/R3K3 w - - 0 1", -200, -50},
 		{"a negative score truncates toward zero", "4k3/8/8/2b5/8/8/8/R3K3 w - - 0 1", -7, -1},
 		{"rook and pawn against bishop", "4k3/8/8/2b5/8/8/4P3/R3K3 w - - 0 1", 200, 200},

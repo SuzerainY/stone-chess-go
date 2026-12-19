@@ -1,6 +1,10 @@
 package eval
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import (
+	"strconv"
+
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
+)
 
 type weight uint16
 
@@ -43,13 +47,16 @@ const (
 
 const (
 	firstPlacement = numNamed
-	noWeight       = firstPlacement + weight(numPlacedHalves*chess.NumPieceTypes*chess.NumSquares)
+	firstMobility  = firstPlacement + weight(numPlacedHalves*chess.NumPieceTypes*chess.NumSquares)
+	noWeight       = firstMobility + weight(numPlacedHalves*numMobilityCounts)
 	numWeights     = noWeight + 1
 )
 
 type namedWeights [numNamed]int
 
 type placementTables [numPlacedHalves][chess.NumPieceTypes][chess.NumSquares]int
+
+type mobilityTables [numPlacedHalves][chess.NumPieceTypes][queenReach + 1]int
 
 var (
 	materialMG = [chess.NumPieceTypes]weight{
@@ -66,6 +73,8 @@ var (
 
 	endgameMaterial = materialValues(materialEG)
 
+	halfNames = [numPlacedHalves]string{middlegame: "MG", endgame: "EG"}
+
 	weightIdentifiers = newWeightIdentifiers()
 )
 
@@ -73,13 +82,16 @@ func placementWeight(h half, pt chess.PieceType, sq chess.Square) weight {
 	return firstPlacement + weight((int(h)*chess.NumPieceTypes+int(pt))*chess.NumSquares+int(sq))
 }
 
-func newWeights(named *namedWeights, tables *placementTables) Weights {
+func newWeights(named *namedWeights, placement *placementTables, mobility *mobilityTables) Weights {
 	var w Weights
 	copy(w[:], named[:])
 	for h := range numPlacedHalves {
 		for pt := range chess.NoPieceType {
-			for i, v := range &tables[h][pt] {
+			for i, v := range &placement[h][pt] {
 				w[placementWeight(half(h), pt, chess.Square(i)^mirrorRanks)] = v
+			}
+			for count := range mobilityCounts[pt] {
+				w[mobilityWeight(half(h), pt, count)] = mobility[h][pt][count]
 			}
 		}
 	}
@@ -97,6 +109,9 @@ func newWeightHalves() [numWeights]half {
 		for sq := range chess.NoSquare {
 			h[placementWeight(endgame, pt, sq)] = endgame
 		}
+		for count := range mobilityCounts[pt] {
+			h[mobilityWeight(endgame, pt, count)] = endgame
+		}
 	}
 	return h
 }
@@ -108,16 +123,22 @@ func newWeightIdentifiers() [numWeights]string {
 		"passerMG", "passerEGBase", "passerEG", "freePasserMG", "freePasserEG", "passerEnemyKingEG",
 		"passerOwnKingEG", "tempoMG",
 	}
-	halfNames := [numPlacedHalves]string{middlegame: "MG", endgame: "EG"}
 	for h, name := range halfNames {
 		for pt := range chess.NoPieceType {
-			for sq := range chess.NoSquare {
-				ids[placementWeight(half(h), pt, sq)] = pt.String() + name + "@" + sq.String()
-			}
+			nameTables(&ids, half(h), pt, pt.String()+name)
 		}
 	}
 	ids[noWeight] = "noWeight"
 	return ids
+}
+
+func nameTables(ids *[numWeights]string, h half, pt chess.PieceType, prefix string) {
+	for sq := range chess.NoSquare {
+		ids[placementWeight(h, pt, sq)] = prefix + "@" + sq.String()
+	}
+	for count := range mobilityCounts[pt] {
+		ids[mobilityWeight(h, pt, count)] = prefix + "#" + strconv.Itoa(count)
+	}
 }
 
 func materialValues(material [chess.NumPieceTypes]weight) [chess.NumPieceTypes]int {

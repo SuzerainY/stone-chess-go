@@ -29,6 +29,7 @@ func TraceOf(p *board.Position) (Trace, bool) {
 	occupied := p.Occupancy(chess.White) | p.Occupancy(chess.Black)
 	for c := range chess.Color(chess.NumColors) {
 		t.addPassers(p, c, occupied)
+		t.addMobility(p, c)
 	}
 	t.Counts[tempoMG] = 1
 	t.Drawish = drawish(p, t.white(&weights))
@@ -67,6 +68,29 @@ func (t *Trace) addPassers(p *board.Position, c chess.Color, occupied chess.Bitb
 		t.add(s, freePasserEG, free*steps)
 		t.add(s, passerEnemyKingEG, race*kingDistance(v.enemyKing, e.stopSquare))
 		t.add(-s, passerOwnKingEG, race*kingDistance(v.ownKing, e.stopSquare))
+	}
+}
+
+func (t *Trace) addMobility(p *board.Position, c chess.Color) {
+	v := viewMobility(p, c)
+	s := whiteSign[c]
+	for b := v.knights; b != 0; {
+		t.addMobilityCount(s, chess.Knight, v.knight(b.PopLSB()))
+	}
+	for b := v.bishops; b != 0; {
+		t.addMobilityCount(s, chess.Bishop, v.bishop(b.PopLSB()))
+	}
+	for b := v.rooks; b != 0; {
+		t.addMobilityCount(s, chess.Rook, v.rook(b.PopLSB()))
+	}
+	for b := v.queens; b != 0; {
+		t.addMobilityCount(s, chess.Queen, v.queen(b.PopLSB()))
+	}
+}
+
+func (t *Trace) addMobilityCount(sign int, pt chess.PieceType, count int) {
+	for h := range numPlacedHalves {
+		t.add(sign, mobilityWeight(half(h), pt, count), 1)
 	}
 }
 
