@@ -94,6 +94,10 @@
 // branch on colour.
 // The kings are summed separately so the mop-up can leave them out.
 //
+// Weights.PieceSquare gives a piece's material plus its placement on a
+// square, the value the tables hold, and Occupiable the squares a piece can
+// stand on, every square but a pawn's first and last ranks.
+//
 // CentrePlacement is for the tuner: it moves each placement table's mean,
 // over the squares its piece can stand on, into that piece's material, and
 // subtracts the kings' means, which have no material and cancel between the

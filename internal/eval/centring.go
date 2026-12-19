@@ -13,6 +13,10 @@ func newOccupiable() [chess.NumPieceTypes]chess.Bitboard {
 	return o
 }
 
+func Occupiable(pt chess.PieceType) chess.Bitboard {
+	return occupiable[pt]
+}
+
 func CentrePlacement(p *[NumTuned]float64) {
 	for h := range numPlacedHalves {
 		for pt := range chess.King {

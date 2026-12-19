@@ -16,10 +16,12 @@ var (
 type squareValue func(chess.PieceType, chess.Square) (int, int)
 
 func valuesOf(w *Weights) squareValue {
-	return func(pt chess.PieceType, sq chess.Square) (int, int) {
-		return w[materialMG[pt]] + w[placementWeight(middlegame, pt, sq)],
-			w[materialEG[pt]] + w[placementWeight(endgame, pt, sq)]
-	}
+	return w.PieceSquare
+}
+
+func (w *Weights) PieceSquare(pt chess.PieceType, sq chess.Square) (int, int) {
+	return w[materialMG[pt]] + w[placementWeight(middlegame, pt, sq)],
+		w[materialEG[pt]] + w[placementWeight(endgame, pt, sq)]
 }
 
 type pieceSquareTables struct {

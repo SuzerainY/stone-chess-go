@@ -121,10 +121,16 @@ func TestTheSumsAreTheSameForAnyNumberOfWorkers(t *testing.T) {
 	}
 }
 
-func TestTheBestResultHasTheLowestHeldOutLoss(t *testing.T) {
-	results := []Result{{Pull: 0, HeldOut: 0.2}, {Pull: 1, HeldOut: 0.1}, {Pull: 2, HeldOut: 0.3}}
-	if got := Best(results); got.Pull != 1 {
-		t.Errorf("best pull %v, want 1", got.Pull)
+func TestTheBestResultHasTheLowestExactLossAmongThoseThatPassTheChecks(t *testing.T) {
+	failed := []string{"material"}
+	results := []Result{
+		{Pull: 0, Exact: 0.05, Failures: failed}, {Pull: 1, Exact: 0.2}, {Pull: 2, Exact: 0.1}, {Pull: 3, Exact: 0.3},
+	}
+	if got, found := Best(results); !found || got.Pull != 2 {
+		t.Errorf("best pull %v, found %v, want 2", got.Pull, found)
+	}
+	if _, found := Best(results[:1]); found {
+		t.Error("a result that fails a check was chosen")
 	}
 }
 
