@@ -16,10 +16,10 @@ func TestTablesHoldWhitesValuesAndBlacksMirroredAndNegated(t *testing.T) {
 		white, black := chess.NewPiece(chess.White, pt), chess.NewPiece(chess.Black, pt)
 		for sq := range chess.NoSquare {
 			mg, eg := distinctValues(pt, sq)
-			if got := int(tables.mg[white][sq]); got != mg {
+			if got, _ := tables.values[white][sq].unpack(); got != mg {
 				t.Fatalf("middlegame %v on %v = %d, want %d", white, sq, got, mg)
 			}
-			if got := int(tables.eg[black][sq^mirrorRanks]); got != -eg {
+			if _, got := tables.values[black][sq^mirrorRanks].unpack(); got != -eg {
 				t.Fatalf("endgame %v on %v = %d, want %d", black, sq^mirrorRanks, got, -eg)
 			}
 		}
@@ -69,6 +69,17 @@ func TestPawnsHaveNoPlacementOnTheFirstOrLastRank(t *testing.T) {
 			if v := weights[placementWeight(half(h), chess.Pawn, sq)]; v != 0 {
 				t.Errorf("a pawn on %v has placement %d in half %d", sq, v, h)
 			}
+		}
+	}
+}
+
+func TestTheKingsLookupEqualsTheSumOverTheKings(t *testing.T) {
+	tables := newPieceSquareTables(distinctValues)
+	for _, fen := range testFENs {
+		p := mustParse(t, fen)
+		want := tables.sum(&p, chess.WhiteKing, chess.NoPiece)
+		if mg, eg := tables.kings(&p); mg != want.mg || eg != want.eg {
+			t.Fatalf("%q: kings give %d/%d, the sum %d/%d", fen, mg, eg, want.mg, want.eg)
 		}
 	}
 }

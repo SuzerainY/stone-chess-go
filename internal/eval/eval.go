@@ -20,8 +20,8 @@ func whiteScore(p *board.Position, pieces sums, ph int) int {
 	if attacker, ok := mopUpAttacker(p); ok {
 		return taper(mg, eg, ph) + whiteSign[attacker]*mopUp(p, attacker)
 	}
-	kings := tables.sum(p, chess.WhiteKing, chess.NoPiece)
-	return taper(mg+kings.mg, eg+kings.eg, ph)
+	kingMG, kingEG := tables.kings(p)
+	return taper(mg+kingMG, eg+kingEG, ph)
 }
 
 func tempo(ph int) int {
