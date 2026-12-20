@@ -62,7 +62,7 @@ func writeGamesPGN(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if _, err := io.WriteString(stdout, selfplay.PGN(games, &header.Recipe)); err != nil {
+	if _, err := io.WriteString(stdout, selfplay.PGN(games)); err != nil {
 		return fmt.Errorf("write the games: %w", err)
 	}
 	return nil

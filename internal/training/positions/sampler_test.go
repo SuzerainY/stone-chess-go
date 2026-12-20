@@ -24,11 +24,11 @@ var (
 	scorePattern = []int{0, search.MateBound, 35, -search.MateBound, -12}
 )
 
-func walkGame(number uint64, plies int) selfplay.Game {
+func walkGame(number uint64) selfplay.Game {
 	source := chess.NumberedSplitMix(testWalkSeed, number)
 	p := board.StartPosition()
 	g := selfplay.Game{Number: number, Starts: 1, Ending: selfplay.Checkmate}
-	for range plies {
+	for range testGamePlies {
 		var legal board.MoveList
 		p.GenerateLegal(&legal)
 		if legal.Len() == 0 {
@@ -65,7 +65,7 @@ func gameOf(t *testing.T, number uint64, moves string) selfplay.Game {
 func walkGames() []selfplay.Game {
 	games := make([]selfplay.Game, testGames)
 	for i := range games {
-		games[i] = walkGame(uint64(i), testGamePlies)
+		games[i] = walkGame(uint64(i))
 	}
 	return games
 }
@@ -134,7 +134,7 @@ func TestTheSampleIsAPureFunctionOfTheGames(t *testing.T) {
 }
 
 func TestTheGamesNumberChoosesItsDraw(t *testing.T) {
-	g := walkGame(0, testGamePlies)
+	g := walkGame(0)
 	s := NewSampler(&testRecipe)
 	draws := map[string]bool{}
 	for number := range uint64(testGames) {
@@ -170,8 +170,7 @@ func TestNoPositionOrColourFlipIsKeptTwice(t *testing.T) {
 	s := NewSampler(&testRecipe)
 	keys := map[string]bool{}
 	for _, line := range lines(s, games) {
-		p := positionOf(t, strings.Join(strings.Fields(line)[:6], " "))
-		key := keyOf(p.FEN(), p.Side())
+		key := lineKey(t, line)
 		if keys[key] {
 			t.Fatalf("%q kept twice", key)
 		}
@@ -196,7 +195,7 @@ func TestAPositionMetAgainInAGameIsOneCandidate(t *testing.T) {
 }
 
 func TestAGameWithNoResultGivesNoPositions(t *testing.T) {
-	g := walkGame(1, testGamePlies)
+	g := walkGame(1)
 	g.Ending = selfplay.PlyCap
 	s := NewSampler(&testRecipe)
 	if kept := s.Sample(&g); len(kept) != 0 || s.Counts.Unfinished != 1 {
@@ -261,4 +260,88 @@ func TestAPositionHeldOutIsNeverKeptForTraining(t *testing.T) {
 	if len(sets[HeldOut]) == 0 || s.Counts.Repeated == 0 {
 		t.Fatal("no held-out position was met again in training")
 	}
+}
+
+func startsRecipe() selfplay.Recipe {
+	r := testRecipe
+	r.Starts = selfplay.StartSet{SHA256: strings.Repeat("0f", 32), Count: testGames}
+	return r
+}
+
+func TestAnAttackingGameIsSampledFromSixteenPliesAfterItsStart(t *testing.T) {
+	const attackPrefix = 20
+	r := startsRecipe()
+	attacking := walkGame(selfplay.HalfBlock + 1)
+	attacking.Scores = attacking.Scores[attackPrefix-r.RandomPlies:]
+	for _, tt := range []struct {
+		g     selfplay.Game
+		first int
+	}{{walkGame(1), OpeningPlies}, {attacking, attackPrefix + OpeningPlies}} {
+		s := NewSampler(&r)
+		s.candidates(&tt.g)
+		judged := 0
+		for _, n := range s.Counts.Verdicts {
+			judged += n
+		}
+		if len(tt.g.Moves) <= tt.first || judged != len(tt.g.Moves)-tt.first {
+			t.Errorf("game %d: %d of %d plies judged, want those from ply %d",
+				tt.g.Number, judged, len(tt.g.Moves), tt.first)
+		}
+	}
+}
+
+func TestEachHalfOfAStartsRunHoldsOutOneGameInTenAndItsStarts(t *testing.T) {
+	const games = 2000
+	r := startsRecipe()
+	var sets [2][NumSets]int
+	for n := range uint64(games) {
+		g := selfplay.Game{Number: n}
+		half := indicatorOf(r.Attacking(n))
+		sets[half][SetOf(&g)]++
+		if r.Attacking(n) && (SetOf(&g) == HeldOut) != (selfplay.StartIndex(n)%HeldOutEvery == 0) {
+			t.Fatalf("attacking game %d, start %d, is in the %v set", n, selfplay.StartIndex(n), SetOf(&g))
+		}
+	}
+	for half, s := range sets {
+		if s[HeldOut]*HeldOutEvery != games/2 || s[Train]+s[HeldOut] != games/2 {
+			t.Errorf("half %d: %v", half, s)
+		}
+	}
+}
+
+func indicatorOf(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func TestAFollowingSamplerKeepsNoPositionAnEarlierRunKept(t *testing.T) {
+	games := walkGames()
+	first := NewSampler(&testRecipe)
+	kept := lines(first, games)
+	before := first.Counts
+	next := first.Following(&testRecipe)
+	again := lines(next, games)
+	if len(kept) == 0 || len(again) == 0 || next.Counts.Repeated == 0 {
+		t.Errorf("%d kept, then %d with %d repeated", len(kept), len(again), next.Counts.Repeated)
+	}
+	keys := map[string]bool{}
+	for _, line := range kept {
+		keys[lineKey(t, line)] = true
+	}
+	for _, line := range again {
+		if keys[lineKey(t, line)] {
+			t.Errorf("%q, or its colour flip, kept by both runs", line)
+		}
+	}
+	if first.Counts != before || next.Counts.Games != len(games) {
+		t.Errorf("the runs' counts are not their own: %+v and %+v", first.Counts, next.Counts)
+	}
+}
+
+func lineKey(t *testing.T, line string) string {
+	t.Helper()
+	p := positionOf(t, strings.Join(strings.Fields(line)[:6], " "))
+	return keyOf(p.FEN(), p.Side())
 }

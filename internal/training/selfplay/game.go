@@ -59,6 +59,10 @@ type Game struct {
 	Ending Ending
 }
 
+func (g *Game) Prefix() int {
+	return len(g.Moves) - len(g.Scores)
+}
+
 func (g *Game) Result() Result {
 	return endingResults[g.Ending][sideToMoveAfter(len(g.Moves))]
 }

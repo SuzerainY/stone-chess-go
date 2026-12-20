@@ -15,7 +15,7 @@
 // and fails if the book breaks one of its rules.
 //
 // "training games -out <dir> [-games 200000] [-seed 1] [-nodes 20000]
-// [-ply-cap 1000] [-workers n]" plays the self-play games described in
+// [-ply-cap 1000] [-starts <file>] [-workers n]" plays the self-play games described in
 // internal/training/selfplay, from 8 random plies, with starts that a
 // 5,000-node search scores beyond 300 centipawns either way drawn again, and
 // a 16 MB table. It writes header.txt first: the recipe, the engine's
@@ -25,7 +25,11 @@
 // .partial name and renamed when complete, so a run that is stopped and
 // started again plays only the chunks it lacks and writes the same files.
 // SHA256SUMS, with the hash of the header and of every chunk, is written when
-// the last chunk is.
+// the last chunk is. With -starts, a file that training attack-starts wrote,
+// half the games are attacking games played from those starts, as
+// internal/training/selfplay describes, and the header names the file by its
+// SHA-256. It needs a start for each attacking game, half the games, and
+// every start shorter than the ply cap.
 //
 // "training games-summary <dir>" reads and checks every chunk written so far,
 // from the first until one is missing, and writes the header and the
@@ -40,15 +44,16 @@
 // refuses a file that exists, and a draw with no start, and writes how many
 // candidates each pool had and how many were drawn.
 //
-// "training positions -out <new dir> <games dir>" reads and checks every
-// chunk of a games run, from the first until one is missing, and draws the
-// tuner's positions from them as internal/training/positions describes. It
+// "training positions -out <new dir> <games dir>..." reads and checks every
+// chunk of each games run in turn, from the first until one is missing, and
+// draws the tuner's positions from them as internal/training/positions
+// describes, a later run keeping no position an earlier one kept. It
 // makes <new dir>, refusing one that exists, and writes train.txt and
 // held-out.txt, one labelled position a line, each under a .partial name
-// until every chunk is read, then summary.txt: the games' header, then how
-// many games were read and left out unfinished, how many positions each rule
-// refused or passed, how many repeated a position already met, and how many
-// each set kept.
+// until every chunk is read, then summary.txt: for each run, its header,
+// then how many games were read and left out unfinished, how many positions
+// each rule refused or passed, how many repeated a position already met, and
+// how many each set kept.
 //
 // "training texel-k <positions dir>" reads train.txt and writes the scale K
 // that best fits the current weights to its results, and the loss at it, as

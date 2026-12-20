@@ -19,10 +19,9 @@ func newPlayer(hashMB int) *player {
 
 func ignoreInfo(search.Info) {}
 
-func (pl *player) play(r *Recipe, number uint64) Game {
-	source := chess.NumberedSplitMix(r.Seed, number)
+func (pl *player) play(r *Recipe, starts []Start, number uint64) Game {
 	g := Game{Number: number}
-	p := pl.start(r, &source, &g)
+	p := pl.begin(r, starts, &g)
 	pl.searcher.NewGame()
 	limits := search.Limits{Depth: search.MaxPly, Nodes: r.Nodes}
 	for {
@@ -39,6 +38,24 @@ func (pl *player) play(r *Recipe, number uint64) Game {
 		g.Scores = append(g.Scores, result.Score)
 		p.Make(result.Best)
 	}
+}
+
+func (pl *player) begin(r *Recipe, starts []Start, g *Game) board.Position {
+	if r.Attacking(g.Number) {
+		return fromStart(starts[StartIndex(g.Number)], g)
+	}
+	source := chess.NumberedSplitMix(r.Seed, g.Number)
+	return pl.start(r, &source, g)
+}
+
+func fromStart(moves Start, g *Game) board.Position {
+	g.Starts = 1
+	g.Moves = slices.Clone(moves)
+	p := board.StartPosition()
+	for _, m := range moves {
+		p.Make(m)
+	}
+	return p
 }
 
 func (pl *player) start(r *Recipe, source *chess.SplitMix, g *Game) board.Position {

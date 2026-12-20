@@ -26,27 +26,28 @@ const (
 
 var whiteSign = [chess.NumColors]int{chess.White: 1, chess.Black: -1}
 
-func PGN(games []Game, r *Recipe) string {
+func PGN(games []Game) string {
 	var b strings.Builder
 	for i := range games {
 		g := &games[i]
 		fmt.Fprintf(&b, pgnHead, g.Number, g.Result(), g.Ending)
-		b.WriteString(movetext(g, r.RandomPlies))
+		b.WriteString(movetext(g))
 		fmt.Fprintf(&b, " %v\n\n", g.Result())
 	}
 	return b.String()
 }
 
-func movetext(g *Game, randomPlies int) string {
+func movetext(g *Game) string {
 	p := board.StartPosition()
+	prefix := g.Prefix()
 	words := make([]string, 0, 2*len(g.Moves))
 	for i, m := range g.Moves {
 		if p.Side() == chess.White {
 			words = append(words, fmt.Sprintf("%d.", i/chess.NumColors+1))
 		}
 		words = append(words, notation.SAN(&p, m))
-		if i >= randomPlies {
-			words = append(words, "{"+scoreText(g.Scores[i-randomPlies]*whiteSign[p.Side()])+"}")
+		if i >= prefix {
+			words = append(words, "{"+scoreText(g.Scores[i-prefix]*whiteSign[p.Side()])+"}")
 		}
 		p.Make(m)
 	}

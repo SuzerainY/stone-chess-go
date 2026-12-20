@@ -129,7 +129,7 @@ func TestFirstAttackTakesTheFirstPassingPositionFromPly20To50WithItsOwnScore(t *
 		for i := range g.Scores[:c.unmated-testRecipe.RandomPlies] {
 			g.Scores[i] = search.MateBound
 		}
-		s, ok := FirstAttack(&g, &testRecipe)
+		s, ok := FirstAttack(&g)
 		if ok != (c.want != 0) || len(s.Moves) != c.want {
 			t.Fatalf("mates before ply %d: a start %v after %d plies, want %d", c.unmated, ok, len(s.Moves), c.want)
 		}
@@ -142,14 +142,14 @@ func TestFirstAttackTakesTheFirstPassingPositionFromPly20To50WithItsOwnScore(t *
 
 func TestFirstAttackSkipsHeldOutGames(t *testing.T) {
 	g := attackGame(t, HeldOutEvery)
-	if s, ok := FirstAttack(&g, &testRecipe); ok {
+	if s, ok := FirstAttack(&g); ok {
 		t.Errorf("held-out game %d gave a start: %+v", g.Number, s)
 	}
 }
 
 func TestAStartLineReadsBack(t *testing.T) {
 	g := attackGame(t, attackGameNumber)
-	s, ok := FirstAttack(&g, &testRecipe)
+	s, ok := FirstAttack(&g)
 	if !ok {
 		t.Fatal("the attack game gave no start")
 	}

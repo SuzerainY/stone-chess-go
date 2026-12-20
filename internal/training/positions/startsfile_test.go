@@ -11,7 +11,7 @@ var testStartsHead = StartsHead{Games: strings.Repeat("ab", 32), Nodes: 20_000, 
 func testStartsText(t *testing.T) string {
 	t.Helper()
 	g := attackGame(t, attackGameNumber)
-	s, ok := FirstAttack(&g, &testRecipe)
+	s, ok := FirstAttack(&g)
 	if !ok {
 		t.Fatal("the attack game gave no start")
 	}

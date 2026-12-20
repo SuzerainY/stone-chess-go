@@ -27,8 +27,8 @@ func copiesNumbered(games []Game, count int, first uint64) []Game {
 func TestAChunkReadsBackAsTheGamesItWasWrittenFrom(t *testing.T) {
 	r := testRecipe()
 	const chunk = 3
-	games := copiesNumbered(playGames(&r, 0, testGames, 3), GamesPerChunk, chunk*GamesPerChunk)
-	got, err := ParseChunk(FormatChunk(games, &r), &r, chunk)
+	games := copiesNumbered(playGames(&r, nil, 0, testGames, 3), GamesPerChunk, chunk*GamesPerChunk)
+	got, err := ParseChunk(FormatChunk(games), &r, chunk)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,11 +39,11 @@ func TestAChunkReadsBackAsTheGamesItWasWrittenFrom(t *testing.T) {
 
 func TestAChunkNeedsAllItsGamesInOrder(t *testing.T) {
 	r := testRecipe()
-	games := copiesNumbered(playGames(&r, 0, 2, 2), GamesPerChunk, 0)
-	if _, err := ParseChunk(FormatChunk(games[1:], &r), &r, 0); !errors.Is(err, errCount) {
+	games := copiesNumbered(playGames(&r, nil, 0, 2, 2), GamesPerChunk, 0)
+	if _, err := ParseChunk(FormatChunk(games[1:]), &r, 0); !errors.Is(err, errCount) {
 		t.Errorf("a short chunk: %v, want %v", err, errCount)
 	}
-	if _, err := ParseChunk(FormatChunk(games, &r), &r, 1); !errors.Is(err, errNumber) {
+	if _, err := ParseChunk(FormatChunk(games), &r, 1); !errors.Is(err, errNumber) {
 		t.Errorf("chunk 0's games read as chunk 1: %v, want %v", err, errNumber)
 	}
 }
@@ -89,16 +89,45 @@ func TestAGameLongerThanThePlyCapIsRefused(t *testing.T) {
 func FuzzParseGame(f *testing.F) {
 	r := foolsRecipe()
 	f.Add(foolsMate)
-	for _, g := range playGames(&r, 0, 2, 2) {
-		f.Add(g.line(r.RandomPlies))
+	for _, g := range playGames(&r, nil, 0, 2, 2) {
+		f.Add(g.line())
 	}
 	f.Fuzz(func(t *testing.T, line string) {
 		g, err := parseGame(line, &r)
 		if err != nil {
 			return
 		}
-		if again, err := parseGame(g.line(r.RandomPlies), &r); err != nil || !reflect.DeepEqual(again, g) {
+		if again, err := parseGame(g.line(), &r); err != nil || !reflect.DeepEqual(again, g) {
 			t.Fatalf("%q read as a game that does not read back: %v", line, err)
 		}
 	})
+}
+
+func TestAnAttackingGameReadsBackWithItsStartUnscored(t *testing.T) {
+	r := startsRecipe(HalfBlock)
+	starts := make([]Start, HalfBlock)
+	for i := range starts {
+		starts[i] = testMoves(t, "e2e4 e7e5 g1f3 b8c6 f1c4")
+	}
+	for _, g := range playGames(&r, starts, HalfBlock, 2, 2) {
+		got, err := parseGame(g.line(), &r)
+		if err != nil || !reflect.DeepEqual(got, g) {
+			t.Errorf("game %d read back as %+v, %v", g.Number, got, err)
+		}
+		plain := testRecipe()
+		if _, err := parseGame(g.line(), &plain); !errors.Is(err, errScore) {
+			t.Errorf("game %d read in a run with no starts: %v, want %v", g.Number, err, errScore)
+		}
+	}
+}
+
+func TestAnAttackingGameHasOneStart(t *testing.T) {
+	r := startsRecipe(HalfBlock)
+	line := "10 2 0-1 checkmate f2f3 e7e5 g2g4:-5 d8h4:31999"
+	if _, err := parseGame(line, &r); !errors.Is(err, errStarts) {
+		t.Errorf("%q: %v, want %v", line, err, errStarts)
+	}
+	if _, err := parseGame(strings.Replace(line, " 2 ", " 1 ", 1), &r); err != nil {
+		t.Errorf("the same game with one start: %v", err)
+	}
 }

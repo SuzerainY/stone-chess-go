@@ -1,8 +1,6 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -74,15 +72,14 @@ func attackCandidates(dir string) (positions.StartsHead, []positions.Start, erro
 		if err != nil {
 			return positions.StartsHead{}, nil, err
 		}
-		candidates = appendAttacks(candidates, games, &header.Recipe)
+		candidates = appendAttacks(candidates, games)
 	}
-	sum := sha256.Sum256(text)
-	return positions.StartsHead{Games: hex.EncodeToString(sum[:]), Nodes: header.Recipe.Nodes}, candidates, nil
+	return positions.StartsHead{Games: sha256Text(text), Nodes: header.Recipe.Nodes}, candidates, nil
 }
 
-func appendAttacks(candidates []positions.Start, games []selfplay.Game, r *selfplay.Recipe) []positions.Start {
+func appendAttacks(candidates []positions.Start, games []selfplay.Game) []positions.Start {
 	for i := range games {
-		if s, ok := positions.FirstAttack(&games[i], r); ok {
+		if s, ok := positions.FirstAttack(&games[i]); ok {
 			candidates = append(candidates, s)
 		}
 	}

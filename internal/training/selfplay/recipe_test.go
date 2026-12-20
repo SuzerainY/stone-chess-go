@@ -57,6 +57,8 @@ func TestValidateRefusesEachValueOutsideItsRange(t *testing.T) {
 		{"a ply cap at the random plies", func(r *Recipe) { r.PlyCap = r.RandomPlies }, ErrPlyCap},
 		{"a ply cap too high", func(r *Recipe) { r.PlyCap = MaxPlyCap + 1 }, ErrPlyCap},
 		{"no hash", func(r *Recipe) { r.HashMB = 0 }, ErrHash},
+		{"starts with no SHA-256", func(r *Recipe) { r.Starts.Count = 1 }, ErrStarts},
+		{"a SHA-256 with no starts", func(r *Recipe) { r.Starts = startsRecipe(0).Starts }, ErrStarts},
 	}
 	for _, tt := range tests {
 		r := testRecipe()
@@ -80,4 +82,63 @@ func FuzzParseHeader(f *testing.F) {
 			t.Fatalf("%q read as a header written as %q", text, got.Format())
 		}
 	})
+}
+
+func startsRecipe(count int) Recipe {
+	r := testRecipe()
+	r.Starts = StartSet{SHA256: strings.Repeat("0f", sha256Bytes), Count: count}
+	return r
+}
+
+func TestAStartsRunAlternatesHalvesInBlocksAndUsesEachStartOnce(t *testing.T) {
+	const games = 200
+	r := startsRecipe(games / 2)
+	used := make([]int, games/2)
+	for n := range uint64(games) {
+		if r.Attacking(n) != (n%(2*HalfBlock) >= HalfBlock) {
+			t.Fatalf("game %d attacking %v", n, r.Attacking(n))
+		}
+		if r.Attacking(n) {
+			used[StartIndex(n)]++
+		}
+	}
+	for i, count := range used {
+		if count != 1 {
+			t.Errorf("start %d used %d times", i, count)
+		}
+	}
+	plain := testRecipe()
+	if plain.Attacking(HalfBlock) {
+		t.Error("a run with no starts has an attacking game")
+	}
+}
+
+func TestAHeaderWithStartsReadsBackAndOneWithoutStillReads(t *testing.T) {
+	for _, h := range []Header{testHeader(), {Recipe: startsRecipe(7), Engine: "e", Bench: 1, Evaluation: "ab"}} {
+		got, err := ParseHeader(h.Format())
+		if err != nil || got != h {
+			t.Errorf("ParseHeader(%q) = %+v, %v", h.Format(), got, err)
+		}
+	}
+}
+
+func TestAHeaderNamesItsStartsByALowercaseSHA256AndACount(t *testing.T) {
+	h := Header{Recipe: startsRecipe(7), Engine: "e", Bench: 1, Evaluation: "ab"}
+	text := h.Format()
+	sum := h.Recipe.Starts.SHA256
+	tests := []struct {
+		name, text string
+		want       error
+	}{
+		{"an uppercase SHA-256", strings.Replace(text, sum, strings.ToUpper(sum), 1), ErrStarts},
+		{"a short SHA-256", strings.Replace(text, sum, sum[2:], 1), ErrStarts},
+		{"a negative count", strings.Replace(text, " 7\n", " -7\n", 1), ErrStarts},
+		{"no count", strings.Replace(text, " 7\n", "\n", 1), errHeader},
+		{"no starts", strings.Replace(text, " 7\n", " 0\n", 1), errHeader},
+	}
+	for _, tt := range tests {
+		if _, err := ParseHeader(tt.text); !errors.Is(err, tt.want) {
+			t.Errorf("%s: %v, want %v", tt.name, err, tt.want)
+		}
+	}
 }

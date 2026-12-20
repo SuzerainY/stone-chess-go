@@ -109,16 +109,17 @@ func bothQueens(p *board.Position) bool {
 
 var poolRules = [NumPools]func(*board.Position) bool{OppositeWings: oppositeWings, ThinShield: thinShield}
 
-func FirstAttack(g *selfplay.Game, r *selfplay.Recipe) (Start, bool) {
+func FirstAttack(g *selfplay.Game) (Start, bool) {
 	if SetOf(g) != Train {
 		return Start{}, false
 	}
 	var found [NumPools]Start
 	var seen [NumPools]bool
 	p := board.StartPosition()
+	prefix := g.Prefix()
 	for ply, m := range g.Moves[:min(len(g.Moves), LastStartPly+1)] {
-		if ply >= FirstStartPly && ply >= r.RandomPlies {
-			x := played{position: &p, move: m, score: g.Scores[ply-r.RandomPlies]}
+		if ply >= FirstStartPly && ply >= prefix {
+			x := played{position: &p, move: m, score: g.Scores[ply-prefix]}
 			markFirst(&found, &seen, &x, g, ply)
 		}
 		p.Make(m)

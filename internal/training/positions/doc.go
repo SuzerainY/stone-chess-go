@@ -5,7 +5,9 @@
 // A Sampler reads the games of one run in order of their numbers. A game that
 // ended at the ply cap has no result, so none of its positions is used. In
 // the others, every position from ply OpeningPlies on, and never one of the
-// random plies, gets a Verdict from the rules in order, the first that
+// random plies, gets a Verdict; in an attacking game of a run with starts, as
+// selfplay describes them, every position from OpeningPlies plies after its
+// start does instead from the rules in order, the first that
 // refuses it naming it: the side to move is in check; the move played from
 // it captures or promotes; the halfmove clock is HalfmoveLimit or more; the
 // search's score is a mate; eval.MopUpApplies, because the mop-up's values
@@ -15,7 +17,10 @@
 // the weights. A position that passes is a candidate unless its key was kept
 // from an earlier game, in either set, or met earlier in this one, which
 // Counts.Repeated counts. The games are read in order of their numbers, so
-// no position, nor its colour-flip, is in both sets.
+// no position, nor its colour-flip, is in both sets. Sampler.Following
+// samples a further run with its own recipe and Counts and the same record
+// of kept positions, so runs read one after another keep no position twice,
+// and the first run's positions are exactly those it gives alone.
 //
 // A position's key is its EPD: its FEN without the two clocks, whose en
 // passant square board writes only when a legal en passant capture exists.
@@ -29,7 +34,10 @@
 // function of the games, and a game's draw does not share its random numbers
 // with the plies that started it. A game whose number is a multiple of
 // HeldOutEvery puts its positions in the HeldOut set, every other game in
-// Train, so no game has positions in both.
+// Train, so no game has positions in both. HeldOutEvery equals
+// selfplay.HalfBlock, so each half of a run with starts holds out one game in
+// ten, and an attacking game is held out exactly when its start's index is a
+// multiple of HeldOutEvery: the split by game is a split by start.
 //
 // A Labelled position is written as one line: its FEN, a space, and the
 // game's result as 1-0, 0-1 or 1/2-1/2.

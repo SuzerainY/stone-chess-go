@@ -73,10 +73,40 @@ func TestPositionsNeedGames(t *testing.T) {
 }
 
 func TestPositionsWantANewDirectoryAndAGamesDirectory(t *testing.T) {
-	for _, args := range []string{"", "games", "-out new", "-out new games extra"} {
+	for _, args := range []string{"", "games", "-out new"} {
 		err := run(append([]string{"positions"}, strings.Fields(args)...), io.Discard, io.Discard)
 		if !errors.Is(err, errPositionsUsage) {
 			t.Errorf("%q: %v, want %v", args, err, errPositionsUsage)
 		}
+	}
+}
+
+func TestPositionsOverASecondRunKeepTheFirstRunsAndAddItsOwn(t *testing.T) {
+	first := playedGames(t)
+	second := t.TempDir()
+	starts := writeStarts(t, 500, testStartLines...)
+	args := []string{
+		"games", "-out", second, "-games", "1000", "-nodes", "20", "-ply-cap", "200", "-workers", "4",
+		"-seed", "2", "-starts", starts,
+	}
+	if err := run(args, io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	alone, both := filepath.Join(t.TempDir(), "alone"), filepath.Join(t.TempDir(), "both")
+	if err := samplePositionsOf(first, alone); err != nil {
+		t.Fatal(err)
+	}
+	if err := run([]string{"positions", "-out", both, first, second}, io.Discard, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{positionsSummaryName, "train" + positionsSuffix, "held-out" + positionsSuffix} {
+		before, after := readText(t, filepath.Join(alone, name)), readText(t, filepath.Join(both, name))
+		if !strings.HasPrefix(after, before) || len(after) == len(before) {
+			t.Errorf("%s over both runs does not extend the first run's", name)
+		}
+	}
+	summary := readText(t, filepath.Join(both, positionsSummaryName))
+	if !strings.Contains(summary, readText(t, filepath.Join(second, headerName))) {
+		t.Errorf("summary %q lacks the second run's header", summary)
 	}
 }

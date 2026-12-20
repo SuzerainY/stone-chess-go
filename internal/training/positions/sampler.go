@@ -12,7 +12,7 @@ import (
 const (
 	PerGame      = 10
 	MinPlyGap    = 2
-	HeldOutEvery = 10
+	HeldOutEvery = selfplay.HalfBlock
 	samplingSalt = 0x706f736974696f6e
 )
 
@@ -47,11 +47,10 @@ func (l *Labelled) Line() string {
 }
 
 type Sampler struct {
-	seed        uint64
-	randomPlies int
-	firstPly    int
-	seen        map[string]struct{}
-	Counts      Counts
+	seed   uint64
+	recipe selfplay.Recipe
+	seen   map[string]struct{}
+	Counts Counts
 }
 
 type candidate struct {
@@ -61,12 +60,18 @@ type candidate struct {
 }
 
 func NewSampler(r *selfplay.Recipe) *Sampler {
-	return &Sampler{
-		seed:        r.Seed ^ samplingSalt,
-		randomPlies: r.RandomPlies,
-		firstPly:    max(OpeningPlies, r.RandomPlies),
-		seen:        map[string]struct{}{},
+	return &Sampler{seed: r.Seed ^ samplingSalt, recipe: *r, seen: map[string]struct{}{}}
+}
+
+func (s *Sampler) Following(r *selfplay.Recipe) *Sampler {
+	return &Sampler{seed: r.Seed ^ samplingSalt, recipe: *r, seen: s.seen}
+}
+
+func (s *Sampler) firstPly(g *selfplay.Game) int {
+	if s.recipe.Attacking(g.Number) {
+		return g.Prefix() + OpeningPlies
 	}
+	return max(OpeningPlies, g.Prefix())
 }
 
 func (s *Sampler) Sample(g *selfplay.Game) []Labelled {
@@ -88,7 +93,7 @@ func (s *Sampler) Sample(g *selfplay.Game) []Labelled {
 
 func (s *Sampler) candidates(g *selfplay.Game) []candidate {
 	p := board.StartPosition()
-	first := min(s.firstPly, len(g.Moves))
+	first, prefix := min(s.firstPly(g), len(g.Moves)), g.Prefix()
 	for _, m := range g.Moves[:first] {
 		p.Make(m)
 	}
@@ -96,7 +101,7 @@ func (s *Sampler) candidates(g *selfplay.Game) []candidate {
 	inGame := map[string]struct{}{}
 	for i, m := range g.Moves[first:] {
 		ply := first + i
-		verdict := verdictOf(&played{position: &p, move: m, score: g.Scores[ply-s.randomPlies]})
+		verdict := verdictOf(&played{position: &p, move: m, score: g.Scores[ply-prefix]})
 		s.Counts.Verdicts[verdict]++
 		if verdict == Passed {
 			out = s.appendFresh(out, inGame, ply, &p)
