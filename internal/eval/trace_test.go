@@ -114,7 +114,11 @@ func randomWeights(seed uint64) Weights {
 }
 
 func pieceWeight(k weight) bool {
-	return k <= queenValueEG || k >= firstPlacement
+	return k <= queenValueEG || k >= firstPlacement && k < firstMobility
+}
+
+func mobilityWeightIndex(k weight) bool {
+	return k >= firstMobility && k < noWeight
 }
 
 func TestThePieceCountsGiveTheTableSumsForOtherWeights(t *testing.T) {
@@ -133,6 +137,26 @@ func TestThePieceCountsGiveTheTableSumsForOtherWeights(t *testing.T) {
 		if s[middlegame] != want.mg || s[endgame] != want.eg {
 			t.Fatalf("%s: the piece counts give %d and %d, the tables %d and %d",
 				p.FEN(), s[middlegame], s[endgame], want.mg, want.eg)
+		}
+	}
+}
+
+func TestTheMobilityCountsGiveTheMobilitySumsForOtherWeights(t *testing.T) {
+	other := randomWeights(walkSeed)
+	values := newMobilityValues(&other)
+	for _, p := range tracedPositions(t) {
+		trace, ok := TraceOf(&p)
+		if !ok {
+			continue
+		}
+		var s [numHalves]int
+		for k, n := range trace.Counts {
+			s[weightHalves[k]] += n * other[k] * indicator(mobilityWeightIndex(weight(k)))
+		}
+		mg, eg := (values.sum(&p, chess.White) - values.sum(&p, chess.Black)).unpack()
+		if s[middlegame] != mg || s[endgame] != eg {
+			t.Fatalf("%s: the mobility counts give %d and %d, the tables %d and %d",
+				p.FEN(), s[middlegame], s[endgame], mg, eg)
 		}
 	}
 }

@@ -16,9 +16,12 @@ const (
 
 func everySquareSeen() *Occupancy {
 	var seen Occupancy
-	for pt := range seen {
-		for sq := range seen[pt] {
-			seen[pt][sq] = thinSquare
+	for pt := range seen.Squares {
+		for sq := range seen.Squares[pt] {
+			seen.Squares[pt][sq] = thinSquare
+		}
+		for count := range seen.Mobility[pt] {
+			seen.Mobility[pt][count] = thinSquare
 		}
 	}
 	return &seen
@@ -33,6 +36,10 @@ func named(t *testing.T, name string) int {
 	}
 	t.Fatalf("no weight is named %s", name)
 	return 0
+}
+
+func setMobility(w *eval.Weights, h int, pt chess.PieceType, count, to int) {
+	w[mobilityIndex(h, pt, count)] = to
 }
 
 func shiftPlacement(w *eval.Weights, h int, pt chess.PieceType, sq chess.Square, by int) {
@@ -68,6 +75,19 @@ func TestEachCheckCatchesItsOwnFault(t *testing.T) {
 		{"a rook on a7 worth a minor more", func(_ *testing.T, w *eval.Weights) {
 			shiftPlacement(w, endgame, chess.Rook, chess.A7, bigShift)
 		}, everySquareSeen(), []string{"rook seventh"}},
+		{"a rarely seen count moved", func(_ *testing.T, w *eval.Weights) {
+			setMobility(w, middlegame, chess.Queen, 27, mobility(w, middlegame, chess.Queen, 27)+thinCountDrift+1)
+		}, &Occupancy{}, []string{"thin counts"}},
+		{"a dip between well seen counts", func(_ *testing.T, w *eval.Weights) {
+			setMobility(w, endgame, chess.Rook, 10, mobility(w, endgame, chess.Rook, 9)-1)
+		}, everySquareSeen(), []string{"mobility rises"}},
+		{"a knight seeing one square scored nearly as typical", func(_ *testing.T, w *eval.Weights) {
+			setMobility(w, middlegame, chess.Knight, 1, -trapGap+1)
+		}, everySquareSeen(), []string{"trapped minors"}},
+		{"a queen table too steep", func(_ *testing.T, w *eval.Weights) {
+			steep := mobility(w, middlegame, chess.Queen, 0) + mobilitySpans[chess.Queen][middlegame] + 1
+			setMobility(w, middlegame, chess.Queen, 27, steep)
+		}, everySquareSeen(), []string{"mobility spans"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -78,6 +98,41 @@ func TestEachCheckCatchesItsOwnFault(t *testing.T) {
 				t.Fatalf("fails %v, %v, want %v", got, err, tt.want)
 			}
 		})
+	}
+}
+
+func TestASmallDipAtARarelySeenCountPasses(t *testing.T) {
+	start := eval.CurrentWeights()
+	fitted := start
+	setMobility(&fitted, endgame, chess.Queen, 27, mobility(&fitted, endgame, chess.Queen, 26)-mobilityDip)
+	if got, err := Failures(&fitted, &start, &Occupancy{}); err != nil || len(got) != 0 {
+		t.Fatalf("a dip of %d at a thin count fails %v, %v", mobilityDip, got, err)
+	}
+}
+
+func TestTheMeanMobilityIsTheAverageCountOverThePiecesSeen(t *testing.T) {
+	var seen Occupancy
+	seen.Mobility[chess.Knight][2], seen.Mobility[chess.Knight][5] = 3, 1
+	if got := MeanMobility(&seen, chess.Knight); got != 2.75 {
+		t.Errorf("mean knight mobility %v, want 2.75", got)
+	}
+	if got := MeanMobility(&seen, chess.Queen); got != 0 {
+		t.Errorf("mean queen mobility with no queens %v, want 0", got)
+	}
+}
+
+func TestTheMobilityDescriptionFlagsAMeanFarFromTheReference(t *testing.T) {
+	var seen Occupancy
+	seen.Mobility[chess.Knight][4] = 1
+	seen.Mobility[chess.Bishop][9] = 1
+	seen.Mobility[chess.Rook][8] = 1
+	seen.Mobility[chess.Queen][12] = 1
+	want := "mobility knight mean 4.00 reference 4\n" +
+		"mobility bishop mean 9.00 reference 6 far\n" +
+		"mobility rook mean 8.00 reference 6\n" +
+		"mobility queen mean 12.00 reference 12\n"
+	if got := DescribeMobility(&seen); got != want {
+		t.Errorf("got\n%swant\n%s", got, want)
 	}
 }
 
@@ -94,7 +149,7 @@ func TestAKingTableMovedAsAWholeStaysNearItsStart(t *testing.T) {
 
 func TestEveryTruthPairIsAPositionTheWeightsScore(t *testing.T) {
 	w := eval.CurrentWeights()
-	for _, pair := range truthPairs {
+	for _, pair := range &truthPairs {
 		for _, fen := range []string{pair.better, pair.worse} {
 			if _, err := whiteScore(fen, &w); err != nil {
 				t.Errorf("%s: %v", pair.name, err)
@@ -108,7 +163,7 @@ func TestEveryPieceOfEveryPositionIsSeenFromItsOwnSide(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seen := s.Occupancy()
+	seen := &s.Occupancy().Squares
 	if seen[chess.King][chess.E1] != 4 || seen[chess.Knight][chess.C3] != 2 || seen[chess.Knight][chess.F3] != 2 {
 		t.Errorf("kings on e1 %d, knights on c3 %d and f3 %d times, want 4, 2 and 2",
 			seen[chess.King][chess.E1], seen[chess.Knight][chess.C3], seen[chess.Knight][chess.F3])

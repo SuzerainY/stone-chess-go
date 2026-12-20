@@ -45,6 +45,10 @@ func readLiteral(t *testing.T, lit *ast.CompositeLit, w *eval.Weights) {
 		for h, half := range lit.Elts {
 			readHalf(t, h, keyedLiteral(t, half), w)
 		}
+	case "mobilityTables":
+		for h, half := range lit.Elts {
+			readMobilityHalf(t, h, keyedLiteral(t, half), w)
+		}
 	default:
 		t.Fatalf("a literal of type %q", typeName(lit))
 	}
@@ -64,6 +68,27 @@ func readHalf(t *testing.T, h int, tables *ast.CompositeLit, w *eval.Weights) {
 			w[placementIndex(h, chess.PieceType(pt), chess.Square(i)^rankEightFirst)] = literalInt(t, e)
 		}
 	}
+}
+
+func readMobilityHalf(t *testing.T, h int, tables *ast.CompositeLit, w *eval.Weights) {
+	t.Helper()
+	for _, table := range tables.Elts {
+		pt := pieceTypeNamed(t, nodeAs[*ast.SelectorExpr](t, nodeAs[*ast.KeyValueExpr](t, table).Key).Sel.Name)
+		for count, e := range keyedLiteral(t, table).Elts {
+			w[mobilityIndex(h, pt, count)] = literalInt(t, e)
+		}
+	}
+}
+
+func pieceTypeNamed(t *testing.T, name string) chess.PieceType {
+	t.Helper()
+	for pt, n := range pieceNames {
+		if n == name {
+			return chess.PieceType(pt)
+		}
+	}
+	t.Fatalf("no piece type is named %s", name)
+	return chess.NoPieceType
 }
 
 func nodeAs[N ast.Node](t *testing.T, n ast.Node) N {

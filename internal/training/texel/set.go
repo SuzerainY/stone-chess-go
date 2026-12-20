@@ -62,10 +62,15 @@ func (s *Set) Occupancy() *Occupancy {
 	return &s.seen
 }
 
-func (s *Set) see(p *board.Position) {
+func (s *Set) see(l *labelled) {
 	for pc := range chess.NoPiece {
-		for b := p.Pieces(pc); b != 0; {
-			s.seen[pc.Type()][b.PopLSB()^whiteView[pc.Color()]]++
+		for b := l.position.Pieces(pc); b != 0; {
+			s.seen.Squares[pc.Type()][b.PopLSB()^whiteView[pc.Color()]]++
+		}
+	}
+	for pt := range l.trace.Mobility {
+		for count, n := range &l.trace.Mobility[pt] {
+			s.seen.Mobility[pt][count] += n
 		}
 	}
 }
@@ -83,7 +88,7 @@ func ReadSet(r io.Reader) (*Set, error) {
 	err := readLines(r, func(l *labelled) {
 		c := l.trace.Coefficients()
 		s.Add(&c, l.result)
-		s.see(&l.position)
+		s.see(l)
 	})
 	if err != nil {
 		return nil, err

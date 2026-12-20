@@ -8,7 +8,7 @@
 // it:
 //  1. White's middlegame and endgame sums: material and placement from the
 //     piece-square tables, plus the bishop pair for each side that has
-//     bishops on both colours, plus the passed pawns;
+//     bishops on both colours, plus the passed pawns, plus mobility;
 //  2. the taper between them by a game phase from material: knight and
 //     bishop 1, rook 2, queen 4, capped at 24 so extra promoted pieces
 //     cannot push it past the middlegame;
@@ -43,9 +43,26 @@
 // the board, Black's by a byte swap, so one table by square and fills toward
 // the first rank serve both colours.
 //
+// Mobility counts, for each knight, bishop, rook and queen, the squares it
+// attacks in its side's mobility area, and scores the count from a table per
+// piece type and half, one value for each count the piece can reach: 0 to 8
+// for a knight, 13 for a bishop, 14 for a rook and 27 for a queen. The area
+// is every square except those the enemy pawns attack, the side's own king,
+// and its own pawns that are blocked by any piece or still on their second or
+// third rank; squares holding other pieces of either side count. Bishops see
+// through their own queens, rooks through their own rooks and queens along
+// their file but never along a rank, and a queen through nothing. Pins are
+// ignored. The tables the evaluation reads
+// have 64 entries per piece type, indexed by the count masked to six bits,
+// so every count has an entry and the lookup needs no bounds check. Each
+// entry packs the two halves into one int64, the endgame value times 2^32
+// plus the middlegame value, so a piece costs one load and one add; a sum of
+// entries unpacks exactly while each half's sum fits in 32 bits.
+//
 // Every value the evaluation adds is one entry of the weights table, indexed
-// by a named weight or by a half, piece type and square, so a tuner can read
-// and rewrite them all in one place;
+// by a named weight, by a half, piece type and square, or by a half, piece
+// type and mobility count, so a tuner can read and rewrite them all in one
+// place;
 // each term multiplies its weight by a feature of the position, and a product
 // of two values is split into two weights. The drawish margin reads the
 // minor pieces' endgame values, so it follows the material. Rules stay named
@@ -63,8 +80,9 @@
 // the current weights it equals Evaluate exactly; a test holds that on every
 // position of the suites and of long random walks. The counts come from the
 // evaluation's own feature functions: TraceOf counts each piece once for its
-// material and once for its placement on its square, in each half, and the
-// passers, the bishop pair and the scale read the same helpers Evaluate does. The scale's
+// material, once for its placement on its square and, for a mobile piece,
+// once for its mobility count, in each half, and the passers, the bishop
+// pair, mobility and the scale read the same helpers Evaluate does. The scale's
 // stronger side is taken at the current weights. A position where the mop-up
 // fires has no trace: its values are rules, not weights. Trace.Coefficients
 // gives the tuner each weight's coefficient in White's score before the
@@ -75,12 +93,14 @@
 // The weights' values are in weightvalues.go, alone, because training
 // texel-fit writes that file. The first NumNamed weights each have a named
 // constant; the placement weights follow them, one for each half, piece type
-// and square, and the sentinel follows those, so the first NumTuned weights
+// and square, then the mobility weights, one for each half, mobile piece type
+// and count, and the sentinel follows those, so the first NumTuned weights
 // are tuned. WeightIdentifier gives a named weight its constant's name, which
-// a test holds to the declarations, and a placement weight a name such as
-// nMG@f3. In the file each placement table is eight rows of eight, rank 8
-// first, as a board is printed; a pawn's entries on ranks 1 and 8 are 0,
-// since no pawn stands there.
+// a test holds to the declarations, a placement weight a name such as nMG@f3,
+// and a mobility weight one such as bEG#7. In the file each placement table
+// is eight rows of eight, rank 8 first, as a board is printed; a pawn's
+// entries on ranks 1 and 8 are 0, since no pawn stands there. Each mobility
+// table lists its counts from 0, ten to a row.
 //
 // The piece-square tables hold material and placement together, indexed by
 // piece and square, with each piece's phase weight beside them. They are
@@ -98,11 +118,16 @@
 // square, the value the tables hold, and Occupiable the squares a piece can
 // stand on, every square but a pawn's first and last ranks.
 //
-// CentrePlacement is for the tuner: it moves each placement table's mean,
-// over the squares its piece can stand on, into that piece's material, and
-// subtracts the kings' means, which have no material and cancel between the
-// two kings. No position's score changes, since each piece counts its
-// material and one placement entry.
+// Centre is for the tuner: it moves each placement table's mean, over the
+// squares its piece can stand on, into that piece's material, and subtracts
+// the kings' means, which have no material and cancel between the two kings.
+// It also moves each mobility table's value at its piece's reference count,
+// 4 for a knight, 6 for a bishop or rook and 12 for a queen, into that
+// piece's material, so material is the value of a piece with typical
+// mobility and the reference entry is always 0. No position's score
+// changes, since each piece counts its material, one placement entry and, if
+// it is mobile, one mobility entry. Pinned names the reference entries, which
+// a tuner must leave at 0.
 //
 // Phase gives the same game phase, 0 to MaxPhase, for time management to
 // estimate the moves left. It reuses the table sum, which costs about as

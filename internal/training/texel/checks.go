@@ -20,7 +20,10 @@ const (
 	endgame           = 1
 )
 
-type Occupancy [chess.NumPieceTypes][chess.NumSquares]int
+type Occupancy struct {
+	Squares  [chess.NumPieceTypes][chess.NumSquares]int
+	Mobility eval.MobilityTally
+}
 
 type checkInput struct {
 	fitted, start *eval.Weights
@@ -39,6 +42,10 @@ var (
 		{"material", hasMaterialInRange},
 		{"knight centre", prefersTheCentreForKnights},
 		{"rook seventh", capsTheRookOnTheSeventh},
+		{"thin counts", keepsThinCounts},
+		{"mobility rises", risesWithMobility},
+		{"trapped minors", penalisesTrappedMinors},
+		{"mobility spans", boundsMobilitySpans},
 	}
 	shapeOnly     = [chess.NumPieceTypes]bool{chess.King: true}
 	knightCentre  = [...]chess.Square{chess.D4, chess.E4, chess.D5, chess.E5}
@@ -86,7 +93,7 @@ func keepsThinSquares(in *checkInput) (bool, error) {
 	for pt := range chess.NoPieceType {
 		for b := eval.Occupiable(pt); b != 0; {
 			sq := b.PopLSB()
-			if in.seen[pt][sq] < thinSquare && !staysNear(in, pt, sq) {
+			if in.seen.Squares[pt][sq] < thinSquare && !staysNear(in, pt, sq) {
 				return false, nil
 			}
 		}

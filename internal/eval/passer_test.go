@@ -10,11 +10,11 @@ import (
 func TestPasserValuesFollowTheTriangularFormulaByRank(t *testing.T) {
 	want := [][6]int{
 		{0, -2, 0, 0, 0, 0},
-		{6, 6, -2, 7, 0, 0},
-		{18, 22, -6, 21, 9, 8},
-		{36, 46, -12, 42, 18, 16},
-		{60, 78, -20, 70, 27, 24},
-		{90, 118, -30, 105, 36, 32},
+		{5, 6, -2, 7, 0, 0},
+		{15, 22, -6, 21, 9, 8},
+		{30, 46, -12, 42, 18, 16},
+		{50, 78, -20, 70, 27, 24},
+		{75, 118, -30, 105, 36, 32},
 	}
 	for i, w := range want {
 		e := passers[chess.NewSquare(chess.FileE, chess.Rank2+chess.Rank(i))]

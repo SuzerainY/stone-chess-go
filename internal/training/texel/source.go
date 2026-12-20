@@ -12,7 +12,8 @@ import (
 const (
 	sourceHeader = "package eval\n\nimport \"github.com/SuzerainY/stone-chess-go/internal/chess\"\n\n" +
 		"var weights = newWeights(\n&namedWeights{\n"
-	rankEightFirst chess.Square = 56
+	rankEightFirst       chess.Square = 56
+	mobilityValuesPerRow              = 10
 )
 
 var (
@@ -21,7 +22,9 @@ var (
 		chess.Pawn: "Pawn", chess.Knight: "Knight", chess.Bishop: "Bishop",
 		chess.Rook: "Rook", chess.Queen: "Queen", chess.King: "King",
 	}
-	rowEnds = [chess.NumFiles]string{" ", " ", " ", " ", " ", " ", " ", "\n"}
+	rowEnds      = [chess.NumFiles]string{" ", " ", " ", " ", " ", " ", " ", "\n"}
+	placedPieces = [...]chess.PieceType{chess.Pawn, chess.Knight, chess.Bishop, chess.Rook, chess.Queen, chess.King}
+	mobilePieces = [...]chess.PieceType{chess.Knight, chess.Bishop, chess.Rook, chess.Queen}
 )
 
 func GoSource(w *eval.Weights) ([]byte, error) {
@@ -30,16 +33,8 @@ func GoSource(w *eval.Weights) ([]byte, error) {
 	for k := range eval.NumNamed {
 		fmt.Fprintf(&b, "%s: %d,\n", eval.WeightIdentifier(k), w[k])
 	}
-	b.WriteString("},\n&placementTables{\n")
-	for h, key := range halfKeys {
-		fmt.Fprintf(&b, "%s: {\n", key)
-		for pt, name := range pieceNames {
-			fmt.Fprintf(&b, "chess.%s: {\n", name)
-			writeTable(&b, w, h, chess.PieceType(pt))
-			b.WriteString("},\n")
-		}
-		b.WriteString("},\n")
-	}
+	writeTables(&b, "placementTables", placedPieces[:], w, writePlacement)
+	writeTables(&b, "mobilityTables", mobilePieces[:], w, writeMobility)
 	b.WriteString("},\n)\n")
 	source, err := format.Source(b.Bytes())
 	if err != nil {
@@ -48,10 +43,40 @@ func GoSource(w *eval.Weights) ([]byte, error) {
 	return source, nil
 }
 
-func writeTable(b *bytes.Buffer, w *eval.Weights, h int, pt chess.PieceType) {
+type tableWriter func(b *bytes.Buffer, w *eval.Weights, h int, pt chess.PieceType)
+
+func writeTables(b *bytes.Buffer, kind string, pieces []chess.PieceType, w *eval.Weights, write tableWriter) {
+	fmt.Fprintf(b, "},\n&%s{\n", kind)
+	for h, key := range halfKeys {
+		fmt.Fprintf(b, "%s: {\n", key)
+		for _, pt := range pieces {
+			fmt.Fprintf(b, "chess.%s: {\n", pieceNames[pt])
+			write(b, w, h, pt)
+			b.WriteString("},\n")
+		}
+		b.WriteString("},\n")
+	}
+}
+
+func writePlacement(b *bytes.Buffer, w *eval.Weights, h int, pt chess.PieceType) {
 	for i := range chess.NoSquare {
 		fmt.Fprintf(b, "%d,%s", w[placementIndex(h, pt, i^rankEightFirst)], rowEnds[i.File()])
 	}
+}
+
+func writeMobility(b *bytes.Buffer, w *eval.Weights, h int, pt chess.PieceType) {
+	n := eval.MobilityCounts(pt)
+	for row := 0; row < n; row += mobilityValuesPerRow {
+		for count := row; count < min(row+mobilityValuesPerRow, n); count++ {
+			fmt.Fprintf(b, "%d, ", w[mobilityIndex(h, pt, count)])
+		}
+		b.WriteString("\n")
+	}
+}
+
+func mobilityIndex(h int, pt chess.PieceType, count int) int {
+	mg, eg := eval.MobilityWeights(pt, count)
+	return [...]int{mg, eg}[h]
 }
 
 func placementIndex(h int, pt chess.PieceType, sq chess.Square) int {

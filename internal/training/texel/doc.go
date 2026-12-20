@@ -23,12 +23,13 @@
 // λ × the squared distance, so squares a piece rarely stands on keep their
 // starting values, and Fit.Results runs one fit for each λ in a fixed grid,
 // rounds each, and reports its training and held-out loss. After every step
-// eval.CentrePlacement moves each placement table's mean into its piece's
-// material, which no position can tell apart from it, and centres the kings'
-// tables; the starting weights are centred once the same way, so the pull
-// never works against it. The positions are scored in blocks of blockSize by
-// Fit.Workers goroutines, and the blocks' sums are added in order, so the fit
-// is the same for any number of workers.
+// eval.Centre moves each placement table's mean, and each mobility table's
+// value at its reference count, into its piece's material, which no position
+// can tell apart from them, and centres the kings' tables; the starting
+// weights are centred once the same way, so the pull never works against it.
+// The positions are scored in blocks of blockSize by Fit.Workers goroutines,
+// and the blocks' sums are added in order, so the fit is the same for any
+// number of workers.
 //
 // Best is the lowest exact held-out loss among the fits whose weights pass
 // every check in checks.go. The held-out loss scores only positions that
@@ -49,9 +50,23 @@
 // e6, d6, f6 and f5, may rightly outrank d4 and e4; the bound was set after
 // the first per-square fit, whose table ranked d4 thirteenth behind such
 // outposts, while a stronger pull ranked it higher only by flattening the
-// table back toward the rules. Material is a table's mean, over the squares its piece can
-// stand on. Set.Occupancy counts, from each piece's own side, how often a
-// piece stands on each square in the training positions.
+// table back toward the rules. Material is a table's mean, over the squares
+// its piece can stand on. The mobility tables have checks of their own, in
+// mobilitychecks.go: a count seen in fewer than thinSquare training positions
+// stays within thinCountDrift of its start; a table falls from one count to
+// the next by at most mobilityDip, and only where either count is that
+// thinly seen; a knight or bishop seeing 0 or 1 squares is at least trapGap
+// below its reference count, in both halves; and each table's span, its
+// largest value less its smallest, stays within mobilitySpans for its piece
+// and half. Set.Occupancy counts, from each piece's own side, how often a
+// piece stands on each square in the training positions, and how often a
+// mobile piece has each mobility count. DescribeMobility reports each mobile
+// piece's mean count in the training positions beside its reference count,
+// marked far when they differ by more than farFromTypical, for information.
+//
+// A weight eval.Pinned names, a mobility table's entry at its reference
+// count, has its gradient masked to 0, so a fit never moves it from the 0
+// that centring gives it and material carries that value instead.
 //
 // ExactLoss scores the same lines through Trace.Evaluate instead, the
 // evaluation's own integer arithmetic with its truncations, for the one

@@ -94,6 +94,20 @@ func TestAStrongPullKeepsTheStartingWeights(t *testing.T) {
 	}
 }
 
+func TestAFitNeverMovesAPinnedWeight(t *testing.T) {
+	source := chess.NumberedSplitMix(4, 2)
+	truth := randomParams(&source, weightCap)
+	raw := plusNoise(&truth, 4)
+	start := centred(&raw)
+	f := testFit()
+	got := f.Run(syntheticSet(4, &truth), &start, 0)
+	for k := range got {
+		if eval.Pinned(k) && got[k] != 0 {
+			t.Errorf("pinned weight %s fitted to %v", eval.WeightIdentifier(k), got[k])
+		}
+	}
+}
+
 func TestTheGradientIsTheLossesSlope(t *testing.T) {
 	source := chess.NumberedSplitMix(3, 2)
 	truth := randomParams(&source, weightCap)
