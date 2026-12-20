@@ -190,16 +190,16 @@ Three jobs need compute:
 
 ## 3. Phased plan
 
-**Current phase: 5.** Phases 0–4 are complete. `v0.3.0`, Phase 4's exit release, is estimated at 2491 ± 17 CCRL Blitz by our own gauntlet. It got there mostly by search, on a hand-written evaluation whose values were set by rule and never tuned, so the evaluation is now the weaker half. Phase 5 tunes it (`v1.0.0`, about 2550–2700), then replaces it with a first net trained only on Stone's own games (`v2.0.0`, about 2650–2850).
+**Current phase: 5.** Phases 0–4 are complete. `v0.3.0`, Phase 4's exit release, is estimated at 2491 ± 17 CCRL Blitz by our own gauntlet. It got there mostly by search, on a hand-written evaluation whose values were set by rule and never tuned, so the evaluation is now the weaker half. Phase 5 tunes it: `v0.4.0`, with the first fit of its weights to Stone's self-play games, is estimated at 2690 ± 20, and `v1.0.0`, the finished hand-written evaluation, targets about 2750–2850. Then a first net trained only on Stone's own games replaces it (`v2.0.0`, about 2850–3000).
 
-| Phase | Theme | Expected CCRL Blitz |
+| Phase | Theme | Target CCRL Blitz |
 |---|---|---|
 | 0 | Project foundation | — |
 | 1 | Chess core | — |
 | 2 | First playable engine, live on Lichess | ~1600–1900; measured 1732 ± 23 (`v0.1.0`) |
 | 3 | Test infrastructure | (method) |
 | 4 | Search core | ~2300–2500; measured 2491 ± 17 (`v0.3.0`) |
-| 5 | Evaluation, first NNUE, dedicated bot host | ~2550–2700 with the tuned HCE (`v1.0.0`); ~2650–2850 with the first NNUE (`v2.0.0`) |
+| 5 | Evaluation, first NNUE, dedicated bot host | ~2750–2850 with the finished hand-written evaluation (`v1.0.0`); ~2850–3000 with the first NNUE (`v2.0.0`) |
 | 6 | Strength scaling | **≥ 3000** on the way, exit about 3200 |
 | 7 | Production on Lichess | Lichess rating stable and free of time losses |
 | 8 | Top 100 on CCRL | **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU** (`v3.0.0`) |
@@ -211,6 +211,7 @@ Three jobs need compute:
 | `v0.1.0` | 2026-12-07 | none (first release) | 1732 ± 23 (measured 2026-12-11 on main at 0400a26, same bench as v0.1.0) | none (hand-written eval) | — | — |
 | `v0.2.0` | 2026-12-13 | +620.3 ± 38.1 (320 games) | 2146 ± 23 | none (hand-written eval) | — | — |
 | `v0.3.0` | 2026-12-17 | +636.5 ± 37.5 (330 games) | 2491 ± 17 (about ± 31 allowing for the anchors' disagreement); +309 ± 37 against `v0.2.0`'s engine (games only, chained and paired) | none (hand-written eval) | — | — |
+| `v0.4.0` | 2026-12-20 | +345.6 ± 35.4 (370 games) | 2690 ± 20 (about ± 32 allowing for the anchors' disagreement); +187 ± 29 against `v0.3.0`'s engine (games only, paired on four shared anchors) | none (hand-written eval, weights fitted to self-play) | — | — |
 
 ### Phase 0: Project foundation
 - **Set up:** install Go 1.27 on the 5800X. Create the Go module with `go 1.27` and the pinned `toolchain go1.27.x` line (P8). Set `GOAMD64=v3` in release builds.
@@ -441,7 +442,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
   - **What crosses over:** fixes for crashes, illegal moves and time losses go to both lines at once. Proven search features may be ported in a batch, once or twice a year, and the batch passes a gainer STC and the LTC guard against the last `v1` release.
   - **Its evidence is its own:** an SPRT plays against its own branch or its own previous release, and it has its own batch-guard checkpoint. Its weights are tuned only on results of its own games, until the rules of the events it enters have been checked.
   - **Its releases** come from its own branch, where the CI and release workflows name `classic` instead of `main`. They carry the name Stone Classic and are never marked as GitHub's latest release. The owner protects the branch as `main` is protected.
-- **Exit criteria:** the NNUE beats the tuned HCE by SPRT; the bot plays rated games on the mini PC with no time losses; the gauntlet estimate is about 2650–2850 CCRL.
+- **Exit criteria:** the NNUE beats the tuned HCE by SPRT; the bot plays rated games on the mini PC with no time losses; the gauntlet estimate is about 2850–3000 CCRL Blitz.
 
 ### Phase 6: Strength scaling
 - **Build:** bigger nets: king input buckets with mirroring, output buckets and a larger first layer; more and better data from self-play; AVX2 inference in `archsimd` behind build tags, with a scalar fallback (P8); internal iterative reduction (one ply when a node at depth 4 or more has no hash move; a standard feature, gainer STC, LTC-exempt); singular extensions with multicut; continuation history from Phase 5, then LMR adjusted by history, in two PRs in that order; capture history and correction histories; SPSA tuning through OpenBench.
