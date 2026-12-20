@@ -12,8 +12,8 @@ import (
 const (
 	sourceHeader = "package eval\n\nimport \"github.com/SuzerainY/stone-chess-go/internal/chess\"\n\n" +
 		"var weights = newWeights(\n&namedWeights{\n"
-	rankEightFirst       chess.Square = 56
-	valuesPerRow              = 10
+	rankEightFirst chess.Square = 56
+	valuesPerRow                = 10
 )
 
 var (

@@ -67,13 +67,15 @@ func fitWeights(args []string, stdout, stderr io.Writer) error {
 	var report strings.Builder
 	fmt.Fprintf(&report, "start train %.6f held-out %.6f\n",
 		train.Loss(r.fit.K, &start, r.fit.Workers), heldOut.Loss(r.fit.K, &start, r.fit.Workers))
-	report.WriteString(texel.DescribeMobility(train.Occupancy()))
+	report.WriteString(texel.DescribeMobility(train.Occupancy()) + texel.DescribeDanger(train.Occupancy()))
 	results := r.fit.Results(train, heldOut, &start)
 	for i := range results {
 		if err := judge(&r, &results[i], &current, train.Occupancy()); err != nil {
 			return err
 		}
-		reportResult(&report, &results[i])
+		if err := reportResult(&report, &results[i], &current); err != nil {
+			return err
+		}
 	}
 	best, found := texel.Best(results)
 	if !found {
@@ -98,13 +100,16 @@ func judge(r *fitRequest, fitted *texel.Result, start *eval.Weights, seen *texel
 	return err
 }
 
-func reportResult(report *strings.Builder, fitted *texel.Result) {
+func reportResult(report *strings.Builder, fitted *texel.Result, start *eval.Weights) error {
 	verdict := "pass"
 	if len(fitted.Failures) > 0 {
 		verdict = "fail " + strings.Join(fitted.Failures, ", ")
 	}
 	fmt.Fprintf(report, "pull %g train %.6f held-out %.6f exact %.6f checks %s\n",
 		fitted.Pull, fitted.Train, fitted.HeldOut, fitted.Exact, verdict)
+	margins, err := texel.InformationMargins(&fitted.Weights)
+	report.WriteString(texel.DangerReviews(&fitted.Weights, start) + margins)
+	return err
 }
 
 func parseFitRequest(args []string, stderr io.Writer) (fitRequest, error) {

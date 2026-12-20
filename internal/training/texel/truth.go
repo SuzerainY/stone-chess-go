@@ -3,6 +3,7 @@ package texel
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
@@ -98,24 +99,60 @@ var (
 			"1k5r/pb4pp/1p1p4/3Np3/4P3/8/PPP3PP/1K3R2 w - - 0 25",
 			"1k5r/pb4pp/1p1p4/4p3/4P3/N7/PPP3PP/1K3R2 w - - 0 25",
 		},
+		{
+			"an attack on the castled king beats the same pieces placed quietly",
+			"5rk1/pp1bqppp/n1p1p3/3p2N1/3P4/2PQP2R/PPB2PPP/6K1 b - - 0 20",
+			"5rk1/pp1bqppp/n1p1p3/3p4/3P4/1QP1P3/PP1NBPPP/2R3K1 b - - 0 20",
+		},
+		{
+			"an attack on the long-castled king beats the same pieces placed quietly",
+			"1kr5/pppqb1pp/3p1p1n/1N2p3/4P3/R2PQP2/PPP2BPP/1K6 b - - 0 20",
+			"1kr5/pppqb1pp/3p1p1n/4p3/4P3/3P1PQ1/PPPBN1PP/1K3R2 b - - 0 20",
+		},
+	}
+	informationPairs = [...]truthPair{
+		{
+			"a rook lift that ...f5 refutes, kingside",
+			"5rk1/pp1bqppp/n1p1p3/3p4/3P4/2PQPN2/PPB2PPP/2R3K1 b - - 0 20",
+			"5rk1/pp1bqppp/n1p1p3/3p4/3P4/2PQPN1R/PPB2PPP/6K1 b - - 0 20",
+		},
+		{
+			"the same, queenside",
+			"1kr5/pppqb1pp/3p1p1n/4p3/4P3/2NPQP2/PPP2BPP/1K3R2 b - - 0 20",
+			"1kr5/pppqb1pp/3p1p1n/4p3/4P3/R1NPQP2/PPP2BPP/1K6 b - - 0 20",
+		},
 	}
 )
 
 func passesTruthPairs(in *checkInput) (bool, error) {
 	for _, pair := range &truthPairs {
-		better, err := whiteScore(pair.better, in.fitted)
-		if err != nil {
+		m, err := pair.margin(in.fitted)
+		if err != nil || m <= 0 {
 			return false, err
-		}
-		worse, err := whiteScore(pair.worse, in.fitted)
-		if err != nil {
-			return false, err
-		}
-		if better <= worse {
-			return false, nil
 		}
 	}
 	return true, nil
+}
+
+func (pair *truthPair) margin(w *eval.Weights) (int, error) {
+	better, err := whiteScore(pair.better, w)
+	if err != nil {
+		return 0, err
+	}
+	worse, err := whiteScore(pair.worse, w)
+	return better - worse, err
+}
+
+func InformationMargins(w *eval.Weights) (string, error) {
+	var b strings.Builder
+	for i := range informationPairs {
+		m, err := informationPairs[i].margin(w)
+		if err != nil {
+			return "", err
+		}
+		fmt.Fprintf(&b, "information: %s, margin %d\n", informationPairs[i].name, m)
+	}
+	return b.String(), nil
 }
 
 func whiteScore(fen string, w *eval.Weights) (int, error) {

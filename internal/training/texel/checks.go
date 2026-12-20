@@ -23,6 +23,7 @@ const (
 type Occupancy struct {
 	Squares  [chess.NumPieceTypes][chess.NumSquares]int
 	Mobility eval.MobilityTally
+	Danger   eval.DangerTally
 }
 
 type checkInput struct {
@@ -46,6 +47,9 @@ var (
 		{"mobility rises", risesWithMobility},
 		{"trapped minors", penalisesTrappedMinors},
 		{"mobility spans", boundsMobilitySpans},
+		{"thin danger", keepsThinBuckets},
+		{"danger rises", risesWithDanger},
+		{"danger ceiling", capsTheGreatestDanger},
 	}
 	shapeOnly     = [chess.NumPieceTypes]bool{chess.King: true}
 	knightCentre  = [...]chess.Square{chess.D4, chess.E4, chess.D5, chess.E5}
