@@ -4,11 +4,14 @@
 //
 // A Sampler reads the games of one run in order of their numbers. A game that
 // ended at the ply cap has no result, so none of its positions is used. In
-// the others, every position from ply OpeningPlies on, and never one of the
-// random plies, gets a Verdict; in an attacking game of a run with starts, as
-// selfplay describes them, every position from OpeningPlies plies after its
-// start does instead from the rules in order, the first that
-// refuses it naming it: the side to move is in check; the move played from
+// the others, every position from ply OpeningPlies on, never one of the
+// random plies, gets a Verdict from the rules in order, the first that
+// refuses it naming it. In an attacking game of a run with starts, as
+// selfplay describes them, the positions judged start AfterStartPlies plies
+// after its start instead: the start is a quiet middlegame from a game, and
+// OpeningPlies is for openings and random plies, while the start itself is a
+// position of the game it came from, which another result would label. The
+// rules: the side to move is in check; the move played from
 // it captures or promotes; the halfmove clock is HalfmoveLimit or more; the
 // search's score is a mate; eval.MopUpApplies, because the mop-up's values
 // are rules outside the evaluation's weights. The last rule is eval's own

@@ -10,10 +10,11 @@ import (
 )
 
 const (
-	PerGame      = 10
-	MinPlyGap    = 2
-	HeldOutEvery = selfplay.HalfBlock
-	samplingSalt = 0x706f736974696f6e
+	PerGame         = 10
+	MinPlyGap       = 2
+	HeldOutEvery    = selfplay.HalfBlock
+	AfterStartPlies = 2
+	samplingSalt    = 0x706f736974696f6e
 )
 
 type Set uint8
@@ -69,7 +70,7 @@ func (s *Sampler) Following(r *selfplay.Recipe) *Sampler {
 
 func (s *Sampler) firstPly(g *selfplay.Game) int {
 	if s.recipe.Attacking(g.Number) {
-		return g.Prefix() + OpeningPlies
+		return g.Prefix() + AfterStartPlies
 	}
 	return max(OpeningPlies, g.Prefix())
 }

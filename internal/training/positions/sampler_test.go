@@ -268,7 +268,7 @@ func startsRecipe() selfplay.Recipe {
 	return r
 }
 
-func TestAnAttackingGameIsSampledFromSixteenPliesAfterItsStart(t *testing.T) {
+func TestAnAttackingGameIsSampledFromTwoPliesAfterItsStart(t *testing.T) {
 	const attackPrefix = 20
 	r := startsRecipe()
 	attacking := walkGame(selfplay.HalfBlock + 1)
@@ -276,7 +276,7 @@ func TestAnAttackingGameIsSampledFromSixteenPliesAfterItsStart(t *testing.T) {
 	for _, tt := range []struct {
 		g     selfplay.Game
 		first int
-	}{{walkGame(1), OpeningPlies}, {attacking, attackPrefix + OpeningPlies}} {
+	}{{walkGame(1), OpeningPlies}, {attacking, attackPrefix + AfterStartPlies}} {
 		s := NewSampler(&r)
 		s.candidates(&tt.g)
 		judged := 0
