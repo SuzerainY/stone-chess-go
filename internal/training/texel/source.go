@@ -13,7 +13,7 @@ const (
 	sourceHeader = "package eval\n\nimport \"github.com/SuzerainY/stone-chess-go/internal/chess\"\n\n" +
 		"var weights = newWeights(\n&namedWeights{\n"
 	rankEightFirst       chess.Square = 56
-	mobilityValuesPerRow              = 10
+	valuesPerRow              = 10
 )
 
 var (
@@ -35,6 +35,7 @@ func GoSource(w *eval.Weights) ([]byte, error) {
 	}
 	writeTables(&b, "placementTables", placedPieces[:], w, writePlacement)
 	writeTables(&b, "mobilityTables", mobilePieces[:], w, writeMobility)
+	writeDanger(&b, w)
 	b.WriteString("},\n)\n")
 	source, err := format.Source(b.Bytes())
 	if err != nil {
@@ -66,9 +67,20 @@ func writePlacement(b *bytes.Buffer, w *eval.Weights, h int, pt chess.PieceType)
 
 func writeMobility(b *bytes.Buffer, w *eval.Weights, h int, pt chess.PieceType) {
 	n := eval.MobilityCounts(pt)
-	for row := 0; row < n; row += mobilityValuesPerRow {
-		for count := row; count < min(row+mobilityValuesPerRow, n); count++ {
+	for row := 0; row < n; row += valuesPerRow {
+		for count := row; count < min(row+valuesPerRow, n); count++ {
 			fmt.Fprintf(b, "%d, ", w[mobilityIndex(h, pt, count)])
+		}
+		b.WriteString("\n")
+	}
+}
+
+func writeDanger(b *bytes.Buffer, w *eval.Weights) {
+	b.WriteString("},\n&dangerTable{\n")
+	n := eval.DangerEntries()
+	for row := 0; row < n; row += valuesPerRow {
+		for units := row; units < min(row+valuesPerRow, n); units++ {
+			fmt.Fprintf(b, "%d, ", w[eval.DangerWeight(units)])
 		}
 		b.WriteString("\n")
 	}

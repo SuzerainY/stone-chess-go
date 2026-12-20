@@ -1,30 +1,30 @@
 start position, depth 1: d2d4 scoring 84 after 25 nodes
 start position, depth 2: d2d4 scoring 13 after 102 nodes
-start position, depth 3: d2d4 scoring 49 after 343 nodes
-start position, depth 4: d2d4 scoring 13 after 960 nodes
-start position, depth 5: d2d4 scoring 47 after 2218 nodes
-start position, depth 6: e2e4 scoring 25 after 6419 nodes
-start position, depth 7: e2e4 scoring 47 after 15800 nodes
-start position, depth 8: e2e4 scoring 13 after 41446 nodes
-start position, depth 9: e2e4 scoring 45 after 58901 nodes
-kiwipete, depth 1: e2a6 scoring 101 after 365 nodes
-kiwipete, depth 2: e2a6 scoring 101 after 1001 nodes
-kiwipete, depth 3: e2a6 scoring 69 after 2122 nodes
-kiwipete, depth 4: e2a6 scoring 69 after 3634 nodes
-kiwipete, depth 5: e2a6 scoring -33 after 13957 nodes
-kiwipete, depth 6: e2a6 scoring -33 after 21483 nodes
-kiwipete, depth 7: e2a6 scoring -43 after 45370 nodes
-kiwipete, depth 8: e2a6 scoring -53 after 99776 nodes
-kiwipete, depth 9: e2a6 scoring -32 after 173816 nodes
+start position, depth 3: d2d4 scoring 49 after 345 nodes
+start position, depth 4: d2d4 scoring 13 after 963 nodes
+start position, depth 5: d2d4 scoring 48 after 2236 nodes
+start position, depth 6: e2e4 scoring 20 after 6480 nodes
+start position, depth 7: d2d4 scoring 53 after 17493 nodes
+start position, depth 8: d2d4 scoring 17 after 37668 nodes
+start position, depth 9: d2d4 scoring 47 after 51242 nodes
+kiwipete, depth 1: e2a6 scoring 128 after 367 nodes
+kiwipete, depth 2: e2a6 scoring 128 after 976 nodes
+kiwipete, depth 3: e2a6 scoring 69 after 2305 nodes
+kiwipete, depth 4: e2a6 scoring 69 after 3656 nodes
+kiwipete, depth 5: e2a6 scoring -33 after 15649 nodes
+kiwipete, depth 6: e2a6 scoring -33 after 22159 nodes
+kiwipete, depth 7: e2a6 scoring -84 after 56350 nodes
+kiwipete, depth 8: e2a6 scoring -3 after 105538 nodes
+kiwipete, depth 9: e2a6 scoring -8 after 191785 nodes
 opposite castling, depth 1: h5g4 scoring 121 after 65 nodes
-opposite castling, depth 2: h5g4 scoring 106 after 633 nodes
-opposite castling, depth 3: h5g4 scoring 127 after 1909 nodes
-opposite castling, depth 4: h5g4 scoring 115 after 3263 nodes
-opposite castling, depth 5: h5g4 scoring 122 after 6766 nodes
-opposite castling, depth 6: h5g4 scoring 133 after 10364 nodes
-opposite castling, depth 7: h5g4 scoring 144 after 23795 nodes
-opposite castling, depth 8: h5g4 scoring 138 after 33500 nodes
-opposite castling, depth 9: h5g4 scoring 137 after 50309 nodes
+opposite castling, depth 2: h5g4 scoring 106 after 804 nodes
+opposite castling, depth 3: h5g4 scoring 131 after 2129 nodes
+opposite castling, depth 4: h5g4 scoring 115 after 3407 nodes
+opposite castling, depth 5: h5g4 scoring 137 after 6058 nodes
+opposite castling, depth 6: h5g4 scoring 128 after 14578 nodes
+opposite castling, depth 7: h5g4 scoring 147 after 21770 nodes
+opposite castling, depth 8: h5g4 scoring 143 after 34580 nodes
+opposite castling, depth 9: h5g4 scoring 155 after 65944 nodes
 queenless middlegame, depth 1: c1f4 scoring 140 after 44 nodes
 queenless middlegame, depth 2: c1f4 scoring 84 after 169 nodes
 queenless middlegame, depth 3: c1f4 scoring 100 after 536 nodes
@@ -52,24 +52,24 @@ pawn ending, depth 6: h4h5 scoring 60 after 2031 nodes
 pawn ending, depth 7: d4d5 scoring 75 after 5933 nodes
 pawn ending, depth 8: d4d5 scoring 80 after 11951 nodes
 pawn ending, depth 9: d4d5 scoring 94 after 20296 nodes
-attack on the king, depth 1: e5g4 scoring 417 after 38 nodes
-attack on the king, depth 2: e5g4 scoring 417 after 133 nodes
-attack on the king, depth 3: e5g4 scoring 218 after 687 nodes
-attack on the king, depth 4: e5g4 scoring 218 after 1345 nodes
-attack on the king, depth 5: e5g4 scoring 234 after 3580 nodes
-attack on the king, depth 6: e5g4 scoring 234 after 5831 nodes
-attack on the king, depth 7: c1b2 scoring 187 after 27478 nodes
-attack on the king, depth 8: c1b2 scoring 224 after 62858 nodes
-attack on the king, depth 9: c1b2 scoring 215 after 124131 nodes
-tactics with heavy pieces, depth 1: g7h6 scoring 42 after 37 nodes
-tactics with heavy pieces, depth 2: g7h6 scoring 42 after 111 nodes
-tactics with heavy pieces, depth 3: g7h6 scoring -33 after 648 nodes
-tactics with heavy pieces, depth 4: g7h6 scoring -33 after 1307 nodes
-tactics with heavy pieces, depth 5: g7h6 scoring -33 after 2651 nodes
-tactics with heavy pieces, depth 6: g7h6 scoring -48 after 4703 nodes
-tactics with heavy pieces, depth 7: e5d3 scoring -20 after 10140 nodes
-tactics with heavy pieces, depth 8: e5d3 scoring -17 after 16131 nodes
-tactics with heavy pieces, depth 9: e5d3 scoring -4 after 25747 nodes
+attack on the king, depth 1: e5g4 scoring 405 after 38 nodes
+attack on the king, depth 2: e5g4 scoring 405 after 135 nodes
+attack on the king, depth 3: e5g4 scoring 197 after 757 nodes
+attack on the king, depth 4: e5g4 scoring 197 after 1246 nodes
+attack on the king, depth 5: e5g4 scoring 213 after 2675 nodes
+attack on the king, depth 6: e5g4 scoring 213 after 6355 nodes
+attack on the king, depth 7: c1b2 scoring 146 after 30088 nodes
+attack on the king, depth 8: c1b2 scoring 146 after 41071 nodes
+attack on the king, depth 9: c1b2 scoring 183 after 71781 nodes
+tactics with heavy pieces, depth 1: g7h6 scoring -15 after 37 nodes
+tactics with heavy pieces, depth 2: g7h6 scoring -15 after 110 nodes
+tactics with heavy pieces, depth 3: g7h6 scoring -37 after 594 nodes
+tactics with heavy pieces, depth 4: g7h6 scoring -33 after 1038 nodes
+tactics with heavy pieces, depth 5: g7h6 scoring -79 after 2996 nodes
+tactics with heavy pieces, depth 6: g7h6 scoring -74 after 5483 nodes
+tactics with heavy pieces, depth 7: g7h6 scoring -79 after 7974 nodes
+tactics with heavy pieces, depth 8: e5d3 scoring -89 after 18488 nodes
+tactics with heavy pieces, depth 9: e5d3 scoring -81 after 26384 nodes
 passed pawn, depth 1: c1e3 scoring 141 after 40 nodes
 passed pawn, depth 2: c1e3 scoring 132 after 102 nodes
 passed pawn, depth 3: c1e3 scoring 132 after 267 nodes

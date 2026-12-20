@@ -14,6 +14,7 @@ func newPinned() [NumTuned]bool {
 			p[mobilityWeight(half(h), pt, mobilityReference[pt])] = true
 		}
 	}
+	p[dangerWeight(0)] = true
 	return p
 }
 
@@ -43,6 +44,14 @@ func Centre(p *[NumTuned]float64) {
 		for _, pt := range mobileTypes {
 			p[materials[h][pt]] += centreMobility(p, half(h), pt)
 		}
+	}
+	centreDanger(p)
+}
+
+func centreDanger(p *[NumTuned]float64) {
+	gauge := p[dangerWeight(0)]
+	for units := range dangerEntries {
+		p[dangerWeight(units)] -= gauge
 	}
 }
 

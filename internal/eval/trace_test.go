@@ -118,7 +118,7 @@ func pieceWeight(k weight) bool {
 }
 
 func mobilityWeightIndex(k weight) bool {
-	return k >= firstMobility && k < noWeight
+	return k >= firstMobility && k < firstDanger
 }
 
 func TestThePieceCountsGiveTheTableSumsForOtherWeights(t *testing.T) {
@@ -153,7 +153,8 @@ func TestTheMobilityCountsGiveTheMobilitySumsForOtherWeights(t *testing.T) {
 		for k, n := range trace.Counts {
 			s[weightHalves[k]] += n * other[k] * indicator(mobilityWeightIndex(weight(k)))
 		}
-		mg, eg := (values.sum(&p, chess.White) - values.sum(&p, chess.Black)).unpack()
+		var white, black kingAttack
+		mg, eg := (values.sum(&p, chess.White, &white) - values.sum(&p, chess.Black, &black)).unpack()
 		if s[middlegame] != mg || s[endgame] != eg {
 			t.Fatalf("%s: the mobility counts give %d and %d, the tables %d and %d",
 				p.FEN(), s[middlegame], s[endgame], mg, eg)

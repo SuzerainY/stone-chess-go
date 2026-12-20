@@ -48,7 +48,8 @@ const (
 const (
 	firstPlacement = numNamed
 	firstMobility  = firstPlacement + weight(numPlacedHalves*chess.NumPieceTypes*chess.NumSquares)
-	noWeight       = firstMobility + weight(numPlacedHalves*numMobilityCounts)
+	firstDanger    = firstMobility + weight(numPlacedHalves*numMobilityCounts)
+	noWeight       = firstDanger + dangerEntries
 	numWeights     = noWeight + 1
 )
 
@@ -82,9 +83,14 @@ func placementWeight(h half, pt chess.PieceType, sq chess.Square) weight {
 	return firstPlacement + weight((int(h)*chess.NumPieceTypes+int(pt))*chess.NumSquares+int(sq))
 }
 
-func newWeights(named *namedWeights, placement *placementTables, mobility *mobilityTables) Weights {
+func newWeights(
+	named *namedWeights, placement *placementTables, mobility *mobilityTables, danger *dangerTable,
+) Weights {
 	var w Weights
 	copy(w[:], named[:])
+	for units, v := range danger {
+		w[dangerWeight(units)] = v
+	}
 	for h := range numPlacedHalves {
 		for pt := range chess.NoPieceType {
 			for i, v := range &placement[h][pt] {
@@ -127,6 +133,9 @@ func newWeightIdentifiers() [numWeights]string {
 		for pt := range chess.NoPieceType {
 			nameTables(&ids, half(h), pt, pt.String()+name)
 		}
+	}
+	for units := range dangerEntries {
+		ids[dangerWeight(units)] = "danger#" + strconv.Itoa(units)
 	}
 	ids[noWeight] = "noWeight"
 	return ids

@@ -10,6 +10,7 @@ var drawishDivisors = [2]int{1, drawishDivisor}
 type Trace struct {
 	Counts   [numWeights]int
 	Mobility MobilityTally
+	Danger   DangerTally
 	Phase    int
 	Side     chess.Color
 	Drawish  bool
@@ -74,21 +75,33 @@ func (t *Trace) addPassers(p *board.Position, c chess.Color, occupied chess.Bitb
 
 func (t *Trace) addMobility(p *board.Position, c chess.Color) {
 	v := viewMobility(p, c)
+	k := aimAtKing(p, c, v.occupied, v.area)
+	k.queens = v.queens
 	s := whiteSign[c]
 	for b := v.knights; b != 0; {
-		t.addMobilityCount(s, chess.Knight, v.knight(b.PopLSB()))
+		a := chess.KnightAttacks(b.PopLSB())
+		t.addMobilityCount(s, chess.Knight, v.reach(a))
+		k.tally(chess.Knight, a, knightZoneUnits)
 	}
 	for b := v.bishops; b != 0; {
-		t.addMobilityCount(s, chess.Bishop, v.diagonalReach(b.PopLSB(), v.bishopBlockers))
+		a := chess.BishopAttacks(b.PopLSB(), v.bishopBlockers)
+		t.addMobilityCount(s, chess.Bishop, v.reach(a))
+		k.tally(chess.Bishop, a, bishopZoneUnits)
 	}
 	for b := v.rooks; b != 0; {
 		sq := b.PopLSB()
-		t.addMobilityCount(s, chess.Rook, v.straightReach(sq, v.rookBlockers(sq)))
+		a := chess.RookAttacks(sq, v.rookBlockers(sq))
+		t.addMobilityCount(s, chess.Rook, v.reach(a))
+		k.tally(chess.Rook, a, rookZoneUnits)
 	}
 	for b := v.queens; b != 0; {
-		sq := b.PopLSB()
-		t.addMobilityCount(s, chess.Queen, v.diagonalReach(sq, v.occupied)+v.straightReach(sq, v.occupied))
+		a := queenAttacks(b.PopLSB(), v.occupied)
+		t.addMobilityCount(s, chess.Queen, v.reach(a))
+		k.tally(chess.Queen, a, queenZoneUnits)
 	}
+	units := k.dangerUnits()
+	t.add(s, dangerWeight(units), 1)
+	t.Danger[units]++
 }
 
 func (t *Trace) addMobilityCount(sign int, pt chess.PieceType, count int) {

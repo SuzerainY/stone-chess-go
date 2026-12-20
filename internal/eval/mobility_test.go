@@ -39,16 +39,20 @@ func TestAPawnIsHeldOnItsSecondAndThirdRanksOrWhenBlocked(t *testing.T) {
 	}
 }
 
+func knightCount(v *mobilityView, sq chess.Square) int {
+	return v.reach(chess.KnightAttacks(sq))
+}
+
 func bishopCount(v *mobilityView, sq chess.Square) int {
-	return v.diagonalReach(sq, v.bishopBlockers)
+	return v.reach(chess.BishopAttacks(sq, v.bishopBlockers))
 }
 
 func rookCount(v *mobilityView, sq chess.Square) int {
-	return v.straightReach(sq, v.rookBlockers(sq))
+	return v.reach(chess.RookAttacks(sq, v.rookBlockers(sq)))
 }
 
 func queenCount(v *mobilityView, sq chess.Square) int {
-	return v.diagonalReach(sq, v.occupied) + v.straightReach(sq, v.occupied)
+	return v.reach(queenAttacks(sq, v.occupied))
 }
 
 var mobilityCases = []struct {
@@ -60,7 +64,7 @@ var mobilityCases = []struct {
 }{
 	{
 		"a knight counts its area's squares", "4k3/8/8/8/3p4/8/2N5/4K3 w - - 0 1", chess.C2,
-		(*mobilityView).knight, 4,
+		knightCount, 4,
 	},
 	{
 		"a bishop sees through its own queen", "4k3/8/8/8/8/8/1Q6/B3K3 w - - 0 1", chess.A1,
@@ -116,7 +120,7 @@ type mobilePieces struct {
 
 func mobilePiecesOf(v *mobilityView) []mobilePieces {
 	return []mobilePieces{
-		{chess.Knight, v.knights, v.knight},
+		{chess.Knight, v.knights, func(sq chess.Square) int { return knightCount(v, sq) }},
 		{chess.Bishop, v.bishops, func(sq chess.Square) int { return bishopCount(v, sq) }},
 		{chess.Rook, v.rooks, func(sq chess.Square) int { return rookCount(v, sq) }},
 		{chess.Queen, v.queens, func(sq chess.Square) int { return queenCount(v, sq) }},
