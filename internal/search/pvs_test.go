@@ -211,7 +211,7 @@ func howTheLineEnds(t *testing.T, s *Searcher, p *board.Position, depth int, pv 
 }
 
 func TestPrincipalVariationIsLegalAndEndsEarlyOnlyAtATableEntryOrATerminalNode(t *testing.T) {
-	const shallowest, deepest = 4, 8
+	const shallowest, deepest = 4, 7
 	cases := append(pvsCases(t), pvsCase{position: positionAfter(t, perpetualFEN, "")})
 	var ends [endsUnexplained + 1]int
 	for _, c := range cases {

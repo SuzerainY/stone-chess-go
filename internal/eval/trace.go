@@ -75,29 +75,28 @@ func (t *Trace) addPassers(p *board.Position, c chess.Color, occupied chess.Bitb
 
 func (t *Trace) addMobility(p *board.Position, c chess.Color) {
 	v := viewMobility(p, c)
-	k := aimAtKing(p, c, v.occupied, v.area)
-	k.queens = v.queens
+	k := aimAtKing(p, c, v.queens)
 	s := whiteSign[c]
 	for b := v.knights; b != 0; {
 		a := chess.KnightAttacks(b.PopLSB())
 		t.addMobilityCount(s, chess.Knight, v.reach(a))
-		k.tally(chess.Knight, a, knightZoneUnits)
+		k.tally(a, knightZoneUnits)
 	}
 	for b := v.bishops; b != 0; {
 		a := chess.BishopAttacks(b.PopLSB(), v.bishopBlockers)
 		t.addMobilityCount(s, chess.Bishop, v.reach(a))
-		k.tally(chess.Bishop, a, bishopZoneUnits)
+		k.tally(a, bishopZoneUnits)
 	}
 	for b := v.rooks; b != 0; {
 		sq := b.PopLSB()
 		a := chess.RookAttacks(sq, v.rookBlockers(sq))
 		t.addMobilityCount(s, chess.Rook, v.reach(a))
-		k.tally(chess.Rook, a, rookZoneUnits)
+		k.tally(a, rookZoneUnits)
 	}
 	for b := v.queens; b != 0; {
 		a := queenAttacks(b.PopLSB(), v.occupied)
 		t.addMobilityCount(s, chess.Queen, v.reach(a))
-		k.tally(chess.Queen, a, queenZoneUnits)
+		k.tally(a, queenZoneUnits)
 	}
 	units := k.dangerUnits()
 	t.add(s, dangerWeight(units), 1)

@@ -15,15 +15,11 @@ const (
 	bishopZoneUnits = 2
 	rookZoneUnits   = 3
 	queenZoneUnits  = 5
-	checkTypeSets   = 1 << chess.NumPieceTypes
-	checkTypeMask   = checkTypeSets - 1
 )
 
 var (
-	kingZones       = newKingZones()
-	checkUnits      = [chess.NumPieceTypes]int{chess.Knight: 2, chess.Bishop: 1, chess.Rook: 2, chess.Queen: 3}
-	checkUnitTotals = newCheckUnitTotals()
-	dangerValues    = newDangerValues(&weights)
+	kingZones    = newKingZones()
+	dangerValues = newDangerValues(&weights)
 )
 
 type dangerTable [dangerEntries]int
@@ -31,9 +27,8 @@ type dangerTable [dangerEntries]int
 type DangerTally [dangerEntries]int
 
 type kingAttack struct {
-	zone, queens                 chess.Bitboard
-	targets                      [chess.NumPieceTypes]chess.Bitboard
-	attackers, units, checkTypes int
+	zone             chess.Bitboard
+	attackers, units int
 }
 
 func newKingZones() [chess.NoSquare + 1]chess.Bitboard {
@@ -51,16 +46,6 @@ func dangerWeight(units int) weight {
 	return firstDanger + weight(units)
 }
 
-func newCheckUnitTotals() [checkTypeSets]int {
-	var totals [checkTypeSets]int
-	for types := range checkTypeSets {
-		for pt, units := range checkUnits {
-			totals[types] += units * (types >> pt & 1)
-		}
-	}
-	return totals
-}
-
 func newDangerValues(w *Weights) [dangerRow]packedScore {
 	var v [dangerRow]packedScore
 	for units := range dangerEntries {
@@ -69,32 +54,21 @@ func newDangerValues(w *Weights) [dangerRow]packedScore {
 	return v
 }
 
-func aimAtKing(p *board.Position, c chess.Color, occupied, area chess.Bitboard) kingAttack {
-	king := p.Pieces(chess.NewPiece(c.Other(), chess.King)).LSB()
-	safe := area &^ p.Occupancy(c)
-	diagonal := chess.BishopAttacks(king, occupied) & safe
-	straight := chess.RookAttacks(king, occupied) & safe
-	return kingAttack{
-		zone: kingZones[king],
-		targets: [chess.NumPieceTypes]chess.Bitboard{
-			chess.Knight: chess.KnightAttacks(king) & safe,
-			chess.Bishop: diagonal,
-			chess.Rook:   straight,
-			chess.Queen:  diagonal | straight,
-		},
+func aimAtKing(p *board.Position, c chess.Color, queens chess.Bitboard) kingAttack {
+	if queens == 0 {
+		return kingAttack{}
 	}
+	return kingAttack{zone: kingZones[p.Pieces(chess.NewPiece(c.Other(), chess.King)).LSB()]}
 }
 
-func (k *kingAttack) tally(pt chess.PieceType, attacks chess.Bitboard, units int) {
+func (k *kingAttack) tally(attacks chess.Bitboard, units int) {
 	hit := indicator(attacks&k.zone != 0)
 	k.attackers += hit
 	k.units += hit * units
-	k.checkTypes |= indicator(attacks&k.targets[pt] != 0) << pt
 }
 
 func (k *kingAttack) dangerUnits() int {
-	units := k.units*indicator(k.attackers >= attackersNeeded) + checkUnitTotals[k.checkTypes&checkTypeMask]
-	return min(units, dangerCap) * indicator(k.queens != 0)
+	return min(k.units*indicator(k.attackers >= attackersNeeded), dangerCap)
 }
 
 func (k *kingAttack) danger() packedScore {

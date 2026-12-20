@@ -1,33 +1,33 @@
-start position, depth 5: d2d4 scoring 48, ended after depth 5 at 2236 nodes
-start position, nodes 30000: d2d4 scoring 53, ended inside depth 8 at 30000 nodes
-start position, movetime 150 ms: d2d4 scoring 53, ended after depth 7 at 17493 nodes
-start position, 8+0.08: d2d4 scoring 47, ended after depth 9 at 51242 nodes
-start position, 8+0.08 with 1 s left: d2d4 scoring 13, ended after depth 4 at 963 nodes
-start position, 40+0.4: d2d4 scoring 53, ended after depth 7 at 17493 nodes
-start position, 3+2 on Lichess: d2d4 scoring 17, ended after depth 8 at 37668 nodes
-start position, 10+0 with 5 s left: d2d4 scoring 49, ended after depth 3 at 345 nodes
-start position, 3+0 on Lichess with 10 s left: d2d4 scoring 49, ended after depth 3 at 345 nodes
-start position, 40 moves in 15 minutes: d2d4 scoring 53, ended after depth 7 at 17493 nodes
-kiwipete, depth 5: e2a6 scoring -33, ended after depth 5 at 15649 nodes
+start position, depth 5: d2d4 scoring 47, ended after depth 5 at 2218 nodes
+start position, nodes 30000: e2e4 scoring 46, ended inside depth 8 at 30000 nodes
+start position, movetime 150 ms: e2e4 scoring 46, ended after depth 7 at 16936 nodes
+start position, 8+0.08: e2e4 scoring 45, ended after depth 9 at 52206 nodes
+start position, 8+0.08 with 1 s left: d2d4 scoring 13, ended after depth 4 at 960 nodes
+start position, 40+0.4: e2e4 scoring 46, ended after depth 7 at 16936 nodes
+start position, 3+2 on Lichess: e2e4 scoring 13, ended after depth 8 at 33992 nodes
+start position, 10+0 with 5 s left: d2d4 scoring 49, ended after depth 3 at 343 nodes
+start position, 3+0 on Lichess with 10 s left: d2d4 scoring 49, ended after depth 3 at 343 nodes
+start position, 40 moves in 15 minutes: e2e4 scoring 46, ended after depth 7 at 16936 nodes
+kiwipete, depth 5: e2a6 scoring -33, ended after depth 5 at 14680 nodes
 kiwipete, nodes 30000: e2a6 scoring -33, ended inside depth 7 at 30000 nodes
-kiwipete, movetime 150 ms: e2a6 scoring -33, ended after depth 5 at 15649 nodes
-kiwipete, 8+0.08: e2a6 scoring -84, ended after depth 7 at 56350 nodes
-kiwipete, 8+0.08 with 1 s left: e2a6 scoring 128, ended after depth 2 at 976 nodes
-kiwipete, 40+0.4: e2a6 scoring -33, ended after depth 5 at 15649 nodes
-kiwipete, 3+2 on Lichess: e2a6 scoring -84, ended after depth 7 at 56350 nodes
-kiwipete, 10+0 with 5 s left: e2a6 scoring 128, ended after depth 1 at 367 nodes
-kiwipete, 3+0 on Lichess with 10 s left: e2a6 scoring 128, ended after depth 1 at 367 nodes
-kiwipete, 40 moves in 15 minutes: e2a6 scoring -33, ended after depth 5 at 15649 nodes
-opposite castling, depth 5: h5g4 scoring 137, ended after depth 5 at 6058 nodes
-opposite castling, nodes 30000: h5g4 scoring 147, ended inside depth 8 at 30000 nodes
-opposite castling, movetime 150 ms: h5g4 scoring 128, ended after depth 6 at 14578 nodes
-opposite castling, 8+0.08: h5g4 scoring 155, ended after depth 9 at 65944 nodes
-opposite castling, 8+0.08 with 1 s left: h5g4 scoring 106, ended after depth 2 at 804 nodes
-opposite castling, 40+0.4: h5g4 scoring 128, ended after depth 6 at 14578 nodes
-opposite castling, 3+2 on Lichess: h5g4 scoring 143, ended after depth 8 at 34580 nodes
-opposite castling, 10+0 with 5 s left: h5g4 scoring 106, ended after depth 2 at 804 nodes
-opposite castling, 3+0 on Lichess with 10 s left: h5g4 scoring 106, ended after depth 2 at 804 nodes
-opposite castling, 40 moves in 15 minutes: h5g4 scoring 128, ended after depth 6 at 14578 nodes
+kiwipete, movetime 150 ms: e2a6 scoring -33, ended after depth 5 at 14680 nodes
+kiwipete, 8+0.08: e2a6 scoring -52, ended after depth 8 at 106145 nodes
+kiwipete, 8+0.08 with 1 s left: e2a6 scoring 128, ended after depth 2 at 969 nodes
+kiwipete, 40+0.4: e2a6 scoring -33, ended after depth 5 at 14680 nodes
+kiwipete, 3+2 on Lichess: e2a6 scoring -56, ended after depth 7 at 45097 nodes
+kiwipete, 10+0 with 5 s left: e2a6 scoring 128, ended after depth 1 at 360 nodes
+kiwipete, 3+0 on Lichess with 10 s left: e2a6 scoring 128, ended after depth 1 at 360 nodes
+kiwipete, 40 moves in 15 minutes: e2a6 scoring -33, ended after depth 5 at 14680 nodes
+opposite castling, depth 5: h5g4 scoring 137, ended after depth 5 at 5550 nodes
+opposite castling, nodes 30000: h5g4 scoring 135, ended inside depth 9 at 30000 nodes
+opposite castling, movetime 150 ms: h5g4 scoring 147, ended after depth 7 at 18030 nodes
+opposite castling, 8+0.08: h5g4 scoring 146, ended after depth 9 at 65857 nodes
+opposite castling, 8+0.08 with 1 s left: h5g4 scoring 106, ended after depth 2 at 672 nodes
+opposite castling, 40+0.4: h5g4 scoring 141, ended after depth 6 at 10791 nodes
+opposite castling, 3+2 on Lichess: h5g4 scoring 146, ended after depth 9 at 65857 nodes
+opposite castling, 10+0 with 5 s left: h5g4 scoring 106, ended after depth 2 at 672 nodes
+opposite castling, 3+0 on Lichess with 10 s left: h5g4 scoring 106, ended after depth 2 at 672 nodes
+opposite castling, 40 moves in 15 minutes: h5g4 scoring 147, ended after depth 7 at 18030 nodes
 queenless middlegame, depth 5: c1f4 scoring 65, ended after depth 5 at 5802 nodes
 queenless middlegame, nodes 30000: c1f4 scoring 53, ended inside depth 8 at 30000 nodes
 queenless middlegame, movetime 150 ms: c1f4 scoring 53, ended after depth 7 at 19877 nodes
@@ -58,26 +58,26 @@ pawn ending, 3+2 on Lichess: d4d5 scoring 114, ended after depth 11 at 66691 nod
 pawn ending, 10+0 with 5 s left: d4d5 scoring 94, ended after depth 9 at 20296 nodes
 pawn ending, 3+0 on Lichess with 10 s left: d4d5 scoring 75, ended after depth 7 at 5933 nodes
 pawn ending, 40 moves in 15 minutes: d4d5 scoring 80, ended after depth 8 at 11951 nodes
-attack on the king, depth 5: e5g4 scoring 213, ended after depth 5 at 2675 nodes
-attack on the king, nodes 30000: e5g4 scoring 213, ended inside depth 7 at 30000 nodes
-attack on the king, movetime 150 ms: e5g4 scoring 213, ended inside depth 7 at 25600 nodes
-attack on the king, 8+0.08: c1b2 scoring 183, ended after depth 9 at 71781 nodes
-attack on the king, 8+0.08 with 1 s left: e5g4 scoring 197, ended after depth 3 at 757 nodes
-attack on the king, 40+0.4: c1b2 scoring 146, ended after depth 7 at 30088 nodes
-attack on the king, 3+2 on Lichess: c1b2 scoring 146, ended after depth 8 at 41071 nodes
-attack on the king, 10+0 with 5 s left: e5g4 scoring 197, ended after depth 4 at 1246 nodes
-attack on the king, 3+0 on Lichess with 10 s left: e5g4 scoring 197, ended after depth 3 at 757 nodes
-attack on the king, 40 moves in 15 minutes: c1b2 scoring 146, ended after depth 7 at 30088 nodes
-tactics with heavy pieces, depth 5: g7h6 scoring -79, ended after depth 5 at 2996 nodes
-tactics with heavy pieces, nodes 30000: e5d3 scoring -81, ended inside depth 10 at 30000 nodes
-tactics with heavy pieces, movetime 150 ms: e5d3 scoring -89, ended after depth 8 at 18488 nodes
-tactics with heavy pieces, 8+0.08: g7h6 scoring -87, ended after depth 11 at 76270 nodes
-tactics with heavy pieces, 8+0.08 with 1 s left: g7h6 scoring -37, ended after depth 3 at 594 nodes
-tactics with heavy pieces, 40+0.4: e5d3 scoring -89, ended after depth 8 at 18488 nodes
-tactics with heavy pieces, 3+2 on Lichess: e5d3 scoring -106, ended after depth 10 at 51685 nodes
-tactics with heavy pieces, 10+0 with 5 s left: g7h6 scoring -79, ended after depth 5 at 2996 nodes
-tactics with heavy pieces, 3+0 on Lichess with 10 s left: g7h6 scoring -37, ended after depth 3 at 594 nodes
-tactics with heavy pieces, 40 moves in 15 minutes: e5d3 scoring -89, ended after depth 8 at 18488 nodes
+attack on the king, depth 5: e5g4 scoring 223, ended after depth 5 at 2815 nodes
+attack on the king, nodes 30000: c1b2 scoring 192, ended inside depth 8 at 30000 nodes
+attack on the king, movetime 150 ms: c1b2 scoring 192, ended after depth 7 at 24624 nodes
+attack on the king, 8+0.08: c1b2 scoring 142, ended after depth 9 at 69390 nodes
+attack on the king, 8+0.08 with 1 s left: e5g4 scoring 207, ended after depth 3 at 726 nodes
+attack on the king, 40+0.4: c1b2 scoring 192, ended after depth 7 at 24624 nodes
+attack on the king, 3+2 on Lichess: c1b2 scoring 166, ended after depth 8 at 38028 nodes
+attack on the king, 10+0 with 5 s left: e5g4 scoring 207, ended after depth 4 at 1331 nodes
+attack on the king, 3+0 on Lichess with 10 s left: e5g4 scoring 207, ended after depth 3 at 726 nodes
+attack on the king, 40 moves in 15 minutes: c1b2 scoring 192, ended after depth 7 at 24624 nodes
+tactics with heavy pieces, depth 5: g7h6 scoring -37, ended after depth 5 at 2213 nodes
+tactics with heavy pieces, nodes 30000: e5d3 scoring -42, ended inside depth 10 at 30000 nodes
+tactics with heavy pieces, movetime 150 ms: e5d3 scoring -42, ended after depth 8 at 18064 nodes
+tactics with heavy pieces, 8+0.08: g7h6 scoring -73, ended after depth 11 at 69369 nodes
+tactics with heavy pieces, 8+0.08 with 1 s left: g7h6 scoring -33, ended after depth 3 at 609 nodes
+tactics with heavy pieces, 40+0.4: e5d3 scoring -42, ended after depth 8 at 18064 nodes
+tactics with heavy pieces, 3+2 on Lichess: g7h6 scoring -68, ended after depth 10 at 37070 nodes
+tactics with heavy pieces, 10+0 with 5 s left: g7h6 scoring -37, ended after depth 5 at 2213 nodes
+tactics with heavy pieces, 3+0 on Lichess with 10 s left: g7h6 scoring -33, ended after depth 3 at 609 nodes
+tactics with heavy pieces, 40 moves in 15 minutes: e5d3 scoring -42, ended after depth 8 at 18064 nodes
 passed pawn, depth 5: c1e3 scoring 132, ended after depth 5 at 1003 nodes
 passed pawn, nodes 30000: c1e3 scoring 63, ended inside depth 11 at 30000 nodes
 passed pawn, movetime 150 ms: c1e3 scoring 63, ended after depth 10 at 24076 nodes

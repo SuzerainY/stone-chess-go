@@ -55,6 +55,7 @@ var hotFunctions = []string{
 	"board.(*Position).repetition",
 	"eval.(*mobilityView).reach",
 	"eval.queenAttacks",
+	"eval.aimAtKing",
 	"eval.(*kingAttack).tally",
 	"eval.(*kingAttack).dangerUnits",
 	"eval.(*kingAttack).danger",

@@ -66,20 +66,16 @@
 // king's square moved onto files b to g and ranks 2 to 7, so every zone has
 // nine squares. Each knight, bishop, rook and queen whose attack set,
 // before the mobility area is applied, touches the zone is an attacker,
-// worth 2, 2, 3 and 5 units, counted only when there are at least two. A
-// safe check is a square that would give check from where a knight, bishop
-// or rook stands, or a queen from either, that lies in the attacker's
-// mobility area and holds none of its pieces; each kind of piece that
-// attacks one adds once, a knight 2, a bishop 1, a rook 2 and a queen 3,
-// with or without two attackers. Defenders, pins and contact are not
-// counted. The units are rules; the side with no queen has none, and they
-// stop at 20. The table, one middlegame value for each count from 0 to 20,
-// scores the attacking side, which is the defender's danger seen from
-// White's view, and has no endgame half. Each side reads exactly one entry,
-// so a constant added to every entry cancels: Centre keeps the entry for 0
-// at 0, and it is pinned. The check kinds are kept as a bitmask, their units
-// read from a table by it, and the danger table has 32 entries indexed by
-// the count masked to five bits, so neither lookup needs a bounds check.
+// worth 2, 2, 3 and 5 units, counted only when there are at least two.
+// Checks, defenders, pins and pawns are not counted. A side with no queen
+// aims at no zone, so it has no units and skips the zone's lookup, and the
+// units stop at 20. The units are rules. The table, one middlegame value for
+// each count from 0 to 20, scores the attacking side, which is the
+// defender's danger seen from White's view, and has no endgame half. Each
+// side reads exactly one entry, so a constant added to every entry cancels:
+// Centre keeps the entry for 0 at 0, and it is pinned. The danger table has
+// 32 entries indexed by the count masked to five bits, so the lookup needs
+// no bounds check.
 //
 // Every value the evaluation adds is one entry of the weights table, indexed
 // by a named weight, by a half, piece type and square, or by a half, piece

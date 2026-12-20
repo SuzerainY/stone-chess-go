@@ -130,29 +130,28 @@ func (s *packedScore) addMobility(row *[mobilityRow]packedScore, count int) {
 
 func (m *mobilityTable) sum(p *board.Position, c chess.Color, k *kingAttack) packedScore {
 	v := viewMobility(p, c)
-	*k = aimAtKing(p, c, v.occupied, v.area)
-	k.queens = v.queens
+	*k = aimAtKing(p, c, v.queens)
 	var s packedScore
 	for b := v.knights; b != 0; {
 		a := chess.KnightAttacks(b.PopLSB())
 		s.addMobility(&m[chess.Knight], v.reach(a))
-		k.tally(chess.Knight, a, knightZoneUnits)
+		k.tally(a, knightZoneUnits)
 	}
 	for b := v.bishops; b != 0; {
 		a := chess.BishopAttacks(b.PopLSB(), v.bishopBlockers)
 		s.addMobility(&m[chess.Bishop], v.reach(a))
-		k.tally(chess.Bishop, a, bishopZoneUnits)
+		k.tally(a, bishopZoneUnits)
 	}
 	for b := v.rooks; b != 0; {
 		sq := b.PopLSB()
 		a := chess.RookAttacks(sq, v.rookBlockers(sq))
 		s.addMobility(&m[chess.Rook], v.reach(a))
-		k.tally(chess.Rook, a, rookZoneUnits)
+		k.tally(a, rookZoneUnits)
 	}
 	for b := v.queens; b != 0; {
 		a := queenAttacks(b.PopLSB(), v.occupied)
 		s.addMobility(&m[chess.Queen], v.reach(a))
-		k.tally(chess.Queen, a, queenZoneUnits)
+		k.tally(a, queenZoneUnits)
 	}
 	return s
 }
