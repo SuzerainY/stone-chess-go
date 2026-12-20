@@ -113,3 +113,19 @@ func TestTheTraceTalliesBothSidesDanger(t *testing.T) {
 		}
 	}
 }
+
+func TestZoneAttackersCountTheTermsAttackersAndNeedAQueen(t *testing.T) {
+	for _, tt := range []struct {
+		fen  string
+		want int
+	}{
+		{"5rk1/pp1bqppp/n1p1p3/3p2N1/3P4/2PQP2R/PPB2PPP/6K1 b - - 0 20", 4},
+		{"6k1/5ppp/8/8/8/3Q4/8/4K3 w - - 0 1", 1},
+		{"5rk1/pp1bqppp/n1p1p3/3p2N1/3P4/2P1P2R/PPB2PPP/6K1 b - - 0 20", 0},
+	} {
+		p := mustParse(t, tt.fen)
+		if got := ZoneAttackers(&p, chess.White); got != tt.want {
+			t.Errorf("%s: %d attackers, want %d", tt.fen, got, tt.want)
+		}
+	}
+}

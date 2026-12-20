@@ -82,3 +82,13 @@ func DangerEntries() int {
 func DangerWeight(units int) int {
 	return int(dangerWeight(units))
 }
+
+func KingZone(king chess.Square) chess.Bitboard {
+	return kingZones[king]
+}
+
+func ZoneAttackers(p *board.Position, c chess.Color) int {
+	var k kingAttack
+	mobilityValues.sum(p, c, &k)
+	return k.attackers
+}

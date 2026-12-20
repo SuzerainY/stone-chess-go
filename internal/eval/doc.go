@@ -75,7 +75,9 @@
 // side reads exactly one entry, so a constant added to every entry cancels:
 // Centre keeps the entry for 0 at 0, and it is pinned. The danger table has
 // 32 entries indexed by the count masked to five bits, so the lookup needs
-// no bounds check.
+// no bounds check. KingZone and ZoneAttackers give tools the zone and a
+// side's count of attackers, so a tool that picks positions by king safety
+// uses the term's own definition.
 //
 // Every value the evaluation adds is one entry of the weights table, indexed
 // by a named weight, by a half, piece type and square, or by a half, piece

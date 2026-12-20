@@ -33,4 +33,23 @@
 //
 // A Labelled position is written as one line: its FEN, a space, and the
 // game's result as 1-0, 0-1 or 1/2-1/2.
+//
+// FirstAttack finds in a Train game, never a HeldOut one, the start of an
+// attacking game: the first position from ply FirstStartPly to LastStartPly
+// that passes the rules above, has both queens on the board, and meets a
+// pool's rule. OppositeWings: each king on its own first two ranks, one on
+// files a to c and the other on files f to h. ThinShield: a king on those
+// files and ranks with at most one pawn of its own on its second or third
+// rank and its zone's files, while the other side has a queen and at least
+// two pieces attacking that zone, both as eval's king safety counts them. A
+// game that meets both rules gives its OppositeWings start. A Start is the
+// game's moves up to that position, and its score is the one the game's own
+// search gave that position before its move was played, so a start is never
+// scored by a mate. DrawStarts drops the starts scored beyond StartMaxScore
+// either way and those whose key an earlier start has, shuffles each pool by
+// chess.NumberedSplitMix of the seed and the pool, takes up to perPool from
+// each, filling one pool's shortfall from the other, and shuffles the starts
+// drawn. FormatStarts writes a head, naming the games run by its header's
+// SHA-256, the search that scored the starts, the seed and perPool, then one
+// start a line: its pool, game, plies and score, and its UCI moves.
 package positions

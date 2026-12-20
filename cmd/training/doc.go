@@ -34,6 +34,12 @@
 //
 // "training games-pgn [-first 0] [-count 20] <dir>" writes those games as PGN.
 //
+// "training attack-starts -out <new file> [-per-pool 7500] [-seed 1] <games
+// dir>" reads and checks every chunk of a games run and draws from them the
+// starts of attacking games, as internal/training/positions describes. It
+// refuses a file that exists, and a draw with no start, and writes how many
+// candidates each pool had and how many were drawn.
+//
 // "training positions -out <new dir> <games dir>" reads and checks every
 // chunk of a games run, from the first until one is missing, and draws the
 // tuner's positions from them as internal/training/positions describes. It
