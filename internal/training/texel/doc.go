@@ -29,6 +29,12 @@
 // table so its entry for no danger is 0, since each side reads one entry and
 // a constant on all of them cancels; the starting
 // weights are centred once the same way, so the pull never works against it.
+// Before centring, each step projects every mobility table, in each half,
+// and the danger table onto the nearest non-decreasing table, by
+// unweighted pool-adjacent-violators, so no fit scores more mobility or more
+// danger as worse; the placement tables are never projected. Centring
+// shifts a table by a constant, which keeps its order, so projecting first
+// leaves the pinned entries at 0, and rounding keeps the order too.
 // The positions are scored in blocks of blockSize by Fit.Workers goroutines,
 // and the blocks' sums are added in order, so the fit is the same for any
 // number of workers.
