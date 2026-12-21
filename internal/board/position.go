@@ -80,3 +80,7 @@ func (p *Position) PieceOn(sq chess.Square) chess.Piece {
 func (p *Position) Halfmove() int {
 	return int(p.halfmove)
 }
+
+func (p *Position) Castling() CastlingRights {
+	return p.castling
+}

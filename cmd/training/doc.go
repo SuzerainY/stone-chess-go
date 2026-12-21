@@ -68,5 +68,13 @@
 // integer arithmetic, and writes those weights to <file> as internal/eval's
 // weightvalues.go.
 //
+// "training shelter-residuals -k <k> -decide <positions file> [-inform
+// <positions file>]" runs the residual check internal/training/shelter
+// describes on each file of labelled positions, one "FEN result" a line. It
+// writes the engine's version, its bench count and the evaluation's
+// fingerprint, then for each file its SHA-256 and its table, and the stop
+// rule's verdict for the -decide file alone; the -inform file is reported
+// apart, for information only.
+//
 // -workers defaults to the number of logical CPUs.
 package main

@@ -11,6 +11,7 @@
 2 internal/training/positions none
 2 internal/training/selfplay tool
 2 internal/training/texel tool
+2 internal/training/shelter none
 2 cmd/searchstats none
 2 internal/searchstats none
 2 cmd/endgamestarts none
