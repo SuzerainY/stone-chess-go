@@ -11,13 +11,10 @@ import (
 const (
 	thinCountDrift = 20
 	mobilityDip    = 5
-	trapGap        = 25
 	farFromTypical = 2
 )
 
 var (
-	trappedCounts = [...]int{0, 1}
-	trappable     = [...]chess.PieceType{chess.Knight, chess.Bishop}
 	farMarks      = map[bool]string{false: "", true: " far"}
 	mobilitySpans = [chess.NumPieceTypes][numHalves]int{
 		chess.Knight: {100, 100}, chess.Bishop: {100, 100}, chess.Rook: {80, 120}, chess.Queen: {80, 120},
@@ -70,19 +67,6 @@ func tableRises(in *checkInput, h int, pt chess.PieceType) bool {
 		}
 	}
 	return true
-}
-
-func penalisesTrappedMinors(in *checkInput) (bool, error) {
-	ok := true
-	for _, pt := range trappable {
-		for h := range numHalves {
-			typical := mobility(in.fitted, h, pt, eval.MobilityReference(pt))
-			for _, count := range trappedCounts {
-				ok = ok && mobility(in.fitted, h, pt, count) <= typical-trapGap
-			}
-		}
-	}
-	return ok, nil
 }
 
 func boundsMobilitySpans(in *checkInput) (bool, error) {
