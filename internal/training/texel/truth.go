@@ -109,6 +109,8 @@ var (
 			"1kr4r/pp1qb1pp/3p1n2/2p1p3/4P3/3P4/PP1BQPPP/1KRN3R w - - 0 14",
 			"1kr4r/pp1qb1pp/5n2/2p1p3/3pP3/3P4/PP1BQPPP/1KRN3R w - - 0 14",
 		},
+	}
+	kingSafetyPairs = [...]truthPair{
 		{
 			"an attack on the castled king beats the same pieces placed quietly",
 			"5rk1/pp1bqppp/n1p1p3/3p2N1/3P4/2PQP2R/PPB2PPP/6K1 b - - 0 20",
@@ -155,8 +157,16 @@ var (
 )
 
 func passesTruthPairs(in *checkInput) (bool, error) {
-	for _, pair := range &truthPairs {
-		m, err := pair.margin(in.fitted)
+	return passesPairs(truthPairs[:], in.fitted)
+}
+
+func passesKingSafetyPairs(in *checkInput) (bool, error) {
+	return passesPairs(kingSafetyPairs[:], in.fitted)
+}
+
+func passesPairs(pairs []truthPair, w *eval.Weights) (bool, error) {
+	for i := range pairs {
+		m, err := pairs[i].margin(w)
 		if err != nil || m <= 0 {
 			return false, err
 		}

@@ -24,6 +24,11 @@ const (
 	slopeTolerance = 1e-9
 )
 
+var (
+	everyWeight = Whole()
+	everything  = everyWeight.moving()
+)
+
 func randomParams(source *chess.SplitMix, limit int) Params {
 	var p Params
 	for k := range p {
@@ -79,7 +84,7 @@ func TestAFitRecoversTheWeightsBehindSoftLabels(t *testing.T) {
 	truth := ordered(&raw)
 	start := plusNoise(&truth, 1)
 	f := testFit()
-	got := f.Run(syntheticSet(1, &truth), &start, 0)
+	got := f.Run(syntheticSet(1, &truth), &start, &everything, 0)
 	for k := range got {
 		if math.Abs(got[k]-truth[k]) > recovered {
 			t.Errorf("weight %d fitted to %.2f, truth %v, start %v", k, got[k], truth[k], start[k])
@@ -93,7 +98,7 @@ func TestAStrongPullKeepsTheStartingWeights(t *testing.T) {
 	noisy := plusNoise(&truth, 2)
 	start := ordered(&noisy)
 	f := testFit()
-	got := f.Run(syntheticSet(2, &truth), &start, strongPull)
+	got := f.Run(syntheticSet(2, &truth), &start, &everything, strongPull)
 	anchor := centred(&start)
 	for k := range got {
 		if math.Abs(got[k]-anchor[k]) > recovered {
@@ -108,7 +113,7 @@ func TestAFitNeverMovesAPinnedWeight(t *testing.T) {
 	raw := plusNoise(&truth, 4)
 	start := centred(&raw)
 	f := testFit()
-	got := f.Run(syntheticSet(4, &truth), &start, 0)
+	got := f.Run(syntheticSet(4, &truth), &start, &everything, 0)
 	for k := range got {
 		if eval.Pinned(k) && got[k] != 0 {
 			t.Errorf("pinned weight %s fitted to %v", eval.WeightIdentifier(k), got[k])

@@ -57,7 +57,7 @@ func shiftPlacement(w *eval.Weights, h int, pt chess.PieceType, sq chess.Square,
 
 func TestTheCommittedWeightsPassEveryCheck(t *testing.T) {
 	w := eval.CurrentWeights()
-	if failed, err := Failures(&w, &w, &Occupancy{}); err != nil || len(failed) != 0 {
+	if failed, err := Failures(&w, &w, &Occupancy{}, everyWeight); err != nil || len(failed) != 0 {
 		t.Fatalf("the committed weights fail %v, %v", failed, err)
 	}
 }
@@ -125,7 +125,7 @@ func TestEachCheckCatchesItsOwnFault(t *testing.T) {
 			start := eval.CurrentWeights()
 			fitted := start
 			tt.fault(t, &fitted)
-			if got, err := Failures(&fitted, &start, tt.seen); err != nil || !slices.Equal(got, tt.want) {
+			if got, err := Failures(&fitted, &start, tt.seen, everyWeight); err != nil || !slices.Equal(got, tt.want) {
 				t.Fatalf("fails %v, %v, want %v", got, err, tt.want)
 			}
 		})
@@ -136,7 +136,7 @@ func TestASmallDipAtARarelySeenCountPasses(t *testing.T) {
 	start := eval.CurrentWeights()
 	fitted := start
 	setMobility(&fitted, endgame, chess.Queen, 27, mobility(&fitted, endgame, chess.Queen, 26)-mobilityDip)
-	if got, err := Failures(&fitted, &start, &Occupancy{}); err != nil || len(got) != 0 {
+	if got, err := Failures(&fitted, &start, &Occupancy{}, everyWeight); err != nil || len(got) != 0 {
 		t.Fatalf("a dip of %d at a thin count fails %v, %v", mobilityDip, got, err)
 	}
 }
@@ -145,7 +145,7 @@ func TestASmallDipAtARarelySeenDangerCountPasses(t *testing.T) {
 	start := eval.CurrentWeights()
 	fitted := start
 	setDanger(&fitted, 1, danger(&fitted, 0)-dangerDip)
-	if got, err := Failures(&fitted, &start, &Occupancy{}); err != nil || len(got) != 0 {
+	if got, err := Failures(&fitted, &start, &Occupancy{}, everyWeight); err != nil || len(got) != 0 {
 		t.Fatalf("a dip of %d at a thin danger count fails %v, %v", dangerDip, got, err)
 	}
 }
@@ -233,7 +233,7 @@ func TestAKingTableMovedAsAWholeStaysNearItsStart(t *testing.T) {
 	for sq := range chess.NoSquare {
 		shiftPlacement(&fitted, middlegame, chess.King, sq, bigShift)
 	}
-	if got, err := Failures(&fitted, &start, &Occupancy{}); err != nil || len(got) != 0 {
+	if got, err := Failures(&fitted, &start, &Occupancy{}, everyWeight); err != nil || len(got) != 0 {
 		t.Fatalf("a king table shifted by a constant fails %v, %v", got, err)
 	}
 }

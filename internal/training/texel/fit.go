@@ -60,7 +60,7 @@ func Rounded(p *Params) eval.Weights {
 	return w
 }
 
-func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
+func (f *Fit) Run(train *Set, start, moving *Params, pull float64) Params {
 	anchor := *start
 	centre(&anchor)
 	p := anchor
@@ -68,7 +68,7 @@ func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
 	for epoch := range f.Epochs {
 		g := train.sums(f.K, &p, f.Workers).gradient
 		for k := range g {
-			g[k] = (g[k] + pullSlope*pull*(p[k]-anchor[k])) * free[k]
+			g[k] = (g[k] + pullSlope*pull*(p[k]-anchor[k])) * moving[k]
 		}
 		a.step(&p, &g, f.Rate*(1-float64(epoch)/float64(f.Epochs)))
 		project(&p)
@@ -81,10 +81,11 @@ func centre(p *Params) {
 	eval.Centre((*[eval.NumTuned]float64)(p))
 }
 
-func (f *Fit) Results(train, heldOut *Set, start *Params) []Result {
+func (f *Fit) Results(train, heldOut *Set, start *Params, s Scope) []Result {
+	moving := s.moving()
 	results := make([]Result, len(pulls))
 	for i, pull := range pulls {
-		p := f.Run(train, start, pull)
+		p := f.Run(train, start, &moving, pull)
 		results[i] = f.result(train, heldOut, &p, pull)
 	}
 	return results

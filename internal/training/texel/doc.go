@@ -79,16 +79,33 @@
 // dangerDip, and only where either count is that thinly seen, so more danger
 // never scores as safer; and the greatest danger is at most dangerCeiling.
 // Set.Occupancy counts each side's danger units too, and DescribeDanger
-// reports them. The truth pairs include two attacks on a castled king, one
-// on each wing, against the same pieces placed quietly, and four pawn
-// shelters in front of a castled king, two on each wing: an intact g- or
-// b-pawn against one two ranks up, and exf3 or dxc3 against gxf3 or bxc3. The
-// shelters were written before the pawn-shelter term's first fit, and the
-// reference engine prefers each better side by at least 30 cp. For information only,
-// never as a check, texel-fit reports for every pull the margins of the
-// pairs in informationPairs, and, through DangerReviews, each count from
+// reports them. Its own truth pairs, kingSafetyPairs, are two attacks on a
+// castled king, one on each wing, against the same pieces placed quietly,
+// checked as king-safety truth. The base's truth pairs include four pawn
+// shelters in front of a castled king, two on each wing: an intact g- or b-pawn
+// against one two ranks up, and exf3 or dxc3 against gxf3 or bxc3. The shelters
+// were written before the pawn-shelter term's first fit, and the reference
+// engine prefers each better side by at least 30 cp. For information only,
+// never as a check, texel-fit reports for every pull the margins of the pairs
+// in informationPairs, and, through DangerReviews, each count from
 // firstReviewed to lastReviewed that the fit cut below half its start, which
 // the grandmaster consultant reviews before an STC.
+//
+// A Term is a group of weights a fit can add to the rest, the base, with
+// the checks that belong to it; Danger is the danger table, with its three
+// table checks and its truth pairs. A Scope says which weights a fit moves
+// and which checks judge it. Whole moves every weight and runs every check.
+// WithoutTerm, the first of a new term's two stages, starts with the term's
+// weights at 0 and freezes them there, and runs every check but the term's
+// own, since a term at 0 cannot pass them; the base's own checks, its truth
+// pairs among them, still run. TermAlone, the second, starts from the first
+// stage's chosen weights with the term's put back at their committed values,
+// which for a term not yet fitted are its declared start, moves only the
+// term's weights, and runs every check. Each stage
+// chooses its pull by the rule above, so the pull toward the start, the
+// pull that bounds the base's drift, no longer bounds the new term too, and
+// the term's gain is the base stage's chosen held-out loss less the new
+// stage's.
 //
 // A weight eval.Pinned names, a mobility table's entry at its reference
 // count or the danger table's entry for no danger, has its gradient masked
