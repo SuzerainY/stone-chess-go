@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 const lateRookMate = "8/8/8/8/8/8/R3K3/7k w - - %d 80"
@@ -137,13 +139,34 @@ func TestPerpetualCheckScoresADrawAtEveryDepthWithOneTable(t *testing.T) {
 	}
 }
 
+func pawnValueEG(t *testing.T) int {
+	t.Helper()
+	w := eval.CurrentWeights()
+	for k := range eval.NumNamed {
+		if eval.WeightIdentifier(k) == "pawnValueEG" {
+			return w[k]
+		}
+	}
+	t.Fatal("no weight is named pawnValueEG")
+	return 0
+}
+
 func TestFine70IsWonWithinItsNodeBudget(t *testing.T) {
-	const budget, winning = 2_500_000, 250
-	s := NewSearcher(ignoreInfo, time.Now, DefaultHashMB)
+	const budget, stableDepths, winningMove = 2_500_000, 3, "a1b1"
+	var reports []depthReport
+	s := NewSearcher(func(info Info) {
+		reports = append(reports, depthReport{info.Score, info.PV[0].String()})
+	}, time.Now, DefaultHashMB)
 	p := positionAfter(t, "8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1", "")
-	if got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: budget}); got.Best.String() != "a1b1" || got.Score < winning {
-		t.Fatalf("best %v scoring %d at depth %d, want a1b1 scoring at least %d within %d nodes",
-			got.Best, got.Score, got.Depth, winning, budget)
+	winning := eval.Evaluate(&p) + pawnValueEG(t)
+	got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: budget})
+	last := reports[max(len(reports)-stableDepths, 0):]
+	stable := len(last) == stableDepths && !slices.ContainsFunc(last, func(r depthReport) bool {
+		return r.best != winningMove
+	})
+	if !stable || got.Score < winning {
+		t.Fatalf("depths %d to %d give %v, want %s at each of the last %d, scoring at least %d within %d nodes",
+			got.Depth-len(last)+1, got.Depth, last, winningMove, stableDepths, winning, budget)
 	}
 }
 
