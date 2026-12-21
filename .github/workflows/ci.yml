@@ -1,4 +1,4 @@
-# Lint, test and build, with a docs lane that skips them for documentation-only changes (CONTRIBUTING.md, section 9).
+# Lint, test and build in parallel jobs, racing every package on main and nightly, with a docs lane that skips them for documentation-only changes (CONTRIBUTING.md, section 9).
 
 name: ci
 
@@ -31,7 +31,7 @@ jobs:
           BEFORE: ${{ github.event.before }}
         run: echo "lane=$(sh scripts/ci/lane.sh "$EVENT" "$BEFORE")" >> "$GITHUB_OUTPUT"
 
-  checks:
+  lint:
     needs: changes
     if: needs.changes.outputs.lane == 'full'
     runs-on: ubuntu-latest
@@ -45,14 +45,25 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: tools/go.sum
 
-      - name: Lint
+      - name: Lint, for the native and the js/wasm build
         run: make lint
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.lane == 'full'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: tools/go.sum
 
       - name: Vet, for darwin/arm64 and js/wasm too, and build for darwin/arm64
         run: make vet
-
-      - name: Test
-        run: make test
 
       - name: Deep perft
         run: make perft-deep
@@ -66,8 +77,80 @@ jobs:
       - name: Run the js/wasm tests under Node
         run: make wasm-test
 
+  test:
+    needs: changes
+    if: needs.changes.outputs.lane == 'full'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: tools/go.sum
+
+      - name: Test, without the race detector
+        run: make test-plain
+
+  scripts:
+    needs: changes
+    if: needs.changes.outputs.lane == 'full'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: tools/go.sum
+
+      - name: Test the shell scripts
+        run: make test-scripts
+
+  race-pr:
+    needs: changes
+    if: needs.changes.outputs.lane == 'full' && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: tools/go.sum
+
+      - name: Test the concurrent code with the race detector
+        run: make test-race-pr
+
+  race:
+    needs: changes
+    if: needs.changes.outputs.lane == 'full' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: tools/go.sum
+
+      - name: Test shard ${{ matrix.shard }} with the race detector
+        run: make test-race-shard SHARD=${{ matrix.shard }}
+
   ci:
-    needs: [changes, checks]
+    needs: [changes, lint, build, test, scripts, race-pr, race]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -78,5 +161,6 @@ jobs:
       - name: Check every job's result
         env:
           LANE: ${{ needs.changes.outputs.lane }}
+          EVENT: ${{ github.event_name }}
           NEEDS: ${{ toJSON(needs) }}
-        run: printf '%s' "$NEEDS" | jq -r 'to_entries[] | "\(.key)=\(.value.result)"' | sh scripts/ci/verdict.sh "$LANE"
+        run: printf '%s' "$NEEDS" | jq -r 'to_entries[] | "\(.key)=\(.value.result)"' | sh scripts/ci/verdict.sh "$LANE" "$EVENT"

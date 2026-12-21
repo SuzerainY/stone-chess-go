@@ -7,13 +7,17 @@ LINT    := go tool -modfile=tools/go.mod golangci-lint
 LINTBIN := go tool -modfile=tools/go.mod -n golangci-lint
 WASM    := GOOS=js GOARCH=wasm
 BUILD   := go build -trimpath
+RACE    := scripts/ci/race.txt
 
-.PHONY: build check lint vet fmt test perft-deep perft-baseline bench wasm-bench wasm-test pgo release clean
+.PHONY: build check check-pr lint vet fmt test test-plain test-race test-race-pr test-race-shard test-scripts \
+	perft-deep perft-baseline bench wasm-bench wasm-test pgo release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
 
 check: lint vet test perft-deep wasm-bench wasm-test
+
+check-pr: lint vet test-plain test-race-pr test-scripts perft-deep wasm-bench wasm-test
 
 lint:
 	$(LINT) run ./...
@@ -28,8 +32,24 @@ vet:
 fmt:
 	$(LINT) fmt ./...
 
-test:
+test: test-race test-scripts
+
+test-plain:
+	go test ./...
+
+test-race:
 	go test -race ./...
+
+test-race-pr:
+	go test -race $$(awk '!/^#/ && $$3 == "all" { print "./" $$2 }' $(RACE))
+	awk '!/^#/ && $$3 ~ /^\^/ { print "./" $$2, $$3 }' $(RACE) | \
+		while read -r pkg run; do go test -race -run "$$run" "$$pkg" || exit 1; done
+
+test-race-shard:
+	test -n "$(SHARD)"
+	go test -race $$(awk -v shard="$(SHARD)" '!/^#/ && $$1 == shard { print "./" $$2 }' $(RACE))
+
+test-scripts:
 	sh scripts/ci/base_test.sh
 	sh scripts/ci/check-bench_test.sh
 	sh scripts/ci/changed-files_test.sh

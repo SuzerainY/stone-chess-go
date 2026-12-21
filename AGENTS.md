@@ -16,7 +16,8 @@ Stone is a UCI chess engine in Go, aiming for the top 100 of the CCRL Blitz and 
 | Check the browser build's bench count against the native one, under Node | `make wasm-bench` |
 | Run the browser build's tests under Node | `make wasm-test` |
 | Refresh the PGO profile (release gate) | `make pgo` |
-| Everything CI runs (Linux, macOS) | `make check` |
+| What CI runs on a pull request (Linux, macOS) | `make check-pr` |
+| Everything CI runs on `main` and nightly, with every package under the race detector (Linux, macOS) | `make check` |
 
 A change is finished when tests, vet and lint pass with zero findings. CI runs the same commands.
 
