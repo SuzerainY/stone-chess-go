@@ -48,8 +48,12 @@
 // ErrExited or ErrProtocol. ErrExited carries the exit status and the last
 // 4 KiB the engine wrote to stderr. Close sends "quit", waits for the
 // process to exit until its context ends, then kills it; calling it again
-// does nothing. An Engine is used by one goroutine at a time. One more
-// goroutine per Engine reads the engine's output; it ends when the process
-// does, which every path to closed waits for. Only a process that is still
-// running 5 s after its kill outlives it, and that is reported as an error.
+// does nothing. Close never closes the engine's input pipe: os/exec's Wait
+// closes it once the process exits, which can happen the moment the engine
+// reads "quit", so a close of our own would race with Wait's and fail on a
+// pipe already closed. An engine that ignores "quit" is killed either way.
+// An Engine is used by one goroutine at a time. One more goroutine per
+// Engine reads the engine's output; it ends when the process does, which
+// every path to closed waits for. Only a process that is still running 5 s
+// after its kill outlives it, and that is reported as an error.
 package uciclient
