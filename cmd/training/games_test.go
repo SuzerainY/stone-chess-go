@@ -100,10 +100,7 @@ func interrupt(t *testing.T, chunk string) {
 }
 
 func TestTheSummaryAndThePGNReadTheGamesPlayed(t *testing.T) {
-	dir := t.TempDir()
-	if err := runGames(t, "-out", dir); err != nil {
-		t.Fatal(err)
-	}
+	dir := playedGames(t)
 	var summary strings.Builder
 	if err := run([]string{"games-summary", dir}, &summary, io.Discard); err != nil {
 		t.Fatal(err)

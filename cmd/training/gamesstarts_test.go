@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -19,36 +20,41 @@ const longStart = "g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8 g1f3 g8f6"
 
 var testStartLines = []string{"e2e4 e7e5 g1f3 b8c6", "d2d4 d7d5 c2c4"}
 
-func writeStarts(t *testing.T, count int, lines ...string) string {
-	t.Helper()
+func startsText(count int, lines ...string) (string, error) {
 	starts := make([]positions.Start, count)
 	for i := range starts {
 		line := lines[i%len(lines)]
 		s, err := positions.ParseStart(fmt.Sprintf("O %d %d 0 %s", i, len(strings.Fields(line)), line))
 		if err != nil {
-			t.Fatal(err)
+			return "", err
 		}
 		starts[i] = s
 	}
-	path := filepath.Join(t.TempDir(), "starts.txt")
 	head := positions.StartsHead{Games: "test", Nodes: 1, Seed: 1, PerPool: count}
-	if err := os.WriteFile(path, []byte(positions.FormatStarts(&head, starts)), fileMode); err != nil {
+	return positions.FormatStarts(&head, starts), nil
+}
+
+func writeStarts(t *testing.T, count int, lines ...string) string {
+	t.Helper()
+	text, err := startsText(count, lines...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "starts.txt")
+	if err := os.WriteFile(path, []byte(text), fileMode); err != nil {
 		t.Fatal(err)
 	}
 	return path
 }
 
 func TestAStartsRunNamesItsStartsAndPlaysHalfItsGamesFromThem(t *testing.T) {
-	starts := writeStarts(t, halfAChunk, testStartLines...)
-	dir := t.TempDir()
-	if err := runGames(t, "-out", dir, "-starts", starts); err != nil {
-		t.Fatal(err)
-	}
+	played := playedStartsRun(t)
+	dir := copyOfRun(t, played.games)
 	header, err := readHeader(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := selfplay.StartSet{SHA256: sha256Text([]byte(readText(t, starts))), Count: halfAChunk}
+	want := selfplay.StartSet{SHA256: sha256Text([]byte(readText(t, played.starts))), Count: halfAChunk}
 	if header.Recipe.Starts != want {
 		t.Errorf("header names starts %+v, want %+v", header.Recipe.Starts, want)
 	}
@@ -61,7 +67,7 @@ func TestAStartsRunNamesItsStartsAndPlaysHalfItsGamesFromThem(t *testing.T) {
 			t.Fatalf("game %d: %d starts, %d unsearched plies, moves %v", g.Number, g.Starts, g.Prefix(), uciMoves(g))
 		}
 	}
-	if err := runGames(t, "-out", dir); !errors.Is(err, errOtherRun) {
+	if err := run(startsRunArgs(dir), io.Discard, io.Discard); !errors.Is(err, errOtherRun) {
 		t.Errorf("the same run without its starts: %v, want %v", err, errOtherRun)
 	}
 }

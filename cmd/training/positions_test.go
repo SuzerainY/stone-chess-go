@@ -12,16 +12,6 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
 )
 
-func playedGames(t *testing.T) string {
-	t.Helper()
-	dir := t.TempDir()
-	args := []string{"games", "-out", dir, "-games", "1000", "-nodes", "20", "-ply-cap", "200", "-workers", "4"}
-	if err := run(args, io.Discard, io.Discard); err != nil {
-		t.Fatal(err)
-	}
-	return dir
-}
-
 func samplePositionsOf(games, out string) error {
 	return run([]string{"positions", "-out", out, games}, io.Discard, io.Discard)
 }
@@ -63,7 +53,7 @@ func TestPositionsGoOnlyIntoANewDirectory(t *testing.T) {
 }
 
 func TestPositionsNeedGames(t *testing.T) {
-	games := playedGames(t)
+	games := copyOfRun(t, playedGames(t))
 	if err := os.Remove(chunkPath(games, 0)); err != nil {
 		t.Fatal(err)
 	}
@@ -82,16 +72,7 @@ func TestPositionsWantANewDirectoryAndAGamesDirectory(t *testing.T) {
 }
 
 func TestPositionsOverASecondRunKeepTheFirstRunsAndAddItsOwn(t *testing.T) {
-	first := playedGames(t)
-	second := t.TempDir()
-	starts := writeStarts(t, 500, testStartLines...)
-	args := []string{
-		"games", "-out", second, "-games", "1000", "-nodes", "20", "-ply-cap", "200", "-workers", "4",
-		"-seed", "2", "-starts", starts,
-	}
-	if err := run(args, io.Discard, io.Discard); err != nil {
-		t.Fatal(err)
-	}
+	first, second := playedGames(t), playedStartsRun(t).games
 	alone, both := filepath.Join(t.TempDir(), "alone"), filepath.Join(t.TempDir(), "both")
 	if err := samplePositionsOf(first, alone); err != nil {
 		t.Fatal(err)
