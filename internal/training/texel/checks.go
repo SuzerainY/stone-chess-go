@@ -45,7 +45,6 @@ var (
 		{"rook seventh", capsTheRookOnTheSeventh},
 		{"thin counts", keepsThinCounts},
 		{"mobility rises", risesWithMobility},
-		{"trapped minors", penalisesTrappedMinors},
 		{"mobility spans", boundsMobilitySpans},
 		{"thin danger", keepsThinBuckets},
 		{"danger rises", risesWithDanger},

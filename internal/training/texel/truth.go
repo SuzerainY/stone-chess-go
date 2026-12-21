@@ -100,6 +100,16 @@ var (
 			"1k5r/pb4pp/1p1p4/4p3/4P3/N7/PPP3PP/1K3R2 w - - 0 25",
 		},
 		{
+			"a knight on e1 that ...e6 leaves free beats one that ...e4 cages",
+			"r4rk1/pp1bq1pp/2n1p3/3p1p2/3P4/4P3/PPPQB1PP/R3NRK1 w - - 0 14",
+			"r4rk1/pp1bq1pp/2n5/3p1p2/3Pp3/4P3/PPPQB1PP/R3NRK1 w - - 0 14",
+		},
+		{
+			"a knight on d1 that ...d6 leaves free beats one that ...d4 cages",
+			"1kr4r/pp1qb1pp/3p1n2/2p1p3/4P3/3P4/PP1BQPPP/1KRN3R w - - 0 14",
+			"1kr4r/pp1qb1pp/5n2/2p1p3/3pP3/3P4/PP1BQPPP/1KRN3R w - - 0 14",
+		},
+		{
 			"an attack on the castled king beats the same pieces placed quietly",
 			"5rk1/pp1bqppp/n1p1p3/3p2N1/3P4/2PQP2R/PPB2PPP/6K1 b - - 0 20",
 			"5rk1/pp1bqppp/n1p1p3/3p4/3P4/1QP1P3/PP1NBPPP/2R3K1 b - - 0 20",
