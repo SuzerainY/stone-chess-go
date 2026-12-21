@@ -23,15 +23,20 @@ const (
 var (
 	errTexelKUsage   = errors.New("usage: training texel-k <positions dir>")
 	errTexelFitUsage = errors.New(
-		"usage: training texel-fit -k <k> -out <file> [-epochs n] [-rate r] [-workers n] <positions dir>")
+		"usage: training texel-fit -k <k> -out <file> [-new term] [-epochs n] [-rate r] [-workers n] <positions dir>")
 	errFitSettings  = errors.New("want a positive k, epochs and rate")
 	errNoPullPasses = errors.New("no pull's weights pass the checks")
 )
 
 type fitRequest struct {
-	dir string
-	out string
-	fit texel.Fit
+	dir  string
+	out  string
+	term texel.Term
+	fit  texel.Fit
+}
+
+type fitSets struct {
+	train, heldOut *texel.Set
 }
 
 func fitK(args []string, stdout, _ io.Writer) error {
@@ -54,11 +59,7 @@ func fitWeights(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	train, err := readPositions(r.dir, positions.Train)
-	if err != nil {
-		return err
-	}
-	heldOut, err := readPositions(r.dir, positions.HeldOut)
+	sets, err := readSets(r.dir)
 	if err != nil {
 		return err
 	}
@@ -66,37 +67,71 @@ func fitWeights(args []string, stdout, stderr io.Writer) error {
 	start := texel.ParamsOf(&current)
 	var report strings.Builder
 	fmt.Fprintf(&report, "start train %.6f held-out %.6f\n",
-		train.Loss(r.fit.K, &start, r.fit.Workers), heldOut.Loss(r.fit.K, &start, r.fit.Workers))
-	report.WriteString(texel.DescribeMobility(train.Occupancy()) + texel.DescribeDanger(train.Occupancy()))
-	results := r.fit.Results(train, heldOut, &start)
+		sets.train.Loss(r.fit.K, &start, r.fit.Workers), sets.heldOut.Loss(r.fit.K, &start, r.fit.Workers))
+	report.WriteString(texel.DescribeMobility(sets.train.Occupancy()) + texel.DescribeDanger(sets.train.Occupancy()))
+	best, err := r.choose(sets, &current, &report)
+	if err == nil {
+		err = writeWeights(r.out, &best.Weights)
+	}
+	_, werr := io.WriteString(stdout, report.String())
+	return errors.Join(err, werr)
+}
+
+func readSets(dir string) (*fitSets, error) {
+	train, err := readPositions(dir, positions.Train)
+	if err != nil {
+		return nil, err
+	}
+	heldOut, err := readPositions(dir, positions.HeldOut)
+	return &fitSets{train: train, heldOut: heldOut}, err
+}
+
+func (r *fitRequest) choose(sets *fitSets, current *eval.Weights, report *strings.Builder) (texel.Result, error) {
+	if r.term == texel.NoTerm {
+		return r.stage(sets, texel.Whole(), current, report)
+	}
+	without := texel.WithTerm(current, &eval.Weights{}, r.term)
+	base, err := r.stage(sets, texel.WithoutTerm(r.term), &without, report)
+	if err != nil {
+		return texel.Result{}, err
+	}
+	added := texel.WithTerm(&base.Weights, current, r.term)
+	best, err := r.stage(sets, texel.TermAlone(r.term), &added, report)
+	if err == nil {
+		fmt.Fprintf(report, "gain %.6f\n", base.Exact-best.Exact)
+	}
+	return best, err
+}
+
+func (r *fitRequest) stage(
+	sets *fitSets, s texel.Scope, start *eval.Weights, report *strings.Builder,
+) (texel.Result, error) {
+	fmt.Fprintf(report, "fit %v\n", s)
+	p := texel.ParamsOf(start)
+	results := r.fit.Results(sets.train, sets.heldOut, &p, s)
 	for i := range results {
-		if err := judge(&r, &results[i], &current, train.Occupancy()); err != nil {
-			return err
+		if err := r.judge(&results[i], start, sets.train.Occupancy(), s); err != nil {
+			return texel.Result{}, err
 		}
-		if err := reportResult(&report, &results[i], &current); err != nil {
-			return err
+		if err := reportResult(report, &results[i], start); err != nil {
+			return texel.Result{}, err
 		}
 	}
 	best, found := texel.Best(results)
 	if !found {
-		_, err := io.WriteString(stdout, report.String())
-		return errors.Join(errNoPullPasses, err)
+		return texel.Result{}, errNoPullPasses
 	}
-	fmt.Fprintf(&report, "chose pull %g\nheld-out exact %.6f\n", best.Pull, best.Exact)
-	if err := writeWeights(r.out, &best.Weights); err != nil {
-		return err
-	}
-	_, err = io.WriteString(stdout, report.String())
-	return err
+	fmt.Fprintf(report, "chose pull %g\nheld-out exact %.6f\n", best.Pull, best.Exact)
+	return best, nil
 }
 
-func judge(r *fitRequest, fitted *texel.Result, start *eval.Weights, seen *texel.Occupancy) error {
+func (r *fitRequest) judge(fitted *texel.Result, start *eval.Weights, seen *texel.Occupancy, s texel.Scope) error {
 	exact, err := exactHeldOutLoss(r.dir, &fitted.Weights, r.fit.K)
 	if err != nil {
 		return err
 	}
 	fitted.Exact = exact
-	fitted.Failures, err = texel.Failures(&fitted.Weights, start, seen)
+	fitted.Failures, err = texel.Failures(&fitted.Weights, start, seen, s)
 	return err
 }
 
@@ -118,6 +153,7 @@ func parseFitRequest(args []string, stderr io.Writer) (fitRequest, error) {
 	flags.SetOutput(stderr)
 	flags.Float64Var(&r.fit.K, "k", 0, "the fixed scale from training texel-k")
 	flags.StringVar(&r.out, "out", "", "file for the fitted weights, as Go")
+	newTerm := flags.String("new", "", "a term to fit in two stages: the base without it, then it alone")
 	flags.IntVar(&r.fit.Epochs, "epochs", defaultEpochs, "steps of each fit")
 	flags.Float64Var(&r.fit.Rate, "rate", defaultRate, "first step size, in centipawns")
 	flags.IntVar(&r.fit.Workers, "workers", runtime.NumCPU(), "positions scored at a time")
@@ -128,10 +164,22 @@ func parseFitRequest(args []string, stderr io.Writer) (fitRequest, error) {
 		return fitRequest{}, errTexelFitUsage
 	}
 	r.dir = flags.Arg(0)
+	if err := r.parseTerm(*newTerm); err != nil {
+		return fitRequest{}, err
+	}
 	if r.fit.K <= 0 || r.fit.Epochs < 1 || r.fit.Rate <= 0 {
 		return fitRequest{}, errFitSettings
 	}
 	return r, validateWorkers(r.fit.Workers)
+}
+
+func (r *fitRequest) parseTerm(name string) error {
+	if name == "" {
+		return nil
+	}
+	var err error
+	r.term, err = texel.ParseTerm(name)
+	return err
 }
 
 func readPositions(dir string, set positions.Set) (*texel.Set, error) {

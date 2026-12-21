@@ -67,6 +67,26 @@ func TestTexelFitWritesWeightsThatGoBackToGo(t *testing.T) {
 	}
 }
 
+func TestTexelFitAddsANewTermInTwoStages(t *testing.T) {
+	dir := positionsDirectory(t)
+	weights := filepath.Join(t.TempDir(), "weightvalues.go")
+	var out bytes.Buffer
+	args := []string{"texel-fit", "-k", "0.007", "-out", weights, "-new", "danger", "-epochs", "3", "-workers", "2"}
+	args = append(args, dir)
+	if err := run(args, &out, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	report := out.String()
+	base := strings.Index(report, "fit the base, without danger\n")
+	alone := strings.Index(report, "fit danger alone\n")
+	if base < 0 || alone < base || strings.Count(report, "chose pull ") != 2 || !strings.Contains(report, "\ngain ") {
+		t.Errorf("texel-fit -new danger wrote %q", report)
+	}
+	if _, err := os.Stat(weights); err != nil {
+		t.Error(err)
+	}
+}
+
 func TestBadTexelRequestsAreRefused(t *testing.T) {
 	dir := positionsDirectory(t)
 	tests := []struct {
@@ -81,6 +101,7 @@ func TestBadTexelRequestsAreRefused(t *testing.T) {
 		{"texel-fit -k 0.007 -epochs 0 -out w.go " + dir, errFitSettings},
 		{"texel-fit -k 0.007 -rate 0 -out w.go " + dir, errFitSettings},
 		{"texel-fit -k 0.007 -workers 0 -out w.go " + dir, errWorkers},
+		{"texel-fit -k 0.007 -new shelter -out w.go " + dir, texel.ErrUnknownTerm},
 	}
 	for _, tt := range tests {
 		if err := run(strings.Fields(tt.args), io.Discard, io.Discard); !errors.Is(err, tt.want) {

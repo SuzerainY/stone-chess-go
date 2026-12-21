@@ -34,21 +34,23 @@ type checkInput struct {
 type check struct {
 	name   string
 	passes func(in *checkInput) (bool, error)
+	term   Term
 }
 
 var (
 	checks = [...]check{
-		{"chess truth", passesTruthPairs},
-		{"thin squares", keepsThinSquares},
-		{"material", hasMaterialInRange},
-		{"knight centre", prefersTheCentreForKnights},
-		{"rook seventh", capsTheRookOnTheSeventh},
-		{"thin counts", keepsThinCounts},
-		{"mobility rises", risesWithMobility},
-		{"mobility spans", boundsMobilitySpans},
-		{"thin danger", keepsThinBuckets},
-		{"danger rises", risesWithDanger},
-		{"danger ceiling", capsTheGreatestDanger},
+		{"chess truth", passesTruthPairs, NoTerm},
+		{"king-safety truth", passesKingSafetyPairs, Danger},
+		{"thin squares", keepsThinSquares, NoTerm},
+		{"material", hasMaterialInRange, NoTerm},
+		{"knight centre", prefersTheCentreForKnights, NoTerm},
+		{"rook seventh", capsTheRookOnTheSeventh, NoTerm},
+		{"thin counts", keepsThinCounts, NoTerm},
+		{"mobility rises", risesWithMobility, NoTerm},
+		{"mobility spans", boundsMobilitySpans, NoTerm},
+		{"thin danger", keepsThinBuckets, Danger},
+		{"danger rises", risesWithDanger, Danger},
+		{"danger ceiling", capsTheGreatestDanger, Danger},
 	}
 	shapeOnly     = [chess.NumPieceTypes]bool{chess.King: true}
 	knightCentre  = [...]chess.Square{chess.D4, chess.E4, chess.D5, chess.E5}
@@ -56,10 +58,14 @@ var (
 	edgeOfTheRing = chess.Rank1.Bitboard() | chess.Rank8.Bitboard() | chess.FileA.Bitboard() | chess.FileH.Bitboard()
 )
 
-func Failures(fitted, start *eval.Weights, seen *Occupancy) ([]string, error) {
+func Failures(fitted, start *eval.Weights, seen *Occupancy, s Scope) ([]string, error) {
 	in := checkInput{fitted: fitted, start: start, seen: seen}
 	var failed []string
-	for _, c := range checks {
+	for i := range checks {
+		c := &checks[i]
+		if !s.checks(c) {
+			continue
+		}
 		ok, err := c.passes(&in)
 		if err != nil {
 			return nil, err

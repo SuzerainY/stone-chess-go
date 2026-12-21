@@ -140,7 +140,7 @@ func TestAFitLeavesEveryMonotoneTableInOrderAfterRounding(t *testing.T) {
 	raw := plusNoise(&truth, 9)
 	start := centred(&raw)
 	f := testFit()
-	got := f.Run(syntheticSet(9, &truth), &start, 0)
+	got := f.Run(syntheticSet(9, &truth), &start, &everything, 0)
 	w := Rounded(&got)
 	rounded := ParamsOf(&w)
 	requireOrdered(t, &rounded)
