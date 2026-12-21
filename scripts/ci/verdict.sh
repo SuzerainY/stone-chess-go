@@ -1,7 +1,8 @@
 #!/bin/sh
-# Decides the required ci check from the lane and each job's result, read as job=result lines (CONTRIBUTING.md section 9). Usage: verdict.sh <lane> < results
+# Decides the required ci check from the lane, the event and each job's result, read as job=result lines (CONTRIBUTING.md section 9). Usage: verdict.sh <lane> <event> < results
 
 lane="$1"
+event="$2"
 failures=0
 changes_passed=0
 
@@ -15,12 +16,18 @@ case "$lane" in
     *) refuse "The changes job chose no lane ('$lane'), so nothing can pass." ;;
 esac
 
+case "$event" in
+    pull_request) left_out=race ;;
+    push | schedule | workflow_dispatch) left_out=race-pr ;;
+    *) refuse "No known event ('$event'), so no job may be skipped." ;;
+esac
+
 while IFS='=' read -r job result || [ -n "$job" ]; do
     echo "$job: $result"
     case "$job=$result" in
         changes=success) changes_passed=1 ;;
         *=success) ;;
-        *=skipped) [ "$lane" = docs ] || refuse "$job was skipped in the $lane lane." ;;
+        *=skipped) [ "$lane" = docs ] || [ "$job" = "${left_out-}" ] || refuse "$job was skipped in the $lane lane on $event." ;;
         *) refuse "$job ended $result." ;;
     esac
 done

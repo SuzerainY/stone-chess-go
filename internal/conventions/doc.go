@@ -1,7 +1,7 @@
 // Package conventions enforces the repository rules in AGENTS.md as tests:
 // where Go code lives, which comments are allowed, the package dependency
-// layers, banned catch-all names, home-directory paths and the hot functions
-// that must stay inlinable.
+// layers, banned catch-all names, home-directory paths, the hot functions
+// that must stay inlinable, and the race list.
 //
 // The layers table in conventions_test.go is the architecture. A new package
 // must be added to it, listing the internal packages it may import.
@@ -12,6 +12,16 @@
 // git judges it, and a match in compressed bytes is noise. The committed PGO
 // profile, which is binary, has its own test: it decompresses the profile and
 // checks that it names no user directory.
+//
+// The race list, scripts/ci/race.txt, puts every package in one shard of
+// the race-detector run on main and says what of it races on a pull request:
+// all of it, the tests a -run pattern names, or none. A package whose own code
+// starts a goroutine must race on pull requests unless the list names it a
+// tool, and a test that starts one must race too, so new concurrency cannot
+// lose its race coverage unnoticed. A goroutine is a go statement or a call
+// of a method named Go, as sync.WaitGroup has. The browser's tests never run
+// under the race detector, so they are left out, and a -run pattern must
+// name at least one test, because go test passes when it names none.
 //
 // The inlining rule reads the compiler's own verdicts from
 // go build -gcflags=-m=2 on the hot functions' packages, so it needs the go
