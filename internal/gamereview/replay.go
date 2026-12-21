@@ -52,7 +52,13 @@ type replay struct {
 	lastClks [chess.NumColors]time.Duration
 }
 
+type plyReader func(r *replay, p *board.Position, ply *notation.Ply, number int) (move, error)
+
 func replayGame(g *notation.Game, tc timeControl) (replay, error) {
+	return replayPlies(g, [chess.NumColors]time.Duration{tc.base, tc.base}, (*replay).play)
+}
+
+func replayPlies(g *notation.Game, clocks [chess.NumColors]time.Duration, read plyReader) (replay, error) {
 	p, err := startPosition(g)
 	if err != nil {
 		return replay{}, fmt.Errorf("start position: %w", err)
@@ -62,12 +68,9 @@ func replayGame(g *notation.Game, tc timeControl) (replay, error) {
 	if err != nil {
 		return replay{}, err
 	}
-	r := replay{
-		startFEN: startFEN, stone: unknownColour, fullmove: fullmove,
-		lastClks: [chess.NumColors]time.Duration{tc.base, tc.base},
-	}
+	r := replay{startFEN: startFEN, stone: unknownColour, fullmove: fullmove, lastClks: clocks}
 	for i := range g.Plies {
-		m, err := r.play(&p, &g.Plies[i], i+1)
+		m, err := read(&r, &p, &g.Plies[i], i+1)
 		if err != nil {
 			return replay{}, fmt.Errorf("ply %d: %w", i+1, err)
 		}
@@ -78,37 +81,56 @@ func replayGame(g *notation.Game, tc timeControl) (replay, error) {
 }
 
 func (r *replay) play(p *board.Position, ply *notation.Ply, number int) (move, error) {
-	colour := p.Side()
 	after, err := clockAfter(ply.Comments)
 	if err != nil {
 		return move{}, err
 	}
+	m, err := r.newMove(p, ply, number)
+	if err != nil {
+		return move{}, err
+	}
+	m.clockBefore, m.clockAfter = r.lastClks[m.colour], after
+	r.lastClks[m.colour] = after
+	if err := r.readEval(&m, ply.Variations); err != nil {
+		return move{}, err
+	}
+	r.advance(p, ply.Move)
+	return m, nil
+}
+
+func (r *replay) playUntimed(p *board.Position, ply *notation.Ply, number int) (move, error) {
+	m, err := r.newMove(p, ply, number)
+	if err != nil {
+		return move{}, err
+	}
+	r.advance(p, ply.Move)
+	return m, nil
+}
+
+func (r *replay) newMove(p *board.Position, ply *notation.Ply, number int) (move, error) {
 	fen := p.FEN()
 	halfmove, err := fenNumber(fen, halfmoveField)
 	if err != nil {
 		return move{}, err
 	}
-	m := move{
-		number:      number,
-		fullmove:    r.fullmove,
-		colour:      colour,
-		fen:         fen,
-		halfmove:    halfmove,
-		uci:         ply.Move.String(),
-		san:         ply.SAN,
-		material:    materials(p),
-		phase:       eval.Phase(p),
-		legal:       legalMoves(p),
-		clockBefore: r.lastClks[colour],
-		clockAfter:  after,
-	}
-	r.lastClks[colour] = after
-	if err := r.readEval(&m, ply.Variations); err != nil {
-		return move{}, err
-	}
-	p.Make(ply.Move)
+	return move{
+		number:   number,
+		fullmove: r.fullmove,
+		colour:   p.Side(),
+		fen:      fen,
+		halfmove: halfmove,
+		uci:      ply.Move.String(),
+		san:      ply.SAN,
+		material: materials(p),
+		phase:    eval.Phase(p),
+		legal:    legalMoves(p),
+	}, nil
+}
+
+func (r *replay) advance(p *board.Position, m chess.Move) {
+	colour := p.Side()
+	p.Make(m)
 	r.fullmove += int(colour)
-	return m, nil
 }
 
 func (r *replay) readEval(m *move, variations []notation.Variation) error {

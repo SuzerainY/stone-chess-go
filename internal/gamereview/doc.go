@@ -1,7 +1,9 @@
 // Package gamereview reviews Stone's Lichess games from the PGNs lichess-bot
-// saves (roadmap P6 and P7). It is a tool package: the engine never imports
-// it. Scan is the bug scan from the PGNs alone; Batch adds a reference
-// engine, the oracle. Neither reads the lichess-bot log yet.
+// saves (roadmap P6 and P7), and the games of engine matches. It is a tool
+// package: the engine never imports it. Scan is the bug scan from the PGNs
+// alone; Batch adds a reference engine, the oracle. Neither reads the
+// lichess-bot log yet. Match profiles the errors of every player in a match
+// with the oracle; everything below up to "Matches" is about Scan and Batch.
 //
 // Input. Scan reads the .pgn files it is given, and those directly inside the
 // directories it is given, with notation.ParseGames. Every game must carry
@@ -12,13 +14,15 @@
 // replayed. A game ID chosen twice is an error, and so is a selection with no
 // game.
 //
-// Privacy. Games are named by GameId only. The White and Black tags are never
-// read, and file paths never reach an output or an error: a file is named by
-// the game ID that ends lichess-bot's file name, or else by its position in
-// the input. Stone's colour comes from the [%eval] comments lichess-bot
-// writes in the variation after each of Stone's moves, never from a name. A
-// game in which Stone made no move has no colour, and its Stone columns are
-// empty. The opponent is "bot" when its title tag is BOT, else "human".
+// Privacy. Games are named by GameId only. Scan and Batch never read the White
+// and Black tags, and file paths never reach an output or an error: a file is
+// named by the game ID that ends lichess-bot's file name, or else by its
+// position in the input. Match names players, which are engines, by those
+// tags, and never names a path either. Stone's colour comes from the [%eval]
+// comments lichess-bot writes in the variation after each of Stone's moves,
+// never from a name. A game in which Stone made no move has no colour, and its
+// Stone columns are empty. The opponent is "bot" when its title tag is BOT,
+// else "human".
 //
 // Scores. A lichess-bot eval is in pawns from White's side. Every score
 // written is in centipawns from the side that made the move, clamped to
@@ -85,7 +89,8 @@
 // one engine. A job takes the next game, sends "ucinewgame" and MultiPV 1,
 // and searches every position of the game for Oracle.Nodes nodes, with the
 // whole move history from the game's start in each "position" command, so
-// the hash is kept within a game and the oracle sees repetitions. The same
+// the hash is kept within a game and the oracle sees repetitions; a match
+// game's book positions are not searched. The same
 // job then rechecks the game's moves below before it takes the next game. The final position is not searched when a
 // rule ends play in it: checkmate scores -1000 with mate 0 for the side to
 // move, and stalemate, threefold, fifty moves and insufficient material 0.
@@ -180,4 +185,35 @@
 //     searched to depth 2N-1 or more without reporting a mate, or being mated
 //     in N while Stone searched to 2N or more, or Stone reports a mate and the
 //     oracle has no mate for that side.
+//
+// Matches. Match reads the PGNs of an engine match, such as fastchess
+// writes, and the same oracle reviews every move of both players after the
+// book. Each game needs the tags White, Black and Result: White and Black
+// name the players, must differ, and are the only identity used, so a match
+// between any engines, or between levels of one engine, is profiled per
+// player. The book is the plies whose comment is "book", which must come
+// before every other ply; their positions are sent as history but not
+// searched or profiled. Other comments, clocks and time controls are not
+// read. A game is named by the place of its file among the inputs and its
+// place in that file, as "2.17"; the files of a directory are taken in name
+// order.
+//
+// The profile counts a move only when the oracle scores the position before it
+// within ±400 cp for the mover, because errors in decided positions say little
+// about strength. Its centipawn loss classes it a blunder from 200, a mistake
+// from 100 and an inaccuracy from 50; classes are exclusive. A profiled move
+// losing 140 or more, 60 short of a blunder, is rechecked as Batch rechecks,
+// and an uncapped recheck decides its loss in either direction: line 1's score
+// less the played move's, 0 when both are decided. A capped recheck keeps the
+// pass's loss whatever it found, unlike Batch's, because raising from it alone
+// would add more blunders to a level with more moves near the 200 line and
+// skew comparisons of levels. Positions are bucketed by eval.Phase as in Scan.
+// Match writes games.tsv (game, players, result, plies, book plies), moves.tsv
+// (one row per reviewed move, with the oracle's scores, the pass and judged
+// losses and the class) and summary.tsv, which gives each player, in order of
+// first appearance: games, reviewed moves, profiled moves, the count of each
+// class and its rate per 40 profiled moves, the rechecks and the capped ones;
+// and the same per phase bucket, with the bucket's share of the player's
+// blunders. Every table is built in game order after all jobs end, so the
+// output does not depend on -jobs.
 package gamereview
