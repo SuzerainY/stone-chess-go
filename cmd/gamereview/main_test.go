@@ -124,3 +124,59 @@ func TestBatchReportsAnOracleThatWillNotStart(t *testing.T) {
 		t.Errorf("output directory left behind: %v", statErr)
 	}
 }
+
+const matchGames = "../../internal/gamereview/testdata/match/games.pgn"
+
+func TestParseMatchReadsTheOracleAndTheInputs(t *testing.T) {
+	a, err := parseMatch([]string{
+		"-out", "o", "-oracle", "e", "-nodes", "250000", "-recheck-nodes", "2500000",
+		"-jobs", "6", "-option", "SyzygyPath=/tb", "a.pgn", "b",
+	})
+	want := gamereview.Oracle{
+		Path: "e", Nodes: 250_000, RecheckNodes: 2_500_000, Hash: 256, Jobs: 6,
+		Options: []gamereview.Option{{Name: "SyzygyPath", Value: "/tb"}},
+	}
+	if err != nil || a.out != "o" || !reflect.DeepEqual(a.oracle, want) || strings.Join(a.paths, ",") != "a.pgn,b" {
+		t.Errorf("parseMatch = %+v, %v; want oracle %+v, paths a.pgn,b", a, err, want)
+	}
+}
+
+func TestBadMatchCommandLinesAreRejected(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+		want error
+	}{
+		{"no oracle", []string{"-out", "o", "g"}, errOracle},
+		{"zero nodes", []string{"-out", "o", "-oracle", "e", "-nodes", "0", "g"}, errPositive},
+		{"owned option", []string{"-out", "o", "-oracle", "e", "-option", "MultiPV=2", "g"}, errOwned},
+		{"no -out", []string{"-oracle", "e", "g"}, errOut},
+		{"no input", []string{"-out", "o", "-oracle", "e"}, errInputs},
+	}
+	for _, c := range cases {
+		if _, err := parseMatch(c.args); !errors.Is(err, c.want) {
+			t.Errorf("%s: parseMatch = %v, want %v", c.name, err, c.want)
+		}
+	}
+}
+
+func TestMatchRefusesTheLichessSelectionFlags(t *testing.T) {
+	for _, selection := range [][]string{{"-since", "2026-12-01T00:00:00Z"}, {"-game", "abcd1234"}} {
+		args := append([]string{"-out", "o", "-oracle", "e"}, append(selection, "g")...)
+		if _, err := parseMatch(args); err == nil {
+			t.Errorf("parseMatch(%q) succeeded", args)
+		}
+	}
+}
+
+func TestMatchReportsAnOracleThatWillNotStart(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "out")
+	missing := filepath.Join(t.TempDir(), "no-such-engine")
+	args := []string{"match", "-out", dir, "-oracle", missing, matchGames}
+	if err := run(t.Context(), args, &strings.Builder{}); err == nil {
+		t.Fatal("run succeeded with a missing oracle")
+	}
+	if _, statErr := os.Stat(dir); !errors.Is(statErr, os.ErrNotExist) {
+		t.Errorf("output directory left behind: %v", statErr)
+	}
+}
