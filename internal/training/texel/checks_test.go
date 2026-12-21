@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	bigShift   = 500
-	smallShift = thinDrift + 1
+	bigShift     = 500
+	smallShift   = thinDrift + 1
+	cageReversal = 60
 )
 
 func everySquareSeen() *Occupancy {
@@ -96,9 +97,11 @@ func tableFaults() []checkFault {
 		{"a dip between well seen counts", func(_ *testing.T, w *eval.Weights) {
 			setMobility(w, endgame, chess.Rook, 10, mobility(w, endgame, chess.Rook, 9)-1)
 		}, everySquareSeen(), []string{"mobility rises"}},
-		{"a knight seeing one square scored nearly as typical", func(_ *testing.T, w *eval.Weights) {
-			setMobility(w, middlegame, chess.Knight, 1, -trapGap+1)
-		}, everySquareSeen(), []string{"trapped minors"}},
+		{"a caged knight scored above a free one", func(_ *testing.T, w *eval.Weights) {
+			for h := range numHalves {
+				setMobility(w, h, chess.Knight, 0, mobility(w, h, chess.Knight, 2)+cageReversal)
+			}
+		}, everySquareSeen(), []string{"chess truth", "mobility rises"}},
 		{"a queen table too steep", func(_ *testing.T, w *eval.Weights) {
 			steep := mobility(w, middlegame, chess.Queen, 0) + mobilitySpans[chess.Queen][middlegame] + 1
 			setMobility(w, middlegame, chess.Queen, 27, steep)

@@ -63,14 +63,16 @@
 // mobilitychecks.go: a count seen in fewer than thinSquare training positions
 // stays within thinCountDrift of its start; a table falls from one count to
 // the next by at most mobilityDip, and only where either count is that
-// thinly seen; a knight or bishop seeing 0 or 1 squares is at least trapGap
-// below its reference count, in both halves; and each table's span, its
-// largest value less its smallest, stays within mobilitySpans for its piece
-// and half. Set.Occupancy counts, from each piece's own side, how often a
-// piece stands on each square in the training positions, and how often a
-// mobile piece has each mobility count. DescribeMobility reports each mobile
-// piece's mean count in the training positions beside its reference count,
-// marked far when they differ by more than farFromTypical, for information.
+// thinly seen; and each table's span, its largest value less its smallest,
+// stays within mobilitySpans for its piece and half. A trapped piece has no
+// bound of its own on these tables: whole positions in truth.go check it
+// instead, a back-rank knight that one enemy pawn's advance cages, on each
+// wing, and a bishop caged on a7 or h7. Set.Occupancy counts, from each
+// piece's own side, how often a piece stands on each square in the training
+// positions, and how often a mobile piece has each mobility count.
+// DescribeMobility reports each mobile piece's mean count in the training
+// positions beside its reference count, marked far when they differ by more
+// than farFromTypical, for information.
 // The danger table's checks are in dangerchecks.go: a count of danger units
 // seen in fewer than thinSquare training sides stays within thinDangerDrift
 // of its start; the table falls from one count to the next by at most
