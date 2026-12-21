@@ -14,6 +14,12 @@
 // position, -recheck-nodes for each recheck of a flagged move, -hash MiB for
 // each of -jobs engine processes, and each -option passed to the engine.
 // Batch owns Threads (1 per engine), Hash and MultiPV, so -option refuses
-// them in any case. Interrupting it stops the engines. Everything else is in
-// internal/gamereview.
+// them in any case. Interrupting it stops the engines.
+//
+// "gamereview match -oracle <engine path> [the oracle flags of batch]
+// -out <new dir> <pgn file or directory>..." reviews engine-match games,
+// such as fastchess writes, with the same oracle and writes each player's
+// error profile, the players named by the White and Black tags, as
+// games.tsv, moves.tsv and summary.tsv. It has no -since or -game.
+// Everything else is in internal/gamereview.
 package main

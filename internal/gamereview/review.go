@@ -23,6 +23,7 @@ type review struct {
 	oracle       []oracleEval
 	lossRechecks map[int]lossRecheck
 	mateRechecks map[int]oracleLine
+	bookPlies    int
 	replay
 }
 
