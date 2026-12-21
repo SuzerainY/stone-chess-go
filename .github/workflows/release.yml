@@ -9,6 +9,9 @@ on:
 permissions:
   contents: read
 
+env:
+  GOTOOLCHAIN: go1.27.4
+
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -41,10 +44,12 @@ jobs:
           NODES: ${{ steps.bench.outputs.nodes }}
         run: sh scripts/ci/check-release.sh "$TAG" origin/main "$NODES" "$RUNNER_TEMP/notes.md"
 
-      - name: Build the binaries and the browser engine
+      - name: Build the binaries and the browser engine, and name their Go version in the notes
         run: |
           make release VERSION="$TAG"
           sh scripts/ci/check-pgo.sh dist/stone-"$TAG"-*
+          built=$(go version dist/stone-"$TAG"-linux-amd64-v3)
+          printf '\n### Build\n- Go: %s\n' "${built##* }" >> "$RUNNER_TEMP/notes.md"
           (cd dist && sha256sum -- stone-* > SHA256SUMS)
 
       - name: Publish the release
