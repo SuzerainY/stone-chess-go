@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 2_784_483
+const fingerprint = 2_842_156
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
