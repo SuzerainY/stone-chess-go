@@ -109,6 +109,26 @@ var (
 			"1kr5/pppqb1pp/3p1p1n/1N2p3/4P3/R2PQP2/PPP2BPP/1K6 b - - 0 20",
 			"1kr5/pppqb1pp/3p1p1n/4p3/4P3/3P1PQ1/PPPBN1PP/1K3R2 b - - 0 20",
 		},
+		{
+			"an intact g-pawn beats one on g4 in front of the castled king",
+			"1kbr3r/ppqn1ppp/2pbp3/3p4/3P4/2PBPN2/PP1NQPPP/R4RK1 w - - 0 14",
+			"1kbr3r/ppqn1ppp/2pbp3/3p4/3P2P1/2PBPN2/PP1NQP1P/R4RK1 w - - 0 14",
+		},
+		{
+			"exf3 beats gxf3 in front of the castled king",
+			"1k1r2r1/ppqn1ppp/2pbp3/3p4/3P4/2PB1P2/PPQN1PPP/R3R1K1 w - - 0 15",
+			"1k1r2r1/ppqn1ppp/2pbp3/3p4/3P4/2PB1P2/PPQNPP1P/R3R1K1 w - - 0 15",
+		},
+		{
+			"an intact b-pawn beats one on b4 in front of the long-castled king",
+			"r3rbk1/ppp1nqpp/3pbp2/4p3/4P3/2NPBP2/PPPQN1PP/1KR4R w - - 0 14",
+			"r3rbk1/ppp1nqpp/3pbp2/4p3/1P2P3/2NPBP2/P1PQN1PP/1KR4R w - - 0 14",
+		},
+		{
+			"dxc3 beats bxc3 in front of the long-castled king",
+			"1r2r1k1/ppp1nqpp/3pbp2/4p3/4P3/2P1BP2/PPP1NQPP/1K1R3R w - - 0 15",
+			"1r2r1k1/ppp1nqpp/3pbp2/4p3/4P3/2P1BP2/P1PPNQPP/1K1R3R w - - 0 15",
+		},
 	}
 	informationPairs = [...]truthPair{
 		{
