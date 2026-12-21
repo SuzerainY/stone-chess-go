@@ -341,3 +341,53 @@ func checkmated(p *board.Position) bool {
 	p.GenerateLegal(&list)
 	return list.Len() == 0 && p.InCheck()
 }
+
+var siteMatesInOne = []struct {
+	fen, mate string
+}{
+	{"6rk/6pp/8/4N3/8/8/PPP1q3/1K6 w - - 0 1", "e5f7"},
+	{"r5k1/5ppp/8/8/7Q/8/5PPP/6K1 b - - 0 1", "a8a1"},
+	{"6k1/R4ppp/8/1Q6/6n1/8/6PP/6RK b - - 0 1", "g4f2"},
+	{"r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4", "h5f7"},
+	{"2k5/1bp1P3/8/8/2K5/8/8/8 w - - 0 1", "e7e8q"},
+}
+
+func TestTheWebsitesDepthOneSearchScoresAMateInOneAndPlaysIt(t *testing.T) {
+	if len(siteMatesInOne) == 0 {
+		t.Fatal("no positions: the contract would pass without checking anything")
+	}
+	for _, tt := range siteMatesInOne {
+		if only := onlyMatingMove(t, tt.fen); only != tt.mate {
+			t.Fatalf("%s: the only mating move is %s, want %s", tt.fen, only, tt.mate)
+		}
+		e := newEngine()
+		e.handle("position fen " + tt.fen)
+		e.handle("go depth 1")
+		got := e.await()
+		if move := bestmoveOf(t, got); len(got) != 2 || !strings.Contains(got[0], " score mate 1 ") || move != tt.mate {
+			t.Errorf("%s: go depth 1 gives %q, want one depth scoring mate 1 and bestmove %s", tt.fen, got, tt.mate)
+		}
+	}
+}
+
+func onlyMatingMove(t *testing.T, fen string) string {
+	t.Helper()
+	p, err := board.ParseFEN(fen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var list board.MoveList
+	p.GenerateLegal(&list)
+	var mates []string
+	for _, m := range list.Moves() {
+		after := p
+		after.Make(m)
+		if checkmated(&after) {
+			mates = append(mates, m.String())
+		}
+	}
+	if len(mates) != 1 {
+		t.Fatalf("%s has mating moves %v, want exactly one", fen, mates)
+	}
+	return mates[0]
+}
