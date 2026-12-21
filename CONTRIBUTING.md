@@ -190,7 +190,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
   - otherwise, for a change that touches `internal/search/`, unless it carries one well-formed `LTC-exempt:` line, no `LTC:` line beside it, and no non-regression `STC:` line;
   - otherwise, for a gainer that touches `internal/eval/` (`sprt_batched_paths`), unless it carries one well-formed `LTC-exempt:` line. Files ending in `_test.go` and files in a `testdata/` directory never count, because an evaluation change rewrites the search's recorded results.
   - Review checks the changes that need the guard and that CI can't tell by their files: our own ideas, tuned constants and singular extensions.
-- **The base the SPRT played against:** `sprt.sh` prints `Base bench: <nodes>`, the base build's bench count, after the trailer. Copy it too. For an OpenBench result, add the line by hand with the bench count of the test's base. When CI requires an `STC:` line, it requires this one too, and fails if it differs from the base branch's count, because then `main` has gained a change to the bench count since the SPRT and the result is stale. Rebase and rerun (section 5).
+- **The base the SPRT played against:** `sprt.sh` prints `Base bench: <nodes>`, the base build's bench count, after the trailer. Copy it too. For an OpenBench result, add the line by hand with the bench count of the test's base. When CI requires an `STC:` line, it requires this one too, and fails if it differs from the base branch's count, because then `main` has gained a change to the bench count since the SPRT and the result is stale. Bring the branch up to date and rerun the SPRT (section 5).
 
 **Speed** is measured by comparing two builds' `stone bench` on one machine, at the same time:
 
