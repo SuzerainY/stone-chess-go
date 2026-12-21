@@ -14,7 +14,7 @@ const shelteredLines = "r1bq1rk1/pp2b2p/2n1p3/2ppn1p1/4P3/2PP1N1P/PB1NBPP1/R2Q1R
 	"6k1/5ppp/3n4/3qr3/3QRPp1/3N3P/8/6K1 w - - 0 1 0-1\n" +
 	"6k1/5ppp/3n4/3qr3/3QR3/3N4/5PPP/4K3 w - - 0 1 1/2-1/2\n"
 
-func shelterFile(t *testing.T, text string) string {
+func positionsFile(t *testing.T, text string) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "positions.txt")
 	if err := os.WriteFile(path, []byte(text), fileMode); err != nil {
@@ -24,7 +24,7 @@ func shelterFile(t *testing.T, text string) string {
 }
 
 func TestShelterResidualsJudgesOnlyTheDecidingFile(t *testing.T) {
-	decide, inform := shelterFile(t, shelteredLines), shelterFile(t, shelteredLines)
+	decide, inform := positionsFile(t, shelteredLines), positionsFile(t, shelteredLines)
 	var out bytes.Buffer
 	args := []string{"shelter-residuals", "-k", "0.00692053", "-decide", decide, "-inform", inform}
 	if err := run(args, &out, io.Discard); err != nil {
@@ -66,7 +66,7 @@ func TestShelterResidualsNeedsKAndADecidingFile(t *testing.T) {
 }
 
 func TestShelterResidualsNamesTheBadLine(t *testing.T) {
-	path := shelterFile(t, shelteredLines+"8/8/8/8/8/8/8/8 w - - 0 1 1-0\n")
+	path := positionsFile(t, shelteredLines+"8/8/8/8/8/8/8/8 w - - 0 1 1-0\n")
 	err := run([]string{"shelter-residuals", "-k", "0.007", "-decide", path}, io.Discard, io.Discard)
 	if err == nil || !strings.Contains(err.Error(), "line 4") {
 		t.Fatalf("err = %v, want line 4 named", err)
