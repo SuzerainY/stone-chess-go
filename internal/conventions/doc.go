@@ -1,7 +1,7 @@
 // Package conventions enforces the repository rules in AGENTS.md as tests:
 // where Go code lives, which comments are allowed, the package dependency
 // layers, banned catch-all names, home-directory paths, the hot functions
-// that must stay inlinable, and the race list.
+// that must stay inlinable, the race list and the Go toolchain.
 //
 // The layers table in conventions_test.go is the architecture. A new package
 // must be added to it, listing the internal packages it may import.
@@ -22,6 +22,13 @@
 // of a method named Go, as sync.WaitGroup has. The browser's tests never run
 // under the race detector, so they are left out, and a -run pattern must
 // name at least one test, because go test passes when it names none.
+//
+// The toolchain rule holds CI to the Go version that go.mod's toolchain line
+// names. That line only upgrades: under the default GOTOOLCHAIN=auto a newer
+// Go builds with itself, so a runner with a later patch would build releases
+// that no longer match go.mod. Every workflow that sets up Go therefore sets
+// GOTOOLCHAIN to that version in its top-level env, and names it nowhere
+// else, so no job overrides it. tools/go.mod names the same toolchain.
 //
 // The inlining rule reads the compiler's own verdicts from
 // go build -gcflags=-m=2 on the hot functions' packages, so it needs the go
