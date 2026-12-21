@@ -66,19 +66,12 @@ func judgedCPLoss(r *review, m *move) int {
 	case !ok:
 		return pass
 	case rc.capped:
-		return cappedCPLoss(pass, &rc)
+		return pass
 	case rc.decided:
 		return 0
 	default:
 		return rc.cpLoss()
 	}
-}
-
-func cappedCPLoss(pass int, rc *lossRecheck) int {
-	if rc.decided || errorRank(rc.cpLoss()) >= errorRank(pass) {
-		return pass
-	}
-	return rc.cpLoss()
 }
 
 func (rc *lossRecheck) cpLoss() int {

@@ -198,20 +198,22 @@
 // place in that file, as "2.17"; the files of a directory are taken in name
 // order.
 //
-// The profile counts a move only when the oracle scores the position before
-// it within ±400 cp for the mover, because errors in decided positions say
-// little about strength. Its centipawn loss classes it a blunder from 200, a
-// mistake from 100 and an inaccuracy from 50; classes are exclusive. A
-// profiled move losing 140 or more, 60 short of a blunder, is rechecked as
-// Batch rechecks, and the recheck decides its loss: line 1's score less the
-// played move's, 0 when both are decided, and a capped recheck may raise the
-// class but never lower it. Positions are bucketed by eval.Phase as in Scan.
-// Match writes games.tsv (game, players, result, plies, book plies),
-// moves.tsv (one row per reviewed move, with the oracle's scores, the pass
-// and judged losses and the class) and summary.tsv, which gives each player,
-// in order of first appearance: games, reviewed moves, profiled moves, the
-// count of each class and its rate per 40 profiled moves, the rechecks and
-// the capped ones; and the same per phase bucket, with the bucket's share of
-// the player's blunders. Every table is built in game order after all jobs
-// end, so the output does not depend on -jobs.
+// The profile counts a move only when the oracle scores the position before it
+// within ±400 cp for the mover, because errors in decided positions say little
+// about strength. Its centipawn loss classes it a blunder from 200, a mistake
+// from 100 and an inaccuracy from 50; classes are exclusive. A profiled move
+// losing 140 or more, 60 short of a blunder, is rechecked as Batch rechecks,
+// and an uncapped recheck decides its loss in either direction: line 1's score
+// less the played move's, 0 when both are decided. A capped recheck keeps the
+// pass's loss whatever it found, unlike Batch's, because raising from it alone
+// would add more blunders to a level with more moves near the 200 line and
+// skew comparisons of levels. Positions are bucketed by eval.Phase as in Scan.
+// Match writes games.tsv (game, players, result, plies, book plies), moves.tsv
+// (one row per reviewed move, with the oracle's scores, the pass and judged
+// losses and the class) and summary.tsv, which gives each player, in order of
+// first appearance: games, reviewed moves, profiled moves, the count of each
+// class and its rate per 40 profiled moves, the rechecks and the capped ones;
+// and the same per phase bucket, with the bucket's share of the player's
+// blunders. Every table is built in game order after all jobs end, so the
+// output does not depend on -jobs.
 package gamereview

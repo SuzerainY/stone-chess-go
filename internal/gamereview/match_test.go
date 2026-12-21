@@ -187,7 +187,7 @@ func recheckOf(before, played int, capped bool) lossRecheck {
 	return lossRecheck{lines: []oracleLine{best}, played: move, decided: s.decided(), capped: capped}
 }
 
-func TestJudgedCPLossLetsTheRecheckDecideUnlessCapped(t *testing.T) {
+func TestJudgedCPLossTakesAnUncappedRecheckEitherWayAndKeepsThePassWhenCapped(t *testing.T) {
 	cases := []struct {
 		name    string
 		recheck *lossRecheck
@@ -196,7 +196,7 @@ func TestJudgedCPLossLetsTheRecheckDecideUnlessCapped(t *testing.T) {
 		{"no recheck keeps the pass", nil, 150},
 		{"recheck raises", new(recheckOf(100, -150, false)), 250},
 		{"recheck lowers", new(recheckOf(100, 40, false)), 60},
-		{"capped recheck raises", new(recheckOf(100, -150, true)), 250},
+		{"capped recheck never raises", new(recheckOf(100, -150, true)), 150},
 		{"capped recheck never lowers", new(recheckOf(100, 40, true)), 150},
 		{"decided recheck counts nothing", new(recheckOf(900, 500, false)), 0},
 		{"decided capped recheck keeps the pass", new(recheckOf(900, 500, true)), 150},
