@@ -122,7 +122,7 @@ func analyseGame(ctx context.Context, e *uciclient.Engine, o *Oracle, r *review)
 		return err
 	}
 	r.oracle = make([]oracleEval, len(r.moves)+1)
-	for k := range r.moves {
+	for k := r.bookPlies; k < len(r.moves); k++ {
 		eval, err := searchPosition(ctx, e, r.positionAt(k), r.moves[k].fen, o.Nodes)
 		if err != nil {
 			return fmt.Errorf("ply %d: %w", k+1, err)

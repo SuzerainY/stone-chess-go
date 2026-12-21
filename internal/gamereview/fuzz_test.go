@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -73,6 +75,41 @@ func FuzzReviewGame(f *testing.F) {
 	})
 }
 
+func FuzzMatchGame(f *testing.F) {
+	text, err := os.ReadFile(matchGames)
+	if err != nil {
+		f.Fatal(err)
+	}
+	f.Add(string(text))
+	f.Add(matchGameText)
+	f.Fuzz(func(t *testing.T, text string) {
+		games, err := notation.ParseGames(text)
+		if err != nil {
+			return
+		}
+		checkTableWidths(t, matchTables(matchReviewable(t, games)))
+	})
+}
+
+var matchErrors = []error{errMissingTag, errPlayers, errResult, errLateBook}
+
+func matchReviewable(t *testing.T, games []notation.Game) []review {
+	var reviews []review
+	for i := range games {
+		r, err := matchReview(&games[i], "1."+strconv.Itoa(i+1))
+		switch {
+		case err != nil && !slices.ContainsFunc(matchErrors, func(e error) bool { return errors.Is(err, e) }):
+			t.Fatalf("matchReview error %v wraps no sentinel", err)
+		case err == nil && r.bookPlies > len(r.moves):
+			t.Fatalf("%d book plies in a game of %d", r.bookPlies, len(r.moves))
+		case err == nil:
+			r.oracle = make([]oracleEval, len(r.moves)+1)
+			reviews = append(reviews, r)
+		}
+	}
+	return reviews
+}
+
 func FuzzOracleMoves(f *testing.F) {
 	f.Add("e2e4", "e2e4 e7e5 g1f3")
 	f.Add("e7e8q", "e2e4 e2e4")
@@ -100,7 +137,11 @@ func reviewable(games []notation.Game) []review {
 }
 
 func checkRowWidths(t *testing.T, reviews []review, l *layout) {
-	for _, tb := range tables(reviews, l) {
+	checkTableWidths(t, tables(reviews, l))
+}
+
+func checkTableWidths(t *testing.T, tables []table) {
+	for _, tb := range tables {
 		for _, row := range tb.rows {
 			if len(row) != len(tb.header) {
 				t.Fatalf("%s row %q has %d cells, header %d", tb.name, row, len(row), len(tb.header))
