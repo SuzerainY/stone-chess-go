@@ -190,7 +190,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
   - otherwise, for a change that touches `internal/search/`, unless it carries one well-formed `LTC-exempt:` line, no `LTC:` line beside it, and no non-regression `STC:` line;
   - otherwise, for a gainer that touches `internal/eval/` (`sprt_batched_paths`), unless it carries one well-formed `LTC-exempt:` line. Files ending in `_test.go` and files in a `testdata/` directory never count, because an evaluation change rewrites the search's recorded results.
   - Review checks the changes that need the guard and that CI can't tell by their files: our own ideas, tuned constants and singular extensions.
-- **The base the SPRT played against:** `sprt.sh` prints `Base bench: <nodes>`, the base build's bench count, after the trailer. Copy it too. For an OpenBench result, add the line by hand with the bench count of the test's base. When CI requires an `STC:` line, it requires this one too, and fails if it differs from the base branch's count, because then `main` has gained a change to the bench count since the SPRT and the result is stale. Rebase and rerun (section 5).
+- **The base the SPRT played against:** `sprt.sh` prints `Base bench: <nodes>`, the base build's bench count, after the trailer. Copy it too. For an OpenBench result, add the line by hand with the bench count of the test's base. When CI requires an `STC:` line, it requires this one too, and fails if it differs from the base branch's count, because then `main` has gained a change to the bench count since the SPRT and the result is stale. Bring the branch up to date and rerun the SPRT (section 5).
 
 **Speed** is measured by comparing two builds' `stone bench` on one machine, at the same time:
 
@@ -262,7 +262,7 @@ sh scripts/gauntlet.sh [--release] --size routine|exit [--only <slug>[,<slug>...
 - **PR title = the commit's first line.** It follows section 3, and CI checks it.
 - **PR description = the commit body plus trailers.** When the PR is squash-merged, the description becomes the commit message on `main`.
 - **Squash merge only.** Each PR becomes exactly one commit on `main`, so `main`'s history is a list of tested changes.
-- **Before merging, rebase on `main`** if `main` has moved. An SPRT result is only valid against the `main` it was tested against. If `main` gained a strength change in the meantime, rerun the test.
+- **Before merging, bring the branch up to date with `main`** if `main` has moved: use GitHub's **Update branch** button, or replay the commits onto a new branch from `main`. Never rebase a pushed branch, because that needs a force-push. An SPRT result is only valid against the `main` it was tested against. If `main` gained a strength change in the meantime, rerun the test.
 - **Before a PR is handed over for merging, update it from current `main` and rerun `stone bench`**, correct its `Bench:` line, and if the base's bench count has changed, rerun its SPRT so that its `Base bench:` line names the new base; PRs that change the bench count are handed over one at a time.
 - **Docs-only and tooling PRs** also go through a PR, and also need a `Bench:` line. A docs-only PR takes CI's docs lane, which skips the code checks (section 9); the `bench-line` check still runs. If the line is missing, its error message gives the number to add.
 - **Don't add `Co-authored-by:` lines to the description.** GitHub adds them itself from the branch commits when it squash-merges.
@@ -372,5 +372,6 @@ GitHub settings for `main`:
 - **Settings → Rules → Rulesets** (or Branches → branch protection) for `main`:
   - Require a pull request before merging.
   - Require status checks to pass: `pr-title`, `ci` and `bench-line`.
+    - Require branches to be up to date before merging.
   - Require linear history.
   - Block force pushes and deletions.
