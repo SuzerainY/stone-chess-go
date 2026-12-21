@@ -31,22 +31,23 @@ var (
 	errUnknownID = errors.New("unknown name")
 )
 
-func (g *Game) line(randomPlies int) string {
+func (g *Game) line() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%d %d %v %v", g.Number, g.Starts, g.Result(), g.Ending)
+	prefix := g.Prefix()
 	for i, m := range g.Moves {
 		b.WriteString(" " + m.String())
-		if i >= randomPlies {
-			b.WriteString(scoreSeparator + strconv.Itoa(g.Scores[i-randomPlies]))
+		if i >= prefix {
+			b.WriteString(scoreSeparator + strconv.Itoa(g.Scores[i-prefix]))
 		}
 	}
 	return b.String()
 }
 
-func FormatChunk(games []Game, r *Recipe) string {
+func FormatChunk(games []Game) string {
 	var b strings.Builder
 	for i := range games {
-		b.WriteString(games[i].line(r.RandomPlies) + "\n")
+		b.WriteString(games[i].line() + "\n")
 	}
 	return b.String()
 }
@@ -79,13 +80,16 @@ func parseGame(line string, r *Recipe) (Game, error) {
 	if err != nil {
 		return Game{}, err
 	}
+	if r.Attacking(g.Number) && g.Starts != 1 {
+		return Game{}, fmt.Errorf("attacking game %d: %w", g.Number, errStarts)
+	}
 	if err := g.replay(fields[headFields:], r); err != nil {
 		return Game{}, err
 	}
 	if g.Result().String() != fields[2] {
 		return Game{}, fmt.Errorf("%s after %v: %w", fields[2], g.Ending, errResult)
 	}
-	if g.line(r.RandomPlies) != line {
+	if g.line() != line {
 		return Game{}, errLine
 	}
 	return g, nil
@@ -112,15 +116,31 @@ func (g *Game) replay(tokens []string, r *Recipe) error {
 		return fmt.Errorf("%d plies: %w", len(tokens), errLongGame)
 	}
 	p := board.StartPosition()
+	prefix := r.prefixOf(g.Number, tokens)
 	for i, token := range tokens {
 		if _, over := endingOf(&p); over {
 			return fmt.Errorf("ply %d: %w", i+1, errAfterEnd)
 		}
-		if err := g.playToken(&p, token, i >= r.RandomPlies); err != nil {
+		if err := g.playToken(&p, token, i >= prefix); err != nil {
 			return fmt.Errorf("ply %d: %w", i+1, err)
 		}
 	}
 	return g.checkEnding(&p, r.PlyCap)
+}
+
+func (r *Recipe) prefixOf(number uint64, tokens []string) int {
+	if r.Attacking(number) {
+		return unscoredLead(tokens)
+	}
+	return r.RandomPlies
+}
+
+func unscoredLead(tokens []string) int {
+	scored := slices.IndexFunc(tokens, func(token string) bool { return strings.Contains(token, scoreSeparator) })
+	if scored < 0 {
+		return len(tokens)
+	}
+	return scored
 }
 
 func (g *Game) playToken(p *board.Position, token string, searched bool) error {

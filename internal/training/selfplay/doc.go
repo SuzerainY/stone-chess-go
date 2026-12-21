@@ -14,6 +14,17 @@
 // Recipe.PlyCap plies, the random ones included, ends with the ending PlyCap
 // and no result, and it is written like the others so its count is known.
 //
+// A run may also have starts: move sequences from the standard position,
+// which Recipe.Starts names by their file's SHA-256 and their count. Game n
+// is then an attacking game when n/HalfBlock is odd, so the run alternates
+// blocks of HalfBlock ordinary and attacking games, and an attacking game
+// plays start StartIndex(n) exactly as given, with one start and no random
+// plies or start search, then searches from there. The attacking games use
+// each start once, in order. Game.Prefix is the plies before the first
+// searched move: Recipe.RandomPlies for an ordinary game, its start's length
+// for an attacking one, so a game's scores line up with its moves without the
+// starts.
+//
 // A run is a pure function of the code and the Recipe. Game n draws its
 // random numbers from chess.NumberedSplitMix of the seed and n, its moves come
 // from searches under a node limit, never a clock, and a game's searcher
@@ -27,11 +38,15 @@
 // the result, the ending, then the moves in UCI, each searched move followed
 // by ":" and its score. ParseChunk reads a chunk as untrusted input: it
 // replays every move, requires the ending and the result to be the ones the
-// final position gives, refuses a move after the end, and requires the text
-// to be exactly what FormatChunk writes for the games it read.
+// final position gives, refuses a move after the end, requires an ordinary
+// game's first Recipe.RandomPlies moves and no others to be unscored and an
+// attacking game to have one start and its unscored moves first, and requires
+// the text to be exactly what FormatChunk writes for the games it read.
 //
 // A Header records the Recipe with the engine's version, its bench count and
-// EvaluationFingerprint, so the data names the code that made it. The
+// EvaluationFingerprint, so the data names the code that made it. A run with
+// starts adds a last line naming them; a header without one reads as a run
+// with none. The
 // fingerprint is the SHA-256 of Evaluate's values over fingerprintPositions
 // positions of a fixed random walk from the standard position, restarted
 // every fingerprintWalk plies, with each move drawn from the sorted legal

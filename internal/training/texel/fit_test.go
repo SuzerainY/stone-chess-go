@@ -38,6 +38,13 @@ func centred(p *Params) Params {
 	return c
 }
 
+func ordered(p *Params) Params {
+	c := *p
+	project(&c)
+	centre(&c)
+	return c
+}
+
 func syntheticSet(seed uint64, truth *Params) *Set {
 	source := chess.NumberedSplitMix(seed, 0)
 	s := NewSet()
@@ -69,7 +76,7 @@ func plusNoise(p *Params, seed uint64) Params {
 func TestAFitRecoversTheWeightsBehindSoftLabels(t *testing.T) {
 	source := chess.NumberedSplitMix(1, 2)
 	raw := randomParams(&source, weightCap)
-	truth := centred(&raw)
+	truth := ordered(&raw)
 	start := plusNoise(&truth, 1)
 	f := testFit()
 	got := f.Run(syntheticSet(1, &truth), &start, 0)
@@ -83,7 +90,8 @@ func TestAFitRecoversTheWeightsBehindSoftLabels(t *testing.T) {
 func TestAStrongPullKeepsTheStartingWeights(t *testing.T) {
 	source := chess.NumberedSplitMix(2, 2)
 	truth := randomParams(&source, weightCap)
-	start := plusNoise(&truth, 2)
+	noisy := plusNoise(&truth, 2)
+	start := ordered(&noisy)
 	f := testFit()
 	got := f.Run(syntheticSet(2, &truth), &start, strongPull)
 	anchor := centred(&start)

@@ -71,6 +71,7 @@ func (f *Fit) Run(train *Set, start *Params, pull float64) Params {
 			g[k] = (g[k] + pullSlope*pull*(p[k]-anchor[k])) * free[k]
 		}
 		a.step(&p, &g, f.Rate*(1-float64(epoch)/float64(f.Epochs)))
+		project(&p)
 		centre(&p)
 	}
 	return p

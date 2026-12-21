@@ -157,7 +157,7 @@ func TestPlacementWeightsFillTheRangeBetweenTheNamedWeightsAndMobility(t *testin
 	assertFills(t, seen, firstPlacement, firstMobility)
 }
 
-func TestMobilityWeightsFillTheRangeBetweenPlacementAndTheSentinel(t *testing.T) {
+func TestMobilityWeightsFillTheRangeBetweenPlacementAndDanger(t *testing.T) {
 	seen := map[weight]bool{}
 	for h := range numPlacedHalves {
 		for pt := range chess.NoPieceType {
@@ -166,7 +166,15 @@ func TestMobilityWeightsFillTheRangeBetweenPlacementAndTheSentinel(t *testing.T)
 			}
 		}
 	}
-	assertFills(t, seen, firstMobility, noWeight)
+	assertFills(t, seen, firstMobility, firstDanger)
+}
+
+func TestDangerWeightsFillTheRangeBetweenMobilityAndTheSentinel(t *testing.T) {
+	seen := map[weight]bool{}
+	for units := range dangerEntries {
+		seen[dangerWeight(units)] = true
+	}
+	assertFills(t, seen, firstDanger, noWeight)
 }
 
 func assertFills(t *testing.T, seen map[weight]bool, first, end weight) {
@@ -200,7 +208,7 @@ func TestOnlyKnightsBishopsRooksAndQueensHaveMobility(t *testing.T) {
 func TestTheStoredTablesListRankEightFirst(t *testing.T) {
 	var tables placementTables
 	tables[endgame][chess.Rook][0] = 1
-	w := newWeights(&namedWeights{}, &tables, &mobilityTables{})
+	w := newWeights(&namedWeights{}, &tables, &mobilityTables{}, &dangerTable{})
 	if w[placementWeight(endgame, chess.Rook, chess.A8)] != 1 {
 		t.Fatal("the first entry of a stored table is not a8")
 	}

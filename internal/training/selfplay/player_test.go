@@ -2,9 +2,13 @@ package selfplay
 
 import (
 	"reflect"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/internal/notation"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
@@ -24,16 +28,16 @@ func positionAfter(g *Game, plies int) board.Position {
 
 func TestGamesDependOnlyOnTheRecipeAndTheirNumber(t *testing.T) {
 	r := testRecipe()
-	alone, shared := playGames(&r, 0, testGames, 1), playGames(&r, 0, testGames, 3)
+	alone, shared := playGames(&r, nil, 0, testGames, 1), playGames(&r, nil, 0, testGames, 3)
 	if !reflect.DeepEqual(alone, shared) {
 		t.Fatal("one worker and three workers played different games")
 	}
-	if late := newPlayer(r.HashMB).play(&r, testGames-1); !reflect.DeepEqual(late, alone[testGames-1]) {
+	if late := newPlayer(r.HashMB).play(&r, nil, testGames-1); !reflect.DeepEqual(late, alone[testGames-1]) {
 		t.Fatal("a fresh player played the last game differently from a player that played the others first")
 	}
 	other := r
 	other.Seed++
-	if reflect.DeepEqual(playGames(&other, 0, testGames, 3), alone) {
+	if reflect.DeepEqual(playGames(&other, nil, 0, testGames, 3), alone) {
 		t.Fatal("another seed played the same games")
 	}
 }
@@ -43,7 +47,7 @@ func TestEveryStartIsLiveAndBalancedWithinTheRecipe(t *testing.T) {
 	r.StartMaxScore = 30
 	redrawn := 0
 	pl := newPlayer(r.HashMB)
-	for _, g := range playGames(&r, 0, testGames, 3) {
+	for _, g := range playGames(&r, nil, 0, testGames, 3) {
 		p := positionAfter(&g, r.RandomPlies)
 		if _, over := endingOf(&p); over {
 			t.Fatalf("game %d starts from a finished position", g.Number)
@@ -60,7 +64,7 @@ func TestEveryStartIsLiveAndBalancedWithinTheRecipe(t *testing.T) {
 
 func TestGamesEndByTheRulesOrAtThePlyCapWithAScorePerSearchedMove(t *testing.T) {
 	r := testRecipe()
-	for _, g := range playGames(&r, 0, testGames, 3) {
+	for _, g := range playGames(&r, nil, 0, testGames, 3) {
 		p := positionAfter(&g, len(g.Moves))
 		ending, over := endingOf(&p)
 		if over && ending != g.Ending || !over && (g.Ending != PlyCap || len(g.Moves) != r.PlyCap) {
@@ -75,7 +79,7 @@ func TestGamesEndByTheRulesOrAtThePlyCapWithAScorePerSearchedMove(t *testing.T) 
 
 func TestAPlayedMoveIsTheSearchsBestWithItsScore(t *testing.T) {
 	r := testRecipe()
-	g := newPlayer(r.HashMB).play(&r, 0)
+	g := newPlayer(r.HashMB).play(&r, nil, 0)
 	s := newPlayer(r.HashMB).searcher
 	p := positionAfter(&g, r.RandomPlies)
 	s.NewGame()
@@ -84,4 +88,40 @@ func TestAPlayedMoveIsTheSearchsBestWithItsScore(t *testing.T) {
 		t.Fatalf("first searched move %v %d, a fresh search gives %v %d",
 			g.Moves[r.RandomPlies], g.Scores[0], got.Best, got.Score)
 	}
+}
+
+func TestAnAttackingGameIsSearchedFromItsStartAndAnOrdinaryOneFromRandomPlies(t *testing.T) {
+	r := startsRecipe(2)
+	starts := []Start{testMoves(t, "e2e4 e7e5 g1f3"), testMoves(t, "d2d4 d7d5")}
+	pl := newPlayer(r.HashMB)
+	for _, tt := range []struct {
+		number uint64
+		start  []chess.Move
+	}{{HalfBlock, starts[0]}, {HalfBlock + 1, starts[1]}, {2 * HalfBlock, nil}} {
+		g := pl.play(&r, starts, tt.number)
+		if tt.start == nil {
+			if g.Prefix() != r.RandomPlies {
+				t.Errorf("game %d: %d unsearched plies, want %d", tt.number, g.Prefix(), r.RandomPlies)
+			}
+			continue
+		}
+		if g.Starts != 1 || g.Prefix() != len(tt.start) || !slices.Equal(g.Moves[:len(tt.start)], tt.start) {
+			t.Errorf("game %d: %d starts, moves %v, want %v then searches", tt.number, g.Starts, g.Moves, tt.start)
+		}
+	}
+}
+
+func testMoves(t *testing.T, line string) []chess.Move {
+	t.Helper()
+	p := board.StartPosition()
+	var moves []chess.Move
+	for text := range strings.FieldsSeq(line) {
+		m, err := notation.ParseUCI(&p, text)
+		if err != nil {
+			t.Fatal(err)
+		}
+		moves = append(moves, m)
+		p.Make(m)
+	}
+	return moves
 }

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/internal/bench"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 	"github.com/SuzerainY/stone-chess-go/internal/version"
 )
@@ -35,12 +37,15 @@ const (
 )
 
 var (
-	errGames    = fmt.Errorf("want a multiple of %d games, at most %d", selfplay.GamesPerChunk, maxGames)
-	errOtherRun = errors.New(headerName + " belongs to another run: other recipe, engine or evaluation")
+	errGames     = fmt.Errorf("want a multiple of %d games, at most %d", selfplay.GamesPerChunk, maxGames)
+	errOtherRun  = errors.New(headerName + " belongs to another run: other recipe, engine or evaluation")
+	errFewStarts = errors.New("want a start for every attacking game, half the games")
+	errLongStart = errors.New("want every start shorter than the ply cap")
 )
 
 type gamesRequest struct {
 	dir     string
+	starts  string
 	games   int
 	workers int
 	recipe  selfplay.Recipe
@@ -48,6 +53,10 @@ type gamesRequest struct {
 
 func playGames(args []string, _, stderr io.Writer) error {
 	r, err := parseGamesRequest(args, stderr)
+	if err != nil {
+		return err
+	}
+	starts, err := r.loadStarts()
 	if err != nil {
 		return err
 	}
@@ -60,7 +69,7 @@ func playGames(args []string, _, stderr io.Writer) error {
 	}
 	chunks := uint64(r.games / selfplay.GamesPerChunk)
 	for chunk := range chunks {
-		if err := playChunk(&r, chunk, chunks, stderr); err != nil {
+		if err := playChunk(&r, starts, chunk, chunks, stderr); err != nil {
 			return err
 		}
 	}
@@ -74,6 +83,7 @@ func parseGamesRequest(args []string, stderr io.Writer) (gamesRequest, error) {
 	flags := flag.NewFlagSet("training games", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.StringVar(&r.dir, "out", "", "directory for the games")
+	flags.StringVar(&r.starts, "starts", "", "file of attacking starts, from training attack-starts")
 	flags.IntVar(&r.games, "games", defaultGames, "number of games")
 	flags.Uint64Var(&r.recipe.Seed, "seed", defaultSeed, "seed for the starts")
 	flags.Uint64Var(&r.recipe.Nodes, "nodes", defaultGameNodes, "nodes a move")
@@ -102,6 +112,43 @@ func (r *gamesRequest) validate() error {
 		return err
 	}
 	return validateWorkers(r.workers)
+}
+
+func (r *gamesRequest) loadStarts() ([]selfplay.Start, error) {
+	if r.starts == "" {
+		return nil, nil
+	}
+	text, err := os.ReadFile(r.starts)
+	if err != nil {
+		return nil, fmt.Errorf("read the starts: %w", err)
+	}
+	_, starts, err := positions.ParseStarts(string(text))
+	if err != nil {
+		return nil, fmt.Errorf("read the starts: %w", err)
+	}
+	r.recipe.Starts = selfplay.StartSet{SHA256: sha256Text(text), Count: len(starts)}
+	moves := make([]selfplay.Start, len(starts))
+	for i := range starts {
+		moves[i] = starts[i].Moves
+	}
+	return moves, r.checkStarts(moves)
+}
+
+func (r *gamesRequest) checkStarts(moves []selfplay.Start) error {
+	if r.games/2 > len(moves) {
+		return fmt.Errorf("%d starts for %d games: %w", len(moves), r.games, errFewStarts)
+	}
+	for i, m := range moves {
+		if len(m) >= r.recipe.PlyCap {
+			return fmt.Errorf("start %d: %w", i, errLongStart)
+		}
+	}
+	return r.recipe.Validate()
+}
+
+func sha256Text(content []byte) string {
+	sum := sha256.Sum256(content)
+	return hex.EncodeToString(sum[:])
 }
 
 func runHeader(r *selfplay.Recipe) (selfplay.Header, error) {
@@ -135,13 +182,13 @@ func chunkPath(dir string, chunk uint64) string {
 	return filepath.Join(dir, fmt.Sprintf(chunkPattern, chunk))
 }
 
-func playChunk(r *gamesRequest, chunk, chunks uint64, stderr io.Writer) error {
+func playChunk(r *gamesRequest, starts []selfplay.Start, chunk, chunks uint64, stderr io.Writer) error {
 	path := chunkPath(r.dir, chunk)
 	if _, err := os.Stat(path); err == nil {
 		return nil
 	}
 	start := time.Now()
-	text := selfplay.FormatChunk(selfplay.PlayChunk(&r.recipe, chunk, r.workers), &r.recipe)
+	text := selfplay.FormatChunk(selfplay.PlayChunk(&r.recipe, starts, chunk, r.workers))
 	packed, err := gzipped(text)
 	if err != nil {
 		return err

@@ -103,20 +103,16 @@ func viewMobility(p *board.Position, c chess.Color) mobilityView {
 	}
 }
 
-func (v *mobilityView) knight(sq chess.Square) int {
-	return (chess.KnightAttacks(sq) & v.area).Count()
+func (v *mobilityView) reach(attacks chess.Bitboard) int {
+	return (attacks & v.area).Count()
 }
 
 func (v *mobilityView) rookBlockers(sq chess.Square) chess.Bitboard {
 	return v.occupied &^ (v.fileXRays & sq.File().Bitboard())
 }
 
-func (v *mobilityView) diagonalReach(sq chess.Square, blockers chess.Bitboard) int {
-	return (chess.BishopAttacks(sq, blockers) & v.area).Count()
-}
-
-func (v *mobilityView) straightReach(sq chess.Square, blockers chess.Bitboard) int {
-	return (chess.RookAttacks(sq, blockers) & v.area).Count()
+func queenAttacks(sq chess.Square, occupied chess.Bitboard) chess.Bitboard {
+	return chess.BishopAttacks(sq, occupied) | chess.RookAttacks(sq, occupied)
 }
 
 func pack(mg, eg int) packedScore {
@@ -132,28 +128,38 @@ func (s *packedScore) addMobility(row *[mobilityRow]packedScore, count int) {
 	*s += row[count&mobilityMask]
 }
 
-func (m *mobilityTable) sum(p *board.Position, c chess.Color) packedScore {
+func (m *mobilityTable) sum(p *board.Position, c chess.Color, k *kingAttack) packedScore {
 	v := viewMobility(p, c)
+	*k = aimAtKing(p, c, v.queens)
 	var s packedScore
 	for b := v.knights; b != 0; {
-		s.addMobility(&m[chess.Knight], v.knight(b.PopLSB()))
+		a := chess.KnightAttacks(b.PopLSB())
+		s.addMobility(&m[chess.Knight], v.reach(a))
+		k.tally(a, knightZoneUnits)
 	}
 	for b := v.bishops; b != 0; {
-		s.addMobility(&m[chess.Bishop], v.diagonalReach(b.PopLSB(), v.bishopBlockers))
+		a := chess.BishopAttacks(b.PopLSB(), v.bishopBlockers)
+		s.addMobility(&m[chess.Bishop], v.reach(a))
+		k.tally(a, bishopZoneUnits)
 	}
 	for b := v.rooks; b != 0; {
 		sq := b.PopLSB()
-		s.addMobility(&m[chess.Rook], v.straightReach(sq, v.rookBlockers(sq)))
+		a := chess.RookAttacks(sq, v.rookBlockers(sq))
+		s.addMobility(&m[chess.Rook], v.reach(a))
+		k.tally(a, rookZoneUnits)
 	}
 	for b := v.queens; b != 0; {
-		sq := b.PopLSB()
-		s.addMobility(&m[chess.Queen], v.diagonalReach(sq, v.occupied)+v.straightReach(sq, v.occupied))
+		a := queenAttacks(b.PopLSB(), v.occupied)
+		s.addMobility(&m[chess.Queen], v.reach(a))
+		k.tally(a, queenZoneUnits)
 	}
 	return s
 }
 
-func mobility(p *board.Position) (int, int) {
-	return (mobilityValues.sum(p, chess.White) - mobilityValues.sum(p, chess.Black)).unpack()
+func activity(p *board.Position) (int, int) {
+	var white, black kingAttack
+	s := mobilityValues.sum(p, chess.White, &white) - mobilityValues.sum(p, chess.Black, &black)
+	return (s + white.danger() - black.danger()).unpack()
 }
 
 func MobilityCounts(pt chess.PieceType) int {

@@ -73,6 +73,9 @@ func (s *Set) see(l *labelled) {
 			s.seen.Mobility[pt][count] += n
 		}
 	}
+	for units, n := range &l.trace.Danger {
+		s.seen.Danger[units] += n
+	}
 }
 
 func (s *Set) score(i int, p *Params) float64 {

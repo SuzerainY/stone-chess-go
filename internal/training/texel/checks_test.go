@@ -1,6 +1,7 @@
 package texel
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -24,7 +25,14 @@ func everySquareSeen() *Occupancy {
 			seen.Mobility[pt][count] = thinSquare
 		}
 	}
+	for units := range seen.Danger {
+		seen.Danger[units] = thinSquare
+	}
 	return &seen
+}
+
+func setDanger(w *eval.Weights, units, to int) {
+	w[eval.DangerWeight(units)] = to
 }
 
 func named(t *testing.T, name string) int {
@@ -53,13 +61,15 @@ func TestTheCommittedWeightsPassEveryCheck(t *testing.T) {
 	}
 }
 
-func TestEachCheckCatchesItsOwnFault(t *testing.T) {
-	tests := []struct {
-		name  string
-		fault func(t *testing.T, w *eval.Weights)
-		seen  *Occupancy
-		want  []string
-	}{
+type checkFault struct {
+	name  string
+	fault func(t *testing.T, w *eval.Weights)
+	seen  *Occupancy
+	want  []string
+}
+
+func placementFaults() []checkFault {
+	return []checkFault{
 		{"a king on f1 made best", func(_ *testing.T, w *eval.Weights) {
 			shiftPlacement(w, middlegame, chess.King, chess.F1, bigShift)
 		}, everySquareSeen(), []string{"chess truth"}},
@@ -75,6 +85,11 @@ func TestEachCheckCatchesItsOwnFault(t *testing.T) {
 		{"a rook on a7 worth a minor more", func(_ *testing.T, w *eval.Weights) {
 			shiftPlacement(w, endgame, chess.Rook, chess.A7, bigShift)
 		}, everySquareSeen(), []string{"rook seventh"}},
+	}
+}
+
+func tableFaults() []checkFault {
+	return []checkFault{
 		{"a rarely seen count moved", func(_ *testing.T, w *eval.Weights) {
 			setMobility(w, middlegame, chess.Queen, 27, mobility(w, middlegame, chess.Queen, 27)+thinCountDrift+1)
 		}, &Occupancy{}, []string{"thin counts"}},
@@ -88,7 +103,20 @@ func TestEachCheckCatchesItsOwnFault(t *testing.T) {
 			steep := mobility(w, middlegame, chess.Queen, 0) + mobilitySpans[chess.Queen][middlegame] + 1
 			setMobility(w, middlegame, chess.Queen, 27, steep)
 		}, everySquareSeen(), []string{"mobility spans"}},
+		{"a rarely seen danger count moved", func(_ *testing.T, w *eval.Weights) {
+			setDanger(w, 20, danger(w, 20)+thinDangerDrift+1)
+		}, &Occupancy{}, []string{"thin danger"}},
+		{"more danger scored as safer", func(_ *testing.T, w *eval.Weights) {
+			setDanger(w, 10, danger(w, 9)-1)
+		}, everySquareSeen(), []string{"danger rises"}},
+		{"the greatest danger above the ceiling", func(_ *testing.T, w *eval.Weights) {
+			setDanger(w, 20, dangerCeiling+1)
+		}, everySquareSeen(), []string{"danger ceiling"}},
 	}
+}
+
+func TestEachCheckCatchesItsOwnFault(t *testing.T) {
+	tests := append(placementFaults(), tableFaults()...)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			start := eval.CurrentWeights()
@@ -107,6 +135,66 @@ func TestASmallDipAtARarelySeenCountPasses(t *testing.T) {
 	setMobility(&fitted, endgame, chess.Queen, 27, mobility(&fitted, endgame, chess.Queen, 26)-mobilityDip)
 	if got, err := Failures(&fitted, &start, &Occupancy{}); err != nil || len(got) != 0 {
 		t.Fatalf("a dip of %d at a thin count fails %v, %v", mobilityDip, got, err)
+	}
+}
+
+func TestASmallDipAtARarelySeenDangerCountPasses(t *testing.T) {
+	start := eval.CurrentWeights()
+	fitted := start
+	setDanger(&fitted, 1, danger(&fitted, 0)-dangerDip)
+	if got, err := Failures(&fitted, &start, &Occupancy{}); err != nil || len(got) != 0 {
+		t.Fatalf("a dip of %d at a thin danger count fails %v, %v", dangerDip, got, err)
+	}
+}
+
+func TestOnlyDangerCountsEightToFifteenCutBelowHalfAreSentForReview(t *testing.T) {
+	start := eval.CurrentWeights()
+	fitted := start
+	for _, units := range []int{firstReviewed - 1, firstReviewed, lastReviewed, lastReviewed + 1} {
+		setDanger(&fitted, units, danger(&start, units)/reviewShare-1)
+	}
+	setDanger(&fitted, 12, danger(&start, 12)/reviewShare+1)
+	want := fmt.Sprintf("review danger#%d: %d from %d, below half\n", firstReviewed,
+		danger(&fitted, firstReviewed), danger(&start, firstReviewed)) +
+		fmt.Sprintf("review danger#%d: %d from %d, below half\n", lastReviewed,
+			danger(&fitted, lastReviewed), danger(&start, lastReviewed))
+	if got := DangerReviews(&fitted, &start); got != want {
+		t.Errorf("got\n%swant\n%s", got, want)
+	}
+}
+
+func TestTheDangerDescriptionListsHowOftenEachCountIsSeen(t *testing.T) {
+	var seen Occupancy
+	seen.Danger[0], seen.Danger[20] = 7, 2
+	var want strings.Builder
+	want.WriteString("danger seen 0:7")
+	for units := 1; units < eval.DangerEntries()-1; units++ {
+		fmt.Fprintf(&want, " %d:0", units)
+	}
+	want.WriteString(" 20:2\n")
+	if got := DescribeDanger(&seen); got != want.String() {
+		t.Errorf("got %q, want %q", got, want.String())
+	}
+}
+
+func TestTheInformationPairsAreReportedWithTheirMargins(t *testing.T) {
+	w := eval.CurrentWeights()
+	got, err := InformationMargins(&w)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(strings.TrimSuffix(got, "\n"), "\n")
+	if len(lines) != len(informationPairs) {
+		t.Fatalf("%d lines for %d pairs: %q", len(lines), len(informationPairs), got)
+	}
+	for i, line := range lines {
+		m, err := informationPairs[i].margin(&w)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := fmt.Sprintf("information: %s, margin %d", informationPairs[i].name, m); line != want {
+			t.Errorf("line %q, want %q", line, want)
+		}
 	}
 }
 

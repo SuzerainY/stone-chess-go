@@ -9,8 +9,8 @@ import (
 
 func TestPGNReadsBackAsTheSameGamesWithTheirResults(t *testing.T) {
 	r := testRecipe()
-	games := playGames(&r, 0, testGames, 3)
-	parsed, err := notation.ParseGames(PGN(games, &r))
+	games := playGames(&r, nil, 0, testGames, 3)
+	parsed, err := notation.ParseGames(PGN(games))
 	if err != nil {
 		t.Fatal(err)
 	}

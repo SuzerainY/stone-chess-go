@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
@@ -19,7 +20,7 @@ const (
 )
 
 var (
-	errPositionsUsage = errors.New("usage: training positions -out <new dir> <games dir>")
+	errPositionsUsage = errors.New("usage: training positions -out <new dir> <games dir> [<games dir>]")
 	errNoGames        = errors.New("no chunk of games to read")
 )
 
@@ -36,10 +37,10 @@ func samplePositions(args []string, _, stderr io.Writer) error {
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("parse flags: %w", err)
 	}
-	if *out == "" || flags.NArg() != 1 {
+	if *out == "" || flags.NArg() == 0 {
 		return errPositionsUsage
 	}
-	header, err := readHeader(flags.Arg(0))
+	headers, err := readHeaders(flags.Args())
 	if err != nil {
 		return err
 	}
@@ -47,14 +48,41 @@ func samplePositions(args []string, _, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	sampler := positions.NewSampler(&header.Recipe)
-	if err := sampleChunks(flags.Arg(0), &header.Recipe, sampler, o); err != nil {
+	summary, err := sampleRuns(flags.Args(), headers, o)
+	if err != nil {
 		return errors.Join(err, o.close())
 	}
 	if err := o.finish(); err != nil {
 		return err
 	}
-	return writeFile(filepath.Join(*out, positionsSummaryName), []byte(header.Format()+sampler.Counts.Text()))
+	return writeFile(filepath.Join(*out, positionsSummaryName), []byte(summary))
+}
+
+func readHeaders(dirs []string) ([]selfplay.Header, error) {
+	headers := make([]selfplay.Header, len(dirs))
+	for i, dir := range dirs {
+		h, err := readHeader(dir)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", dir, err)
+		}
+		headers[i] = h
+	}
+	return headers, nil
+}
+
+func sampleRuns(dirs []string, headers []selfplay.Header, o *positionsOutput) (string, error) {
+	var summary strings.Builder
+	sampler := positions.NewSampler(&headers[0].Recipe)
+	for i, dir := range dirs {
+		if i > 0 {
+			sampler = sampler.Following(&headers[i].Recipe)
+		}
+		if err := sampleChunks(dir, &headers[i].Recipe, sampler, o); err != nil {
+			return "", fmt.Errorf("%s: %w", dir, err)
+		}
+		summary.WriteString(headers[i].Format() + sampler.Counts.Text())
+	}
+	return summary.String(), nil
 }
 
 func createPositionsOutput(dir string) (*positionsOutput, error) {

@@ -103,15 +103,33 @@ func TestTheStartingMobilityTablesAreAlreadyCentred(t *testing.T) {
 	}
 }
 
-func TestOnlyEachMobilityTablesReferenceCountIsPinned(t *testing.T) {
+func TestOnlyEachMobilityTablesReferenceCountAndNoDangerArePinned(t *testing.T) {
 	n := 0
 	for k := range NumTuned {
 		n += indicator(Pinned(k))
 	}
-	if want := numPlacedHalves * len(mobileTypes); n != want {
+	if !Pinned(int(dangerWeight(0))) {
+		t.Errorf("no danger is not pinned")
+	}
+	if want := numPlacedHalves*len(mobileTypes) + 1; n != want {
 		t.Errorf("%d weights are pinned, want %d", n, want)
 	}
 	if mg, eg := MobilityWeights(chess.Queen, mobilityReference[chess.Queen]); !Pinned(mg) || !Pinned(eg) {
 		t.Errorf("the queen's reference count is not pinned")
+	}
+}
+
+func TestCentringPutsNoDangerAtZeroAndKeepsTheStepsBetweenBuckets(t *testing.T) {
+	p := randomTuned(walkSeed)
+	before := p
+	Centre(&p)
+	if p[dangerWeight(0)] != 0 {
+		t.Fatalf("danger#0 is %v after centring", p[dangerWeight(0)])
+	}
+	for units := 1; units < dangerEntries; units++ {
+		got := p[dangerWeight(units)] - p[dangerWeight(0)]
+		if want := before[dangerWeight(units)] - before[dangerWeight(0)]; math.Abs(got-want) > centringTolerance {
+			t.Fatalf("danger#%d sits %v above danger#0, want %v", units, got, want)
+		}
 	}
 }

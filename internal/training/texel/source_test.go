@@ -49,6 +49,10 @@ func readLiteral(t *testing.T, lit *ast.CompositeLit, w *eval.Weights) {
 		for h, half := range lit.Elts {
 			readMobilityHalf(t, h, keyedLiteral(t, half), w)
 		}
+	case "dangerTable":
+		for units, e := range lit.Elts {
+			w[eval.DangerWeight(units)] = literalInt(t, e)
+		}
 	default:
 		t.Fatalf("a literal of type %q", typeName(lit))
 	}

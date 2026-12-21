@@ -25,8 +25,16 @@
 // rounds each, and reports its training and held-out loss. After every step
 // eval.Centre moves each placement table's mean, and each mobility table's
 // value at its reference count, into its piece's material, which no position
-// can tell apart from them, and centres the kings' tables; the starting
+// can tell apart from them, centres the kings' tables, and moves the danger
+// table so its entry for no danger is 0, since each side reads one entry and
+// a constant on all of them cancels; the starting
 // weights are centred once the same way, so the pull never works against it.
+// Before centring, each step projects every mobility table, in each half,
+// and the danger table onto the nearest non-decreasing table, by
+// unweighted pool-adjacent-violators, so no fit scores more mobility or more
+// danger as worse; the placement tables are never projected. Centring
+// shifts a table by a constant, which keeps its order, so projecting first
+// leaves the pinned entries at 0, and rounding keeps the order too.
 // The positions are scored in blocks of blockSize by Fit.Workers goroutines,
 // and the blocks' sums are added in order, so the fit is the same for any
 // number of workers.
@@ -63,10 +71,23 @@
 // mobile piece has each mobility count. DescribeMobility reports each mobile
 // piece's mean count in the training positions beside its reference count,
 // marked far when they differ by more than farFromTypical, for information.
+// The danger table's checks are in dangerchecks.go: a count of danger units
+// seen in fewer than thinSquare training sides stays within thinDangerDrift
+// of its start; the table falls from one count to the next by at most
+// dangerDip, and only where either count is that thinly seen, so more danger
+// never scores as safer; and the greatest danger is at most dangerCeiling.
+// Set.Occupancy counts each side's danger units too, and DescribeDanger
+// reports them. The truth pairs include two attacks on a castled king, one
+// on each wing, against the same pieces placed quietly. For information only,
+// never as a check, texel-fit reports for every pull the margins of the
+// pairs in informationPairs, and, through DangerReviews, each count from
+// firstReviewed to lastReviewed that the fit cut below half its start, which
+// the grandmaster consultant reviews before an STC.
 //
 // A weight eval.Pinned names, a mobility table's entry at its reference
-// count, has its gradient masked to 0, so a fit never moves it from the 0
-// that centring gives it and material carries that value instead.
+// count or the danger table's entry for no danger, has its gradient masked
+// to 0, so a fit never moves it from the 0 that centring gives it, and
+// material, or for danger nothing, carries that value instead.
 //
 // ExactLoss scores the same lines through Trace.Evaluate instead, the
 // evaluation's own integer arithmetic with its truncations, for the one
