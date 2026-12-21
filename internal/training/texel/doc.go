@@ -78,7 +78,11 @@
 // never scores as safer; and the greatest danger is at most dangerCeiling.
 // Set.Occupancy counts each side's danger units too, and DescribeDanger
 // reports them. The truth pairs include two attacks on a castled king, one
-// on each wing, against the same pieces placed quietly. For information only,
+// on each wing, against the same pieces placed quietly, and four pawn
+// shelters in front of a castled king, two on each wing: an intact g- or
+// b-pawn against one two ranks up, and exf3 or dxc3 against gxf3 or bxc3. The
+// shelters were written before the pawn-shelter term's first fit, and the
+// reference engine prefers each better side by at least 30 cp. For information only,
 // never as a check, texel-fit reports for every pull the margins of the
 // pairs in informationPairs, and, through DangerReviews, each count from
 // firstReviewed to lastReviewed that the fit cut below half its start, which

@@ -120,6 +120,24 @@ func TestHalfmoveIsTheFiftyMoveClock(t *testing.T) {
 	}
 }
 
+func TestCastlingIsTheRightsTheFENGivesAndThePlacementAllows(t *testing.T) {
+	cases := []struct {
+		fen  string
+		want CastlingRights
+	}{
+		{"r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1", WhiteKingside | WhiteQueenside | BlackKingside | BlackQueenside},
+		{"r3k2r/8/8/8/8/8/8/R3K2R w Kq - 0 1", WhiteKingside | BlackQueenside},
+		{"r3k2r/8/8/8/8/8/8/R3K1R1 w KQkq - 0 1", WhiteQueenside | BlackKingside | BlackQueenside},
+		{"r3k2r/8/8/8/8/8/8/R3K2R w - - 0 1", NoCastling},
+	}
+	for _, c := range cases {
+		p := mustParse(t, c.fen)
+		if got := p.Castling(); got != c.want {
+			t.Errorf("%s: Castling() = %04b, want %04b", c.fen, got, c.want)
+		}
+	}
+}
+
 func TestOccupancyIsTheSquaresOfEachColour(t *testing.T) {
 	p := mustParse(t, "4k3/8/8/8/8/8/3PP3/4K3 b - - 0 1")
 	if got, want := p.Occupancy(chess.White), chess.D2.Bitboard()|chess.E2.Bitboard()|chess.E1.Bitboard(); got != want {
