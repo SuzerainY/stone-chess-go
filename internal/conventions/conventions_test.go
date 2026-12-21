@@ -28,7 +28,8 @@ var layers = map[string][]string{
 	"cmd/searchstats":   {"internal/searchstats"},
 	"cmd/training": {
 		"internal/training/openings", "internal/training/selfplay", "internal/training/positions",
-		"internal/training/texel", "internal/training/shelter", "internal/eval", "internal/bench", "internal/search",
+		"internal/training/texel", "internal/training/shelter", "internal/training/pawnresiduals", "internal/eval",
+		"internal/bench", "internal/search",
 		"internal/version",
 	},
 	"internal/endgamestarts": {"internal/board", "internal/chess"},
@@ -46,8 +47,13 @@ var layers = map[string][]string{
 		"internal/training/selfplay", "internal/search", "internal/eval", "internal/notation", "internal/board",
 		"internal/chess",
 	},
-	"internal/training/texel":   {"internal/eval", "internal/board", "internal/chess"},
-	"internal/training/shelter": {"internal/eval", "internal/board", "internal/chess"},
+	"internal/training/texel": {"internal/eval", "internal/board", "internal/chess"},
+	"internal/training/shelter": {
+		"internal/training/positions", "internal/eval", "internal/board", "internal/chess",
+	},
+	"internal/training/pawnresiduals": {
+		"internal/training/positions", "internal/eval", "internal/board", "internal/chess",
+	},
 	"internal/training/selfplay": {
 		"internal/search", "internal/eval", "internal/notation", "internal/board", "internal/chess",
 	},

@@ -1,0 +1,56 @@
+section	group	metric	value
+profile	new	games	2
+profile	new	reviewed_moves	7
+profile	new	moves	5
+profile	new	blunders	1
+profile	new	mistakes	1
+profile	new	inaccuracies	0
+profile	new	blunders_per40	8.00
+profile	new	mistakes_per40	8.00
+profile	new	inaccuracies_per40	0.00
+profile	new	rechecked	1
+profile	new	capped	0
+profile	new 17-24	moves	5
+profile	new 17-24	blunders	1
+profile	new 17-24	mistakes	1
+profile	new 17-24	inaccuracies	0
+profile	new 17-24	blunders_per40	8.00
+profile	new 17-24	mistakes_per40	8.00
+profile	new 17-24	inaccuracies_per40	0.00
+profile	new 17-24	blunder_share_pct	100.0
+profile	new 9-16	moves	0
+profile	new 9-16	blunders	0
+profile	new 9-16	mistakes	0
+profile	new 9-16	inaccuracies	0
+profile	new 9-16	blunder_share_pct	0.0
+profile	new 0-8	moves	0
+profile	new 0-8	blunders	0
+profile	new 0-8	mistakes	0
+profile	new 0-8	inaccuracies	0
+profile	new 0-8	blunder_share_pct	0.0
+profile	base	games	2
+profile	base	reviewed_moves	7
+profile	base	moves	5
+profile	base	blunders	0
+profile	base	mistakes	0
+profile	base	inaccuracies	1
+profile	base	blunders_per40	0.00
+profile	base	mistakes_per40	0.00
+profile	base	inaccuracies_per40	8.00
+profile	base	rechecked	1
+profile	base	capped	0
+profile	base 17-24	moves	5
+profile	base 17-24	blunders	0
+profile	base 17-24	mistakes	0
+profile	base 17-24	inaccuracies	1
+profile	base 17-24	blunders_per40	0.00
+profile	base 17-24	mistakes_per40	0.00
+profile	base 17-24	inaccuracies_per40	8.00
+profile	base 9-16	moves	0
+profile	base 9-16	blunders	0
+profile	base 9-16	mistakes	0
+profile	base 9-16	inaccuracies	0
+profile	base 0-8	moves	0
+profile	base 0-8	blunders	0
+profile	base 0-8	mistakes	0
+profile	base 0-8	inaccuracies	0

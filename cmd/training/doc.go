@@ -79,5 +79,13 @@
 // rule's verdict for the -decide file alone; the -inform file is reported
 // apart, for information only.
 //
+// "training pawn-residuals -k <k> -decide <positions file> [-before
+// <report file>]" runs the residual check internal/training/pawnresiduals
+// describes on one file of labelled positions. It writes the engine's
+// version, its bench count and the evaluation's fingerprint, then the file's
+// SHA-256, its table and one gate line for each pattern. With -before, naming
+// this command's report from before the fit on the same file, it also
+// applies the after-fit gate; a report on another file is refused.
+//
 // -workers defaults to the number of logical CPUs.
 package main

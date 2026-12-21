@@ -23,7 +23,7 @@ const (
 )
 
 var (
-	errCommand  = errors.New("want a command: scan or batch")
+	errCommand  = errors.New("want a command: scan, batch or match")
 	errOut      = errors.New("-out is required")
 	errInputs   = errors.New("want at least one PGN file or directory")
 	errOracle   = errors.New("-oracle is required")
@@ -40,12 +40,23 @@ var ownedOptions = map[string]string{
 
 type command func(ctx context.Context, args []string, w io.Writer) error
 
-var commands = map[string]command{"scan": scan, "batch": batch}
+var commands = map[string]command{"scan": scan, "batch": batch, "match": match}
 
 type batchArgs struct {
 	sel    gamereview.Selection
 	oracle gamereview.Oracle
 	out    string
+}
+
+type matchArgs struct {
+	paths  []string
+	oracle gamereview.Oracle
+	out    string
+}
+
+type oracleFlags struct {
+	oracle      gamereview.Oracle
+	optionTexts []string
 }
 
 type selectionFlags struct {
@@ -119,20 +130,22 @@ func parseScan(args []string) (gamereview.Selection, string, error) {
 	return s.selection(flags)
 }
 
+func match(ctx context.Context, args []string, w io.Writer) error {
+	a, err := parseMatch(args)
+	if err != nil {
+		return err
+	}
+	n, err := gamereview.Match(ctx, a.paths, &a.oracle, a.out)
+	if err != nil {
+		return err
+	}
+	return report(w, "reviewed", n)
+}
+
 func parseBatch(args []string) (batchArgs, error) {
 	flags := flag.NewFlagSet("batch", flag.ContinueOnError)
 	s := addSelectionFlags(flags)
-	var o gamereview.Oracle
-	flags.StringVar(&o.Path, "oracle", "", "path of the reference UCI engine")
-	flags.Uint64Var(&o.Nodes, "nodes", defaultNodes, "oracle nodes per position")
-	flags.Uint64Var(&o.RecheckNodes, "recheck-nodes", defaultRecheckNodes, "oracle nodes per recheck of a flagged move")
-	flags.IntVar(&o.Hash, "hash", defaultHash, "oracle hash in MiB per job")
-	flags.IntVar(&o.Jobs, "jobs", defaultJobs, "oracle processes, one thread each")
-	var optionTexts []string
-	flags.Func("option", "oracle UCI option as Name=Value; repeatable", func(text string) error {
-		optionTexts = append(optionTexts, text)
-		return nil
-	})
+	of := addOracleFlags(flags)
 	if err := flags.Parse(args); err != nil {
 		return batchArgs{}, fmt.Errorf("parse flags: %w", err)
 	}
@@ -140,16 +153,62 @@ func parseBatch(args []string) (batchArgs, error) {
 	if err != nil {
 		return batchArgs{}, err
 	}
-	o.Options, err = parseOptions(optionTexts)
-	switch {
-	case err != nil:
+	o, err := of.parsed()
+	if err != nil {
 		return batchArgs{}, err
-	case o.Path == "":
-		return batchArgs{}, errOracle
-	case o.Nodes == 0 || o.RecheckNodes == 0 || o.Hash < 1 || o.Jobs < 1:
-		return batchArgs{}, errPositive
 	}
 	return batchArgs{sel: sel, oracle: o, out: out}, nil
+}
+
+func parseMatch(args []string) (matchArgs, error) {
+	flags := flag.NewFlagSet("match", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
+	out := flags.String("out", "", "new directory for games.tsv, moves.tsv and summary.tsv")
+	of := addOracleFlags(flags)
+	if err := flags.Parse(args); err != nil {
+		return matchArgs{}, fmt.Errorf("parse flags: %w", err)
+	}
+	switch {
+	case *out == "":
+		return matchArgs{}, errOut
+	case flags.NArg() == 0:
+		return matchArgs{}, errInputs
+	}
+	o, err := of.parsed()
+	if err != nil {
+		return matchArgs{}, err
+	}
+	return matchArgs{paths: flags.Args(), oracle: o, out: *out}, nil
+}
+
+func addOracleFlags(flags *flag.FlagSet) *oracleFlags {
+	of := &oracleFlags{}
+	o := &of.oracle
+	flags.StringVar(&o.Path, "oracle", "", "path of the reference UCI engine")
+	flags.Uint64Var(&o.Nodes, "nodes", defaultNodes, "oracle nodes per position")
+	flags.Uint64Var(&o.RecheckNodes, "recheck-nodes", defaultRecheckNodes, "oracle nodes per recheck of a flagged move")
+	flags.IntVar(&o.Hash, "hash", defaultHash, "oracle hash in MiB per job")
+	flags.IntVar(&o.Jobs, "jobs", defaultJobs, "oracle processes, one thread each")
+	flags.Func("option", "oracle UCI option as Name=Value; repeatable", func(text string) error {
+		of.optionTexts = append(of.optionTexts, text)
+		return nil
+	})
+	return of
+}
+
+func (of *oracleFlags) parsed() (gamereview.Oracle, error) {
+	o := of.oracle
+	var err error
+	o.Options, err = parseOptions(of.optionTexts)
+	switch {
+	case err != nil:
+		return gamereview.Oracle{}, err
+	case o.Path == "":
+		return gamereview.Oracle{}, errOracle
+	case o.Nodes == 0 || o.RecheckNodes == 0 || o.Hash < 1 || o.Jobs < 1:
+		return gamereview.Oracle{}, errPositive
+	}
+	return o, nil
 }
 
 func parseOptions(texts []string) ([]gamereview.Option, error) {

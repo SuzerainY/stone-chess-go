@@ -1,0 +1,15 @@
+game	ply	fullmove	colour	player	fen	uci	san	phase	oracle_cp_before	oracle_mate_before	oracle_depth	oracle_best	oracle_pv	oracle_cp_after	oracle_mate_after	cp_loss	in_profile	recheck_cp_best	recheck_cp_played	recheck_capped	judged_cp_loss	class
+1.1	5	3	w	new	r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3	f1c4	Bc4	24	30		12	e1e2	Ke2 Ke7 Ke1	-80		110	1				110	mistake
+1.1	6	3	b	base	r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3	c6d4	Nd4	24	80		12	e8e7	Ke7 Kf1 Kd6	-10		90	1				90	inaccuracy
+1.1	7	4	w	new	r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4	f3e5	Nxe5	24	10		12	e1f1	Kf1 Ke7 Ke1	-150		160	1	300	-260	0	560	blunder
+1.1	8	4	b	base	r1bqkbnr/pppp1ppp/8/4N3/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 4	d8g5	Qg5	24	150		12	e8e7	Ke7 Kf1 Kd6	0		150	1	200	200	0	0	none
+1.1	9	5	w	new	r1b1kbnr/pppp1ppp/8/4N1q1/2BnP3/8/PPPP1PPP/RNBQK2R w KQkq - 1 5	e5f7	Nxf7	24	0		12	e1f1	Kf1 Ke7 Ke1	40		0	1				0	none
+1.1	10	5	b	base	r1b1kbnr/pppp1Npp/8/6q1/2BnP3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5	g5g2	Qxg2	24	-40		12	e8e7	Ke7 Kf1 Kf6	600		0	1				0	none
+1.1	11	6	w	new	r1b1kbnr/pppp1Npp/8/8/2BnP3/8/PPPP1PqP/RNBQK2R w KQkq - 0 6	h1f1	Rf1	24	-600		12	a2a3	a3 Ke7 b3	-650		50	0					
+1.1	12	6	b	base	r1b1kbnr/pppp1Npp/8/8/2BnP3/8/PPPP1PqP/RNBQKR2 b Qkq - 1 6	g2e4	Qxe4+	24	650		12	e8e7	Ke7 a3 Kf6	700		0	0					
+1.1	13	7	w	new	r1b1kbnr/pppp1Npp/8/8/2Bnq3/8/PPPP1P1P/RNBQKR2 w Qkq - 0 7	c4e2	Be2	24	-700		12	d1e2	Qe2 Ke7 Kd1	-1000	-1	300	0					
+1.1	14	7	b	base	r1b1kbnr/pppp1Npp/8/8/3nq3/8/PPPPBP1P/RNBQKR2 b Qkq - 1 7	d4f3	Nf3#	24	1000	1	12	d4f3	Nf3#	1000	0	0	0					
+1.2	3	2	w	base	rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2	c2c4	c4	24	0		12	e1d2	Kd2 Kd7 Ke1	0		0	1				0	none
+1.2	4	2	b	new	rnbqkbnr/ppp1pppp/8/3p4/2PP4/8/PP2PPPP/RNBQKBNR b KQkq - 0 2	e7e6	e6	24	0		12	e8d7	Kd7 Kd2 Kc6	0		0	1				0	none
+1.2	5	3	w	base	rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3	b1c3	Nc3	24	0		12	e1d2	Kd2 Kd7 Ke1	0		0	1				0	none
+1.2	6	3	b	new	rnbqkbnr/ppp2ppp/4p3/3p4/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3	g8f6	Nf6	24	0		12	e8d7	Kd7 Kd2 Kc6	0		0	1				0	none

@@ -16,7 +16,7 @@ type command struct {
 
 var errUsage = errors.New(
 	"usage: training book|book-check|games|games-summary|games-pgn|attack-starts|positions|texel-k|texel-fit|" +
-		"shelter-residuals [arguments]")
+		"shelter-residuals|pawn-residuals [arguments]")
 
 var commands = []command{
 	{"book", makeBook},
@@ -29,6 +29,7 @@ var commands = []command{
 	{"texel-k", fitK},
 	{"texel-fit", fitWeights},
 	{"shelter-residuals", checkShelter},
+	{"pawn-residuals", checkPawns},
 }
 
 func main() {
