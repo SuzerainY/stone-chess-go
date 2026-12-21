@@ -25,7 +25,7 @@ func (w *Weights) PieceSquare(pt chess.PieceType, sq chess.Square) (int, int) {
 }
 
 type pieceSquareTables struct {
-	mg, eg [chess.NumPieces][chess.NumSquares]int32
+	values [chess.NumPieces][chess.NumSquares]packedScore
 	phase  [chess.NumPieces]int
 }
 
@@ -40,23 +40,27 @@ func newPieceSquareTables(value squareValue) pieceSquareTables {
 		t.phase[pc] = phaseWeights[pc.Type()]
 		for sq := range chess.NoSquare {
 			mg, eg := value(pc.Type(), sq^whiteView[c])
-			t.mg[pc][sq] = int32(whiteSign[c] * mg)
-			t.eg[pc][sq] = int32(whiteSign[c] * eg)
+			t.values[pc][sq] = pack(whiteSign[c]*mg, whiteSign[c]*eg)
 		}
 	}
 	return t
 }
 
 func (t *pieceSquareTables) sum(p *board.Position, from, to chess.Piece) sums {
-	var s sums
+	var packed packedScore
+	phase := 0
 	for pc := from; pc < to; pc++ {
 		b := p.Pieces(pc)
-		s.phase += t.phase[pc] * b.Count()
+		phase += t.phase[pc] * b.Count()
 		for b != 0 {
-			sq := b.PopLSB()
-			s.mg += int(t.mg[pc][sq])
-			s.eg += int(t.eg[pc][sq])
+			packed += t.values[pc][b.PopLSB()]
 		}
 	}
-	return s
+	mg, eg := packed.unpack()
+	return sums{mg: mg, eg: eg, phase: phase}
+}
+
+func (t *pieceSquareTables) kings(p *board.Position) (int, int) {
+	white := t.values[chess.WhiteKing][p.Pieces(chess.WhiteKing).LSB()]
+	return (white + t.values[chess.BlackKing][p.Pieces(chess.BlackKing).LSB()]).unpack()
 }

@@ -58,6 +58,8 @@ var hotFunctions = []string{
 	"eval.(*mobilityView).straightReach",
 	"eval.(*mobilityView).rookBlockers",
 	"eval.(*packedScore).addMobility",
+	"eval.(*pieceSquareTables).kings",
+	"eval.packedScore.unpack",
 	"search.(*moveOrder).next",
 	"search.orderKey",
 	"search.(*table).probe",
