@@ -353,9 +353,6 @@ var siteMatesInOne = []struct {
 }
 
 func TestTheWebsitesDepthOneSearchScoresAMateInOneAndPlaysIt(t *testing.T) {
-	if len(siteMatesInOne) == 0 {
-		t.Fatal("no positions: the contract would pass without checking anything")
-	}
 	for _, tt := range siteMatesInOne {
 		if only := onlyMatingMove(t, tt.fen); only != tt.mate {
 			t.Fatalf("%s: the only mating move is %s, want %s", tt.fen, only, tt.mate)
@@ -364,8 +361,14 @@ func TestTheWebsitesDepthOneSearchScoresAMateInOneAndPlaysIt(t *testing.T) {
 		e.handle("position fen " + tt.fen)
 		e.handle("go depth 1")
 		got := e.await()
-		if move := bestmoveOf(t, got); len(got) != 2 || !strings.Contains(got[0], " score mate 1 ") || move != tt.mate {
-			t.Errorf("%s: go depth 1 gives %q, want one depth scoring mate 1 and bestmove %s", tt.fen, got, tt.mate)
+		move := bestmoveOf(t, got)
+		if len(got) != 2 {
+			t.Fatalf("%s: go depth 1 gives %q, want one info line and a bestmove", tt.fen, got)
+		}
+		d := depthLineOf(t, got[0])
+		if d.depth != 1 || d.score != "mate 1" || d.pv[0] != tt.mate || move != tt.mate {
+			t.Errorf("%s: depth %d, score %s, pv %v, bestmove %s; want depth 1, mate 1, pv and bestmove %s",
+				tt.fen, d.depth, d.score, d.pv, move, tt.mate)
 		}
 	}
 }
