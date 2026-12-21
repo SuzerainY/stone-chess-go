@@ -43,7 +43,9 @@
 // multiple of HeldOutEvery: the split by game is a split by start.
 //
 // A Labelled position is written as one line: its FEN, a space, and the
-// game's result as 1-0, 0-1 or 1/2-1/2.
+// game's result as 1-0, 0-1 or 1/2-1/2. ParseLabelled reads such a line back
+// as the position and White's result, 1, 0 or 1/2, for the tools that read
+// the positions.
 //
 // FirstAttack finds in a Train game, never a HeldOut one, the start of an
 // attacking game: the first position from ply FirstStartPly to LastStartPly

@@ -79,6 +79,17 @@
 // side's count of attackers, so a tool that picks positions by king safety
 // uses the term's own definition.
 //
+// CountPawnDefects counts a side's weak pawns, each side's pawns seen from
+// its own side as the passed pawns are, with set-wise fills. A pawn is
+// isolated when no pawn of its side stands on an adjacent file. It is
+// backward when it is not isolated, no pawn of its side on an adjacent file
+// stands on its rank or behind it, and an enemy pawn attacks its stop square;
+// such a pawn is never passed. Each isolated or backward pawn is opposed when
+// an enemy pawn stands ahead of it on its file, and unopposed otherwise, when
+// its file is half-open for the enemy's rooks. Doubled counts, for each file,
+// the side's pawns on it less one. The evaluation does not score them yet;
+// tools read them so that their patterns follow one definition.
+//
 // Every value the evaluation adds is one entry of the weights table, indexed
 // by a named weight, by a half, piece type and square, or by a half, piece
 // type and mobility count, or by a count of danger units, so a tuner can
