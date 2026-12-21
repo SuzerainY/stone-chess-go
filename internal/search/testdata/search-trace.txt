@@ -1,93 +1,93 @@
 start position, depth 1: d2d4 scoring 66 after 25 nodes
 start position, depth 2: d2d4 scoring 12 after 102 nodes
-start position, depth 3: d2d4 scoring 45 after 330 nodes
-start position, depth 4: d2d4 scoring 12 after 848 nodes
-start position, depth 5: e2e4 scoring 37 after 3291 nodes
-start position, depth 6: e2e4 scoring 31 after 5533 nodes
-start position, depth 7: e2e4 scoring 35 after 13985 nodes
-start position, depth 8: e2e4 scoring 16 after 30252 nodes
-start position, depth 9: d2d4 scoring 35 after 71579 nodes
-kiwipete, depth 1: e2a6 scoring 107 after 316 nodes
-kiwipete, depth 2: e2a6 scoring 107 after 920 nodes
-kiwipete, depth 3: e2a6 scoring 37 after 2531 nodes
-kiwipete, depth 4: e2a6 scoring 37 after 4134 nodes
-kiwipete, depth 5: e2a6 scoring 15 after 7433 nodes
-kiwipete, depth 6: e2a6 scoring 15 after 18984 nodes
-kiwipete, depth 7: e2a6 scoring -25 after 50563 nodes
-kiwipete, depth 8: e2a6 scoring -26 after 89690 nodes
-kiwipete, depth 9: e2a6 scoring -44 after 191553 nodes
-opposite castling, depth 1: h5g4 scoring 147 after 65 nodes
-opposite castling, depth 2: h5g4 scoring 152 after 701 nodes
-opposite castling, depth 3: h5g4 scoring 159 after 1831 nodes
-opposite castling, depth 4: h5g4 scoring 162 after 2981 nodes
-opposite castling, depth 5: h5g4 scoring 180 after 5113 nodes
-opposite castling, depth 6: h5g4 scoring 168 after 12337 nodes
-opposite castling, depth 7: h5g4 scoring 183 after 21767 nodes
-opposite castling, depth 8: h5g4 scoring 183 after 63605 nodes
-opposite castling, depth 9: h5g4 scoring 188 after 85932 nodes
+start position, depth 3: d2d4 scoring 46 after 328 nodes
+start position, depth 4: d2d4 scoring 12 after 845 nodes
+start position, depth 5: d2d4 scoring 32 after 1743 nodes
+start position, depth 6: e2e4 scoring 21 after 5253 nodes
+start position, depth 7: e2e4 scoring 41 after 12027 nodes
+start position, depth 8: e2e4 scoring 15 after 31104 nodes
+start position, depth 9: e2e4 scoring 43 after 51964 nodes
+kiwipete, depth 1: e2a6 scoring 103 after 326 nodes
+kiwipete, depth 2: e2a6 scoring 103 after 935 nodes
+kiwipete, depth 3: e2a6 scoring 37 after 2553 nodes
+kiwipete, depth 4: e2a6 scoring 37 after 4163 nodes
+kiwipete, depth 5: e2a6 scoring 17 after 7439 nodes
+kiwipete, depth 6: e2a6 scoring 17 after 19416 nodes
+kiwipete, depth 7: e2a6 scoring -22 after 50212 nodes
+kiwipete, depth 8: e2a6 scoring -26 after 89352 nodes
+kiwipete, depth 9: e2a6 scoring -36 after 193913 nodes
+opposite castling, depth 1: h5g4 scoring 142 after 65 nodes
+opposite castling, depth 2: h5g4 scoring 147 after 711 nodes
+opposite castling, depth 3: h5g4 scoring 154 after 1896 nodes
+opposite castling, depth 4: h5g4 scoring 157 after 2909 nodes
+opposite castling, depth 5: h5g4 scoring 172 after 4852 nodes
+opposite castling, depth 6: h5g4 scoring 172 after 10731 nodes
+opposite castling, depth 7: h5g4 scoring 175 after 15528 nodes
+opposite castling, depth 8: h5g4 scoring 157 after 32124 nodes
+opposite castling, depth 9: h5g4 scoring 159 after 51865 nodes
 queenless middlegame, depth 1: c1f4 scoring 124 after 41 nodes
 queenless middlegame, depth 2: c1f4 scoring 76 after 170 nodes
-queenless middlegame, depth 3: c1f4 scoring 89 after 490 nodes
-queenless middlegame, depth 4: c1f4 scoring 65 after 1500 nodes
-queenless middlegame, depth 5: c1f4 scoring 66 after 3226 nodes
-queenless middlegame, depth 6: c1g5 scoring 51 after 9625 nodes
-queenless middlegame, depth 7: c1g5 scoring 50 after 17234 nodes
-queenless middlegame, depth 8: f1e1 scoring 61 after 50782 nodes
-queenless middlegame, depth 9: c1g5 scoring 59 after 101719 nodes
-rook ending, depth 1: b1b7 scoring 17 after 27 nodes
-rook ending, depth 2: b1b7 scoring 17 after 142 nodes
-rook ending, depth 3: b1b7 scoring 22 after 528 nodes
-rook ending, depth 4: b1b7 scoring 10 after 1164 nodes
-rook ending, depth 5: b1b7 scoring 5 after 2100 nodes
-rook ending, depth 6: a4a5 scoring 10 after 5343 nodes
-rook ending, depth 7: a4a5 scoring 17 after 7979 nodes
-rook ending, depth 8: a4a5 scoring 11 after 15007 nodes
-rook ending, depth 9: a4a5 scoring 13 after 22753 nodes
-pawn ending, depth 1: g3g4 scoring 73 after 17 nodes
-pawn ending, depth 2: g3g4 scoring 53 after 50 nodes
-pawn ending, depth 3: g3g4 scoring 65 after 172 nodes
-pawn ending, depth 4: g3g4 scoring 65 after 403 nodes
-pawn ending, depth 5: h4h5 scoring 74 after 1501 nodes
-pawn ending, depth 6: h4h5 scoring 73 after 2285 nodes
-pawn ending, depth 7: d4d5 scoring 83 after 5523 nodes
-pawn ending, depth 8: d4d5 scoring 100 after 10895 nodes
-pawn ending, depth 9: d4d5 scoring 111 after 19508 nodes
-attack on the king, depth 1: e5g4 scoring 428 after 38 nodes
-attack on the king, depth 2: e5g4 scoring 428 after 135 nodes
-attack on the king, depth 3: e5g4 scoring 226 after 695 nodes
-attack on the king, depth 4: e5g4 scoring 226 after 1207 nodes
-attack on the king, depth 5: e5g4 scoring 237 after 3152 nodes
-attack on the king, depth 6: e5g4 scoring 237 after 5247 nodes
-attack on the king, depth 7: c1b2 scoring 176 after 31534 nodes
-attack on the king, depth 8: c1b2 scoring 177 after 44680 nodes
-attack on the king, depth 9: c1b2 scoring 208 after 106349 nodes
-tactics with heavy pieces, depth 1: g7h6 scoring -8 after 37 nodes
-tactics with heavy pieces, depth 2: g7h6 scoring -8 after 110 nodes
-tactics with heavy pieces, depth 3: g7h6 scoring -51 after 609 nodes
-tactics with heavy pieces, depth 4: g7h6 scoring -51 after 1035 nodes
-tactics with heavy pieces, depth 5: g7h6 scoring -51 after 2121 nodes
-tactics with heavy pieces, depth 6: g7h6 scoring -61 after 4076 nodes
-tactics with heavy pieces, depth 7: g7h6 scoring -61 after 6228 nodes
-tactics with heavy pieces, depth 8: g7h6 scoring -61 after 10251 nodes
-tactics with heavy pieces, depth 9: g7h6 scoring -65 after 15485 nodes
-passed pawn, depth 1: e6e7 scoring 119 after 36 nodes
-passed pawn, depth 2: c1e3 scoring 108 after 139 nodes
-passed pawn, depth 3: c1e3 scoring 108 after 304 nodes
-passed pawn, depth 4: c1e3 scoring 108 after 708 nodes
-passed pawn, depth 5: c1e3 scoring 108 after 1003 nodes
-passed pawn, depth 6: c1e3 scoring 71 after 2345 nodes
-passed pawn, depth 7: c1e3 scoring 71 after 3365 nodes
-passed pawn, depth 8: c1e3 scoring 47 after 5883 nodes
-passed pawn, depth 9: c1e3 scoring 52 after 9397 nodes
-rook ending near the fifty-move limit, depth 1: h4h6 scoring 404 after 16 nodes
-rook ending near the fifty-move limit, depth 2: h3h2 scoring 373 after 177 nodes
-rook ending near the fifty-move limit, depth 3: e5d5 scoring 345 after 386 nodes
+queenless middlegame, depth 3: c1f4 scoring 89 after 507 nodes
+queenless middlegame, depth 4: c1f4 scoring 65 after 1539 nodes
+queenless middlegame, depth 5: c1f4 scoring 66 after 3214 nodes
+queenless middlegame, depth 6: c1g5 scoring 51 after 10493 nodes
+queenless middlegame, depth 7: c1g5 scoring 50 after 18500 nodes
+queenless middlegame, depth 8: c1f4 scoring 55 after 50128 nodes
+queenless middlegame, depth 9: c1f4 scoring 56 after 71929 nodes
+rook ending, depth 1: b1b7 scoring 18 after 27 nodes
+rook ending, depth 2: b1b7 scoring 18 after 142 nodes
+rook ending, depth 3: b1b7 scoring 23 after 530 nodes
+rook ending, depth 4: b1b7 scoring 11 after 1243 nodes
+rook ending, depth 5: a4a5 scoring 7 after 2478 nodes
+rook ending, depth 6: a4a5 scoring 15 after 4333 nodes
+rook ending, depth 7: a4a5 scoring 21 after 7092 nodes
+rook ending, depth 8: a4a5 scoring 12 after 17327 nodes
+rook ending, depth 9: a4a5 scoring 12 after 22601 nodes
+pawn ending, depth 1: g3g4 scoring 70 after 17 nodes
+pawn ending, depth 2: g3g4 scoring 50 after 50 nodes
+pawn ending, depth 3: g3g4 scoring 62 after 172 nodes
+pawn ending, depth 4: g3g4 scoring 62 after 403 nodes
+pawn ending, depth 5: h4h5 scoring 70 after 1391 nodes
+pawn ending, depth 6: h4h5 scoring 69 after 2307 nodes
+pawn ending, depth 7: d4d5 scoring 78 after 5751 nodes
+pawn ending, depth 8: d4d5 scoring 105 after 11049 nodes
+pawn ending, depth 9: d4d5 scoring 105 after 17037 nodes
+attack on the king, depth 1: e5g4 scoring 429 after 38 nodes
+attack on the king, depth 2: e5g4 scoring 429 after 133 nodes
+attack on the king, depth 3: e5g4 scoring 225 after 690 nodes
+attack on the king, depth 4: e5g4 scoring 225 after 1208 nodes
+attack on the king, depth 5: e5g4 scoring 235 after 3134 nodes
+attack on the king, depth 6: e5g4 scoring 235 after 5227 nodes
+attack on the king, depth 7: c1b2 scoring 168 after 36436 nodes
+attack on the king, depth 8: c1b2 scoring 180 after 48162 nodes
+attack on the king, depth 9: c1b2 scoring 208 after 97532 nodes
+tactics with heavy pieces, depth 1: g7h6 scoring -4 after 37 nodes
+tactics with heavy pieces, depth 2: g7h6 scoring -4 after 110 nodes
+tactics with heavy pieces, depth 3: g7h6 scoring -50 after 611 nodes
+tactics with heavy pieces, depth 4: g7h6 scoring -50 after 1028 nodes
+tactics with heavy pieces, depth 5: g7h6 scoring -50 after 2122 nodes
+tactics with heavy pieces, depth 6: g7h6 scoring -61 after 4087 nodes
+tactics with heavy pieces, depth 7: g7h6 scoring -61 after 6221 nodes
+tactics with heavy pieces, depth 8: g7h6 scoring -61 after 9913 nodes
+tactics with heavy pieces, depth 9: g7h6 scoring -64 after 14933 nodes
+passed pawn, depth 1: e6e7 scoring 126 after 36 nodes
+passed pawn, depth 2: c1e3 scoring 114 after 139 nodes
+passed pawn, depth 3: c1e3 scoring 114 after 304 nodes
+passed pawn, depth 4: c1e3 scoring 114 after 708 nodes
+passed pawn, depth 5: c1e3 scoring 114 after 1003 nodes
+passed pawn, depth 6: c1e3 scoring 77 after 2339 nodes
+passed pawn, depth 7: c1e3 scoring 77 after 3356 nodes
+passed pawn, depth 8: c1b2 scoring 66 after 9377 nodes
+passed pawn, depth 9: c1b2 scoring 60 after 15235 nodes
+rook ending near the fifty-move limit, depth 1: h4h6 scoring 403 after 16 nodes
+rook ending near the fifty-move limit, depth 2: h3h2 scoring 372 after 177 nodes
+rook ending near the fifty-move limit, depth 3: e5d5 scoring 344 after 386 nodes
 rook ending near the fifty-move limit, depth 4: e5d5 scoring 342 after 1459 nodes
-rook ending near the fifty-move limit, depth 5: e5e6 scoring 362 after 4878 nodes
-rook ending near the fifty-move limit, depth 6: e5f6 scoring 364 after 10576 nodes
-rook ending near the fifty-move limit, depth 7: e5f6 scoring 316 after 19168 nodes
-rook ending near the fifty-move limit, depth 8: e5d4 scoring 303 after 26399 nodes
-rook ending near the fifty-move limit, depth 9: e5d4 scoring 320 after 31652 nodes
+rook ending near the fifty-move limit, depth 5: e5e6 scoring 361 after 4562 nodes
+rook ending near the fifty-move limit, depth 6: e5f6 scoring 361 after 9896 nodes
+rook ending near the fifty-move limit, depth 7: e5f6 scoring 314 after 17045 nodes
+rook ending near the fifty-move limit, depth 8: e5d4 scoring 300 after 29020 nodes
+rook ending near the fifty-move limit, depth 9: e5d4 scoring 319 after 33548 nodes
 one legal move, depth 1: g3f1 scoring -8 after 2 nodes
 one legal move, depth 2: g3f1 scoring -13 after 20 nodes
 one legal move, depth 3: g3f1 scoring -7 after 79 nodes
