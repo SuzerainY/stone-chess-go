@@ -3,6 +3,7 @@ package uciclient
 import (
 	"context"
 	"errors"
+	"io"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -49,6 +50,28 @@ func TestCloseSendsQuitAndWaitsForTheExit(t *testing.T) {
 	}
 	if err := e.Close(testContext(t)); err != nil {
 		t.Errorf("second Close = %v, want nil", err)
+	}
+}
+
+type exitBeforeWriteReturns struct {
+	io.Writer
+	exited <-chan struct{}
+}
+
+func (w exitBeforeWriteReturns) Write(p []byte) (int, error) {
+	n, err := w.Writer.Write(p)
+	<-w.exited
+	return n, err
+}
+
+func TestCloseSucceedsWhenTheEngineExitsTheMomentItReadsQuit(t *testing.T) {
+	e, err := startFake(testContext(t), t, handshake+quit)
+	if err != nil {
+		t.Fatalf("Start: %v", err)
+	}
+	e.stdin = exitBeforeWriteReturns{Writer: e.stdin, exited: e.exited}
+	if err := e.Close(testContext(t)); err != nil {
+		t.Errorf("Close = %v, want nil", err)
 	}
 }
 

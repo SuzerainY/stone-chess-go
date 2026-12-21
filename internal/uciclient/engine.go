@@ -29,7 +29,7 @@ var (
 
 type Engine struct {
 	cmd      *exec.Cmd
-	stdin    io.WriteCloser
+	stdin    io.Writer
 	lines    chan string
 	done     chan struct{}
 	exited   chan struct{}
@@ -104,7 +104,7 @@ func (e *Engine) Close(ctx context.Context) error {
 	}
 	e.closedBy = errCloseCall
 	close(e.done)
-	sendErr := errors.Join(e.write("quit"), e.stdin.Close())
+	sendErr := e.write("quit")
 	if err := e.awaitExit(ctx); err != nil {
 		return fmt.Errorf("close %s: %w", e.name, errors.Join(err, sendErr))
 	}
