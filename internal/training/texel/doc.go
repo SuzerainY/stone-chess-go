@@ -90,22 +90,30 @@
 // in informationPairs, and, through DangerReviews, each count from
 // firstReviewed to lastReviewed that the fit cut below half its start, which
 // the grandmaster consultant reviews before an STC.
+// The pawn-structure checks are in pawnchecks.go: every weak-pawn weight is
+// at most 0 in both halves, and in the middlegame an unopposed isolated or
+// backward pawn scores at most its opposed one. Its own truth pairs,
+// pawnStructurePairs, are two backward pawns against the same pawn beside
+// its neighbour and two pairs of isolated pawns against connected ones,
+// checked as pawn-structure truth; two pawn endings with doubled pawns are
+// information pairs. Set.Occupancy counts the sides showing each defect,
+// and DescribePawnDefects reports them.
 //
 // A Term is a group of weights a fit can add to the rest, the base, with
 // the checks that belong to it; Danger is the danger table, with its three
-// table checks and its truth pairs. A Scope says which weights a fit moves
-// and which checks judge it. Whole moves every weight and runs every check.
-// WithoutTerm, the first of a new term's two stages, starts with the term's
-// weights at 0 and freezes them there, and runs every check but the term's
-// own, since a term at 0 cannot pass them; the base's own checks, its truth
-// pairs among them, still run. TermAlone, the second, starts from the first
-// stage's chosen weights with the term's put back at their committed values,
-// which for a term not yet fitted are its declared start, moves only the
-// term's weights, and runs every check. Each stage
-// chooses its pull by the rule above, so the pull toward the start, the
-// pull that bounds the base's drift, no longer bounds the new term too, and
-// the term's gain is the base stage's chosen held-out loss less the new
-// stage's.
+// table checks and its truth pairs, and PawnStructure the ten weak-pawn
+// weights, with their order check and truth pairs. A Scope says which
+// weights a fit moves and which checks judge it. Whole moves every weight
+// and runs every check. WithoutTerm, the first of a new term's two stages,
+// starts with the term's weights at 0 and freezes them there, and runs every
+// check but the term's own, since a term at 0 cannot pass them; the base's
+// own checks, its truth pairs among them, still run. TermAlone, the second,
+// starts from the first stage's chosen weights with the term's put back at
+// their committed values, which for a term not yet fitted are its declared
+// start, moves only the term's weights, and runs every check. Each stage
+// chooses its pull by the rule above, so the pull toward the start, the pull
+// that bounds the base's drift, no longer bounds the new term too, and the
+// term's gain is the base stage's chosen held-out loss less the new stage's.
 //
 // A weight eval.Pinned names, a mobility table's entry at its reference
 // count or the danger table's entry for no danger, has its gradient masked

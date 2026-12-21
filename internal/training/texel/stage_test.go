@@ -97,26 +97,43 @@ func TestTheBaseStageSkipsOnlyTheNewTermsChecks(t *testing.T) {
 	}
 }
 
+func TestOnlyThePawnDefectWeightsBelongToThePawnStructureTerm(t *testing.T) {
+	var want [eval.NumTuned]bool
+	for d := range eval.NumPawnDefects {
+		mg, eg := eval.PawnDefectWeights(d)
+		want[mg], want[eg] = true, true
+	}
+	for k := range termOf {
+		if got := termOf[k] == PawnStructure; got != want[k] {
+			t.Errorf("weight %s in the pawn-structure term: %v, want %v", eval.WeightIdentifier(k), got, want[k])
+		}
+	}
+}
+
 func TestWithTermCopiesOnlyTheTermsWeights(t *testing.T) {
 	base := eval.CurrentWeights()
 	var from eval.Weights
 	for k := range from {
 		from[k] = k + 1
 	}
-	got := WithTerm(&base, &from, Danger)
-	for k := range termOf {
-		want := [...]int{base[k], from[k]}[min(int(termOf[k]), 1)]
-		if got[k] != want {
-			t.Fatalf("weight %s is %d, want %d", eval.WeightIdentifier(k), got[k], want)
+	for _, term := range []Term{Danger, PawnStructure} {
+		got := WithTerm(&base, &from, term)
+		for k := range termOf {
+			want := map[bool]int{false: base[k], true: from[k]}[termOf[k] == term]
+			if got[k] != want {
+				t.Fatalf("%v: weight %s is %d, want %d", termNames[term], eval.WeightIdentifier(k), got[k], want)
+			}
 		}
 	}
 }
 
 func TestParseTermKnowsOnlyTheTermsAFitCanAdd(t *testing.T) {
-	if got, err := ParseTerm("danger"); err != nil || got != Danger {
-		t.Errorf("danger parses to %v, %v", got, err)
+	for _, want := range []Term{Danger, PawnStructure} {
+		if got, err := ParseTerm(termNames[want]); err != nil || got != want {
+			t.Errorf("%s parses to %v, %v", termNames[want], got, err)
+		}
 	}
-	for _, name := range []string{"", "Danger", "shelter", "base"} {
+	for _, name := range []string{"", "Danger", "shelter", "base", "pawns"} {
 		if _, err := ParseTerm(name); !errors.Is(err, ErrUnknownTerm) {
 			t.Errorf("%q: %v, want %v", name, err, ErrUnknownTerm)
 		}
@@ -131,6 +148,8 @@ func TestEachScopeNamesWhatItFits(t *testing.T) {
 		{everyWeight, "every weight"},
 		{withoutDanger, "the base, without danger"},
 		{dangerAlone, "danger alone"},
+		{WithoutTerm(PawnStructure), "the base, without pawn-structure"},
+		{TermAlone(PawnStructure), "pawn-structure alone"},
 	} {
 		if got := tt.scope.String(); got != tt.want {
 			t.Errorf("got %q, want %q", got, tt.want)

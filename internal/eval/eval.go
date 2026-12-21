@@ -16,7 +16,8 @@ func whiteScore(p *board.Position, pieces sums, ph int) int {
 	pairMG, pairEG := bishopPairs(p)
 	passMG, passEG := passedPawns(p)
 	mobileMG, mobileEG := activity(p)
-	mg, eg := pieces.mg+pairMG+passMG+mobileMG, pieces.eg+pairEG+passEG+mobileEG
+	weakMG, weakEG := pawnStructure(p)
+	mg, eg := pieces.mg+pairMG+passMG+mobileMG+weakMG, pieces.eg+pairEG+passEG+mobileEG+weakEG
 	if attacker, ok := mopUpAttacker(p); ok {
 		return taper(mg, eg, ph) + whiteSign[attacker]*mopUp(p, attacker)
 	}

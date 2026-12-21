@@ -142,6 +142,28 @@ var (
 			"1r2r1k1/ppp1nqpp/3pbp2/4p3/4P3/2P1BP2/P1PPNQPP/1K1R3R w - - 0 15",
 		},
 	}
+	pawnStructurePairs = [...]truthPair{
+		{
+			"...e5 leaving d6 backward beats d6 beside e6",
+			"3r2k1/pp3ppp/2np4/4p3/2P1P3/2N5/PP3PPP/3R2K1 w - - 0 25",
+			"3r2k1/pp3ppp/2npp3/8/2P1P3/2N5/PP3PPP/3R2K1 w - - 0 25",
+		},
+		{
+			"...d5 leaving e6 backward beats e6 beside d6",
+			"1k2r3/ppp3pp/4pn2/3p4/3P1P2/5N2/PPP3PP/1K2R3 w - - 0 25",
+			"1k2r3/ppp3pp/3ppn2/8/3P1P2/5N2/PPP3PP/1K2R3 w - - 0 25",
+		},
+		{
+			"connected a- and b-pawns beat isolated a- and c-pawns",
+			"3rk3/pp3ppp/8/8/8/8/PP3PPP/3RK3 w - - 0 30",
+			"3rk3/pp3ppp/8/8/8/8/P1P2PPP/3RK3 w - - 0 30",
+		},
+		{
+			"connected g- and h-pawns beat isolated f- and h-pawns",
+			"3kr3/ppp3pp/8/8/8/8/PPP3PP/3KR3 w - - 0 30",
+			"3kr3/ppp3pp/8/8/8/8/PPP2P1P/3KR3 w - - 0 30",
+		},
+	}
 	informationPairs = [...]truthPair{
 		{
 			"a rook lift that ...f5 refutes, kingside",
@@ -153,11 +175,25 @@ var (
 			"1kr5/pppqb1pp/3p1p1n/4p3/4P3/2NPQP2/PPP2BPP/1K3R2 b - - 0 20",
 			"1kr5/pppqb1pp/3p1p1n/4p3/4P3/R1NPQP2/PPP2BPP/1K6 b - - 0 20",
 		},
+		{
+			"a c-pawn on c3 beats doubled b-pawns, queenside pawn ending",
+			"8/pp3kpp/2p5/8/8/2P5/PP3KPP/8 w - - 0 30",
+			"8/pp3kpp/2p5/8/8/1P6/PP3KPP/8 w - - 0 30",
+		},
+		{
+			"an f-pawn on f3 beats doubled g-pawns, kingside pawn ending",
+			"8/ppk3pp/5p2/8/8/5P2/PPK3PP/8 w - - 0 30",
+			"8/ppk3pp/5p2/8/8/6P1/PPK3PP/8 w - - 0 30",
+		},
 	}
 )
 
 func passesTruthPairs(in *checkInput) (bool, error) {
 	return passesPairs(truthPairs[:], in.fitted)
+}
+
+func passesPawnStructurePairs(in *checkInput) (bool, error) {
+	return passesPairs(pawnStructurePairs[:], in.fitted)
 }
 
 func passesKingSafetyPairs(in *checkInput) (bool, error) {

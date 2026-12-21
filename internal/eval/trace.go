@@ -11,6 +11,7 @@ type Trace struct {
 	Counts   [numWeights]int
 	Mobility MobilityTally
 	Danger   DangerTally
+	Weak     PawnDefects
 	Phase    int
 	Side     chess.Color
 	Drawish  bool
@@ -32,6 +33,7 @@ func TraceOf(p *board.Position) (Trace, bool) {
 	for c := range chess.Color(chess.NumColors) {
 		t.addPassers(p, c, occupied)
 		t.addMobility(p, c)
+		t.addPawnDefects(p, c)
 	}
 	t.Counts[tempoMG] = 1
 	t.Drawish = drawish(p, t.white(&weights))
@@ -70,6 +72,16 @@ func (t *Trace) addPassers(p *board.Position, c chess.Color, occupied chess.Bitb
 		t.add(s, freePasserEG, free*steps)
 		t.add(s, passerEnemyKingEG, race*kingDistance(v.enemyKing, e.stopSquare))
 		t.add(-s, passerOwnKingEG, race*kingDistance(v.ownKing, e.stopSquare))
+	}
+}
+
+func (t *Trace) addPawnDefects(p *board.Position, c chess.Color) {
+	d := CountPawnDefects(p, c)
+	for defect, n := range d {
+		for h := range numPlacedHalves {
+			t.add(whiteSign[c], pawnDefectWeights[h][defect], n)
+		}
+		t.Weak[defect] += indicator(n > 0)
 	}
 }
 

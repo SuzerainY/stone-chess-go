@@ -68,7 +68,8 @@ func fitWeights(args []string, stdout, stderr io.Writer) error {
 	var report strings.Builder
 	fmt.Fprintf(&report, "start train %.6f held-out %.6f\n",
 		sets.train.Loss(r.fit.K, &start, r.fit.Workers), sets.heldOut.Loss(r.fit.K, &start, r.fit.Workers))
-	report.WriteString(texel.DescribeMobility(sets.train.Occupancy()) + texel.DescribeDanger(sets.train.Occupancy()))
+	seen := sets.train.Occupancy()
+	report.WriteString(texel.DescribeMobility(seen) + texel.DescribeDanger(seen) + texel.DescribePawnDefects(seen))
 	best, err := r.choose(sets, &current, &report)
 	if err == nil {
 		err = writeWeights(r.out, &best.Weights)

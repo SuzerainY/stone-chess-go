@@ -24,6 +24,7 @@ type Occupancy struct {
 	Squares  [chess.NumPieceTypes][chess.NumSquares]int
 	Mobility eval.MobilityTally
 	Danger   eval.DangerTally
+	Weak     eval.PawnDefects
 }
 
 type checkInput struct {
@@ -51,6 +52,8 @@ var (
 		{"thin danger", keepsThinBuckets, Danger},
 		{"danger rises", risesWithDanger, Danger},
 		{"danger ceiling", capsTheGreatestDanger, Danger},
+		{"pawn-structure truth", passesPawnStructurePairs, PawnStructure},
+		{"pawn defects", ordersThePawnDefects, PawnStructure},
 	}
 	shapeOnly     = [chess.NumPieceTypes]bool{chess.King: true}
 	knightCentre  = [...]chess.Square{chess.D4, chess.E4, chess.D5, chess.E5}

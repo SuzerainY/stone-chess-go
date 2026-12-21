@@ -76,6 +76,9 @@ func (s *Set) see(l *labelled) {
 	for units, n := range &l.trace.Danger {
 		s.seen.Danger[units] += n
 	}
+	for d, n := range &l.trace.Weak {
+		s.seen.Weak[d] += n
+	}
 }
 
 func (s *Set) score(i int, p *Params) float64 {
