@@ -3,6 +3,7 @@ package texel
 import (
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
@@ -85,6 +86,20 @@ func (s Scope) String() string {
 		return stageNames[whole]
 	}
 	return fmt.Sprintf(stageNames[s.stage], termNames[s.term])
+}
+
+func (s Scope) TermWeights(w *eval.Weights) string {
+	if s.stage != added {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("weights")
+	for k, t := range &termOf {
+		if t == s.term {
+			fmt.Fprintf(&b, " %s %d", eval.WeightIdentifier(k), w[k])
+		}
+	}
+	return b.String() + "\n"
 }
 
 func (s Scope) moving() Params {

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Plays the Phase 2 evidence matches with fastchess and checks their rules. Usage: evidence.sh first-search|stress|stress-1mb|conversion <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]
+# Plays the Phase 2 evidence matches with fastchess and checks their rules. Usage: evidence.sh first-search|stress|stress-1mb|conversion|conversion-60 <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]
 
 set -f
 
@@ -8,9 +8,11 @@ book_seed=20261207
 starts_seed=1
 starts_per_ending=50
 checks="$(dirname "$0")/check-games.sh"
+starts_check="$(dirname "$0")/check-starts.sh"
+log_options=level=warn
 
 usage() {
-    echo "usage: evidence.sh first-search|stress|stress-1mb|conversion <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]" >&2
+    echo "usage: evidence.sh first-search|stress|stress-1mb|conversion|conversion-60 <fastchess> <stone> <randommover|book.pgn|endgamestarts> <out-dir> [concurrency]" >&2
     exit 2
 }
 
@@ -42,7 +44,7 @@ play() {
     echo "== $name: $games games"
     "$fastchess" "$@" -concurrency "$concurrency" \
         -pgnout file="$out/$name.pgn" append=false -events file="$out/$name.ndjson" \
-        -config outname="$out/$name-config.json" -log file="$out/$name.log" level=warn append=false \
+        -config outname="$out/$name-config.json" -log file="$out/$name.log" $log_options append=false \
         > "$out/$name.txt" 2>&1
     played=$?
     sh "$checks" "$out/$name.ndjson" "$games" $rule | tee "$out/$name-check.txt"
@@ -79,20 +81,27 @@ stress_1mb() {
 }
 
 conversion() {
-    starts="$out/conversion-starts.epd"
-    { "$input" -ending krk -n "$starts_per_ending" -seed "$starts_seed" &&
-        "$input" -ending kqk -n "$starts_per_ending" -seed "$starts_seed"; } > "$starts" || return 1
-    play conversion $((2 * starts_per_ending)) "mates 98" \
+    name=$1
+    starts="$out/$name-starts.epd"
+    generated=$("$input" -ending krk -n "$starts_per_ending" -seed "$starts_seed" &&
+        "$input" -ending kqk -n "$starts_per_ending" -seed "$starts_seed") || return 1
+    echo "$generated" | CLOCK=$2 awk '{ $5 = ENVIRON["CLOCK"]; print }' > "$starts"
+    log_options="level=trace engine=true"
+    play "$name" $((2 * starts_per_ending)) "mates 98" \
         -engine cmd="$stone" name=Stone-A -engine cmd="$stone" name=Stone-B \
         -each proto=uci tc=10+0.1 -openings file="$starts" format=epd order=sequential \
         -rounds $((2 * starts_per_ending)) -games 1
+    mated=$?
+    sh "$starts_check" "$out/$name.ndjson" "$starts" "$out/$name.log" | tee "$out/$name-starts.txt"
+    [ "$mated" -eq 0 ] && [ "$(tail -n 1 "$out/$name-starts.txt")" = PASS ]
 }
 
 case $suite in
     first-search) first_search ;;
     stress) stress ;;
     stress-1mb) stress_1mb ;;
-    conversion) conversion ;;
+    conversion) conversion conversion 0 ;;
+    conversion-60) conversion conversion-60 60 ;;
     *) usage ;;
 esac
 status=$?

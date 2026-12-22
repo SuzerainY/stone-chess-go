@@ -60,6 +60,8 @@ test-scripts:
 	sh scripts/ci/wasm-bench_test.sh
 	sh scripts/bot-start_test.sh
 	sh scripts/check-games_test.sh
+	sh scripts/check-starts_test.sh
+	sh scripts/conversion-gate_test.sh
 	sh scripts/evidence_test.sh
 	sh scripts/fetch-book_test.sh
 	sh scripts/gauntlet_test.sh

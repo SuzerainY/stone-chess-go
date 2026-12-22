@@ -4,6 +4,8 @@ import (
 	"errors"
 	"math"
 	"slices"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
@@ -153,6 +155,32 @@ func TestEachScopeNamesWhatItFits(t *testing.T) {
 	} {
 		if got := tt.scope.String(); got != tt.want {
 			t.Errorf("got %q, want %q", got, tt.want)
+		}
+	}
+}
+
+func TestOnlyATermsOwnStageListsItsWeightsByIdentifier(t *testing.T) {
+	var w eval.Weights
+	for k := range w {
+		w[k] = 3*k + 1
+	}
+	var defects []int
+	for d := range eval.NumPawnDefects {
+		mg, eg := eval.PawnDefectWeights(d)
+		defects = append(defects, mg, eg)
+	}
+	slices.Sort(defects)
+	listed := []string{"weights"}
+	for _, k := range defects {
+		listed = append(listed, eval.WeightIdentifier(k), strconv.Itoa(3*k+1))
+	}
+	want := strings.Join(listed, " ") + "\n"
+	if got := TermAlone(PawnStructure).TermWeights(&w); got != want {
+		t.Errorf("pawn-structure alone lists %q, want %q", got, want)
+	}
+	for _, s := range []Scope{everyWeight, withoutDanger, WithoutTerm(PawnStructure)} {
+		if got := s.TermWeights(&w); got != "" {
+			t.Errorf("%v lists %q, want nothing", s, got)
 		}
 	}
 }

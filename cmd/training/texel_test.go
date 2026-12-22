@@ -82,6 +82,10 @@ func TestTexelFitAddsANewTermInTwoStages(t *testing.T) {
 	if base < 0 || alone < base || strings.Count(report, "chose pull ") != 2 || !strings.Contains(report, "\ngain ") {
 		t.Errorf("texel-fit -new danger wrote %q", report)
 	}
+	pulls := strings.Count(report[alone:], "\npull ")
+	if pulls == 0 || strings.Count(report, "\nweights danger#0 ") != pulls {
+		t.Errorf("texel-fit -new danger listed the danger weights for some of its %d pulls: %q", pulls, report)
+	}
 	if _, err := os.Stat(weights); err != nil {
 		t.Error(err)
 	}
