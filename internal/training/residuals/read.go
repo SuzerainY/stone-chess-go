@@ -1,4 +1,4 @@
-package pawnresiduals
+package residuals
 
 import (
 	"bufio"

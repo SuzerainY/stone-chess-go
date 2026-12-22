@@ -28,7 +28,7 @@ var layers = map[string][]string{
 	"cmd/searchstats":   {"internal/searchstats"},
 	"cmd/training": {
 		"internal/training/openings", "internal/training/selfplay", "internal/training/positions",
-		"internal/training/texel", "internal/training/shelter", "internal/training/pawnresiduals", "internal/eval",
+		"internal/training/texel", "internal/training/shelter", "internal/training/residuals", "internal/eval",
 		"internal/bench", "internal/search",
 		"internal/version",
 	},
@@ -51,7 +51,7 @@ var layers = map[string][]string{
 	"internal/training/shelter": {
 		"internal/training/positions", "internal/eval", "internal/board", "internal/chess",
 	},
-	"internal/training/pawnresiduals": {
+	"internal/training/residuals": {
 		"internal/training/positions", "internal/eval", "internal/board", "internal/chess",
 	},
 	"internal/training/selfplay": {

@@ -93,6 +93,13 @@
 // both its passer bonus and its isolated weight. Tools read the counts too,
 // so their patterns follow the evaluation's definition.
 //
+// CountRookFiles counts a side's rooks on open files, with no pawn of either
+// side, and on half-open files, with no pawn of its own and at least one of
+// the enemy's, so no file is both. It reads each side's files from a fill of
+// its pawns, and each rook counts, so two rooks on one file count twice. The
+// evaluation does not score them; tools read them, as they read the weak
+// pawns.
+//
 // Every value the evaluation adds is one entry of the weights table, indexed
 // by a named weight, by a half, piece type and square, or by a half, piece
 // type and mobility count, or by a count of danger units, so a tuner can

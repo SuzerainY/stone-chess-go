@@ -1,4 +1,4 @@
-package pawnresiduals
+package residuals
 
 import (
 	"errors"
@@ -26,18 +26,21 @@ func TestPercentileIsTheNearestRank(t *testing.T) {
 	}
 }
 
+const everyPattern = PatternSet(1<<NumPatterns - 1)
+
 func blocksOf(residuals ...float64) []Stats {
 	blocks := make([]Stats, len(residuals))
 	for i, r := range residuals {
 		for p := range NumPatterns {
-			blocks[i].Showing[p].add(r, 1)
+			blocks[i].Patterns[p].Showing.add(sideResidual{residual: r, weight: 1})
+			blocks[i].Patterns[p].Without.add(sideResidual{residual: -r, weight: 1})
 		}
 	}
 	return blocks
 }
 
 func TestIntervalsOfIdenticalBlocksCollapseToTheirMean(t *testing.T) {
-	intervals, err := Intervals(blocksOf(-0.25, -0.25, -0.25))
+	intervals, err := Intervals(blocksOf(-0.25, -0.25, -0.25), everyPattern)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +52,7 @@ func TestIntervalsOfIdenticalBlocksCollapseToTheirMean(t *testing.T) {
 }
 
 func TestIntervalsSpanTheBlocksMeans(t *testing.T) {
-	intervals, err := Intervals(blocksOf(-1, 1, -1, 1))
+	intervals, err := Intervals(blocksOf(-1, 1, -1, 1), everyPattern)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,9 +63,29 @@ func TestIntervalsSpanTheBlocksMeans(t *testing.T) {
 
 func TestIntervalsRefuseAResampleWithoutAPatternsSide(t *testing.T) {
 	blocks := blocksOf(0.1, 0.2)
-	blocks[1].Showing[Doubled] = Tally{}
-	blocks[0].Showing[Doubled] = Tally{}
-	if _, err := Intervals(blocks); !errors.Is(err, errEmptyResample) {
+	blocks[1].Patterns[Doubled] = PatternStats{}
+	blocks[0].Patterns[Doubled] = PatternStats{}
+	if _, err := Intervals(blocks, everyPattern); !errors.Is(err, errEmptyResample) {
 		t.Fatalf("err = %v, want %v", err, errEmptyResample)
+	}
+}
+
+func TestIntervalsIgnorePatternsNotChosen(t *testing.T) {
+	blocks := blocksOf(0.1, 0.2)
+	blocks[1].Patterns[RookOpen] = PatternStats{}
+	blocks[0].Patterns[RookOpen] = PatternStats{}
+	chosen := PatternSet(0).with(Isolated).with(Doubled)
+	intervals, err := Intervals(blocks, chosen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	every, err := Intervals(blocksOf(0.1, 0.2), everyPattern)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for p := range chosen.All() {
+		if intervals[p] != every[p] {
+			t.Errorf("%v: %v chosen with others, %v chosen alone", p, every[p], intervals[p])
+		}
 	}
 }

@@ -1,4 +1,4 @@
-package pawnresiduals
+package residuals
 
 import (
 	"errors"
@@ -30,15 +30,15 @@ func (i Interval) Contains(x float64) bool {
 	return i.Low <= x && x <= i.High
 }
 
-func Intervals(blocks []Stats) ([NumPatterns]Interval, error) {
+func Intervals(blocks []Stats, patterns PatternSet) ([NumPatterns]Interval, error) {
 	var means [NumPatterns][]float64
-	for p := range means {
+	for p := range patterns.All() {
 		means[p] = make([]float64, Resamples)
 	}
 	source := chess.SplitMix(Seed)
 	for i := range Resamples {
 		sums := resample(blocks, &source)
-		for p := range NumPatterns {
+		for p := range patterns.All() {
 			if sums[p].Count == 0 {
 				return [NumPatterns]Interval{}, fmt.Errorf("pattern %v, resample %d: %w", p, i+1, errEmptyResample)
 			}
@@ -46,7 +46,7 @@ func Intervals(blocks []Stats) ([NumPatterns]Interval, error) {
 		}
 	}
 	var intervals [NumPatterns]Interval
-	for p := range means {
+	for p := range patterns.All() {
 		slices.Sort(means[p])
 		intervals[p] = Interval{Low: percentile(means[p], lowPerMille), High: percentile(means[p], highPerMille)}
 	}
@@ -58,7 +58,7 @@ func resample(blocks []Stats, source *chess.SplitMix) [NumPatterns]Tally {
 	for range blocks {
 		drawn := &blocks[source.Below(len(blocks))]
 		for p := range sums {
-			sums[p].merge(drawn.Showing[p])
+			sums[p].merge(drawn.Patterns[p].Showing)
 		}
 	}
 	return sums
