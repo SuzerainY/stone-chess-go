@@ -82,7 +82,7 @@ To try a build that isn't released, build it from a clean commit with `go build 
 2. **One bot at a time:** it refuses to start while another bot holds the lock.
 3. **Copies:** it copies the engine and the configuration into `<lichess-bot-dir>/stone-chess/`, so rebuilding Stone doesn't touch the running bot.
 4. **Bench check:** it runs `bench` on the copy and refuses to start unless the node count matches.
-5. **Runs lichess-bot under `infisical run`,** which passes the token in the environment.
+5. **Runs lichess-bot under `infisical run`,** which passes the token in the environment. It also sets `PYTHONIOENCODING=utf-8`, so a chat line in another alphabet can't break the console log: on Windows, a console redirected to a file is otherwise cp1252.
 
 lichess-bot then checks the token against Lichess's `/api/account` and confirms the account is a BOT, before it accepts any challenge.
 
