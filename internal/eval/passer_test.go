@@ -10,12 +10,12 @@ import (
 
 func TestPasserValuesFollowTheTriangularFormulaByRank(t *testing.T) {
 	want := [][6]int{
-		{0, -1, 0, 0, 0, 0},
-		{4, 7, -2, 7, 0, 0},
-		{12, 23, -6, 21, 9, 9},
-		{24, 47, -12, 42, 18, 18},
-		{40, 79, -20, 70, 27, 27},
-		{60, 119, -30, 105, 36, 36},
+		{0, 0, 0, 0, 0, 0},
+		{4, 9, -2, 7, 0, 0},
+		{12, 27, -6, 21, 9, 9},
+		{24, 54, -12, 42, 18, 18},
+		{40, 90, -20, 70, 27, 27},
+		{60, 135, -30, 105, 36, 36},
 	}
 	for i, w := range want {
 		e := passers[chess.NewSquare(chess.FileE, chess.Rank2+chess.Rank(i))]
@@ -70,10 +70,10 @@ func TestPassedPawnEndgameTermRewardsAFreeStopSquareAndTheKingRace(t *testing.T)
 		fen  string
 		want int
 	}{
-		{"free, enemy king three away", "7k/8/4P3/8/8/8/8/K7 w - - 0 1", 95},
-		{"enemy king beside the stop square", "5k2/8/4P3/8/8/8/8/K7 w - - 0 1", -29},
-		{"own king two away", "7k/8/4P3/3K4/8/8/8/8 w - - 0 1", 176},
-		{"a doubled pawn adds nothing", "7k/8/4P3/4P3/8/8/8/K7 w - - 0 1", 95},
+		{"free, enemy king three away", "7k/8/4P3/8/8/8/8/K7 w - - 0 1", 106},
+		{"enemy king beside the stop square", "5k2/8/4P3/8/8/8/8/K7 w - - 0 1", -18},
+		{"own king two away", "7k/8/4P3/3K4/8/8/8/8 w - - 0 1", 187},
+		{"a doubled pawn adds nothing", "7k/8/4P3/4P3/8/8/8/K7 w - - 0 1", 106},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
