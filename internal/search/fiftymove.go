@@ -2,16 +2,19 @@ package search
 
 import "github.com/SuzerainY/stone-chess-go/internal/board"
 
-const fiftyMoveWhole = 120
+const (
+	fiftyMoveWhole = 120
+	FiftyMoveKnee  = 40
+)
 
 type fiftyMoveScales [board.FiftyMovePlies + 1]int32
 
-var fiftyMoveScaling = unscaledFiftyMove()
+var fiftyMoveScaling = newFiftyMoveScaling()
 
-func unscaledFiftyMove() fiftyMoveScales {
+func newFiftyMoveScaling() fiftyMoveScales {
 	var f fiftyMoveScales
 	for clock := range f {
-		f[clock] = fiftyMoveWhole
+		f[clock] = int32(fiftyMoveWhole - max(0, clock-FiftyMoveKnee))
 	}
 	return f
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 2_976_598
+const fingerprint = 2_984_948
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
@@ -88,6 +88,21 @@ func TestTheBenchReachesTheAspirationWindows(t *testing.T) {
 	}
 	if r.Widenings.AtLeast(0, 0) == 0 {
 		t.Fatal("the bench searched no depth with a window, so its count cannot show a change to them")
+	}
+}
+
+func TestTheBenchStartsAPositionPastTheFiftyMoveKnee(t *testing.T) {
+	boards, err := parsePositions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	latest := 0
+	for i := range boards {
+		latest = max(latest, boards[i].Halfmove())
+	}
+	if latest <= search.FiftyMoveKnee {
+		t.Fatalf("no bench position starts past halfmove clock %d, so its count cannot show the fifty-move scale",
+			search.FiftyMoveKnee)
 	}
 }
 

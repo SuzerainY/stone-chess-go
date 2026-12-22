@@ -3,8 +3,6 @@ package search
 import (
 	"testing"
 	"time"
-
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 const (
@@ -53,7 +51,7 @@ func TestNullMoveIsTriedOnlyWhenEveryConditionHolds(t *testing.T) {
 			p := positionAfter(t, c.fen, "")
 			beta := c.beta
 			if beta == 0 {
-				beta = eval.Evaluate(&p) + c.betaShift
+				beta = leafScore(&p) + c.betaShift
 			}
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 			s.assess(&p, ply)
@@ -73,7 +71,7 @@ func TestNullMoveCutsWhenPassingStillReachesBeta(t *testing.T) {
 	p := positionAfter(t, queenUpFEN, "")
 	before := p
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	beta := eval.Evaluate(&p) / 2
+	beta := leafScore(&p) / 2
 	s.assess(&p, 1)
 	score, cut := s.nullMove(&p, nullMinDepth, 1, beta-1, beta)
 	if !cut || score < beta {

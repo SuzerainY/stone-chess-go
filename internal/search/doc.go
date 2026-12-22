@@ -21,8 +21,17 @@
 // clock: the tuner's trace still equals it, and a net's output is scaled the
 // same way. Mate scores never come from the evaluation, so they are never
 // scaled. The Searcher reads the table through a pointer, as it reads the
-// pruning tables, so a test can swap it. Every entry is 120, which leaves
-// every score as it is.
+// pruning tables, so a test can swap it. The entry is 120 up to clock 40,
+// FiftyMoveKnee, which the bench reads to check that it searches past it,
+// then falls by one a ply to 60 at clock 100, so a score is left as it is
+// until the clock nears the rule, then shrinks linearly to half. A won ending
+// has no reason to hurry while the rule is far, and an earlier scale paid
+// every pawn move or capture that resets the clock, a premature push
+// included. In its own search the scaled side models a defender that avoids
+// captures which reset the clock, so it can believe a pawn safe that a real
+// defender takes. The transposition table's key leaves out the halfmove
+// clock, so a score stored at one clock can be read at another a few plies
+// away; from clock 90 that table is not trusted at all.
 //
 // Every node below the root, quiescence nodes included, runs the checks in
 // the order of docs/roadmap.md, Phase 2: the ply limit (MaxPly, where the

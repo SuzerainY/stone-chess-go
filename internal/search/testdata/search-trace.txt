@@ -79,15 +79,15 @@ passed pawn, depth 6: c1e3 scoring 77 after 2339 nodes
 passed pawn, depth 7: c1e3 scoring 77 after 3356 nodes
 passed pawn, depth 8: c1b2 scoring 66 after 9377 nodes
 passed pawn, depth 9: c1b2 scoring 60 after 15235 nodes
-rook ending near the fifty-move limit, depth 1: h4h6 scoring 403 after 16 nodes
-rook ending near the fifty-move limit, depth 2: h3h2 scoring 372 after 177 nodes
-rook ending near the fifty-move limit, depth 3: e5d5 scoring 344 after 386 nodes
-rook ending near the fifty-move limit, depth 4: e5d5 scoring 342 after 1459 nodes
-rook ending near the fifty-move limit, depth 5: e5e6 scoring 361 after 4562 nodes
-rook ending near the fifty-move limit, depth 6: e5f6 scoring 361 after 9896 nodes
-rook ending near the fifty-move limit, depth 7: e5f6 scoring 314 after 17045 nodes
-rook ending near the fifty-move limit, depth 8: e5d4 scoring 300 after 29020 nodes
-rook ending near the fifty-move limit, depth 9: e5d4 scoring 319 after 33548 nodes
+rook ending near the fifty-move limit, depth 1: h3h2 scoring 361 after 14 nodes
+rook ending near the fifty-move limit, depth 2: h3h2 scoring 372 after 51 nodes
+rook ending near the fifty-move limit, depth 3: h3h2 scoring 321 after 295 nodes
+rook ending near the fifty-move limit, depth 4: e5f6 scoring 195 after 2031 nodes
+rook ending near the fifty-move limit, depth 5: e5f6 scoring 299 after 3249 nodes
+rook ending near the fifty-move limit, depth 6: e5f6 scoring 299 after 4847 nodes
+rook ending near the fifty-move limit, depth 7: e5f6 scoring 314 after 7765 nodes
+rook ending near the fifty-move limit, depth 8: e5d4 scoring 302 after 16531 nodes
+rook ending near the fifty-move limit, depth 9: e5d4 scoring 319 after 22935 nodes
 one legal move, depth 1: g3f1 scoring -8 after 2 nodes
 one legal move, depth 2: g3f1 scoring -13 after 20 nodes
 one legal move, depth 3: g3f1 scoring -7 after 79 nodes

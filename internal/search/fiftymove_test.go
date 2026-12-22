@@ -1,6 +1,7 @@
 package search
 
 import (
+	"fmt"
 	"math"
 	"testing"
 	"time"
@@ -17,6 +18,45 @@ var fiftyMoveClocks = []int{0, 1, 39, 40, 41, 50, 99, board.FiftyMovePlies, boar
 
 func leafScore(p *board.Position) int {
 	return fiftyMoveScaling.scale(eval.Evaluate(p), p.Halfmove())
+}
+
+func unscaledFiftyMove() fiftyMoveScales {
+	var f fiftyMoveScales
+	for clock := range f {
+		f[clock] = fiftyMoveWhole
+	}
+	return f
+}
+
+func withoutFiftyMoveScale(s *Searcher) {
+	unscaled := unscaledFiftyMove()
+	s.fiftyMove = &unscaled
+}
+
+var fiftyMoveCases = []struct {
+	score, halfmove, want int
+}{
+	{200, 0, 200},
+	{200, 40, 200},
+	{200, 41, 198},
+	{200, 50, 183},
+	{200, 99, 101},
+	{200, 100, 100},
+	{200, 101, 100},
+	{200, math.MaxUint16, 100},
+	{-200, 50, -183},
+	{7, 41, 6},
+	{-7, 41, -6},
+	{1, 99, 0},
+	{0, 99, 0},
+}
+
+func TestTheFiftyMoveScaleStartsAtClock40AndHalvesTheScoreByClock100(t *testing.T) {
+	for _, c := range fiftyMoveCases {
+		if got := fiftyMoveScaling.scale(c.score, c.halfmove); got != c.want {
+			t.Errorf("%d at clock %d scales to %d, want %d", c.score, c.halfmove, got, c.want)
+		}
+	}
 }
 
 func halvingFiftyMove() fiftyMoveScales {
@@ -88,4 +128,50 @@ func TestEveryStaticEvaluationInTheSearchReadsItsFiftyMoveTable(t *testing.T) {
 
 func abs(v int) int {
 	return max(v, -v)
+}
+
+const (
+	rookEnding      = "8/8/8/3k4/8/8/8/R3K3 w - - %d 1"
+	rookEndingDepth = 7
+)
+
+func searchedRookEnding(t *testing.T, fixture func(*Searcher), fen string) int {
+	t.Helper()
+	p := positionAfter(t, fen, "")
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	fixture(s)
+	return s.Search(&p, &Limits{Depth: rookEndingDepth, Nodes: NoNodeLimit}).Score
+}
+
+func TestAWonScoreFallsAsTheClockRisesPastTheKnee(t *testing.T) {
+	scaled := func(*Searcher) {}
+	fresh := searchedRookEnding(t, withoutFiftyMoveScale, fmt.Sprintf(rookEnding, 0))
+	last := searchedRookEnding(t, scaled, fmt.Sprintf(rookEnding, 0))
+	if last != fresh {
+		t.Fatalf("at clock 0 the scaled search scores %d, the unscaled %d", last, fresh)
+	}
+	for _, clock := range []int{50, 65, 80} {
+		fen := fmt.Sprintf(rookEnding, clock)
+		if unscaled := searchedRookEnding(t, withoutFiftyMoveScale, fen); unscaled != fresh {
+			t.Fatalf("unscaled, clock %d scores %d, clock 0 %d", clock, unscaled, fresh)
+		}
+		got := searchedRookEnding(t, scaled, fen)
+		if got <= Draw || got >= last {
+			t.Errorf("at clock %d the won rook ending scores %d, want between %d and %d", clock, got, Draw, last)
+		}
+		last = got
+	}
+}
+
+func TestAMateKeepsItsExactDistanceAsTheClockRises(t *testing.T) {
+	const depth = 6
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	for _, c := range []struct{ halfmove, want int }{
+		{0, Mate - 5}, {50, Mate - 5}, {80, Mate - 5}, {90, Mate - 5}, {95, Mate - 5}, {96, Draw},
+	} {
+		p := positionAfter(t, fmt.Sprintf(lateRookMate, c.halfmove), "")
+		if got := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit}).Score; got != c.want {
+			t.Errorf("at clock %d the mate scores %d, want %d", c.halfmove, got, c.want)
+		}
+	}
 }
