@@ -57,6 +57,7 @@ type Searcher struct {
 	lateMoves      *lateMoveCounts
 	losingCaptures *exchangeFloors
 	windows        *windowRules
+	fiftyMove      *fiftyMoveScales
 	tt             table
 	pawns          eval.PawnCache
 }
@@ -65,7 +66,7 @@ func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher 
 	return &Searcher{
 		report: report, now: now, reductions: &lateMoveReductions,
 		futility: &reverseFutilityMargins, lateMoves: &lateMovesByDepth, losingCaptures: &losingCaptureFloors,
-		windows: &aspirationWindows, tt: newTable(hashMB), pause: newPauser(),
+		windows: &aspirationWindows, fiftyMove: &fiftyMoveScaling, tt: newTable(hashMB), pause: newPauser(),
 	}
 }
 

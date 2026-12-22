@@ -17,14 +17,10 @@ type frame struct {
 func (s *Searcher) assess(p *board.Position, ply int) {
 	f := &s.frames[ply]
 	f.inCheck = p.InCheck()
-	f.eval = s.staticEval(p, f.inCheck)
-}
-
-func (s *Searcher) staticEval(p *board.Position, inCheck bool) int {
-	if inCheck {
-		return noEval
+	f.eval = noEval
+	if !f.inCheck {
+		f.eval = s.fiftyMove.scale(s.pawns.Evaluate(p), p.Halfmove())
 	}
-	return s.pawns.Evaluate(p)
 }
 
 func (s *Searcher) clearKillers() {

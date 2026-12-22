@@ -42,6 +42,14 @@ var positionCases = []struct {
 	},
 	{"six-field fen", "position fen 4k3/8/8/8/8/8/8/4K2R w K - 7 40", "4k3/8/8/8/8/8/8/4K2R w K - 7 40"},
 	{
+		"a high halfmove clock as written", "position fen 4k3/8/8/3K4/4P3/8/8/8 w - - 60 1",
+		"4k3/8/8/3K4/4P3/8/8/8 w - - 60 1",
+	},
+	{
+		"a quiet move counts on from the clock as written",
+		"position fen 1K1k4/1P6/8/8/8/8/r7/2R5 w - - 70 1 moves c1c4", "1K1k4/1P6/8/8/2R5/8/r7/8 b - - 71 1",
+	},
+	{
 		"four-field fen then moves", "position fen r3k2r/8/8/8/8/8/8/R3K2R w KQkq - moves e1g1 e8c8",
 		"2kr3r/8/8/8/8/8/8/R4RK1 w - - 2 2",
 	},

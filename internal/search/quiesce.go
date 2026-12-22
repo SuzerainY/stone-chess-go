@@ -24,7 +24,7 @@ func (s *Searcher) evasions(p *board.Position, ply, alpha, beta int) int {
 }
 
 func (s *Searcher) captures(p *board.Position, ply, alpha, beta int) int {
-	standPat := s.pawns.Evaluate(p)
+	standPat := s.fiftyMove.scale(s.pawns.Evaluate(p), p.Halfmove())
 	if standPat >= beta {
 		return standPat
 	}

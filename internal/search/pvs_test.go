@@ -28,7 +28,7 @@ func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, alpha, beta
 	if depth == 0 {
 		return leaves.quiesce(p, ply, alpha, beta)
 	}
-	if score, done := terminal(p, ply); done && ply > 0 {
+	if score, done := terminal(&fiftyMoveScaling, p, ply); done && ply > 0 {
 		return score
 	}
 	moves := legalMoves(p)
@@ -125,7 +125,7 @@ func leafValue(t *testing.T, leaves *Searcher, p *board.Position, depth int, pv 
 	}
 	sign := 1 - 2*(len(pv)%2)
 	ply := len(pv)
-	if score, done := terminal(p, ply); done {
+	if score, done := terminal(&fiftyMoveScaling, p, ply); done {
 		return sign * score, true
 	}
 	if moves := legalMoves(p); len(moves) == 0 {
@@ -201,7 +201,7 @@ func howTheLineEnds(t *testing.T, s *Searcher, p *board.Position, depth int, pv 
 	if len(pv) == depth {
 		return endsAtTheDepth
 	}
-	if _, done := terminal(p, len(pv)); done || len(legalMoves(p)) == 0 {
+	if _, done := terminal(&fiftyMoveScaling, p, len(pv)); done || len(legalMoves(p)) == 0 {
 		return endsAtATerminalNode
 	}
 	if s.tt.probe(p.Key()).depth() >= depth-len(pv) {

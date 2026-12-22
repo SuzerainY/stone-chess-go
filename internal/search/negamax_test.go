@@ -6,7 +6,6 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 func isQuiescenceMove(p *board.Position, m chess.Move) bool {
@@ -25,7 +24,7 @@ func legalMoves(p *board.Position) []chess.Move {
 func childScore(p *board.Position, m chess.Move, depth, ply int) int {
 	u := p.Make(m)
 	defer p.Unmake(m, u)
-	if score, ok := terminal(p, ply+1); ok {
+	if score, ok := terminal(&fiftyMoveScaling, p, ply+1); ok {
 		return -score
 	}
 	if depth == 1 {
@@ -43,7 +42,7 @@ func quiescenceOracle(p *board.Position, ply int) int {
 		}
 		return best
 	}
-	best := eval.Evaluate(p)
+	best := leafScore(p)
 	for _, m := range moves {
 		if isQuiescenceMove(p, m) {
 			best = max(best, childScore(p, m, 1, ply))
@@ -90,14 +89,14 @@ func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 
 func TestTerminalRulesRunInTheRoadmapOrder(t *testing.T) {
 	drawnAtTheLimit := positionAfter(t, "8/8/8/4k3/8/8/8/4K3 w - - 0 1", "")
-	if score, ok := terminal(&drawnAtTheLimit, MaxPly); !ok || score != eval.Evaluate(&drawnAtTheLimit) {
+	if score, ok := terminal(&fiftyMoveScaling, &drawnAtTheLimit, MaxPly); !ok || score != leafScore(&drawnAtTheLimit) {
 		t.Fatalf("at the ply limit a drawn position scores %d, %v, want its evaluation", score, ok)
 	}
-	if score, ok := terminal(&drawnAtTheLimit, 1); !ok || score != Draw {
+	if score, ok := terminal(&fiftyMoveScaling, &drawnAtTheLimit, 1); !ok || score != Draw {
 		t.Fatalf("a drawn node scores %d, %v, want a draw", score, ok)
 	}
 	open := positionAfter(t, suiteFENs[0], "")
-	if _, ok := terminal(&open, 1); ok {
+	if _, ok := terminal(&fiftyMoveScaling, &open, 1); ok {
 		t.Fatal("an undecided node is treated as terminal")
 	}
 }
@@ -105,9 +104,9 @@ func TestTerminalRulesRunInTheRoadmapOrder(t *testing.T) {
 func TestDepthZeroEntersQuiescence(t *testing.T) {
 	p := positionAfter(t, "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", "")
 	got := NewSearcher(ignoreInfo, time.Now, testHashMB).negamax(&p, 0, 1, -Infinity, Infinity, false)
-	if want := quiescenceOracle(&p, 1); got != want || got <= eval.Evaluate(&p) {
+	if want := quiescenceOracle(&p, 1); got != want || got <= leafScore(&p) {
 		t.Fatalf("depth 0 scores %d, want the quiescence score %d above the evaluation %d",
-			got, want, eval.Evaluate(&p))
+			got, want, leafScore(&p))
 	}
 }
 
