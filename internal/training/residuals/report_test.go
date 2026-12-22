@@ -37,6 +37,47 @@ func TestGateJudgesOnlyThePatternsBeyondTheNoiseBefore(t *testing.T) {
 	}
 }
 
+func TestRookPatternsAreGatedOnlyAboveZero(t *testing.T) {
+	cases := []struct {
+		name          string
+		before, after Measure
+		want          bool
+	}{
+		{"within the noise before", measure(0.01, -0.001, 0.02), measure(0.05, 0.04, 0.06), true},
+		{"beyond the noise below 0, so not gated", measure(-0.02, -0.03, -0.01), measure(-0.02, -0.03, -0.01), true},
+		{"above 0 and halved", measure(0.02, 0.01, 0.03), measure(0.01, 0.005, 0.015), true},
+		{"above 0 and not halved", measure(0.02, 0.01, 0.03), measure(0.015, 0.01, 0.02), false},
+		{"above 0, overshot past half", measure(0.02, 0.01, 0.03), measure(-0.015, -0.02, -0.01), false},
+	}
+	rooks := PatternSet(0).with(RookOpen).with(RookHalfOpen)
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			var before, after [NumPatterns]Measure
+			before[RookHalfOpen], after[RookHalfOpen] = c.before, c.after
+			text, ok := Gate(&before, &after, rooks)
+			if ok != c.want {
+				t.Fatalf("gate %v, want %v:\n%s", ok, c.want, text)
+			}
+		})
+	}
+}
+
+func TestTheTableSaysOnWhichSideOf0AnIntervalLies(t *testing.T) {
+	for _, c := range []struct {
+		m    Measure
+		want string
+	}{
+		{measure(0.02, 0.01, 0.03), "above 0"},
+		{measure(-0.02, -0.03, -0.01), "below 0"},
+		{measure(0.01, -0.01, 0.03), "no"},
+		{measure(0, 0, 0), "no"},
+	} {
+		if got := c.m.noiseVerdict(); got != c.want {
+			t.Errorf("%+v: %q, want %q", c.m, got, c.want)
+		}
+	}
+}
+
 func reportOf(t *testing.T, patterns PatternSet, residuals ...float64) Report {
 	t.Helper()
 	r, err := NewReport(blocksOf(residuals...), patterns)

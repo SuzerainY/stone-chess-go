@@ -43,11 +43,16 @@
 // n. A resample in which a chosen pattern has no side leaves its mean
 // undefined, and is an error.
 //
-// A pattern is beyond the noise when its interval does not contain 0. The
-// after-fit gate compares a report with the one made before the fit, read
-// back from its "gate" lines, which must name exactly the patterns chosen
-// after. Only the patterns beyond the noise before are gated, and each passes
-// when its mean after is at most half its mean before in size, on either side
-// of 0, or its interval after contains 0. The gate passes when every gated
-// pattern passes.
+// A pattern is beyond the noise when its interval does not contain 0, and
+// the table says on which side of 0 it lies. The after-fit gate compares a
+// report with the one made before the fit, read back from its "gate" lines,
+// which must name exactly the patterns chosen after. A table by pattern says
+// which patterns are gated: a pawn pattern when it was beyond the noise
+// before, on either side, and a rook pattern only when it was beyond the
+// noise above 0, the side a bonus for the rooks corrects; the rook
+// patterns' order check keeps their weights at 0 or more, so the fit cannot
+// move a pattern below 0. Each gated pattern passes when its mean after is
+// at most half its mean before in size, on either side of 0, or its
+// interval after contains 0. The gate passes when every gated pattern
+// passes.
 package residuals

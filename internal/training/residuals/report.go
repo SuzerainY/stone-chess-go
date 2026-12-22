@@ -22,7 +22,7 @@ const (
 var (
 	errGateLine     = errors.New("want 'gate <pattern> <mean> <low> <high>'")
 	errRepeatedGate = errors.New("the report has two gate lines for the pattern")
-	yesNo           = map[bool]string{false: "no", true: "yes"}
+	noiseVerdicts   = [3]string{"no", "above 0", "below 0"}
 	gateVerdicts    = map[bool]string{false: "fail", true: "pass"}
 )
 
@@ -33,6 +33,35 @@ type Measure struct {
 
 func (m Measure) BeyondNoise() bool {
 	return !m.Interval.Contains(0)
+}
+
+func (m Measure) AboveNoise() bool {
+	return m.Interval.Low > 0
+}
+
+func (m Measure) noiseVerdict() string {
+	return noiseVerdicts[oneIfTrue[m.AboveNoise()]+2*oneIfTrue[m.Interval.High < 0]]
+}
+
+type gatedSide uint8
+
+const (
+	eitherSide gatedSide = iota
+	aboveZero
+	numGatedSides
+)
+
+var (
+	gatedSideOf = [NumPatterns]gatedSide{
+		Isolated: eitherSide, Backward: eitherSide, Doubled: eitherSide,
+		RookOpen: aboveZero, RookHalfOpen: aboveZero,
+	}
+	gatedSideNames = [numGatedSides]string{eitherSide: "beyond the noise", aboveZero: "beyond the noise above 0"}
+	gatedSideTests = [numGatedSides]func(Measure) bool{eitherSide: Measure.BeyondNoise, aboveZero: Measure.AboveNoise}
+)
+
+func gated(p Pattern, before Measure) bool {
+	return gatedSideTests[gatedSideOf[p]](before)
 }
 
 type Report struct {
@@ -59,7 +88,7 @@ func (r *Report) Table() string {
 		"pattern", "positions", "sides", "mean", "95% interval", "beyond noise", "without", "mean")
 	for p := range r.Patterns.All() {
 		m, ps := r.Measures[p], &r.Total.Patterns[p]
-		fmt.Fprintf(&b, patternRow, p, ps.Positions, ps.Showing.Count, m.Mean, m.Interval, yesNo[m.BeyondNoise()],
+		fmt.Fprintf(&b, patternRow, p, ps.Positions, ps.Showing.Count, m.Mean, m.Interval, m.noiseVerdict(),
 			ps.Without.Count, ps.Without.Mean())
 	}
 	return b.String()
@@ -147,8 +176,8 @@ func Gate(before, after *[NumPatterns]Measure, patterns PatternSet) (string, boo
 	var b strings.Builder
 	all := true
 	for p := range patterns.All() {
-		if !before[p].BeyondNoise() {
-			fmt.Fprintf(&b, "%v: within the noise before the fit, not gated\n", p)
+		if !gated(p, before[p]) {
+			fmt.Fprintf(&b, "%v: not %s before the fit, not gated\n", p, gatedSideNames[gatedSideOf[p]])
 			continue
 		}
 		ok := passesGate(before[p], after[p])
