@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
@@ -57,6 +58,12 @@ func TestPassedPawnsHaveNoEnemyPawnAheadOnTheirOrAdjacentFilesAndLeadTheirFile(t
 	}
 }
 
+func passerTerm(p *board.Position) (int, int) {
+	var pawns pawnEntry
+	pawns.fill(p.Pieces(chess.WhitePawn), p.Pieces(chess.BlackPawn))
+	return passedPawns(p, &pawns.passed)
+}
+
 func TestPassedPawnEndgameTermRewardsAFreeStopSquareAndTheKingRace(t *testing.T) {
 	tests := []struct {
 		name string
@@ -71,7 +78,7 @@ func TestPassedPawnEndgameTermRewardsAFreeStopSquareAndTheKingRace(t *testing.T)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			p := mustParse(t, tt.fen)
-			if _, eg := passedPawns(&p); eg != tt.want {
+			if _, eg := passerTerm(&p); eg != tt.want {
 				t.Fatalf("passed-pawn endgame term = %d, want %d", eg, tt.want)
 			}
 		})
@@ -132,7 +139,7 @@ func passerEndgameValues(t *testing.T, whiteFENs []string, c chess.Color) []int 
 			fen = mirroredFEN(fen)
 		}
 		p := mustParse(t, fen)
-		_, eg := passedPawns(&p)
+		_, eg := passerTerm(&p)
 		values[i] = eg * whiteSign[c]
 	}
 	return values
@@ -142,8 +149,8 @@ func TestPassedPawnTermIsNegatedForTheMirroredPosition(t *testing.T) {
 	passerFENs := []string{"7k/8/4P3/3K4/8/8/8/8 w - - 0 1", "4k3/2p5/8/4P3/8/8/8/4K3 w - - 0 1"}
 	for _, fen := range append(passerFENs, testFENs...) {
 		p, mirrored := mustParse(t, fen), mustParse(t, mirroredFEN(fen))
-		mg, eg := passedPawns(&p)
-		mirroredMG, mirroredEG := passedPawns(&mirrored)
+		mg, eg := passerTerm(&p)
+		mirroredMG, mirroredEG := passerTerm(&mirrored)
 		if mirroredMG != -mg || mirroredEG != -eg {
 			t.Errorf("%q scores (%d, %d), its mirror (%d, %d)", fen, mg, eg, mirroredMG, mirroredEG)
 		}

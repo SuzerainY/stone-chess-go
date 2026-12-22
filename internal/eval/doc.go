@@ -169,6 +169,18 @@
 // it is mobile, one mobility entry. Pinned names the reference entries, which
 // a tuner must leave at 0.
 //
+// What the pawns alone decide, their score (material, placement and weak
+// pawns) and each side's passed pawns, is computed into a pawn entry before
+// the rest of the evaluation reads it. Evaluate fills a fresh entry each time and stays a
+// pure function. A PawnCache is a table of 4,096 entries for a searcher to
+// own: PawnCache.Evaluate looks the entry up by a multiply-shift of the two
+// pawn bitboards and refills it when the bitboards it holds differ, so it is
+// keyed exactly, never stale, and scores every position as Evaluate does,
+// which the tests check on every traced position, a hit and a miss each. The
+// zero entry is the entry of a position with no pawns, so a fresh cache needs
+// no clearing. The pawns' phase weight is 0, so the table sum over the other
+// pieces gives the same phase.
+//
 // Phase gives the same game phase, 0 to MaxPhase, for time management to
 // estimate the moves left. It reuses the table sum, which costs about as
 // much as an evaluation, so it is meant for once per search, not per node.

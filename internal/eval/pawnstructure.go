@@ -107,10 +107,9 @@ func newPawnDefectValues(w *Weights) [NumPawnDefects]packedScore {
 	return v
 }
 
-func pawnStructure(p *board.Position) (int, int) {
-	white, black := p.Pieces(chess.WhitePawn), p.Pieces(chess.BlackPawn)
+func pawnStructure(white, black chess.Bitboard) packedScore {
 	blackWeak := weakPawnsOf(whiteViewOf(black, chess.Black), whiteViewOf(white, chess.Black))
-	return weakPawnsOf(white, black).scoreAgainst(blackWeak).unpack()
+	return weakPawnsOf(white, black).scoreAgainst(blackWeak)
 }
 
 func CountPawnDefects(p *board.Position, c chess.Color) PawnDefects {

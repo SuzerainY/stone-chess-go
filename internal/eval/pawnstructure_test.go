@@ -215,7 +215,7 @@ func TestPawnDefectsHaveNames(t *testing.T) {
 
 func TestABlackBackwardPawnScoresItsWeightsForWhite(t *testing.T) {
 	p := mustParse(t, "3r2k1/pp3ppp/2np4/4p3/2P1P3/2N5/PP3PPP/3R2K1 w - - 0 25")
-	mg, eg := pawnStructure(&p)
+	mg, eg := pawnStructure(p.Pieces(chess.WhitePawn), p.Pieces(chess.BlackPawn)).unpack()
 	if wantMG, wantEG := -weights[backwardUnopposedMG], -weights[backwardUnopposedEG]; mg != wantMG || eg != wantEG {
 		t.Errorf("pawn structure %d/%d, want %d/%d", mg, eg, wantMG, wantEG)
 	}
