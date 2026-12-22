@@ -117,6 +117,7 @@ func (r *fitRequest) stage(
 		if err := reportResult(report, &results[i], start); err != nil {
 			return texel.Result{}, err
 		}
+		report.WriteString(s.TermWeights(&results[i].Weights))
 	}
 	best, found := texel.Best(results)
 	if !found {
