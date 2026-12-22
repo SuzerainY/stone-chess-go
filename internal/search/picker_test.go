@@ -37,7 +37,7 @@ func pickerPositions(t *testing.T) []board.Position {
 }
 
 func picked(s *Searcher, p *board.Position, tableMove, pv chess.Move) []chess.Move {
-	order := &s.frames[pickerPly].order
+	order := &s.frameAt(pickerPly).order
 	order.begin(tableMove, pv, p.InCheck())
 	rules := skipNothing
 	var got []chess.Move
@@ -83,7 +83,7 @@ func (d hintDraw) move(legal []chess.Move) chess.Move {
 }
 
 func (d hintDraw) learn(s *Searcher, legal []chess.Move) {
-	s.frames[pickerPly].killers = killerPair{d.move(legal), d.move(legal)}
+	s.frameAt(pickerPly).killers = killerPair{d.move(legal), d.move(legal)}
 	for i := range s.history {
 		for j := range s.history[i] {
 			s.history[i][j] = int32(d.random.IntN(2*historyLimit+1) - historyLimit)
@@ -154,7 +154,7 @@ func TestThePickerPutsEachKindOfMoveInItsPlace(t *testing.T) {
 	}
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	p := positionAfter(t, kindsOfMoveFEN, "")
-	s.frames[pickerPly].killers = killerPair{legalMove(t, &p, "d1d3"), noMove}
+	s.frameAt(pickerPly).killers = killerPair{legalMove(t, &p, "d1d3"), noMove}
 	got := picked(s, &p, noMove, noMove)
 	inPlace := slices.IsSortedFunc(got, func(a, b chess.Move) int { return cmp.Compare(placeOf(a), placeOf(b)) })
 	if len(got) != len(legalMoves(&p)) || !inPlace {
@@ -214,7 +214,7 @@ func TestKillersOrderOnlyTheGeneratedQuietMoves(t *testing.T) {
 		{"a killer that is the table's move", killerPair{tableMove, noMove}},
 	}
 	for _, c := range cases {
-		s.frames[pickerPly].killers = c.killers
+		s.frameAt(pickerPly).killers = c.killers
 		got := picked(s, &p, tableMove, noMove)
 		if want := filled(s, &p, tableMove, noMove); !slices.Equal(got, want) || got[0] != tableMove {
 			t.Errorf("%s: picked %v, want %v, starting with the table's move %v", c.name, got, want, tableMove)
@@ -238,7 +238,7 @@ func TestANodeIsScoredAsHavingNoMoveOnlyAfterEveryStage(t *testing.T) {
 		p := positionAfter(t, c.fen, "")
 		s.assess(&p, pickerPly)
 		got := s.moves(&p, 1, pickerPly, -Infinity, Infinity, false, foreign)
-		searched := s.frames[pickerPly].order.count
+		searched := s.frameAt(pickerPly).order.count
 		if searched != c.searched || c.searched == 0 && got != c.want {
 			t.Errorf("%s: scored %d after %d moves, want %d moves searched, and %d if none",
 				c.name, got, searched, c.searched, c.want)
@@ -257,7 +257,7 @@ func TestANodeWithOnlyLosingCapturesSearchesThemAll(t *testing.T) {
 	}
 	s.assess(&p, pickerPly)
 	got := s.moves(&p, 1, pickerPly, -Infinity, Infinity, false, noMove)
-	if searched := s.frames[pickerPly].order.count; searched != len(legal) || got == mated(pickerPly) {
+	if searched := s.frameAt(pickerPly).order.count; searched != len(legal) || got == mated(pickerPly) {
 		t.Errorf("scored %d after %d moves, want each of the %d losing captures searched", got, searched, len(legal))
 	}
 }

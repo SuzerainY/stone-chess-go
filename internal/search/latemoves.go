@@ -11,22 +11,25 @@ const (
 	neverLate        = board.MaxMoves
 )
 
-type lateMoveCounts [MaxPly + 1]int
+type lateMoveCounts [improvements][MaxPly + 1]int
 
 var lateMovesByDepth = newLateMoveCounts()
 
 func newLateMoveCounts() lateMoveCounts {
 	c := neverLateCounts()
 	for depth := 1; depth <= lateMoveMaxDepth; depth++ {
-		c[depth] = lateMoveBase + depth*depth
+		c[improving][depth] = lateMoveBase + depth*depth
+		c[notImproving][depth] = c[improving][depth]
 	}
 	return c
 }
 
 func neverLateCounts() lateMoveCounts {
 	var c lateMoveCounts
-	for depth := range c {
-		c[depth] = neverLate
+	for trend := range c {
+		for depth := range c[trend] {
+			c[trend][depth] = neverLate
+		}
 	}
 	return c
 }

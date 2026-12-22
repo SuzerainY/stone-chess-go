@@ -14,7 +14,7 @@ const (
 	minChildDepth    = 1
 )
 
-type reductionTable [MaxPly + 1][board.MaxMoves]uint8
+type reductionTable [improvements][MaxPly + 1][board.MaxMoves]uint8
 
 var lateMoveReductions = newReductionTable()
 
@@ -22,15 +22,17 @@ func newReductionTable() reductionTable {
 	var t reductionTable
 	for depth := minReducedDepth; depth <= MaxPly; depth++ {
 		for i := minReducedMove; i < board.MaxMoves; i++ {
-			t[depth][i] = uint8(reductionBias + math.Log(float64(depth))*math.Log(float64(i+1))/reductionDivisor)
+			r := uint8(reductionBias + math.Log(float64(depth))*math.Log(float64(i+1))/reductionDivisor)
+			t[improving][depth][i], t[notImproving][depth][i] = r, r
 		}
 	}
 	return t
 }
 
 func (s *Searcher) childDepth(child *board.Position, order *moveOrder, i, depth, ply, alpha, beta int) int {
-	r := int(s.reductions[depth][i]) - pvNodeDiscount(alpha, beta)
-	if r <= 0 || !orderedByHistory(order.key(i)) || s.frames[ply].inCheck || child.InCheck() {
+	f := s.frameAt(ply)
+	r := int(s.reductions[f.improvement][depth][i]) - pvNodeDiscount(alpha, beta)
+	if r <= 0 || !orderedByHistory(order.key(i)) || f.inCheck || child.InCheck() {
 		return depth - 1
 	}
 	s.reduced.Reduced++

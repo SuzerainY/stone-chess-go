@@ -21,7 +21,7 @@ func TestMovesAreSkippedOnlyAtAShallowZeroWindowNodeOutOfCheck(t *testing.T) {
 	}
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	for _, c := range cases {
-		s.frames[ply].inCheck = c.inCheck
+		s.frameAt(ply).inCheck = c.inCheck
 		if got := s.skipRulesAt(c.depth, ply, alpha, c.beta); got != c.want {
 			t.Errorf("%s: rules %+v, want %+v", c.name, got, c.want)
 		}

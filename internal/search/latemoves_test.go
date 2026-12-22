@@ -11,9 +11,11 @@ import (
 
 func TestLateMoveCountsAreThreePlusTheDepthSquaredUpToDepthFour(t *testing.T) {
 	want := map[int]int{1: 4, 2: 7, 3: 12, 4: 19}
-	for depth, count := range lateMovesByDepth {
-		if limit, limited := want[depth]; limited && count != limit || !limited && count != neverLate {
-			t.Errorf("at depth %d a quiet move is late after %d", depth, count)
+	for trend, counts := range lateMovesByDepth {
+		for depth, count := range counts {
+			if limit, limited := want[depth]; limited && count != limit || !limited && count != neverLate {
+				t.Errorf("improvement %d: at depth %d a quiet move is late after %d", trend, depth, count)
+			}
 		}
 	}
 }
@@ -38,7 +40,7 @@ func searchedWithin(p *board.Position, order *moveOrder, depth int) []chess.Move
 	quiets := 0
 	for i := range order.count {
 		m := order.next(i)
-		late := isQuiet(p, m) && quiets >= lateMovesByDepth[depth]
+		late := isQuiet(p, m) && quiets >= lateMovesByDepth[improving][depth]
 		losing := i > 0 && p.IsCapture(m) && !see(p, m, losingCaptureFloors[depth])
 		if !late && !losing || checksWhenMade(p, m) {
 			searched = append(searched, m)
@@ -79,7 +81,7 @@ func TestAFailingNodeSkipsExactlyItsLateQuietMovesAndLosingCapturesThatGiveNoChe
 		tableMove := noMove
 		if c.quietHead {
 			quiets := quietMoves(&p)
-			tableMove, s.frames[0].killers = quiets[0], killerPair{quiets[2], quiets[4]}
+			tableMove, s.frameAt(0).killers = quiets[0], killerPair{quiets[2], quiets[4]}
 		}
 		var order moveOrder
 		quiet := s.quietScorerAt(&p, 0)
@@ -89,7 +91,7 @@ func TestAFailingNodeSkipsExactlyItsLateQuietMovesAndLosingCapturesThatGiveNoChe
 		want := searchedWithin(&p, &order, c.depth)
 		s.assess(&p, 0)
 		s.moves(&p, c.depth, 0, unreachable, unreachable+1, false, tableMove)
-		got, prunings := searchedMoves(&s.frames[0].order), s.Prunings()
+		got, prunings := searchedMoves(&s.frameAt(0).order), s.Prunings()
 		late, losing := prunings.LateMoves[c.depth], prunings.LosingCaptures[c.depth]
 		if !slices.Equal(got, want) || late+losing != uint64(legal-len(want)) || late == 0 {
 			t.Errorf("%+v: searched %v and counted %d late and %d losing moves skipped, want %v searched of %d",
@@ -108,7 +110,7 @@ func TestLateMovePruningNeverSkipsALosingCapture(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	s.assess(&p, 0)
 	s.moves(&p, depth, 0, unreachable, unreachable+1, false, noMove)
-	searched := searchedMoves(&s.frames[0].order)
+	searched := searchedMoves(&s.frameAt(0).order)
 	if s.Prunings().LateMoves[depth] == 0 || slices.Index(searched, capture) != len(searched)-1 {
 		t.Errorf("searched %v with %d late moves skipped, want late moves skipped and %v searched last",
 			searched, s.Prunings().LateMoves[depth], capture)
@@ -133,7 +135,7 @@ func TestNoQuietMoveIsSkippedWhileEveryMoveGetsMated(t *testing.T) {
 	s := searcherTryingSavingMovesLast(t, &p)
 	score := s.moves(&p, depth, 0, -MateBound, 1-MateBound, false, noMove)
 	saves := s.Cutoffs()[QuietCutoff][movesThatGetMated]
-	if score <= -MateBound || saves != 1 || movesThatGetMated <= lateMovesByDepth[depth] {
+	if score <= -MateBound || saves != 1 || movesThatGetMated <= lateMovesByDepth[improving][depth] {
 		t.Fatalf("after %d moves that get mated the node scores %d with cutoffs %v, want a later move to save it",
 			movesThatGetMated, score, s.Cutoffs()[QuietCutoff])
 	}
@@ -146,7 +148,7 @@ func TestTheOtherQuietMovesAreSkippedOnceALaterMoveAvoidsTheMate(t *testing.T) {
 	withoutReverseFutility(s)
 	s.history[chess.Black][butterfly(chess.NewMove(chess.A8, chess.A1, chess.Normal))] = historyLimit
 	score := s.moves(&p, depth, 0, unreachable, unreachable+1, false, noMove)
-	searched, skipped := s.frames[0].order.count, s.Prunings().LateMoves[depth]
+	searched, skipped := s.frameAt(0).order.count, s.Prunings().LateMoves[depth]
 	left := uint64(len(legalMoves(&p)) - movesThatGetMated - 1)
 	if score <= -MateBound || searched != movesThatGetMated+1 || skipped != left || left == 0 {
 		t.Fatalf("the node scores %d after searching %d moves and skipping %d; want the %d that get mated and one "+
@@ -170,9 +172,10 @@ func TestSkippedQuietMovesAreNotPenalisedWhenALaterCheckCutsOff(t *testing.T) {
 	}
 	rewarded := s.history[chess.White][butterfly(mate)] > checkHistory
 	prunings := s.Prunings()
-	if score != Mate-1 || !rewarded || prunings.LateMoves[depth] == 0 || penalised != lateMovesByDepth[depth] {
+	late := lateMovesByDepth[improving][depth]
+	if score != Mate-1 || !rewarded || prunings.LateMoves[depth] == 0 || penalised != late {
 		t.Fatalf("score %d, check rewarded %v, %d moves skipped, %d penalised; want mate, moves skipped and only "+
-			"the %d searched penalised", score, rewarded, prunings.LateMoves[depth], penalised, lateMovesByDepth[depth])
+			"the %d searched penalised", score, rewarded, prunings.LateMoves[depth], penalised, late)
 	}
 }
 

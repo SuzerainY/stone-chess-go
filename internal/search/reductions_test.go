@@ -22,9 +22,12 @@ func TestReductionTableIsTheTruncatedLogFormulaFromDepthThreeAndTheFourthMove(t 
 		{8, 10, 2},
 		{MaxPly, board.MaxMoves - 1, 12},
 	}
-	for _, c := range cases {
-		if got := lateMoveReductions[c.depth][c.move]; got != c.want {
-			t.Errorf("depth %d, move index %d: reduction %d, want %d", c.depth, c.move, got, c.want)
+	for trend := range improvements {
+		for _, c := range cases {
+			if got := lateMoveReductions[trend][c.depth][c.move]; got != c.want {
+				t.Errorf("improvement %d, depth %d, move index %d: reduction %d, want %d",
+					trend, c.depth, c.move, got, c.want)
+			}
 		}
 	}
 }
@@ -130,7 +133,7 @@ func childDepthOf(t *testing.T, s *Searcher, c *childDepthCase) int {
 		beta = Infinity
 	}
 	child := positionAfter(t, c.childFEN, "")
-	s.frames[ply].inCheck = c.inCheck
+	s.frameAt(ply).inCheck = c.inCheck
 	return s.childDepth(&child, orderWithKeyAt(c.move, c.key), c.move, c.depth, ply, alpha, beta)
 }
 

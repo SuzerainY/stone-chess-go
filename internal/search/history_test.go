@@ -188,7 +188,7 @@ func TestAQuietCutoffTeachesTheKillersAndTheHistory(t *testing.T) {
 	order, cut := cutoffOrder(t, &p)
 	s.recordCutoff(&p, order, cut, depth, ply)
 	m := order.searched(cut)
-	if killers := s.frames[ply].killers; killers[0] != m {
+	if killers := s.frameAt(ply).killers; killers[0] != m {
 		t.Fatalf("the killers are %v, want %v first", killers, m)
 	}
 	if got := s.history[p.Side()][butterfly(m)]; got <= 0 {

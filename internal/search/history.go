@@ -29,7 +29,7 @@ type quietScorer struct {
 }
 
 func (s *Searcher) quietScorerAt(p *board.Position, ply int) quietScorer {
-	return quietScorer{history: &s.history[p.Side()], killers: s.frames[ply].killers}
+	return quietScorer{history: &s.history[p.Side()], killers: s.frameAt(ply).killers}
 }
 
 func butterfly(m chess.Move) int {

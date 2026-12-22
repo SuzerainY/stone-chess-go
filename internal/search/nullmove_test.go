@@ -57,7 +57,7 @@ func TestNullMoveIsTriedOnlyWhenEveryConditionHolds(t *testing.T) {
 			}
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 			s.assess(&p, ply)
-			s.frames[ply].afterNull = c.afterNull
+			s.frameAt(ply).afterNull = c.afterNull
 			alpha := beta - 1
 			if c.pvWindow {
 				alpha = beta - 2
@@ -80,7 +80,7 @@ func TestNullMoveCutsWhenPassingStillReachesBeta(t *testing.T) {
 		t.Fatalf("a queen up with beta %d, the null move gives %d, %v; want a cutoff at or above beta",
 			beta, score, cut)
 	}
-	if p != before || s.frames[2].afterNull {
+	if p != before || s.frameAt(2).afterNull {
 		t.Fatal("the null move left the position or its flags changed")
 	}
 }
@@ -109,5 +109,23 @@ func TestKingAndPawnZugzwangsAreFoundWithNullMovesOn(t *testing.T) {
 			t.Errorf("%s: depth %d on %q plays %v scoring %d, want %s, mate in %d",
 				c.name, c.depth, c.fen, r.Best, r.Score, c.best, c.mateIn)
 		}
+	}
+}
+
+func TestTheNullMovesChildKeepsItsStaticEvaluationForItsGrandchildren(t *testing.T) {
+	const ply, depth, stale = 1, 7, 12345
+	p := positionAfter(t, queenUpFEN, "")
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	passed := p
+	passed.MakeNull()
+	s.assess(&p, ply)
+	s.frameAt(ply + 1).eval = stale
+	beta := s.frameAt(ply).eval / 2
+	if !s.nullAllowed(&p, depth, ply, beta-1, beta) || nullDepth(depth) == 0 {
+		t.Fatalf("the null move at depth %d would not search a main-search child", depth)
+	}
+	s.nullMove(&p, depth, ply, beta-1, beta)
+	if got, want := s.frameAt(ply+1).eval, eval.Evaluate(&passed); got != want {
+		t.Fatalf("after passing, the child's frame holds %d, want its evaluation %d", got, want)
 	}
 }

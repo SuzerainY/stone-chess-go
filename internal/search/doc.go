@@ -174,6 +174,24 @@
 // are written before they are read, and the null-move flag is cleared after
 // every null search.
 //
+// The frame also says whether the node is improving: not in check, with a
+// static evaluation strictly above the reference two plies up, the last time
+// the same side was to move. A node hands its grandchildren its own
+// evaluation as their reference, or, in check, the evaluation of its own
+// grandparent, so below a node in check a node compares with four plies up.
+// Where that is in check too, or lies before the root, there is no
+// reference, noEval, and the node is improving. The two frames before the
+// root are sentinels holding noEval, written once by NewSearcher and never
+// assessed, so the first plies need no test of their own: frames are reached
+// through frameAt, two places on. The reference is copied when a node
+// assesses itself, so a grandchild never reads a frame that another line
+// has since rewritten. The null move's child is a main-search node whenever
+// its depth is above zero, so it keeps its evaluation for its grandchildren,
+// which compare with the side that passed. Improvement is an index of 0 or
+// 1, not a flag, so the rules that read it index their tables with it
+// instead of branching. Late move reductions, LMP and reverse futility
+// pruning each hold a row for each value.
+//
 // The move loop picks the next move, makes it, searches the child, unmakes
 // it, and then raises the best score, alpha and the variation, stopping at
 // beta. The search is a PVS. A PV node is one whose window (alpha, beta) is

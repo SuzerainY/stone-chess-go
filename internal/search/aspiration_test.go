@@ -149,7 +149,7 @@ func searchedAndReady(t *testing.T, fen string, depth int) (*Searcher, *board.Po
 
 func firstMoveOfTheNextSearch(s *Searcher, p *board.Position, depth int) chess.Move {
 	s.root(p, s.rootMoves.Moves(), depth, -Infinity, Infinity)
-	return s.frames[0].order.searched(0)
+	return s.frameAt(0).order.searched(0)
 }
 
 func TestAFailedRootSearchIsStoredAsABound(t *testing.T) {
@@ -228,7 +228,7 @@ func TestTheSearchAfterAFailHighThenAFailLowStartsWithTheFailedHighMoveThenTheLa
 				t.Fatalf("%q scores %d: the test needs a fail low at %d", fen, score, alpha)
 			}
 			first := firstMoveOfTheNextSearch(s, p, depth+1)
-			if second := s.frames[0].order.searched(1); first != failedHigh || second != last.Best {
+			if second := s.frameAt(0).order.searched(1); first != failedHigh || second != last.Best {
 				t.Errorf("%q depth %d: the next search starts with %v and %v, want %v, which failed high, and %v",
 					fen, depth+1, first, second, failedHigh, last.Best)
 			}
