@@ -3,7 +3,6 @@ package search
 import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 func (s *Searcher) quiesce(p *board.Position, ply, alpha, beta int) int {
@@ -25,7 +24,7 @@ func (s *Searcher) evasions(p *board.Position, ply, alpha, beta int) int {
 }
 
 func (s *Searcher) captures(p *board.Position, ply, alpha, beta int) int {
-	standPat := eval.Evaluate(p)
+	standPat := s.pawns.Evaluate(p)
 	if standPat >= beta {
 		return standPat
 	}

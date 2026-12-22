@@ -52,12 +52,23 @@ func (t *pieceSquareTables) sum(p *board.Position, from, to chess.Piece) sums {
 	for pc := from; pc < to; pc++ {
 		b := p.Pieces(pc)
 		phase += t.phase[pc] * b.Count()
-		for b != 0 {
-			packed += t.values[pc][b.PopLSB()]
-		}
+		packed += t.of(pc, b)
 	}
 	mg, eg := packed.unpack()
 	return sums{mg: mg, eg: eg, phase: phase}
+}
+
+func (t *pieceSquareTables) of(pc chess.Piece, b chess.Bitboard) packedScore {
+	var packed packedScore
+	for b != 0 {
+		packed += t.values[pc][b.PopLSB()]
+	}
+	return packed
+}
+
+func (s sums) plus(packed packedScore) sums {
+	mg, eg := packed.unpack()
+	return sums{mg: s.mg + mg, eg: s.eg + eg, phase: s.phase}
 }
 
 func (t *pieceSquareTables) kings(p *board.Position) (int, int) {

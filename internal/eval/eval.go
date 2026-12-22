@@ -6,15 +6,21 @@ import (
 )
 
 func Evaluate(p *board.Position) int {
-	pieces := tables.sum(p, chess.WhitePawn, chess.WhiteKing)
+	var pawns pawnEntry
+	pawns.fill(p.Pieces(chess.WhitePawn), p.Pieces(chess.BlackPawn))
+	return evaluate(p, &pawns)
+}
+
+func evaluate(p *board.Position, pawns *pawnEntry) int {
+	pieces := tables.sum(p, chess.WhiteKnight, chess.WhiteKing).plus(pawns.score)
 	ph := gamePhase(pieces)
-	white := scaleDrawish(p, whiteScore(p, pieces, ph))
+	white := scaleDrawish(p, whiteScore(p, pawns, pieces, ph))
 	return white*whiteSign[p.Side()] + tempo(ph)
 }
 
-func whiteScore(p *board.Position, pieces sums, ph int) int {
+func whiteScore(p *board.Position, pawns *pawnEntry, pieces sums, ph int) int {
 	pairMG, pairEG := bishopPairs(p)
-	passMG, passEG := passedPawns(p)
+	passMG, passEG := passedPawns(p, &pawns.passed)
 	mobileMG, mobileEG := activity(p)
 	mg, eg := pieces.mg+pairMG+passMG+mobileMG, pieces.eg+pairEG+passEG+mobileEG
 	if attacker, ok := mopUpAttacker(p); ok {

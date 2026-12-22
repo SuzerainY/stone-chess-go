@@ -118,8 +118,22 @@ func tableFaults() []checkFault {
 	}
 }
 
+func pawnStructureFaults() []checkFault {
+	return []checkFault{
+		{"the pawn-structure term zeroed", func(_ *testing.T, w *eval.Weights) {
+			*w = WithTerm(w, &eval.Weights{}, PawnStructure)
+		}, everySquareSeen(), []string{"pawn-structure truth"}},
+		{"a doubled pawn scored as a bonus", func(t *testing.T, w *eval.Weights) {
+			w[named(t, "doubledEG")] = 1
+		}, everySquareSeen(), []string{"pawn defects"}},
+		{"an unopposed backward pawn above an opposed one", func(t *testing.T, w *eval.Weights) {
+			w[named(t, "backwardUnopposedMG")] = w[named(t, "backwardOpposedMG")] + 1
+		}, everySquareSeen(), []string{"pawn defects"}},
+	}
+}
+
 func TestEachCheckCatchesItsOwnFault(t *testing.T) {
-	tests := append(placementFaults(), tableFaults()...)
+	tests := slices.Concat(placementFaults(), tableFaults(), pawnStructureFaults())
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			start := eval.CurrentWeights()
@@ -177,6 +191,16 @@ func TestTheDangerDescriptionListsHowOftenEachCountIsSeen(t *testing.T) {
 	want.WriteString(" 20:2\n")
 	if got := DescribeDanger(&seen); got != want.String() {
 		t.Errorf("got %q, want %q", got, want.String())
+	}
+}
+
+func TestThePawnDefectDescriptionListsHowManySidesShowEach(t *testing.T) {
+	var seen Occupancy
+	seen.Weak[eval.IsolatedUnopposed], seen.Weak[eval.Doubled] = 7, 2
+	want := "sides showing each pawn defect, isolated opposed 0, isolated unopposed 7, backward opposed 0, " +
+		"backward unopposed 0, doubled 2\n"
+	if got := DescribePawnDefects(&seen); got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 
@@ -240,7 +264,7 @@ func TestAKingTableMovedAsAWholeStaysNearItsStart(t *testing.T) {
 
 func TestEveryTruthPairIsAPositionTheWeightsScore(t *testing.T) {
 	w := eval.CurrentWeights()
-	for _, pair := range &truthPairs {
+	for _, pair := range slices.Concat(truthPairs[:], kingSafetyPairs[:], pawnStructurePairs[:], informationPairs[:]) {
 		for _, fen := range []string{pair.better, pair.worse} {
 			if _, err := whiteScore(fen, &w); err != nil {
 				t.Errorf("%s: %v", pair.name, err)

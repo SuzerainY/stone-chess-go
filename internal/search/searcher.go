@@ -58,6 +58,7 @@ type Searcher struct {
 	losingCaptures *exchangeFloors
 	windows        *windowRules
 	tt             table
+	pawns          eval.PawnCache
 }
 
 func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {

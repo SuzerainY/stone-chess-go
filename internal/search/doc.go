@@ -1,14 +1,15 @@
 // Package search owns the search: iterative-deepening negamax alpha-beta,
 // as a principal variation search (PVS), with a quiescence search, over a
-// board.Position, scored by eval.Evaluate.
+// board.Position, scored by eval.Evaluate through the Searcher's own
+// eval.PawnCache, which gives the same scores.
 //
 // A Searcher is built once and reused. It holds one move list to generate
 // into, the root's own move list, a frame for every ply, the history table, the
-// principal-variation tables and the transposition table, so a search allocates
-// nothing. Search makes and unmakes moves in the caller's position and leaves it
-// exactly as it was. It
-// reports each completed depth through the function given to NewSearcher;
-// Info.PV is a view into the Searcher's table, valid only during that call.
+// principal-variation tables, the transposition table and the pawn cache, so a
+// search allocates nothing. Search makes and unmakes moves in the caller's
+// position and leaves it exactly as it was. It reports each completed depth
+// through the function given to NewSearcher; Info.PV is a view into the
+// Searcher's table, valid only during that call.
 // search knows nothing of UCI or of the clock.
 //
 // Every node below the root, quiescence nodes included, runs the checks in

@@ -1,15 +1,15 @@
 // Package eval owns the static evaluation: a score in centipawns from the
 // side to move's view, computed from scratch for each position. The terms
-// are Phase 2's, with Phase 4's passed-pawn term; their values are fitted to
-// the results of self-play games by training texel-fit, and Phase 5 replaces
-// them with NNUE.
+// are Phase 2's, Phase 4's passed pawns, and Phase 5's mobility, king safety
+// and pawn structure; their values are fitted to the results of self-play
+// games by training texel-fit, and later in Phase 5 NNUE replaces them.
 //
 // Evaluate runs in a fixed order, and the reference values in the tests pin
 // it:
 //  1. White's middlegame and endgame sums: material and placement from the
 //     piece-square tables, plus the bishop pair for each side that has
 //     bishops on both colours, plus the passed pawns, plus mobility and
-//     king safety;
+//     king safety, plus the weak pawns;
 //  2. the taper between them by a game phase from material: knight and
 //     bishop 1, rook 2, queen 4, capped at 24 so extra promoted pieces
 //     cannot push it past the middlegame;
@@ -87,8 +87,11 @@
 // such a pawn is never passed. Each isolated or backward pawn is opposed when
 // an enemy pawn stands ahead of it on its file, and unopposed otherwise, when
 // its file is half-open for the enemy's rooks. Doubled counts, for each file,
-// the side's pawns on it less one. The evaluation does not score them yet;
-// tools read them so that their patterns follow one definition.
+// the side's pawns on it less one. Each of the five counts is scored by a
+// middlegame and an endgame weight, ten in all, with no table by file or
+// rank: placement already carries the file, and an isolated passer takes
+// both its passer bonus and its isolated weight. Tools read the counts too,
+// so their patterns follow the evaluation's definition.
 //
 // Every value the evaluation adds is one entry of the weights table, indexed
 // by a named weight, by a half, piece type and square, or by a half, piece
@@ -113,8 +116,9 @@
 // evaluation's own feature functions: TraceOf counts each piece once for its
 // material, once for its placement on its square and, for a mobile piece,
 // once for its mobility count, in each half, each side once for its danger
-// units, and the passers, the bishop pair, mobility, king safety and the
-// scale read the same helpers Evaluate does. The scale's
+// units and its weak pawns, and the passers, the bishop pair, mobility,
+// king safety, the weak pawns and the scale read the same helpers Evaluate
+// does. Trace.Weak tallies, for each defect, the sides showing it. The scale's
 // stronger side is taken at the current weights. A position where the mop-up
 // fires has no trace: its values are rules, not weights. Trace.Coefficients
 // gives the tuner each weight's coefficient in White's score before the
@@ -164,6 +168,18 @@
 // changes, since each piece counts its material, one placement entry and, if
 // it is mobile, one mobility entry. Pinned names the reference entries, which
 // a tuner must leave at 0.
+//
+// What the pawns alone decide, their score (material, placement and weak
+// pawns) and each side's passed pawns, is computed into a pawn entry before
+// the rest of the evaluation reads it. Evaluate fills a fresh entry each time and stays a
+// pure function. A PawnCache is a table of 4,096 entries for a searcher to
+// own: PawnCache.Evaluate looks the entry up by a multiply-shift of the two
+// pawn bitboards and refills it when the bitboards it holds differ, so it is
+// keyed exactly, never stale, and scores every position as Evaluate does,
+// which the tests check on every traced position, a hit and a miss each. The
+// zero entry is the entry of a position with no pawns, so a fresh cache needs
+// no clearing. The pawns' phase weight is 0, so the table sum over the other
+// pieces gives the same phase.
 //
 // Phase gives the same game phase, 0 to MaxPhase, for time management to
 // estimate the moves left. It reuses the table sum, which costs about as

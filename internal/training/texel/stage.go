@@ -12,6 +12,7 @@ type Term uint8
 const (
 	NoTerm Term = iota
 	Danger
+	PawnStructure
 	numTerms
 )
 
@@ -31,7 +32,7 @@ type Scope struct {
 
 var (
 	ErrUnknownTerm = errors.New("not a term the fit can add")
-	termNames      = [numTerms]string{NoTerm: "", Danger: "danger"}
+	termNames      = [numTerms]string{NoTerm: "", Danger: "danger", PawnStructure: "pawn-structure"}
 	stageNames     = [numStages]string{whole: "every weight", base: "the base, without %s", added: "%s alone"}
 	termOf         = newTermOf()
 	movesIn        = [numStages]map[bool]bool{
@@ -50,6 +51,10 @@ func newTermOf() [eval.NumTuned]Term {
 	var t [eval.NumTuned]Term
 	for units := range eval.DangerEntries() {
 		t[eval.DangerWeight(units)] = Danger
+	}
+	for d := range eval.NumPawnDefects {
+		mg, eg := eval.PawnDefectWeights(d)
+		t[mg], t[eg] = PawnStructure, PawnStructure
 	}
 	return t
 }

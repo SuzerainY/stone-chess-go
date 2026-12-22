@@ -76,10 +76,10 @@ func passedPawnSet(own, enemy chess.Bitboard) chess.Bitboard {
 	return own &^ (blocked | southSpan(own))
 }
 
-func passedPawns(p *board.Position) (int, int) {
+func passedPawns(p *board.Position, passed *[chess.NumColors]chess.Bitboard) (int, int) {
 	occupied := p.Occupancy(chess.White) | p.Occupancy(chess.Black)
-	whiteMG, whiteEG := passedPawnsOf(p, chess.White, occupied)
-	blackMG, blackEG := passedPawnsOf(p, chess.Black, occupied)
+	whiteMG, whiteEG := passedPawnsOf(p, chess.White, occupied, passed[chess.White])
+	blackMG, blackEG := passedPawnsOf(p, chess.Black, occupied, passed[chess.Black])
 	return whiteMG - blackMG, whiteEG - blackEG
 }
 
@@ -99,14 +99,12 @@ func (v *passerView) free(e *passerEntry) int {
 	return indicator(v.guarded&e.stop == 0)
 }
 
-func passedPawnsOf(p *board.Position, c chess.Color, occupied chess.Bitboard) (int, int) {
-	own := whiteViewOf(p.Pieces(chess.NewPiece(c, chess.Pawn)), c)
-	enemy := whiteViewOf(p.Pieces(chess.NewPiece(c.Other(), chess.Pawn)), c)
+func passedPawnsOf(p *board.Position, c chess.Color, occupied, passed chess.Bitboard) (int, int) {
 	ownKing := kingSquare(p, c) ^ whiteView[c]
 	enemyKing := kingSquare(p, c.Other()) ^ whiteView[c]
 	guarded := whiteViewOf(occupied, c) | chess.KingAttacks(enemyKing)
 	mg, eg := 0, 0
-	for b := passedPawnSet(own, enemy); b != 0; {
+	for b := passed; b != 0; {
 		e := &passers[b.PopLSB()]
 		free := indicator(guarded&e.stop == 0)
 		mg += e.mg + free*e.freeMG
