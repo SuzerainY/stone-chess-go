@@ -69,7 +69,10 @@
 // as internal/eval's weightvalues.go. With -new, naming a texel.Term,
 // danger or pawn-structure, it fits in two stages, the base without the
 // term and then the term alone, reports each stage's pulls and choice, then
-// the term's gain, and writes the second stage's chosen weights.
+// the term's gain, and writes the second stage's chosen weights. In the
+// second stage each pull's line is followed by the term's fitted weights, by
+// their identifiers, so a check that fails at a pull can be read against the
+// weights that failed it.
 //
 // "training shelter-residuals -k <k> -decide <positions file> [-inform
 // <positions file>]" runs the residual check internal/training/shelter

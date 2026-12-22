@@ -114,6 +114,10 @@
 // chooses its pull by the rule above, so the pull toward the start, the pull
 // that bounds the base's drift, no longer bounds the new term too, and the
 // term's gain is the base stage's chosen held-out loss less the new stage's.
+// Scope.TermWeights lists a term's weights by eval.WeightIdentifier, with
+// their values in the given weights, for the TermAlone stage only, so a
+// report can show what each pull did to the term; every other stage lists
+// nothing, since it moves hundreds of weights.
 //
 // A weight eval.Pinned names, a mobility table's entry at its reference
 // count or the danger table's entry for no danger, has its gradient masked
