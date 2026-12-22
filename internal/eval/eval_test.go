@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
@@ -194,4 +195,21 @@ func BenchmarkEvaluate(b *testing.B) {
 	}
 	b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N*len(positions)), "ns/eval")
 	b.ReportMetric(float64(len(positions)), "positions")
+}
+
+func TestEvaluateIgnoresTheHalfmoveClock(t *testing.T) {
+	for _, c := range referenceScores {
+		fields := strings.Fields(c.fen)
+		at := func(clock string) int {
+			fields[4] = clock
+			p := mustParse(t, strings.Join(fields, " "))
+			return Evaluate(&p)
+		}
+		fresh := at("0")
+		for _, clock := range []string{"1", "41", "60", "99", "100", "65535"} {
+			if got := at(clock); got != fresh {
+				t.Errorf("%s at clock %s evaluates to %d, at clock 0 to %d", c.name, clock, got, fresh)
+			}
+		}
+	}
 }

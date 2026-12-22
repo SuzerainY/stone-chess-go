@@ -28,7 +28,7 @@ func TestAMainSearchNodeKeepsItsStaticEvaluationInItsFrameAndNoneInCheck(t *test
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 		s.frameAt(ply).eval = stale
 		s.negamax(&p, 1, ply, -Infinity, Infinity, false)
-		want := eval.Evaluate(&p)
+		want := leafScore(&p)
 		if p.InCheck() {
 			want = noEval
 		}
@@ -42,7 +42,7 @@ func TestTheRootKeepsItsStaticEvaluationInTheFirstFrame(t *testing.T) {
 	p := positionAfter(t, middlegameFEN, "")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	s.Search(&p, &Limits{Depth: 1, Nodes: NoNodeLimit})
-	if got, want := s.frameAt(0).eval, eval.Evaluate(&p); got != want {
+	if got, want := s.frameAt(0).eval, leafScore(&p); got != want {
 		t.Fatalf("the root's frame holds the evaluation %d, want %d", got, want)
 	}
 }
@@ -69,7 +69,7 @@ func TestTheNullMoveNeedsTheStaticEvaluationAtLeastBeta(t *testing.T) {
 	p := positionAfter(t, middlegameFEN, "")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	s.assess(&p, ply)
-	beta := eval.Evaluate(&p)
+	beta := leafScore(&p)
 	if !s.nullAllowed(&p, nullMinDepth, ply, beta-1, beta) {
 		t.Fatal("the null move is not tried with the evaluation at beta")
 	}
@@ -111,7 +111,7 @@ func TestANodeHandsItsGrandchildrenItsEvaluationOrInCheckItsGrandparents(t *test
 	for _, fen := range []string{middlegameFEN, checkedRootFEN} {
 		p := positionAfter(t, fen, "")
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-		s.frameAt(ply - ancestors).eval = grandparents
+		s.frameAt(ply - ancestors).unscaled = grandparents
 		s.assess(&p, ply)
 		want := eval.Evaluate(&p)
 		if p.InCheck() {
@@ -141,7 +141,7 @@ func TestBelowANodeInCheckANodeComparesWithFourPliesUp(t *testing.T) {
 		fourUp, checked := positionAfter(t, c.fourUp, ""), positionAfter(t, checkedRootFEN, "")
 		s.assess(&fourUp, 0)
 		if c.reference != nil {
-			s.frameAt(0).eval = c.reference(evaluation)
+			s.frameAt(0).unscaled = c.reference(evaluation)
 		}
 		s.assess(&checked, 2)
 		s.assess(&node, 4)
@@ -160,9 +160,9 @@ func TestTheFirstTwoPliesHaveNoReferenceSoTheyImprove(t *testing.T) {
 		if got := s.frameAt(ply).improvement; got != improving {
 			t.Errorf("ply %d: improvement %d, want improving", ply, got)
 		}
-		if f := s.frameAt(ply - ancestors); f.eval != noEval || f.reference != noEval {
-			t.Errorf("the frame %d plies before the root holds %d and %d, want no evaluation", ancestors-ply,
-				f.eval, f.reference)
+		if f := s.frameAt(ply - ancestors); f.eval != noEval || f.unscaled != noEval || f.reference != noEval {
+			t.Errorf("the frame %d plies before the root holds %d, %d and %d, want no evaluation", ancestors-ply,
+				f.eval, f.unscaled, f.reference)
 		}
 	}
 }
@@ -181,5 +181,26 @@ func TestTheHalfmoveClockLeavesImprovementAsItIs(t *testing.T) {
 		if got[0] != got[1] {
 			t.Errorf("reference %d: improvement %d at clock 0 but %d at clock 80", reference, got[0], got[1])
 		}
+	}
+}
+
+func TestPruningReadsTheScaledEvaluationAndImprovementTheUnscaledOne(t *testing.T) {
+	const ply = 2
+	halving := halvingFiftyMove()
+	p := positionAfter(t, halvedFEN, "")
+	unscaled := eval.Evaluate(&p)
+	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s.fiftyMove = &halving
+	s.frameAt(ply - ancestors).reference = unscaled - 1
+	s.assess(&p, ply)
+	f := s.frameAt(ply)
+	if want := halving.scale(unscaled, p.Halfmove()); f.eval != want {
+		t.Errorf("the frame's evaluation is %d, want the halved %d", f.eval, want)
+	}
+	if f.unscaled != unscaled || f.reference != unscaled {
+		t.Errorf("the frame keeps %d and hands on %d, want the unscaled %d", f.unscaled, f.reference, unscaled)
+	}
+	if f.improvement != improving {
+		t.Errorf("improvement %d against the unscaled %d, want improving", f.improvement, unscaled-1)
 	}
 }

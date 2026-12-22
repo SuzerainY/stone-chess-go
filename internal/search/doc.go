@@ -12,6 +12,18 @@
 // Searcher's table, valid only during that call.
 // search knows nothing of UCI or of the clock.
 //
+// Every static evaluation the search takes, at a node's assessment, at
+// quiescence's stand-pat and at MaxPly, is scaled for the fifty-move rule:
+// multiplied by the entry of a table for the halfmove clock, capped at 100,
+// and divided by 120. The division truncates toward zero, so a score and its
+// negation scale alike, and no entry exceeds 120, so the scale never grows a
+// score. The scale lives here, not in eval, so Evaluate stays free of the
+// clock: the tuner's trace still equals it, and a net's output is scaled the
+// same way. Mate scores never come from the evaluation, so they are never
+// scaled. The Searcher reads the table through a pointer, as it reads the
+// pruning tables, so a test can swap it. Every entry is 120, which leaves
+// every score as it is.
+//
 // Every node below the root, quiescence nodes included, runs the checks in
 // the order of docs/roadmap.md, Phase 2: the ply limit (MaxPly, where the
 // position is evaluated), then board's IsDraw, then, in the main search, the
@@ -195,7 +207,9 @@
 // high on a smaller margin. The null move does not read it. The comparison
 // uses the evaluation as Evaluate gives it: a scale of the score by the
 // halfmove clock must not feed it, or a long ending would read as never
-// improving.
+// improving. So the frame keeps two evaluations: the scaled one, which the
+// pruning rules read, and the unscaled one, which the comparison reads and
+// a node hands on as the reference.
 //
 // The move loop picks the next move, makes it, searches the child, unmakes
 // it, and then raises the best score, alpha and the variation, stopping at

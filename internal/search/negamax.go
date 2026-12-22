@@ -34,14 +34,14 @@ func (s *Searcher) enter(p *board.Position, ply int) (int, bool) {
 	if s.aborting() {
 		return Draw, true
 	}
-	return terminal(p, ply)
+	return terminal(s.fiftyMove, p, ply)
 }
 
 const noMoveSearched = -Infinity
 
-func terminal(p *board.Position, ply int) (int, bool) {
+func terminal(scales *fiftyMoveScales, p *board.Position, ply int) (int, bool) {
 	if ply == MaxPly {
-		return eval.Evaluate(p), true
+		return scales.scale(eval.Evaluate(p), p.Halfmove()), true
 	}
 	if p.IsDraw(ply) {
 		return Draw, true

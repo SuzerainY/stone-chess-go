@@ -67,6 +67,7 @@ var hotFunctions = []string{
 	"search.orderKey",
 	"search.(*table).probe",
 	"search.(*table).find",
+	"search.(*fiftyMoveScales).scale",
 }
 
 type inlineVerdict struct {

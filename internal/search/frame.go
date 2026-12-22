@@ -21,6 +21,7 @@ type frame struct {
 	order       moveOrder
 	killers     killerPair
 	eval        int
+	unscaled    int
 	reference   int
 	inCheck     bool
 	afterNull   bool
@@ -35,18 +36,19 @@ func (s *Searcher) frameAt(ply int) *frame {
 
 func (s *Searcher) markAncestors() {
 	for i := range ancestors {
-		s.frames[i].eval, s.frames[i].reference = noEval, noEval
+		s.frames[i].eval, s.frames[i].unscaled, s.frames[i].reference = noEval, noEval, noEval
 	}
 }
 
 func (s *Searcher) assess(p *board.Position, ply int) {
 	f, grandparent := s.frameAt(ply), s.frameAt(ply-ancestors)
 	f.inCheck = p.InCheck()
-	f.eval, f.reference, f.improvement = noEval, grandparent.eval, notImproving
+	f.eval, f.unscaled, f.reference, f.improvement = noEval, noEval, grandparent.unscaled, notImproving
 	if !f.inCheck {
-		f.eval = s.pawns.Evaluate(p)
-		f.reference = f.eval
-		f.improvement = improvementOver(f.eval, grandparent.reference)
+		f.unscaled = s.pawns.Evaluate(p)
+		f.eval = s.fiftyMove.scale(f.unscaled, p.Halfmove())
+		f.reference = f.unscaled
+		f.improvement = improvementOver(f.unscaled, grandparent.reference)
 	}
 }
 
