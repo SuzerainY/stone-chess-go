@@ -174,6 +174,29 @@
 // are written before they are read, and the null-move flag is cleared after
 // every null search.
 //
+// The frame also says whether the node is improving: not in check, with a
+// static evaluation strictly above the reference two plies up, the last time
+// the same side was to move. A node hands its grandchildren its own
+// evaluation as their reference, or, in check, the evaluation of its own
+// grandparent, so below a node in check a node compares with four plies up.
+// Where that is in check too, or lies before the root, there is no
+// reference, noEval, and the node is improving. The two frames before the
+// root are sentinels holding noEval, written once by NewSearcher and never
+// assessed, so the first plies need no test of their own: frames are reached
+// through frameAt, two places on. The reference is copied when a node
+// assesses itself, so a grandchild never reads a frame that another line
+// has since rewritten. The null move's child is a main-search node whenever
+// its depth is above zero, so it keeps its evaluation for its grandchildren,
+// which compare with the side that passed. Improvement is an index of 0 or
+// 1, not a flag, so the rules that read it index their tables with it
+// instead of branching. Late move reductions, LMP and reverse futility
+// pruning each hold a row for each value: a node that is not improving
+// reduces more and skips quiet moves sooner, and one that is improving fails
+// high on a smaller margin. The null move does not read it. The comparison
+// uses the evaluation as Evaluate gives it: a scale of the score by the
+// halfmove clock must not feed it, or a long ending would read as never
+// improving.
+//
 // The move loop picks the next move, makes it, searches the child, unmakes
 // it, and then raises the best score, alpha and the variation, stopping at
 // beta. The search is a PVS. A PV node is one whose window (alpha, beta) is
@@ -244,10 +267,13 @@
 // gives check is asked last, of the child after Make, so only a move that
 // passes every other rule pays for it. The reduction is r = floor(0.5 +
 // ln(depth) × ln(index + 1) / 2.5), from a table by depth and index built
-// once, whose rows below depth 3 and columns below index 3 are zero. A PV
-// node, the root included, reduces one ply less, never below zero. The
-// reduced child is searched at depth - 1 - r, but never below depth 1, so a
-// reduced move never drops into quiescence. Nothing else changes r.
+// once, whose rows below depth 3 and columns below index 3 are zero. A node
+// that is not improving reduces one ply more, only inside the formula's
+// cells, where r is already at least 1: outside them it would turn a move at
+// depth 1 into a search one ply deeper. A PV node, the root included, then
+// reduces one ply less, never below zero. The reduced child is searched at
+// depth - 1 - r, but never below depth 1, so a reduced move never drops into
+// quiescence. Nothing else changes r.
 //
 // A reduced move climbs a ladder. Its first search uses the scout's window at
 // the reduced depth. If that fails low, it stands. If it beats alpha, even at
@@ -264,7 +290,8 @@
 //
 // Late move pruning (LMP) skips the quiet moves left once a node has searched
 // enough of them: 3 + depth squared, so 4, 7, 12 and 19 at depths 1 to 4, and
-// never deeper. The 3 covers a quiet table move and two killers. It counts
+// never deeper, at an improving node, and half that, rounded down, at any
+// other: 2, 3, 6 and 9. The 3 covers a quiet table move and two killers. It counts
 // quiet moves, not all moves, so the good captures searched before them do
 // not use up the count, and it never skips the losing captures that follow
 // them. It applies only at a zero-window node whose side to move is not
@@ -321,7 +348,11 @@
 // the move being worth something, and in a pawn ending a move can be worth
 // less than nothing (zugzwang). Asked last, it is paid only by a node that
 // would otherwise be pruned. The margin is 100 per ply of depth up to depth 6,
-// from a table by depth whose other entries are 2 × Infinity, so no evaluation
+// a ply less at an improving node but never below one ply, so 100, 100, 200
+// to 500 there and 100 to 600 at any other. Quiescence searches no quiet
+// checks, so a margin of 0 at depth 1 would hide every quiet threat at the
+// frontier: in one rook mate it let a longer mate be proven first. The
+// margins come from a table by depth whose other entries are 2 × Infinity, so no evaluation
 // clears them and the depth needs no test of its own. A side in check never
 // prunes, through noEval. Beta is tested only against a mated score: no
 // evaluation reaches MateBound, so a beta at or above it can never be cleared,

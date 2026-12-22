@@ -36,7 +36,7 @@ func searchedAfter(t *testing.T, fen, tableMove string, depth int) (*Searcher, [
 	}
 	s.assess(&p, 0)
 	s.moves(&p, depth, 0, unreachable, unreachable+1, false, first)
-	return s, searchedMoves(&s.frames[0].order)
+	return s, searchedMoves(&s.frameAt(0).order)
 }
 
 func TestACaptureIsSkippedOnlyWhenItsExchangeFallsBelowTheFloorOfItsDepth(t *testing.T) {
@@ -106,7 +106,7 @@ func TestNoLosingCaptureIsSkippedWhileEveryMoveGetsMated(t *testing.T) {
 	s.previous.keep([]chess.Move{capture})
 	s.assess(&p, 0)
 	score := s.moves(&p, depth, 0, -MateBound, 1-MateBound, true, legalMove(t, &p, getsMated))
-	second, skipped := s.frames[0].order.searched(1), s.Prunings().LosingCaptures[depth]
+	second, skipped := s.frameAt(0).order.searched(1), s.Prunings().LosingCaptures[depth]
 	if see(&p, capture, losingCaptureFloors[depth]) || second != capture || skipped != 0 || score <= -MateBound {
 		t.Fatalf("after %s the node searched %v, skipped %d captures and scores %d; want %s searched, "+
 			"losing as it is, and a later move to avoid the mate", getsMated, second, skipped, score, losing)

@@ -7,24 +7,35 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 )
 
-func TestReductionTableIsTheTruncatedLogFormulaFromDepthThreeAndTheFourthMove(t *testing.T) {
+func TestReductionTableIsTheTruncatedLogFormulaFromDepthThreeAndTheFourthMovePlusOneWhenNotImproving(
+	t *testing.T,
+) {
 	cases := []struct {
 		depth, move int
 		want        uint8
+		inTable     bool
 	}{
-		{2, board.MaxMoves - 1, 0},
-		{3, 2, 0},
-		{4, 2, 0},
-		{3, 3, 1},
-		{3, 29, 1},
-		{3, 30, 2},
-		{5, 8, 1},
-		{8, 10, 2},
-		{MaxPly, board.MaxMoves - 1, 12},
+		{2, board.MaxMoves - 1, 0, false},
+		{3, 2, 0, false},
+		{4, 2, 0, false},
+		{3, 3, 1, true},
+		{3, 29, 1, true},
+		{3, 30, 2, true},
+		{5, 8, 1, true},
+		{8, 10, 2, true},
+		{MaxPly, board.MaxMoves - 1, 12, true},
 	}
 	for _, c := range cases {
-		if got := lateMoveReductions[c.depth][c.move]; got != c.want {
-			t.Errorf("depth %d, move index %d: reduction %d, want %d", c.depth, c.move, got, c.want)
+		stalled := c.want
+		if c.inTable {
+			stalled++
+		}
+		want := [improvements]uint8{notImproving: stalled, improving: c.want}
+		for trend := range improvements {
+			if got := lateMoveReductions[trend][c.depth][c.move]; got != want[trend] {
+				t.Errorf("improvement %d, depth %d, move index %d: reduction %d, want %d",
+					trend, c.depth, c.move, got, want[trend])
+			}
 		}
 	}
 }
@@ -117,6 +128,7 @@ type childDepthCase struct {
 	name            string
 	depth, move     int
 	pvNode, inCheck bool
+	stalled         bool
 	key             int
 	childFEN        string
 	want            int
@@ -130,7 +142,11 @@ func childDepthOf(t *testing.T, s *Searcher, c *childDepthCase) int {
 		beta = Infinity
 	}
 	child := positionAfter(t, c.childFEN, "")
-	s.frames[ply].inCheck = c.inCheck
+	s.frameAt(ply).inCheck = c.inCheck
+	s.frameAt(ply).improvement = improving
+	if c.stalled {
+		s.frameAt(ply).improvement = notImproving
+	}
 	return s.childDepth(&child, orderWithKeyAt(c.move, c.key), c.move, c.depth, ply, alpha, beta)
 }
 
@@ -148,6 +164,16 @@ func TestReducedDepthFollowsTheTableTheNodeAndTheMove(t *testing.T) {
 		{name: "depth 8, move 11, giving check", depth: 8, move: 10, childFEN: givesCheckFEN, want: 7},
 		{name: "depth 8, move 11, a killer", depth: 8, move: 10, key: firstKillerKey, want: 7},
 		{name: "depth 8, move 11, a capture", depth: 8, move: 10, key: captureKey, want: 7},
+		{name: "not improving, depth 3, move 4, kept at depth 1", depth: 3, move: 3, stalled: true, want: 1},
+		{name: "not improving, depth 3, move 4, at a PV node", depth: 3, move: 3, stalled: true, pvNode: true, want: 1},
+		{name: "not improving, depth 8, move 11", depth: 8, move: 10, stalled: true, want: 4},
+		{
+			name: "not improving, depth 8, move 11, at a PV node", depth: 8, move: 10, stalled: true, pvNode: true,
+			want: 5,
+		},
+		{name: "not improving, depth 3, move 3, outside the table", depth: 3, move: 2, stalled: true, want: 2},
+		{name: "not improving, depth 2, the last move", depth: 2, move: board.MaxMoves - 1, stalled: true, want: 1},
+		{name: "not improving, depth 1, the last move", depth: 1, move: board.MaxMoves - 1, stalled: true, want: 0},
 	}
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	for i := range cases {

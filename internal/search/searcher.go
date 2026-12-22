@@ -41,7 +41,7 @@ type Searcher struct {
 	polling        bool
 	aborted        bool
 	generated      board.MoveList
-	frames         [MaxPly + 1]frame
+	frames         frameStack
 	pv             pvTable
 	previous       previousPV
 	walked         walkedPV
@@ -62,11 +62,13 @@ type Searcher struct {
 }
 
 func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {
-	return &Searcher{
+	s := &Searcher{
 		report: report, now: now, reductions: &lateMoveReductions,
 		futility: &reverseFutilityMargins, lateMoves: &lateMovesByDepth, losingCaptures: &losingCaptureFloors,
 		windows: &aspirationWindows, tt: newTable(hashMB), pause: newPauser(),
 	}
+	s.markAncestors()
+	return s
 }
 
 func (s *Searcher) ResizeHash(mb int) {

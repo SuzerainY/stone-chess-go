@@ -12,10 +12,11 @@ type skipRules struct {
 var skipNothing = skipRules{quietsLeft: neverLate, exchangeFloor: anyExchange}
 
 func (s *Searcher) skipRulesAt(depth, ply, alpha, beta int) skipRules {
-	if !zeroWindow(alpha, beta) || s.frames[ply].inCheck {
+	f := s.frameAt(ply)
+	if !zeroWindow(alpha, beta) || f.inCheck {
 		return skipNothing
 	}
-	return skipRules{quietsLeft: s.lateMoves[depth], exchangeFloor: s.losingCaptures[depth]}
+	return skipRules{quietsLeft: s.lateMoves[f.improvement][depth], exchangeFloor: s.losingCaptures[depth]}
 }
 
 func (s *Searcher) skipMoves(p *board.Position, order *moveOrder, from, depth int, rules *skipRules) {

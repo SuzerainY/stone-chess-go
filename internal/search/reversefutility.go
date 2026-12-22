@@ -5,32 +5,38 @@ import "github.com/SuzerainY/stone-chess-go/internal/board"
 const (
 	reverseFutilityMaxDepth     = 6
 	reverseFutilityMarginPerPly = 100
+	reverseFutilityFloorPlies   = 1
 	neverPrunes                 = 2 * Infinity
 )
 
-type futilityMargins [MaxPly + 1]int
+type futilityMargins [improvements][MaxPly + 1]int
 
 var reverseFutilityMargins = newReverseFutilityMargins()
 
 func newReverseFutilityMargins() futilityMargins {
 	m := neverPruningMargins()
 	for depth := 1; depth <= reverseFutilityMaxDepth; depth++ {
-		m[depth] = reverseFutilityMarginPerPly * depth
+		for trend := range improvements {
+			m[trend][depth] = reverseFutilityMarginPerPly * max(depth-int(trend), reverseFutilityFloorPlies)
+		}
 	}
 	return m
 }
 
 func neverPruningMargins() futilityMargins {
 	var m futilityMargins
-	for depth := range m {
-		m[depth] = neverPrunes
+	for trend := range m {
+		for depth := range m[trend] {
+			m[trend][depth] = neverPrunes
+		}
 	}
 	return m
 }
 
 func (s *Searcher) reverseFutilityPrunes(p *board.Position, depth, ply, alpha, beta int) bool {
+	f := s.frameAt(ply)
 	return zeroWindow(alpha, beta) && beta > -MateBound && p.Halfmove() < untrustedHalfmove &&
-		s.frames[ply].eval-s.futility[depth] >= beta && hasPieces(p)
+		f.eval-s.futility[f.improvement][depth] >= beta && hasPieces(p)
 }
 
 type Prunings struct {

@@ -378,7 +378,7 @@ func TestNoNewDepthStartsOnceHalfTheSoftLimitHasPassed(t *testing.T) {
 }
 
 func TestHardLimitInterruptsADepthAtItsFirstPoll(t *testing.T) {
-	const kept = 5
+	const kept = 6
 	nodes := nodesPerDepth(t, suiteFENs[1], kept+1)
 	hard := 2 * (nodes[kept-1] + 1)
 	if nodes[kept] <= hard {

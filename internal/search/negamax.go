@@ -50,9 +50,9 @@ func terminal(p *board.Position, ply int) (int, bool) {
 }
 
 func (s *Searcher) moves(p *board.Position, depth, ply, alpha, beta int, onPrevious bool, tableMove chess.Move) int {
-	order := &s.frames[ply].order
+	order := &s.frameAt(ply).order
 	pv := s.previous.moveAt(ply, onPrevious)
-	order.begin(tableMove, pv, s.frames[ply].inCheck)
+	order.begin(tableMove, pv, s.frameAt(ply).inCheck)
 	best, bestMove := s.searchInOrder(p, order, pv, depth, ply, alpha, beta)
 	if best == noMoveSearched {
 		return noMoveScore(p, ply)
@@ -65,7 +65,7 @@ func (s *Searcher) orderMoves(
 	p *board.Position, moves []chess.Move, ply int, onPrevious bool, tableMove chess.Move,
 ) (*moveOrder, chess.Move) {
 	pv := s.previous.moveAt(ply, onPrevious)
-	order := &s.frames[ply].order
+	order := &s.frameAt(ply).order
 	quiet := s.quietScorerAt(p, ply)
 	order.fill(p, moves, pv, tableMove, &quiet)
 	return order, pv
@@ -151,7 +151,7 @@ func (s *Searcher) recordCutoff(p *board.Position, order *moveOrder, cut, depth,
 	if !isQuiet(p, m) {
 		return
 	}
-	s.frames[ply].killers.add(m)
+	s.frameAt(ply).killers.add(m)
 	delta := historyDelta(depth)
 	s.history.reward(p.Side(), m, delta)
 	for i := range cut {

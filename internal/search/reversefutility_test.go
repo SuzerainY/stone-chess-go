@@ -5,18 +5,28 @@ import (
 	"time"
 )
 
-func TestReverseFutilityMarginsAreAHundredPerPlyUpToDepthSixAndNeverPruneBeyond(t *testing.T) {
-	for depth, margin := range reverseFutilityMargins {
-		want := neverPrunes
-		if depth >= 1 && depth <= 6 {
-			want = 100 * depth
-		}
-		if margin != want {
-			t.Errorf("the margin at depth %d is %d, want %d", depth, margin, want)
+func TestReverseFutilityMarginsAreAHundredPerPlyAPlyLessWhenImprovingUpToDepthSixAndNeverPruneBeyond(t *testing.T) {
+	for trend, margins := range reverseFutilityMargins {
+		for depth, margin := range margins {
+			want := neverPrunes
+			if depth >= 1 && depth <= 6 {
+				want = 100 * max(depth-trend, 1)
+			}
+			if margin != want {
+				t.Errorf("improvement %d: the margin at depth %d is %d, want %d", trend, depth, margin, want)
+			}
 		}
 	}
 	if Infinity-neverPrunes >= 1-Infinity {
 		t.Fatalf("an evaluation of %d less the never-prune margin %d reaches the lowest beta", Infinity, neverPrunes)
+	}
+}
+
+func TestTheFrontierMarginIsAHundredWhetherOrNotTheNodeIsImproving(t *testing.T) {
+	for trend := range improvements {
+		if got := reverseFutilityMargins[trend][1]; got != 100 {
+			t.Errorf("improvement %d: the margin at depth 1 is %d, want 100", trend, got)
+		}
 	}
 }
 
@@ -36,10 +46,7 @@ func TestReverseFutilityPrunesOnlyWhenEveryConditionHolds(t *testing.T) {
 		{name: "the evaluation less the margin is exactly beta", fen: queenUpFEN, depth: 1, want: true},
 		{name: "the evaluation less the margin is one below beta", fen: queenUpFEN, depth: 1, shift: 1},
 		{name: "at the deepest depth", fen: queenUpFEN, depth: deep, want: true},
-		{
-			name: "one ply deeper, with the margin a ply further on the line", fen: queenUpFEN, depth: tooDeep,
-			shift: -reverseFutilityMarginPerPly,
-		},
+		{name: "one ply deeper, with the margin a ply further on the line", fen: queenUpFEN, depth: tooDeep},
 		{name: "a PV node, whose window is wider than one", fen: queenUpFEN, depth: 1, pvWindow: true},
 		{name: "in check, where the frame holds no evaluation", fen: checkedRootFEN, depth: 1, beta: 1 - MateBound},
 		{name: "beta is a mated score", fen: queenUpFEN, depth: 1, beta: -MateBound},
@@ -57,10 +64,11 @@ func TestReverseFutilityPrunesOnlyWhenEveryConditionHolds(t *testing.T) {
 			p := positionAfter(t, c.fen, "")
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 			s.assess(&p, ply)
-			s.frames[ply].afterNull = c.afterNull
+			s.frameAt(ply).afterNull = c.afterNull
 			beta := c.beta
 			if beta == 0 {
-				beta = s.frames[ply].eval - reverseFutilityMarginPerPly*min(c.depth, deep) + c.shift
+				beta = s.frameAt(ply).eval - marginAt(s, ply, min(c.depth, deep)) -
+					reverseFutilityMarginPerPly*max(c.depth-deep, 0) + c.shift
 			}
 			alpha := beta - 1
 			if c.pvWindow {
@@ -68,7 +76,7 @@ func TestReverseFutilityPrunesOnlyWhenEveryConditionHolds(t *testing.T) {
 			}
 			if got := s.reverseFutilityPrunes(&p, c.depth, ply, alpha, beta); got != c.want {
 				t.Fatalf("at depth %d, window (%d, %d), evaluation %d: prunes %v, want %v",
-					c.depth, alpha, beta, s.frames[ply].eval, got, c.want)
+					c.depth, alpha, beta, s.frameAt(ply).eval, got, c.want)
 			}
 		})
 	}
@@ -80,7 +88,7 @@ func TestReverseFutilityReturnsBetaWithoutSearchingAMoveOrStoringAnEntry(t *test
 		p := positionAfter(t, queenUpFEN, "")
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 		s.assess(&p, ply)
-		beta := s.frames[ply].eval - reverseFutilityMargins[depth]
+		beta := s.frameAt(ply).eval - marginAt(s, ply, depth)
 		got := s.negamax(&p, depth, ply, beta-1, beta, false)
 		if got != beta || s.nodes != 1 || s.Prunings().ReverseFutility[depth] != 1 {
 			t.Fatalf("depth %d, beta %d: scores %d in %d nodes, counting %d prunings; want beta in 1 node, counted",
@@ -97,7 +105,7 @@ func TestANodeJustOutsideTheMarginSearchesItsMoves(t *testing.T) {
 	p := positionAfter(t, queenUpFEN, "")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	s.assess(&p, ply)
-	beta := s.frames[ply].eval - reverseFutilityMargins[depth] + 1
+	beta := s.frameAt(ply).eval - marginAt(s, ply, depth) + 1
 	s.negamax(&p, depth, ply, beta-1, beta, false)
 	if s.nodes == 1 || s.Prunings().ReverseFutility[depth] != 0 {
 		t.Fatalf("beta %d one above the margin: %d nodes and %d prunings, want moves searched and no pruning",
@@ -111,7 +119,7 @@ func TestATableCutoffComesBeforeReverseFutility(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	s.tt.advance()
 	s.assess(&p, ply)
-	beta := s.frames[ply].eval - reverseFutilityMargins[depth]
+	beta := s.frameAt(ply).eval - marginAt(s, ply, depth)
 	stored := beta + 7
 	s.tt.store(p.Key(), newRecord(noMove, toTable(stored, ply), depth, exactBound))
 	if got := s.negamax(&p, depth, ply, beta-1, beta, false); got != stored {
@@ -124,10 +132,14 @@ func TestADrawnNodeIsScoredBeforeReverseFutility(t *testing.T) {
 	p := positionAfter(t, queenUpFEN, "d1c1 e8d8 c1d1 d8e8")
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	s.assess(&p, ply)
-	beta := s.frames[ply].eval - reverseFutilityMargins[depth]
+	beta := s.frameAt(ply).eval - marginAt(s, ply, depth)
 	if got := s.negamax(&p, depth, ply, beta-1, beta, false); got != Draw {
 		t.Fatalf("a queen up, repeated within the search, scores %d with beta %d, want a draw", got, beta)
 	}
+}
+
+func marginAt(s *Searcher, ply, depth int) int {
+	return s.futility[s.frameAt(ply).improvement][depth]
 }
 
 func withoutReverseFutility(s *Searcher) {
