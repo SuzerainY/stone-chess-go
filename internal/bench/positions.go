@@ -40,6 +40,7 @@ var positions = [...]position{
 	{"pawn-majorities", "8/pp3k2/2p5/5p2/1P3P2/P1K5/6PP/8 w - - 0 35"},
 	{"pawn-qside-majority", "8/1p4p1/1k3p1p/8/PP1K3P/6P1/8/8 w - - 0 38"},
 	{"rook-4v4", "8/1p3pk1/p5p1/8/P1r5/5P2/5KPP/1R6 w - - 0 30"},
+	{"rook-three-pawns-clock-60", "8/6k1/7r/5p2/5p2/3K3p/7R/8 w - - 60 70"},
 	{"rook-lucena", "2K5/2P1k3/8/8/8/8/7r/3R4 w - - 0 60"},
 	{"rook-apawn", "8/8/4k3/1R6/P5p1/6K1/8/r7 b - - 0 55"},
 	{"knight-v-bad-bishop", "8/3k1p2/2p1p1p1/1pPnP3/1P1P2P1/4BK2/8/8 w - - 0 40"},
