@@ -169,9 +169,12 @@ func TestTheFirstTwoPliesHaveNoReferenceSoTheyImprove(t *testing.T) {
 
 func TestTheHalfmoveClockLeavesImprovementAsItIs(t *testing.T) {
 	const ply = 2
-	for _, reference := range []int{-200, 0, 200} {
+	fens := []string{"4k3/8/8/8/8/8/4P3/3RK3 w - - 0 80", "4k3/8/8/8/8/8/4P3/3RK3 w - - 80 80"}
+	early := positionAfter(t, fens[0], "")
+	justBelow := eval.Evaluate(&early) - 1
+	for _, reference := range []int{-200, 0, 200, justBelow} {
 		var got [2]improvement
-		for i, fen := range []string{"4k3/8/8/8/8/8/4P3/3RK3 w - - 0 80", "4k3/8/8/8/8/8/4P3/3RK3 w - - 80 80"} {
+		for i, fen := range fens {
 			p := positionAfter(t, fen, "")
 			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 			s.frameAt(ply - ancestors).reference = reference
