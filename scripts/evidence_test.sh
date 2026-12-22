@@ -19,14 +19,22 @@ while [ $# -gt 0 ]; do
         -rounds) rounds=$2 ;;
         -games) games=$2 ;;
         -events) events=${2#file=} ;;
+        -log) log=${2#file=} ;;
+        format=epd) epd=$openings ;;
+        file=*) openings=${1#file=} ;;
         name=*) [ -z "$white" ] && white=${1#name=} || black=${1#name=} ;;
     esac
     shift
 done
+: > "$log"
 game=1
 while [ "$game" -le $((rounds * games)) ]; do
-    printf '{"event":"game_started","game":%d,"white":"%s","black":"%s","start_fen":"8/8/8/8/8/8/8/8 w - - 0 1"}\n' \
-        "$game" "$white" "$black"
+    start="8/8/8/8/8/8/8/8 w - - 0 1"
+    [ -n "$epd" ] && start=$(awk -v n="$game" 'NR == n' "$epd")
+    [ -n "$FAKE_RESET_CLOCK" ] && start=$(echo "$start" | awk '{ $5 = 0; print }')
+    printf '[12:00:00.000000] <%3d> %s <--- position fen %s\n' "$game" "$white" "$start" >> "$log"
+    printf '{"event":"game_started","game":%d,"white":"%s","black":"%s","start_fen":"%s"}\n' \
+        "$game" "$white" "$black" "$start"
     printf '{"event":"game_finished","game":%d,"result":"%s","termination":"%s","reason":"%s"}\n' \
         "$game" "$FAKE_RESULT" "${FAKE_TERMINATION:-normal}" "$FAKE_REASON"
     game=$((game + 1))
@@ -40,7 +48,7 @@ cat > "$tmp/endgamestarts" <<'EOF'
 printf '%s\n' "$@" >> "$FAKE_LOG"
 i=0
 while [ "$i" -lt "$4" ]; do
-    echo "start $2 $i"
+    echo "start-$2-$i w - - 0 1"
     i=$((i + 1))
 done
 EOF
@@ -115,11 +123,20 @@ lines() {
     fi
 }
 
+clocks() {
+    if awk -v clock="$3" '$5 != clock { bad = 1 } END { exit bad }' "$2"; then
+        echo "ok   $1"
+    else
+        echo "FAIL $1: a line of $2 has another clock"
+        failures=$((failures + 1))
+    fi
+}
+
 suite() {
     case $1 in
         first-search | elo) echo "$1 $tmp/fastchess $tmp/stone $tmp/randommover $tmp/out" ;;
         stress | stress-1mb) echo "$1 $tmp/fastchess $tmp/stone $tmp/book.pgn $tmp/out" ;;
-        conversion) echo "$1 $tmp/fastchess $tmp/stone $tmp/endgamestarts $tmp/out" ;;
+        conversion | conversion-60) echo "$1 $tmp/fastchess $tmp/stone $tmp/endgamestarts $tmp/out" ;;
     esac
 }
 
@@ -189,6 +206,19 @@ option "conversion generates 50 starts per ending" -n 50
 argument "conversion plays 10+0.1" "tc=10+0.1"
 lines "conversion writes 50 KRK and 50 KQK starts" "$tmp/out/conversion-starts.epd" 100
 lines "conversion plays 100 games" "$tmp/out/conversion.ndjson" 201
+argument "conversion logs what the engines are sent" "engine=true"
+passed "conversion checks every start as written" "Every game started, and every engine was sent its start" \
+    $(suite conversion)
+clocks "conversion keeps every start's clock at 0" "$tmp/out/conversion-starts.epd" 0
+
+passed "conversion at clock 60 passes when every game ends in mate" "evidence conversion-60: PASS" \
+    $(suite conversion-60)
+lines "conversion at clock 60 writes 100 starts" "$tmp/out/conversion-60-starts.epd" 100
+clocks "conversion at clock 60 sets every start's clock to 60" "$tmp/out/conversion-60-starts.epd" 60
+argument "conversion at clock 60 logs what the engines are sent" "engine=true"
+argument "conversion at clock 60 plays 10+0.1" "tc=10+0.1"
+FAKE_RESET_CLOCK=1 failed "conversion at clock 60 fails when a start loses its clock" \
+    "FAIL game 1 started from start-krk-0 w - - 0 1" $(suite conversion-60)
 
 export FAKE_RESULT=1/2-1/2 FAKE_REASON="Draw by fifty moves rule"
 failed "conversion fails when the games are drawn" "FAIL fewer than 98% of the games ended in checkmate" $(suite conversion)
