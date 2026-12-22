@@ -12,6 +12,7 @@ const (
 	reductionBias    = 0.5
 	reductionDivisor = 2.5
 	minChildDepth    = 1
+	stalledReduction = 1
 )
 
 type reductionTable [improvements][MaxPly + 1][board.MaxMoves]uint8
@@ -23,7 +24,7 @@ func newReductionTable() reductionTable {
 	for depth := minReducedDepth; depth <= MaxPly; depth++ {
 		for i := minReducedMove; i < board.MaxMoves; i++ {
 			r := uint8(reductionBias + math.Log(float64(depth))*math.Log(float64(i+1))/reductionDivisor)
-			t[improving][depth][i], t[notImproving][depth][i] = r, r
+			t[improving][depth][i], t[notImproving][depth][i] = r, r+stalledReduction
 		}
 	}
 	return t

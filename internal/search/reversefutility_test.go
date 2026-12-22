@@ -5,12 +5,12 @@ import (
 	"time"
 )
 
-func TestReverseFutilityMarginsAreAHundredPerPlyUpToDepthSixAndNeverPruneBeyond(t *testing.T) {
+func TestReverseFutilityMarginsAreAHundredPerPlyAPlyLessWhenImprovingUpToDepthSixAndNeverPruneBeyond(t *testing.T) {
 	for trend, margins := range reverseFutilityMargins {
 		for depth, margin := range margins {
 			want := neverPrunes
 			if depth >= 1 && depth <= 6 {
-				want = 100 * depth
+				want = 100 * max(depth-trend, 1)
 			}
 			if margin != want {
 				t.Errorf("improvement %d: the margin at depth %d is %d, want %d", trend, depth, margin, want)
@@ -19,6 +19,14 @@ func TestReverseFutilityMarginsAreAHundredPerPlyUpToDepthSixAndNeverPruneBeyond(
 	}
 	if Infinity-neverPrunes >= 1-Infinity {
 		t.Fatalf("an evaluation of %d less the never-prune margin %d reaches the lowest beta", Infinity, neverPrunes)
+	}
+}
+
+func TestTheFrontierMarginIsAHundredWhetherOrNotTheNodeIsImproving(t *testing.T) {
+	for trend := range improvements {
+		if got := reverseFutilityMargins[trend][1]; got != 100 {
+			t.Errorf("improvement %d: the margin at depth 1 is %d, want 100", trend, got)
+		}
 	}
 }
 

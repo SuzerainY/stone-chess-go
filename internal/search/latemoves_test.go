@@ -9,11 +9,15 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
-func TestLateMoveCountsAreThreePlusTheDepthSquaredUpToDepthFour(t *testing.T) {
-	want := map[int]int{1: 4, 2: 7, 3: 12, 4: 19}
+func TestLateMoveCountsAreThreePlusTheDepthSquaredHalvedWhenNotImprovingUpToDepthFour(t *testing.T) {
+	want := [improvements]map[int]int{
+		notImproving: {1: 2, 2: 3, 3: 6, 4: 9},
+		improving:    {1: 4, 2: 7, 3: 12, 4: 19},
+	}
 	for trend, counts := range lateMovesByDepth {
 		for depth, count := range counts {
-			if limit, limited := want[depth]; limited && count != limit || !limited && count != neverLate {
+			limit, limited := want[trend][depth]
+			if limited && count != limit || !limited && count != neverLate {
 				t.Errorf("improvement %d: at depth %d a quiet move is late after %d", trend, depth, count)
 			}
 		}

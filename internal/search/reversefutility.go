@@ -5,6 +5,7 @@ import "github.com/SuzerainY/stone-chess-go/internal/board"
 const (
 	reverseFutilityMaxDepth     = 6
 	reverseFutilityMarginPerPly = 100
+	reverseFutilityFloorPlies   = 1
 	neverPrunes                 = 2 * Infinity
 )
 
@@ -15,8 +16,9 @@ var reverseFutilityMargins = newReverseFutilityMargins()
 func newReverseFutilityMargins() futilityMargins {
 	m := neverPruningMargins()
 	for depth := 1; depth <= reverseFutilityMaxDepth; depth++ {
-		m[improving][depth] = reverseFutilityMarginPerPly * depth
-		m[notImproving][depth] = m[improving][depth]
+		for trend := range improvements {
+			m[trend][depth] = reverseFutilityMarginPerPly * max(depth-int(trend), reverseFutilityFloorPlies)
+		}
 	}
 	return m
 }

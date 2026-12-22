@@ -7,7 +7,7 @@
 // structure, tactics, promotions, mates and endings from pawn races to KBNK,
 // all checked for legality and against Stockfish's perft at depths 1 and 2.
 // One rook ending starts at halfmove clock 60, so the bench searches nodes
-// at clocks past 40, about 3,000 of them, up to clock 70: its main search
+// at clocks past 40, about 2,200 of them, up to clock 70: its main search
 // reaches 69, and quiescence goes further only through quiet evasions, since
 // its other moves reset the clock. No node reaches 90, where the table and
 // the pruning rules stop trusting the clock.

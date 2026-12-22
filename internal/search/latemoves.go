@@ -11,6 +11,8 @@ const (
 	neverLate        = board.MaxMoves
 )
 
+var lateMoveDivisors = [improvements]int{notImproving: 2, improving: 1}
+
 type lateMoveCounts [improvements][MaxPly + 1]int
 
 var lateMovesByDepth = newLateMoveCounts()
@@ -18,8 +20,9 @@ var lateMovesByDepth = newLateMoveCounts()
 func newLateMoveCounts() lateMoveCounts {
 	c := neverLateCounts()
 	for depth := 1; depth <= lateMoveMaxDepth; depth++ {
-		c[improving][depth] = lateMoveBase + depth*depth
-		c[notImproving][depth] = c[improving][depth]
+		for trend := range improvements {
+			c[trend][depth] = (lateMoveBase + depth*depth) / lateMoveDivisors[trend]
+		}
 	}
 	return c
 }
