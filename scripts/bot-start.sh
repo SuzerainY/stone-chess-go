@@ -63,5 +63,5 @@ fi
 
 cd "$run" || exit 1
 echo "bot-start: bench $nodes; running in $run. Ctrl-C once finishes the game in progress, then stops."
-"$infisical" run --projectId "$project" --env prod --silent -- \
+PYTHONIOENCODING=utf-8 "$infisical" run --projectId "$project" --env prod --silent -- \
     "$python" "$lichess_bot/lichess-bot.py" --config config.yml --logfile lichess-bot.log

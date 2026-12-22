@@ -32,6 +32,7 @@ cat > "$tmp/lichess-bot/venv/bin/python" <<'EOF'
 printf 'python %s\n' "$@" >> "$FAKE_LOG"
 echo "cwd $(pwd)" >> "$FAKE_LOG"
 echo "token ${LICHESS_BOT_TOKEN:+set}" >> "$FAKE_LOG"
+echo "console ${PYTHONIOENCODING:-unset}" >> "$FAKE_LOG"
 [ -d lock ] && echo "lock held" >> "$FAKE_LOG"
 if [ -n "$FAKE_INTERRUPT" ]; then
     kill -INT "$SCRIPT_PID"
@@ -239,6 +240,7 @@ lichess-bot.log
 EOF
 called "lichess-bot runs in the run directory" "cwd $run_dir"
 called "the token reaches lichess-bot through infisical" "token set"
+called "lichess-bot writes its console in UTF-8" "console utf-8"
 called "the lock is held while lichess-bot runs" "lock held"
 holds "the config is the template" cmp -s "$scripts/bot-config.yml" "$run_dir/config.yml"
 holds "the engine is copied beside the config" cmp -s "$tmp/stone" "$run_dir/engine/stone.exe"
@@ -250,6 +252,10 @@ run 1 "a held lock refuses a second bot" "lock exists" "$tmp/lichess-bot" "$tmp/
 holds "a second bot does not start lichess-bot" test ! -s "$FAKE_LOG"
 holds "a second bot leaves the first bot's lock" test -d "$run_dir/lock"
 rmdir "$run_dir/lock"
+
+PYTHONIOENCODING=cp1252 run 0 "a caller's console encoding still starts lichess-bot" "bench 1234" \
+    "$tmp/lichess-bot" "$tmp/stone" 1234 project-id
+called "lichess-bot writes its console in UTF-8 whatever the caller's setting" "console utf-8"
 
 FAKE_BOT_STATUS=3 run 3 "lichess-bot's exit status is returned" "bench 1234" "$tmp/lichess-bot" "$tmp/stone" 1234 project-id
 
