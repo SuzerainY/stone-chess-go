@@ -1,15 +1,17 @@
 // Package eval owns the static evaluation: a score in centipawns from the
 // side to move's view, computed from scratch for each position. The terms
-// are Phase 2's, Phase 4's passed pawns, and Phase 5's mobility, king safety
-// and pawn structure; their values are fitted to the results of self-play
-// games by training texel-fit, and later in Phase 5 NNUE replaces them.
+// are Phase 2's, Phase 4's passed pawns, and Phase 5's mobility, king safety,
+// pawn structure and rooks on open files; their values are fitted to the
+// results of self-play games by training texel-fit, and later in Phase 5
+// NNUE replaces them.
 //
 // Evaluate runs in a fixed order, and the reference values in the tests pin
 // it:
 //  1. White's middlegame and endgame sums: material and placement from the
 //     piece-square tables, plus the bishop pair for each side that has
 //     bishops on both colours, plus the passed pawns, plus mobility and
-//     king safety, plus the weak pawns;
+//     king safety, plus the weak pawns, plus the rooks on open and half-open
+//     files;
 //  2. the taper between them by a game phase from material: knight and
 //     bishop 1, rook 2, queen 4, capped at 24 so extra promoted pieces
 //     cannot push it past the middlegame;
@@ -96,9 +98,13 @@
 // CountRookFiles counts a side's rooks on open files, with no pawn of either
 // side, and on half-open files, with no pawn of its own and at least one of
 // the enemy's, so no file is both. It reads each side's files from a fill of
-// its pawns, and each rook counts, so two rooks on one file count twice. The
-// evaluation does not score them; tools read them, as they read the weak
-// pawns.
+// its pawns, and each rook counts, so two rooks on one file count twice.
+// Each count is scored by a middlegame and an endgame weight, four in all,
+// with no table by file or rank, no extra for a doubled pair and no
+// condition on the pawns the file holds. The evaluation computes the file
+// sets from the pawns for each position, beside the pawn entry rather than in
+// it, and only the difference of the two sides' counts is multiplied. Tools
+// read the counts too, as they read the weak pawns.
 //
 // Every value the evaluation adds is one entry of the weights table, indexed
 // by a named weight, by a half, piece type and square, or by a half, piece
@@ -123,9 +129,11 @@
 // evaluation's own feature functions: TraceOf counts each piece once for its
 // material, once for its placement on its square and, for a mobile piece,
 // once for its mobility count, in each half, each side once for its danger
-// units and its weak pawns, and the passers, the bishop pair, mobility,
-// king safety, the weak pawns and the scale read the same helpers Evaluate
-// does. Trace.Weak tallies, for each defect, the sides showing it. The scale's
+// units, its weak pawns and its rooks on open and half-open files, and the
+// passers, the bishop pair, mobility, king safety, the weak pawns, the rook
+// files and the scale read the same helpers Evaluate does. Trace.Weak
+// tallies, for each defect, the sides showing it, and Trace.Rooks, for each
+// kind of file, the sides with a rook on one. The scale's
 // stronger side is taken at the current weights. A position where the mop-up
 // fires has no trace: its values are rules, not weights. Trace.Coefficients
 // gives the tuner each weight's coefficient in White's score before the

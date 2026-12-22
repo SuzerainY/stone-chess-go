@@ -52,6 +52,10 @@ const (
 	backwardOpposedEG
 	backwardUnopposedEG
 	doubledEG
+	rookOpenMG
+	rookHalfOpenMG
+	rookOpenEG
+	rookHalfOpenEG
 	numNamed
 )
 
@@ -120,7 +124,7 @@ func newWeightHalves() [numWeights]half {
 		queenValueEG: endgame, bishopPairEG: endgame, passerEGBase: endgame, passerEG: endgame,
 		freePasserEG: endgame, passerEnemyKingEG: endgame, passerOwnKingEG: endgame,
 		tempoMG: sideToMove, isolatedOpposedEG: endgame, isolatedUnopposedEG: endgame, backwardOpposedEG: endgame,
-		backwardUnopposedEG: endgame, doubledEG: endgame,
+		backwardUnopposedEG: endgame, doubledEG: endgame, rookOpenEG: endgame, rookHalfOpenEG: endgame,
 	}
 	for pt := range chess.NoPieceType {
 		for sq := range chess.NoSquare {
@@ -140,7 +144,7 @@ func newWeightIdentifiers() [numWeights]string {
 		"passerMG", "passerEGBase", "passerEG", "freePasserMG", "freePasserEG", "passerEnemyKingEG",
 		"passerOwnKingEG", "tempoMG", "isolatedOpposedMG", "isolatedUnopposedMG", "backwardOpposedMG",
 		"backwardUnopposedMG", "doubledMG", "isolatedOpposedEG", "isolatedUnopposedEG", "backwardOpposedEG",
-		"backwardUnopposedEG", "doubledEG",
+		"backwardUnopposedEG", "doubledEG", "rookOpenMG", "rookHalfOpenMG", "rookOpenEG", "rookHalfOpenEG",
 	}
 	for h, name := range halfNames {
 		for pt := range chess.NoPieceType {
@@ -182,6 +186,10 @@ func WeightIdentifier(k int) string {
 
 func PawnDefectWeights(d PawnDefect) (int, int) {
 	return int(pawnDefectWeights[middlegame][d]), int(pawnDefectWeights[endgame][d])
+}
+
+func RookFileWeights(f RookFile) (int, int) {
+	return int(rookFileWeights[middlegame][f]), int(rookFileWeights[endgame][f])
 }
 
 func PlacementWeights(pt chess.PieceType, sq chess.Square) (int, int) {

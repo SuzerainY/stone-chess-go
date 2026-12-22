@@ -22,7 +22,8 @@ func whiteScore(p *board.Position, pawns *pawnEntry, pieces sums, ph int) int {
 	pairMG, pairEG := bishopPairs(p)
 	passMG, passEG := passedPawns(p, &pawns.passed)
 	mobileMG, mobileEG := activity(p)
-	mg, eg := pieces.mg+pairMG+passMG+mobileMG, pieces.eg+pairEG+passEG+mobileEG
+	fileMG, fileEG := rookFiles(p).unpack()
+	mg, eg := pieces.mg+pairMG+passMG+mobileMG+fileMG, pieces.eg+pairEG+passEG+mobileEG+fileEG
 	if attacker, ok := mopUpAttacker(p); ok {
 		return taper(mg, eg, ph) + whiteSign[attacker]*mopUp(p, attacker)
 	}

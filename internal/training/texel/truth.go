@@ -185,6 +185,16 @@ var (
 			"8/ppk3pp/5p2/8/8/5P2/PPK3PP/8 w - - 0 30",
 			"8/ppk3pp/5p2/8/8/6P1/PPK3PP/8 w - - 0 30",
 		},
+		{
+			"a rook on the half-open c-file beats one on h1",
+			"r5k1/pp3ppp/2p5/8/8/4P3/PP3PPP/2R3K1 w - - 0 25",
+			"r5k1/pp3ppp/2p5/8/8/4P3/PP3PPP/6KR w - - 0 25",
+		},
+		{
+			"a rook on the half-open f-file beats one on a1",
+			"1k5r/ppp3pp/5p2/8/8/3P4/PPP3PP/1K3R2 w - - 0 25",
+			"1k5r/ppp3pp/5p2/8/8/3P4/PPP3PP/RK6 w - - 0 25",
+		},
 	}
 )
 

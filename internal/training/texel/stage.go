@@ -13,6 +13,7 @@ const (
 	NoTerm Term = iota
 	Danger
 	PawnStructure
+	RookFiles
 	numTerms
 )
 
@@ -32,10 +33,12 @@ type Scope struct {
 
 var (
 	ErrUnknownTerm = errors.New("not a term the fit can add")
-	termNames      = [numTerms]string{NoTerm: "", Danger: "danger", PawnStructure: "pawn-structure"}
-	stageNames     = [numStages]string{whole: "every weight", base: "the base, without %s", added: "%s alone"}
-	termOf         = newTermOf()
-	movesIn        = [numStages]map[bool]bool{
+	termNames      = [numTerms]string{
+		NoTerm: "", Danger: "danger", PawnStructure: "pawn-structure", RookFiles: "rook-files",
+	}
+	stageNames = [numStages]string{whole: "every weight", base: "the base, without %s", added: "%s alone"}
+	termOf     = newTermOf()
+	movesIn    = [numStages]map[bool]bool{
 		whole: {false: true, true: true},
 		base:  {false: true, true: false},
 		added: {false: false, true: true},
@@ -55,6 +58,10 @@ func newTermOf() [eval.NumTuned]Term {
 	for d := range eval.NumPawnDefects {
 		mg, eg := eval.PawnDefectWeights(d)
 		t[mg], t[eg] = PawnStructure, PawnStructure
+	}
+	for f := range eval.NumRookFiles {
+		mg, eg := eval.RookFileWeights(f)
+		t[mg], t[eg] = RookFiles, RookFiles
 	}
 	return t
 }

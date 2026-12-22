@@ -34,6 +34,10 @@ var weights = newWeights(
 		backwardOpposedEG:   -4,
 		backwardUnopposedEG: -10,
 		doubledEG:           -15,
+		rookOpenMG:          18,
+		rookHalfOpenMG:      8,
+		rookOpenEG:          6,
+		rookHalfOpenEG:      4,
 	},
 	&placementTables{
 		middlegame: {

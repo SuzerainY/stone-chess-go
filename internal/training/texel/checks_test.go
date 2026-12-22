@@ -132,8 +132,19 @@ func pawnStructureFaults() []checkFault {
 	}
 }
 
+func rookFileFaults() []checkFault {
+	return []checkFault{
+		{"a rook on a half-open file above one on an open file", func(t *testing.T, w *eval.Weights) {
+			w[named(t, "rookHalfOpenEG")] = w[named(t, "rookOpenEG")] + 1
+		}, everySquareSeen(), []string{"rook files"}},
+		{"a rook on a half-open file scored below 0", func(t *testing.T, w *eval.Weights) {
+			w[named(t, "rookHalfOpenMG")] = -1
+		}, everySquareSeen(), []string{"rook files"}},
+	}
+}
+
 func TestEachCheckCatchesItsOwnFault(t *testing.T) {
-	tests := slices.Concat(placementFaults(), tableFaults(), pawnStructureFaults())
+	tests := slices.Concat(placementFaults(), tableFaults(), pawnStructureFaults(), rookFileFaults())
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			start := eval.CurrentWeights()
@@ -191,6 +202,15 @@ func TestTheDangerDescriptionListsHowOftenEachCountIsSeen(t *testing.T) {
 	want.WriteString(" 20:2\n")
 	if got := DescribeDanger(&seen); got != want.String() {
 		t.Errorf("got %q, want %q", got, want.String())
+	}
+}
+
+func TestTheRookFileDescriptionListsHowManySidesHaveARookOnEach(t *testing.T) {
+	var seen Occupancy
+	seen.Rooks[eval.OpenFile], seen.Rooks[eval.HalfOpenFile] = 5, 3
+	want := "sides with a rook on each kind of file, open 5, half-open 3\n"
+	if got := DescribeRookFiles(&seen); got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }
 

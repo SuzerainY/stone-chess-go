@@ -67,9 +67,10 @@
 // held-out loss, and the chosen weights' held-out loss through the
 // evaluation's exact integer arithmetic, and writes those weights to <file>
 // as internal/eval's weightvalues.go. With -new, naming a texel.Term,
-// danger or pawn-structure, it fits in two stages, the base without the
-// term and then the term alone, reports each stage's pulls and choice, then
-// the term's gain, and writes the second stage's chosen weights.
+// danger, pawn-structure or rook-files, it fits in two stages, the base
+// without the term and then the term alone, reports each stage's pulls and
+// choice, then the term's gain, and writes the second stage's chosen
+// weights.
 //
 // "training shelter-residuals -k <k> -decide <positions file> [-inform
 // <positions file>]" runs the residual check internal/training/shelter

@@ -97,6 +97,41 @@ func TestTheBaseStageSkipsOnlyTheNewTermsChecks(t *testing.T) {
 	}
 }
 
+func TestTheBaseStageSkipsOnlyTheRookFileOrderCheck(t *testing.T) {
+	start := eval.CurrentWeights()
+	reversed := start
+	_, openEG := eval.RookFileWeights(eval.OpenFile)
+	_, halfOpenEG := eval.RookFileWeights(eval.HalfOpenFile)
+	reversed[halfOpenEG] = reversed[openEG] + 1
+	tests := []struct {
+		scope Scope
+		want  []string
+	}{
+		{WithoutTerm(RookFiles), nil},
+		{TermAlone(RookFiles), []string{"rook files"}},
+		{Whole(), []string{"rook files"}},
+	}
+	for _, tt := range tests {
+		if got, err := Failures(&reversed, &start, everySquareSeen(), tt.scope); err != nil ||
+			!slices.Equal(got, tt.want) {
+			t.Errorf("%v: fails %v, %v, want %v", tt.scope, got, err, tt.want)
+		}
+	}
+}
+
+func TestOnlyTheRookFileWeightsBelongToTheRookFilesTerm(t *testing.T) {
+	var want [eval.NumTuned]bool
+	for f := range eval.NumRookFiles {
+		mg, eg := eval.RookFileWeights(f)
+		want[mg], want[eg] = true, true
+	}
+	for k := range termOf {
+		if got := termOf[k] == RookFiles; got != want[k] {
+			t.Errorf("weight %s in the rook-files term: %v, want %v", eval.WeightIdentifier(k), got, want[k])
+		}
+	}
+}
+
 func TestOnlyThePawnDefectWeightsBelongToThePawnStructureTerm(t *testing.T) {
 	var want [eval.NumTuned]bool
 	for d := range eval.NumPawnDefects {
@@ -116,7 +151,7 @@ func TestWithTermCopiesOnlyTheTermsWeights(t *testing.T) {
 	for k := range from {
 		from[k] = k + 1
 	}
-	for _, term := range []Term{Danger, PawnStructure} {
+	for _, term := range []Term{Danger, PawnStructure, RookFiles} {
 		got := WithTerm(&base, &from, term)
 		for k := range termOf {
 			want := map[bool]int{false: base[k], true: from[k]}[termOf[k] == term]
@@ -128,7 +163,7 @@ func TestWithTermCopiesOnlyTheTermsWeights(t *testing.T) {
 }
 
 func TestParseTermKnowsOnlyTheTermsAFitCanAdd(t *testing.T) {
-	for _, want := range []Term{Danger, PawnStructure} {
+	for _, want := range []Term{Danger, PawnStructure, RookFiles} {
 		if got, err := ParseTerm(termNames[want]); err != nil || got != want {
 			t.Errorf("%s parses to %v, %v", termNames[want], got, err)
 		}

@@ -79,6 +79,9 @@ func (s *Set) see(l *labelled) {
 	for d, n := range &l.trace.Weak {
 		s.seen.Weak[d] += n
 	}
+	for f, n := range &l.trace.Rooks {
+		s.seen.Rooks[f] += n
+	}
 }
 
 func (s *Set) score(i int, p *Params) float64 {

@@ -98,11 +98,19 @@
 // checked as pawn-structure truth; two pawn endings with doubled pawns are
 // information pairs. Set.Occupancy counts the sides showing each defect,
 // and DescribePawnDefects reports them.
+// The rook-files check is in rookchecks.go: in each half a rook on an open
+// file scores at least one on a half-open file, which scores at least 0. Its
+// truth pairs are the base's four open-file pairs, a rook on an open file
+// against one behind its own pawn and rooks doubled on an open file against
+// a rook buried in the corner, on each wing; two rooks on a half-open file
+// against one in the corner are information pairs. Set.Occupancy counts the
+// sides with a rook on each kind of file, and DescribeRookFiles reports them.
 //
 // A Term is a group of weights a fit can add to the rest, the base, with
 // the checks that belong to it; Danger is the danger table, with its three
-// table checks and its truth pairs, and PawnStructure the ten weak-pawn
-// weights, with their order check and truth pairs. A Scope says which
+// table checks and its truth pairs, PawnStructure the ten weak-pawn
+// weights, with their order check and truth pairs, and RookFiles the four
+// rook-file weights, with their order check. A Scope says which
 // weights a fit moves and which checks judge it. Whole moves every weight
 // and runs every check. WithoutTerm, the first of a new term's two stages,
 // starts with the term's weights at 0 and freezes them there, and runs every

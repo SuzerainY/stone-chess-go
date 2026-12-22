@@ -36,8 +36,8 @@ var (
 			return s.defects[eval.BackwardOpposed] + s.defects[eval.BackwardUnopposed]
 		},
 		Doubled:      func(s *sideCounts) int { return s.defects[eval.Doubled] },
-		RookOpen:     func(s *sideCounts) int { return s.rooks.Open },
-		RookHalfOpen: func(s *sideCounts) int { return s.rooks.HalfOpen },
+		RookOpen:     func(s *sideCounts) int { return s.rooks[eval.OpenFile] },
+		RookHalfOpen: func(s *sideCounts) int { return s.rooks[eval.HalfOpenFile] },
 	}
 )
 
