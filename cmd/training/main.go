@@ -15,8 +15,8 @@ type command struct {
 }
 
 var errUsage = errors.New(
-	"usage: training book|book-check|games|games-summary|games-pgn|attack-starts|positions|texel-k|texel-fit|" +
-		"shelter-residuals|residuals [arguments]")
+	"usage: training book|book-check|games|games-summary|games-pgn|attack-starts|positions|netdata|texel-k|" +
+		"texel-fit|shelter-residuals|residuals [arguments]")
 
 var commands = []command{
 	{"book", makeBook},
@@ -26,6 +26,7 @@ var commands = []command{
 	{"games-pgn", writeGamesPGN},
 	{"attack-starts", drawAttackStarts},
 	{"positions", samplePositions},
+	{"netdata", writeNetData},
 	{"texel-k", fitK},
 	{"texel-fit", fitWeights},
 	{"shelter-residuals", checkShelter},

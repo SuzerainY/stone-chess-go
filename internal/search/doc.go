@@ -252,28 +252,40 @@
 // advances once for them all. The Searcher reads the first depth and the
 // widths through a pointer, which tests set to tiny windows: with them, and
 // with the table, the reductions and every pruning off, each depth still
-// scores exactly as plain alpha-beta.
+// scores exactly as plain alpha-beta with the same check extension.
+//
+// Below the root, a node in check searches its evasions at its own depth
+// instead of one ply less: the check extension. It applies from ply 1 up to,
+// not including, ply 2D, where D is the iteration's depth, so a run of checks
+// can at most double the depth and a perpetual cannot run the search to
+// MaxPly. The node itself keeps its depth: the table stores and probes it at
+// the depth it was given, and only its children are deeper. Evasions are never
+// reduced, and neither reverse futility pruning, the null move, LMP nor SEE
+// pruning acts at a node in check, so it searches every evasion at its own
+// depth. The root is not extended, being searched at the depth asked for. The
+// Searcher counts the nodes it extends, and Extended reports the count of the
+// last search.
 //
 // Late move reductions (LMR) search a late quiet move less deeply first. A
 // move is reduced only when every rule holds: the node's depth is at least 3;
 // the move is the fourth or later in the node's order, counting every move
 // searched there, the table's and the previous variation's moves and the
-// captures included; the move is quiet and not a killer; the node is not in
-// check; and the move does not give check. The move's class is read from its
-// order key with one unsigned comparison: only a quiet move's history key
-// lies within ±quietScoreLimit, and the table's and the variation's moves, captures,
-// en passant, promotions, underpromotions included, and the killers are all
-// keyed outside it. Castling is quiet, so it can be reduced. Whether the move
-// gives check is asked last, of the child after Make, so only a move that
-// passes every other rule pays for it. The reduction is r = floor(0.5 +
-// ln(depth) × ln(index + 1) / 2.5), from a table by depth and index built
-// once, whose rows below depth 3 and columns below index 3 are zero. A node
-// that is not improving reduces one ply more, only inside the formula's
-// cells, where r is already at least 1: outside them it would turn a move at
-// depth 1 into a search one ply deeper. A PV node, the root included, then
-// reduces one ply less, never below zero. The reduced child is searched at
-// depth - 1 - r, but never below depth 1, so a reduced move never drops into
-// quiescence. Nothing else changes r.
+// captures included; the move is quiet and not a killer; and the node is not
+// in check. A quiet check is reduced like any other quiet move: its child is
+// extended if it is in check, so LMR never asks whether the move gives check
+// and never looks at the child. The move's class is read from its order key
+// with one unsigned comparison: only a quiet move's history key lies within
+// ±quietScoreLimit, and the table's and the variation's moves, captures, en
+// passant, promotions, underpromotions included, and the killers are all keyed
+// outside it. Castling is quiet, so it can be reduced. The reduction is r =
+// floor(0.5 + ln(depth) × ln(index + 1) / 2.5), from a table by depth and
+// index built once, whose rows below depth 3 and columns below index 3 are
+// zero. A node that is not improving reduces one ply more, only inside the
+// formula's cells, where r is already at least 1: outside them it would turn a
+// move at depth 1 into a search one ply deeper. A PV node, the root included,
+// then reduces one ply less, never below zero. The reduced child is searched
+// at depth - 1 - r, but never below depth 1, so a reduced move never drops
+// into quiescence. Nothing else changes r.
 //
 // A reduced move climbs a ladder. Its first search uses the scout's window at
 // the reduced depth. If that fails low, it stands. If it beats alpha, even at
@@ -282,11 +294,13 @@
 // or raises alpha. At a PV node, a move that then scores inside the window is
 // searched with the node's window, as an unreduced scout is. Each step runs
 // only when the search before it was not interrupted, so the node limit stays
-// exact. The final mating move gives check, so it is never reduced. The
-// Searcher reads the table through a pointer, which tests set to an all-zero
-// table to search with no reductions: with the table, the null move, reverse
-// futility pruning, late move pruning and SEE pruning off too, the search then
-// scores exactly as plain alpha-beta.
+// exact. The final mating move can be reduced, but its child has no evasion
+// and is mated at any depth, so the reduced search finds the mate and the
+// ladder confirms it at full depth. The Searcher reads the table through a
+// pointer, which tests set to an all-zero table to search with no reductions:
+// with the table, the null move, reverse futility pruning, late move pruning
+// and SEE pruning off too, the search then scores exactly as plain alpha-beta
+// with the same check extension.
 //
 // Late move pruning (LMP) skips the quiet moves left once a node has searched
 // enough of them: 3 + depth squared, so 4, 7, 12 and 19 at depths 1 to 4, and
