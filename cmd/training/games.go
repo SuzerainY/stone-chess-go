@@ -87,6 +87,7 @@ func parseGamesRequest(args []string, stderr io.Writer) (gamesRequest, error) {
 	flags.IntVar(&r.games, "games", defaultGames, "number of games")
 	flags.Uint64Var(&r.recipe.Seed, "seed", defaultSeed, "seed for the starts")
 	flags.Uint64Var(&r.recipe.Nodes, "nodes", defaultGameNodes, "nodes a move")
+	flags.Uint64Var(&r.recipe.SoftNodes, "soft-nodes", 0, "nodes after which a move starts no new depth; 0 for none")
 	flags.IntVar(&r.recipe.PlyCap, "ply-cap", defaultPlyCap, "plies after which a game ends with no result")
 	flags.IntVar(&r.workers, "workers", runtime.NumCPU(), "games at a time")
 	if err := flags.Parse(args); err != nil {
