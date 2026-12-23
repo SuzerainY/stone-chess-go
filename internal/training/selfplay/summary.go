@@ -24,7 +24,7 @@ type Summary struct {
 	Games      int
 	Starts     int
 	Results    [numResults]int
-	Endings    [numEndings]int
+	Endings    [NumEndings]int
 	Identical  int
 	Origins    [numOrigins]int
 	Parents    int

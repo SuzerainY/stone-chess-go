@@ -52,6 +52,8 @@ type Searcher struct {
 	researches     Researches
 	reduced        Reductions
 	prunings       Prunings
+	extended       uint64
+	extensionLimit int
 	widenings      Widenings
 	reductions     *reductionTable
 	futility       *futilityMargins
@@ -92,7 +94,7 @@ func (s *Searcher) Stop() {
 func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.limits, s.nodes, s.aborted, s.previous.length = *limits, 0, false, 0
 	s.cutoffs, s.researches, s.reduced, s.prunings = Cutoffs{}, Researches{}, Reductions{}, Prunings{}
-	s.widenings = Widenings{}
+	s.widenings, s.extended = Widenings{}, 0
 	s.clearKillers()
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()
@@ -120,6 +122,7 @@ func (s *Searcher) root(p *board.Position, moves []chess.Move, depth, alpha, bet
 		return Draw
 	}
 	s.assess(p, 0)
+	s.extensionLimit = extensionPliesPerIteration * depth
 	order, pv := s.orderMoves(p, moves, 0, true, s.tt.probe(p.Key()).move())
 	if order.count == 0 {
 		return noMoveScore(p, 0)
