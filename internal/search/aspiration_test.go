@@ -120,7 +120,7 @@ func TestScoresWithWindowsMatchPlainAlphaBetaWithoutPruning(t *testing.T) {
 		withTinyWindowsAndNoPruning(s)
 		s.Search(&p, &Limits{Depth: c.deepest, Nodes: NoNodeLimit})
 		for i, got := range scores {
-			if want := plainAlphaBeta(leaves, &p, i+1, 0, -Infinity, Infinity); got != want {
+			if want := plainAlphaBeta(leaves, &p, i+1, 0, i+1, -Infinity, Infinity); got != want {
 				t.Fatalf("%q depth %d: windows score %d, plain alpha-beta %d", p.FEN(), i+1, got, want)
 			}
 		}
@@ -245,7 +245,7 @@ type failingDepth struct {
 	failsHigh bool
 }
 
-var perpetualFound = failingDepth{"a perpetual found", perpetualFEN, 5, true}
+var perpetualFound = failingDepth{"a perpetual found", perpetualAgainstAnExtraQueenFEN, 7, true}
 
 var failsWithALongSecondSearch = []failingDepth{
 	{"a higher score found", suiteFENs[3], 7, true},
@@ -366,10 +366,11 @@ func TestWideningsCountDepthsByTheStepsOfEachSide(t *testing.T) {
 func TestEachSearchCountsItsOwnWidenings(t *testing.T) {
 	f := &perpetualFound
 	s, p, _ := searchedAndReady(t, f.fen, f.depth)
-	if got, want := s.Widenings(), (Widenings{{0, 0, 1}}); got != want {
-		t.Fatalf("depth %d widens %v, want its high side opened once: %v", f.depth, got, want)
+	if got, want := s.Widenings(), (Widenings{{1, 1, 1}}); got != want {
+		t.Fatalf("depths %d to %d widen %v, want the first held, the next opened high once, the last twice: %v",
+			firstWindowedDepth, f.depth, got, want)
 	}
-	s.Search(p, &Limits{Depth: f.depth - 1, Nodes: NoNodeLimit})
+	s.Search(p, &Limits{Depth: firstWindowedDepth - 1, Nodes: NoNodeLimit})
 	if got := s.Widenings(); got != (Widenings{}) {
 		t.Fatalf("a search without windows counts %v", got)
 	}
