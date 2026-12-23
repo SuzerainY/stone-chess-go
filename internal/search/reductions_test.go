@@ -1,6 +1,7 @@
 package search
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
@@ -46,8 +47,6 @@ const (
 	enPassantFEN  = "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 1"
 	promotionFEN  = "1r6/P6k/8/8/8/8/8/K7 w - - 0 1"
 	capturingFEN  = "4k3/8/2p5/3p4/4P3/8/8/4K3 w - - 0 1"
-	givesCheckFEN = "4k3/8/8/8/8/8/8/K3R3 b - - 0 1"
-	quietChildFEN = "4k3/8/8/8/8/8/4P3/4K3 b - - 0 1"
 )
 
 type moveClassCase struct {
@@ -130,7 +129,7 @@ type childDepthCase struct {
 	pvNode, inCheck bool
 	stalled         bool
 	key             int
-	childFEN        string
+	extended        bool
 	want            int
 }
 
@@ -141,13 +140,16 @@ func childDepthOf(t *testing.T, s *Searcher, c *childDepthCase) int {
 	if c.pvNode {
 		beta = Infinity
 	}
-	child := positionAfter(t, c.childFEN, "")
 	s.frameAt(ply).inCheck = c.inCheck
 	s.frameAt(ply).improvement = improving
 	if c.stalled {
 		s.frameAt(ply).improvement = notImproving
 	}
-	return s.childDepth(&child, orderWithKeyAt(c.move, c.key), c.move, c.depth, ply, alpha, beta)
+	full := c.depth - 1
+	if c.extended {
+		full = c.depth
+	}
+	return s.childDepth(orderWithKeyAt(c.move, c.key), c.move, c.depth, full, ply, alpha, beta)
 }
 
 func TestReducedDepthFollowsTheTableTheNodeAndTheMove(t *testing.T) {
@@ -161,7 +163,7 @@ func TestReducedDepthFollowsTheTableTheNodeAndTheMove(t *testing.T) {
 		{name: "depth 8, move 11", depth: 8, move: 10, want: 5},
 		{name: "depth 8, move 11, at a PV node", depth: 8, move: 10, pvNode: true, want: 6},
 		{name: "depth 8, move 11, at a node in check", depth: 8, move: 10, inCheck: true, want: 7},
-		{name: "depth 8, move 11, giving check", depth: 8, move: 10, childFEN: givesCheckFEN, want: 7},
+		{name: "depth 8, move 11, in check, extended", depth: 8, move: 10, inCheck: true, extended: true, want: 8},
 		{name: "depth 8, move 11, a killer", depth: 8, move: 10, key: firstKillerKey, want: 7},
 		{name: "depth 8, move 11, a capture", depth: 8, move: 10, key: captureKey, want: 7},
 		{name: "not improving, depth 3, move 4, kept at depth 1", depth: 3, move: 3, stalled: true, want: 1},
@@ -178,9 +180,6 @@ func TestReducedDepthFollowsTheTableTheNodeAndTheMove(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 	for i := range cases {
 		c := &cases[i]
-		if c.childFEN == "" {
-			c.childFEN = quietChildFEN
-		}
 		before := s.reduced.Reduced
 		got := childDepthOf(t, s, c)
 		if counted := s.reduced.Reduced - before; got != c.want || counted != boolCount(c.want < c.depth-1) {
@@ -271,5 +270,15 @@ func TestAddSumsReductions(t *testing.T) {
 	sum.Add(&one)
 	if sum != (Reductions{Reduced: 14, Verified: 8, FailedHigh: 2}) {
 		t.Fatalf("adding %+v twice gives %+v", one, sum)
+	}
+}
+
+func TestAQuietMoveIsReducedWhetherOrNotItGivesCheckBecauseLMRNeverSeesTheChild(t *testing.T) {
+	childDepth := reflect.TypeOf((*Searcher).childDepth)
+	position := reflect.TypeFor[*board.Position]()
+	for i := range childDepth.NumIn() {
+		if childDepth.In(i) == position {
+			t.Fatalf("childDepth takes a position as argument %d, so it could treat a check apart", i)
+		}
 	}
 }

@@ -9,7 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 )
 
-const fingerprint = 1_901_995
+const fingerprint = 2_388_584
 
 func TestString(t *testing.T) {
 	r := Result{Nodes: 1500, Elapsed: 500 * time.Millisecond}
@@ -57,7 +57,7 @@ func freshSearcherResult(t *testing.T) Result {
 
 func sameCounts(a, b *Result) bool {
 	return a.Cutoffs == b.Cutoffs && a.Researches == b.Researches && a.Reductions == b.Reductions &&
-		a.Prunings == b.Prunings && a.Widenings == b.Widenings
+		a.Prunings == b.Prunings && a.Widenings == b.Widenings && a.Extended == b.Extended
 }
 
 func TestBenchCountIsTheFingerprint(t *testing.T) {
@@ -76,7 +76,7 @@ func TestBenchCountIsTheFingerprint(t *testing.T) {
 			fresh.Nodes, fingerprint)
 	}
 	if !sameCounts(&fresh, &first) || !sameCounts(&first, &second) {
-		t.Fatal("the cutoff, second-search, reduction, pruning or widening counts differ between runs or " +
+		t.Fatal("the cutoff, second-search, reduction, pruning, widening or extension counts differ between runs or " +
 			"from a fresh Searcher per position")
 	}
 }
@@ -88,6 +88,16 @@ func TestTheBenchReachesTheAspirationWindows(t *testing.T) {
 	}
 	if r.Widenings.AtLeast(0, 0) == 0 {
 		t.Fatal("the bench searched no depth with a window, so its count cannot show a change to them")
+	}
+}
+
+func TestTheBenchExtendsChecks(t *testing.T) {
+	r, err := Run(search.DefaultHashMB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Extended == 0 {
+		t.Fatal("the bench extended no node in check, so its count cannot show a change to the extension")
 	}
 }
 
