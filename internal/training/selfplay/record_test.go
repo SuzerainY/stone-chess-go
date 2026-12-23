@@ -78,7 +78,7 @@ func TestAGameLineIsReadOnlyIfItIsExactlyAPlayableRecord(t *testing.T) {
 	}
 }
 
-const labelledFoolsMate = "0 1 0-1 checkmate f2f3 e7e5 g2g4:-5:3c d8h4:31999:1"
+const labelledFoolsMate = "0 1 0-1 checkmate f2f3 e7e5 g2g4:-5:3cr d8h4:31999:1"
 
 func labelledFoolsRecipe() Recipe {
 	r := foolsRecipe()
@@ -99,10 +99,10 @@ func TestALabelledRunsChunkReadsBackWithEachDepthAndCut(t *testing.T) {
 	}
 }
 
-func TestALabelledGameReadsItsDepthsAndCuts(t *testing.T) {
+func TestALabelledGameReadsItsDepthsCutsAndRepetitions(t *testing.T) {
 	r := labelledFoolsRecipe()
 	g, err := parseGame(labelledFoolsMate, &r)
-	want := []Label{{Score: -5, Depth: 3, Cut: true}, {Score: 31999, Depth: 1}}
+	want := []Label{{Score: -5, Depth: 3, Cut: true, Repetition: true}, {Score: 31999, Depth: 1}}
 	if err != nil || !reflect.DeepEqual(g.Labels, want) {
 		t.Fatalf("parseGame = %+v, %v, want labels %+v", g.Labels, err, want)
 	}
@@ -116,12 +116,13 @@ func TestALabelIsReadOnlyInTheFormItsRunWritesIt(t *testing.T) {
 		want       error
 	}{
 		{"a depth in a run without labels", strings.Replace(foolsMate, ":-5", ":-5:3", 1), &plain, errScore},
-		{"no depth in a labelled run", strings.Replace(labelledFoolsMate, ":-5:3c", ":-5", 1), &labelled, errScore},
-		{"a depth of 0", strings.Replace(labelledFoolsMate, ":3c", ":0c", 1), &labelled, errDepth},
-		{"a depth beyond the ply limit", strings.Replace(labelledFoolsMate, ":3c", ":129", 1), &labelled, errDepth},
-		{"an unknown mark", strings.Replace(labelledFoolsMate, ":3c", ":3x", 1), &labelled, errDepth},
-		{"a doubled mark", strings.Replace(labelledFoolsMate, ":3c", ":3cc", 1), &labelled, errDepth},
-		{"a leading zero", strings.Replace(labelledFoolsMate, ":3c", ":03c", 1), &labelled, errLine},
+		{"no depth in a labelled run", strings.Replace(labelledFoolsMate, ":-5:3cr", ":-5", 1), &labelled, errScore},
+		{"a depth of 0", strings.Replace(labelledFoolsMate, ":3cr", ":0c", 1), &labelled, errDepth},
+		{"a depth beyond the ply limit", strings.Replace(labelledFoolsMate, ":3cr", ":129", 1), &labelled, errDepth},
+		{"an unknown mark", strings.Replace(labelledFoolsMate, ":3cr", ":3x", 1), &labelled, errDepth},
+		{"a doubled mark", strings.Replace(labelledFoolsMate, ":3cr", ":3cc", 1), &labelled, errDepth},
+		{"the marks out of order", strings.Replace(labelledFoolsMate, ":3cr", ":3rc", 1), &labelled, errDepth},
+		{"a leading zero", strings.Replace(labelledFoolsMate, ":3cr", ":03c", 1), &labelled, errLine},
 		{"a random ply with a label", strings.Replace(labelledFoolsMate, "f2f3", "f2f3:0:1", 1), &labelled, errScore},
 	}
 	for _, tt := range tests {

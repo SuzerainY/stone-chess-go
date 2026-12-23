@@ -11,17 +11,24 @@ import (
 
 type player struct {
 	searcher *search.Searcher
+	line     []chess.Move
+	past     []uint64
 }
 
 func newPlayer(hashMB int) *player {
-	return &player{searcher: search.NewSearcher(ignoreInfo, time.Now, hashMB)}
+	pl := &player{}
+	pl.searcher = search.NewSearcher(pl.keepLine, time.Now, hashMB)
+	return pl
 }
 
-func ignoreInfo(search.Info) {}
+func (pl *player) keepLine(info search.Info) {
+	pl.line = append(pl.line[:0], info.PV...)
+}
 
 func (pl *player) play(r *Recipe, starts []Start, number uint64) Game {
 	g := Game{Number: number}
 	p := pl.begin(r, starts, &g)
+	pl.past = keysBefore(g.Moves)
 	limits := search.Limits{Depth: search.MaxPly, Nodes: r.Nodes, SoftNodes: r.SoftNodes}
 	for {
 		if ending, over := endingOf(&p); over {
@@ -34,9 +41,28 @@ func (pl *player) play(r *Recipe, starts []Start, number uint64) Game {
 		}
 		result := pl.searchAfresh(&p, &limits)
 		g.Moves = append(g.Moves, result.Best)
-		g.Labels = append(g.Labels, r.label(&result))
+		g.Labels = append(g.Labels, r.label(&result, pl.lineRepeatsThePast(&p)))
+		pl.past = append(pl.past, p.Key())
 		p.Make(result.Best)
 	}
+}
+
+func keysBefore(moves []chess.Move) []uint64 {
+	p := board.StartPosition()
+	keys := make([]uint64, 0, len(moves))
+	for _, m := range moves {
+		keys = append(keys, p.Key())
+		p.Make(m)
+	}
+	return keys
+}
+
+func (pl *player) lineRepeatsThePast(root *board.Position) bool {
+	end := *root
+	for _, m := range pl.line {
+		end.Make(m)
+	}
+	return end.IsDraw(len(pl.line)) && slices.Contains(pl.past, end.Key())
 }
 
 func (pl *player) begin(r *Recipe, starts []Start, g *Game) board.Position {

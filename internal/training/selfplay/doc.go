@@ -42,7 +42,9 @@
 // the result, the ending, then the moves in UCI, each searched move followed
 // by ":" and its score. A run with a soft node limit is a labelled run: each
 // score is then followed by ":" and the depth its search completed, then "c"
-// when a limit cut the search short, so later filters need no new games.
+// when a limit cut the search short, then "r" when the search's line ends in
+// a draw on a position the game reached before the move: a score of 0 that
+// the game's history gave, not the board. So later filters need no new games.
 // ParseChunk reads a chunk as untrusted input: it replays every move, requires
 // the ending and the result to be the ones the final position gives, refuses a
 // move after the end, requires an ordinary game's first Recipe.RandomPlies
