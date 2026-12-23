@@ -14,7 +14,9 @@
 // move pruning skipped and the captures that SEE pruning skipped, each by
 // depth. It writes the aspiration windows: the depths searched with one, how
 // many of them were searched again and their share, how many failed low,
-// high and both ways, and how many opened a side completely. Then it writes
+// high and both ways, and how many opened a side completely. It writes the
+// nodes in check that the check extension searched at their own depth, and
+// their share of the nodes. Then it writes
 // the distribution of the main search's beta cutoffs, summed over the
 // positions. Quiescence cutoffs are not counted. A row is the position in
 // the node's move order of the move that cut, from 1; the last row gathers
