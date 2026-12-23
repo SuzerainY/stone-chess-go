@@ -14,6 +14,8 @@ const (
 	PerGame      = 30
 	MinPlyGap    = 2
 	samplingSalt = 0x6e65742d64726177
+	bookGroupTag = 1 << 63
+	kindShift    = 32
 )
 
 var (
@@ -22,6 +24,7 @@ var (
 		chess.White: (*board.Position).Key,
 		chess.Black: (*board.Position).FlippedKey,
 	}
+	openingFloors = [2]int{0, OpeningPlies}
 )
 
 type Record struct {
@@ -60,7 +63,7 @@ func (s *Selector) Validation() *Selector {
 }
 
 func (s *Selector) Select(g *selfplay.Game, keep func(*Record)) {
-	if SetOf(g.Number) != s.set {
+	if SetOf(s.groupOf(g)) != s.set {
 		return
 	}
 	s.Counts.Games[g.Ending]++
@@ -68,15 +71,23 @@ func (s *Selector) Select(g *selfplay.Game, keep func(*Record)) {
 		return
 	}
 	s.judge(g)
-	s.draw(g.Number, len(g.Moves))
+	s.draw(s.sourceOf(g), len(g.Moves))
 	s.replay(g, keep)
 }
 
+func (s *Selector) groupOf(g *selfplay.Game) uint64 {
+	line, _, fromBook := s.recipe.BookStart(g.Number)
+	return [2]uint64{g.Number, bookGroupTag | uint64(line)}[indicator(fromBook)]
+}
+
 func (s *Selector) firstPly(g *selfplay.Game) int {
-	if s.recipe.Attacking(g.Number) {
-		return g.Prefix()
-	}
-	return min(max(OpeningPlies, g.Prefix()), len(g.Moves))
+	_, _, fromBook := s.recipe.BookStart(g.Number)
+	standard := !fromBook && !s.recipe.Attacking(g.Number)
+	return min(max(openingFloors[indicator(standard)], g.Prefix()), len(g.Moves))
+}
+
+func (s *Selector) sourceOf(g *selfplay.Game) chess.SplitMix {
+	return chess.NumberedSplitMix(s.seed^uint64(g.Kind)<<kindShift^uint64(g.Fork), g.Number)
 }
 
 func (s *Selector) judge(g *selfplay.Game) {
@@ -110,8 +121,7 @@ func (s *Selector) consider(ply int) {
 	}
 }
 
-func (s *Selector) draw(number uint64, plies int) {
-	source := chess.NumberedSplitMix(s.seed, number)
+func (s *Selector) draw(source chess.SplitMix, plies int) {
 	for i := len(s.candidates) - 1; i > 0; i-- {
 		j := source.Below(i + 1)
 		s.candidates[i], s.candidates[j] = s.candidates[j], s.candidates[i]

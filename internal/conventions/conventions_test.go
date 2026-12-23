@@ -52,8 +52,8 @@ var layers = map[string][]string{
 	"internal/training/texel":      {"internal/eval", "internal/board", "internal/chess"},
 	"internal/training/startkinds": {"internal/eval", "internal/board", "internal/chess"},
 	"internal/training/netdata": {
-		"internal/training/selfplay", "internal/search", "internal/eval", "internal/notation", "internal/board",
-		"internal/chess",
+		"internal/training/selfplay", "internal/training/startkinds", "internal/search", "internal/eval",
+		"internal/notation", "internal/board", "internal/chess",
 	},
 	"internal/training/shelter": {
 		"internal/training/positions", "internal/eval", "internal/board", "internal/chess",

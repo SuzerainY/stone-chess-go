@@ -9,6 +9,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 )
 
 const (
@@ -19,6 +20,9 @@ const (
 	testDepth     = 9
 	cutEvery      = 7
 	flagEvery     = 11
+	bookLines     = 40
+	bookScanGames = 4000
+	manyBookLines = 1 << 20
 )
 
 var (
@@ -192,11 +196,16 @@ func TestEachGameKeepsAtMostPerGamePositionsAtLeastTheGapApart(t *testing.T) {
 }
 
 func drawnPlies(s *Selector, plies ...int) []int {
+	return drawnFrom(s, &selfplay.Game{}, plies)
+}
+
+func drawnFrom(s *Selector, g *selfplay.Game, plies []int) []int {
 	s.candidates = s.candidates[:0]
+	s.kept = newKeySet()
 	for _, ply := range plies {
 		s.candidates = append(s.candidates, candidate{ply: ply, key: uint64(ply) << 1})
 	}
-	s.draw(0, testGamePlies)
+	s.draw(s.sourceOf(g), testGamePlies)
 	var drawn []int
 	for slot, taken := range s.taken {
 		if taken {
@@ -234,7 +243,7 @@ func TestAGameWithManyCandidatesFillsEverySlot(t *testing.T) {
 func TestOfTwoCandidatesWithOneKeyOneIsDrawn(t *testing.T) {
 	s := newTestSelector(t, &testRecipe)
 	s.candidates = []candidate{{ply: 20, key: 6}, {ply: 30, key: 6}}
-	s.draw(0, testGamePlies)
+	s.draw(s.sourceOf(&selfplay.Game{}), testGamePlies)
 	if s.kept.count != 1 || s.Counts.Duplicates != 1 {
 		t.Fatalf("%d kept and %d duplicates, want 1 and 1", s.kept.count, s.Counts.Duplicates)
 	}
@@ -337,6 +346,112 @@ func TestAnAttackingGameIsJudgedFromTheEndOfItsStart(t *testing.T) {
 	selectAll(s, []selfplay.Game{g})
 	if s.Counts.Verdicts[Opening] != startPlies {
 		t.Fatalf("%d plies refused as the opening, want %d", s.Counts.Verdicts[Opening], startPlies)
+	}
+}
+
+func bookRecipe() selfplay.Recipe {
+	r := testRecipe
+	r.Book = selfplay.StartSet{Count: bookLines}
+	return r
+}
+
+func setOfGame(s *Selector, number uint64) Set {
+	return SetOf(s.groupOf(&selfplay.Game{Number: number}))
+}
+
+func bookNumberIn(t *testing.T, s *Selector, set Set) uint64 {
+	t.Helper()
+	for number := range uint64(bookScanGames) {
+		if _, _, fromBook := s.recipe.BookStart(number); fromBook && setOfGame(s, number) == set {
+			return number
+		}
+	}
+	t.Fatalf("no book game below %d is in %v", bookScanGames, set)
+	return 0
+}
+
+func TestABookGameIsJudgedFromTheEndOfItsStart(t *testing.T) {
+	const startPlies = 6
+	r := bookRecipe()
+	s := newTestSelector(t, &r)
+	g := walkGame(bookNumberIn(t, s, Train), nil)
+	labelPlies(&g, startPlies)
+	selectAll(s, []selfplay.Game{g})
+	if s.Counts.Verdicts[Opening] != startPlies {
+		t.Fatalf("%d plies refused as the opening, want %d", s.Counts.Verdicts[Opening], startPlies)
+	}
+}
+
+func TestABranchLeavesItsParentAfterTheOpening(t *testing.T) {
+	if selfplay.FirstForkPly < OpeningPlies {
+		t.Fatalf("a branch may fork at ply %d, before ply %d", selfplay.FirstForkPly, OpeningPlies)
+	}
+}
+
+func TestBookGamesOfOneLineShareASet(t *testing.T) {
+	r := bookRecipe()
+	s := newTestSelector(t, &r)
+	sets := map[int]Set{}
+	shared, heldOut := 0, 0
+	for number := range uint64(bookScanGames) {
+		line, _, fromBook := r.BookStart(number)
+		if !fromBook {
+			continue
+		}
+		set, seen := sets[line]
+		switch {
+		case !seen:
+			sets[line] = setOfGame(s, number)
+		case set != setOfGame(s, number):
+			t.Fatalf("game %d of line %d is in %v, an earlier one in %v", number, line, setOfGame(s, number), set)
+		default:
+			shared++
+		}
+		if SetOf(number) != Train {
+			heldOut++
+		}
+	}
+	if shared == 0 || heldOut == 0 {
+		t.Fatalf("%d games shared a line and %d had a held-out number, want some of each", shared, heldOut)
+	}
+}
+
+func TestALinesSetIsDrawnApartFromTheGameOfItsIndex(t *testing.T) {
+	r := testRecipe
+	r.Book = selfplay.StartSet{Count: manyBookLines}
+	s := newTestSelector(t, &r)
+	apart := 0
+	for number := range uint64(bookScanGames) {
+		if line, _, fromBook := r.BookStart(number); fromBook && setOfGame(s, number) != SetOf(uint64(line)) {
+			apart++
+		}
+	}
+	if apart == 0 {
+		t.Fatal("every book line is in the set of the game its index numbers")
+	}
+}
+
+func TestAParentAndEachOfItsBranchesDrawApart(t *testing.T) {
+	s := newTestSelector(t, &testRecipe)
+	var plies []int
+	for ply := OpeningPlies; ply < testGamePlies; ply++ {
+		plies = append(plies, ply)
+	}
+	games := []selfplay.Game{
+		{Number: 3},
+		{Number: 3, Kind: startkinds.Attacking, Fork: selfplay.FirstForkPly},
+		{Number: 3, Kind: startkinds.Locked, Fork: selfplay.FirstForkPly},
+		{Number: 3, Kind: startkinds.Attacking, Fork: selfplay.FirstForkPly + 1},
+	}
+	var draws [][]int
+	for i := range games {
+		drawn := drawnFrom(s, &games[i], plies)
+		for j, earlier := range draws {
+			if slices.Equal(drawn, earlier) {
+				t.Errorf("games %+v and %+v drew the same plies", games[j], games[i])
+			}
+		}
+		draws = append(draws, drawn)
 	}
 }
 
