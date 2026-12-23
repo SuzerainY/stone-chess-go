@@ -29,7 +29,7 @@ func summariseGames(args []string, stdout, _ io.Writer) error {
 	if err != nil {
 		return err
 	}
-	var s selfplay.Summary
+	s := selfplay.NewSummary(&header.Recipe)
 	for chunk := uint64(0); chunkExists(args[0], chunk); chunk++ {
 		games, err := readChunk(args[0], &header.Recipe, chunk)
 		if err != nil {
