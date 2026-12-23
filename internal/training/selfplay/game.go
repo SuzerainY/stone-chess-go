@@ -30,10 +30,10 @@ const (
 	FiftyMoves
 	Material
 	PlyCap
-	numEndings
+	NumEndings
 )
 
-var endingTexts = [numEndings]string{"checkmate", "stalemate", "repetition", "fifty-moves", "material", "ply-cap"}
+var endingTexts = [NumEndings]string{"checkmate", "stalemate", "repetition", "fifty-moves", "material", "ply-cap"}
 
 func (e Ending) String() string {
 	return endingTexts[e]
@@ -41,7 +41,7 @@ func (e Ending) String() string {
 
 var (
 	noMoveEndings = [2]Ending{Stalemate, Checkmate}
-	endingResults = [numEndings][chess.NumColors]Result{
+	endingResults = [NumEndings][chess.NumColors]Result{
 		Checkmate:  {chess.White: BlackWins, chess.Black: WhiteWins},
 		Stalemate:  {Drawn, Drawn},
 		Repetition: {Drawn, Drawn},
