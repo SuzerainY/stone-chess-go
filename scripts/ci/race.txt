@@ -9,6 +9,7 @@
 1 cmd/stone-wasm all
 2 cmd/training none
 2 internal/training/positions none
+2 internal/training/netdata none
 2 internal/training/selfplay tool
 2 internal/training/texel tool
 2 internal/training/shelter none

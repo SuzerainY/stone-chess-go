@@ -226,4 +226,11 @@
 //     file.
 //
 // Every other key is non-zero and distinct from all the others.
+//
+// FlippedKey is the key of the colour-flipped position: the board mirrored
+// rank for rank with the colours swapped, the castling rights and en passant
+// square mirrored with it, and the other side to move. It is computed from
+// the same tables, never by building the flipped position, so a position and
+// its flip can share one key in the training tools. The engine never reads
+// it.
 package board
