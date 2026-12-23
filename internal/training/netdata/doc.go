@@ -1,9 +1,10 @@
 // Package netdata selects the positions a network trains on from a labelled
 // self-play run, one whose searches had a soft node limit, as selfplay
-// describes it. It is a tool package: the engine never imports it. It writes
-// no file: a Selector hands each position it keeps to its caller as a Record,
-// with the label the game's own search gave it, the game's result and how the
-// game ended, and counts what it did. NewSelector refuses a run without labels.
+// describes it, and encodes them in bullet's format. It is a tool package:
+// the engine never imports it. It opens no file: a Selector hands each
+// position it keeps to its caller as a Record, with the label the game's own
+// search gave it, the game's result and how the game ended, and counts what
+// it did. NewSelector refuses a run without labels.
 //
 // A Selector reads the games of one run in order of their numbers. A game
 // that ended at the ply cap has no result and is dropped whole. In the
@@ -57,4 +58,25 @@
 // the candidates refused as kept before, the positions kept by how their game
 // ended, those with a cut or repetition label, and the kept positions by
 // eval.Phase, the weight of the pieces other than pawns and kings.
+//
+// A Record is written as bullet's 32-byte ChessBoard, as bullet reads it at
+// commit d8a6bee through the bulletformat crate 1.8.0: a BulletBoard, the
+// position seen from the side to move, so a position with Black to move is
+// mirrored rank for rank with its colours swapped. In little-endian order:
+// the occupied squares as 8 bytes; one 4-bit piece for each, from a1 up, its
+// colour (0 for the side to move) above its type, pawn 0 to king 5, two to a
+// byte in 16 bytes; the score from the side to move's view as 2 bytes; the
+// Outcome for the side to move, 0 a loss, 1 a draw and 2 a win; the side to
+// move's king square; the other king's square mirrored rank for rank; and 3
+// spare bytes. The first spare byte holds how the game ended, checkmate 0,
+// stalemate 1, repetition 2, fifty moves 3, material 4, so a result can later
+// be weighed by its ending with no other file; the other two are 0. Neither
+// bullet nor bulletformat reads the spare bytes at that commit, so a newer
+// bullet is checked again before it reads these files. ParseBullet reads a
+// record back as untrusted input and refuses one that netdata would not
+// write: fewer than 3 or more than 32 pieces, a piece type above king, a
+// piece beyond the occupied squares, other than one king a side, a king
+// square that does not match, a pawn on the first or last rank, an outcome
+// above 2, an ending code above 4 or a spare byte other than 0. What it
+// reads, BulletBoard.Append writes back byte for byte.
 package netdata
