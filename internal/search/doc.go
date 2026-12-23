@@ -451,6 +451,13 @@
 // just after a search ends never reaches the next. Search itself never
 // clears it, because only the caller knows when a search has begun.
 //
+// Limits.SoftNodes is the soft node limit that labels training positions:
+// once a depth completes with at least that many nodes searched, no new
+// depth starts, and Limits.Nodes stays the hard cap that interrupts one. A
+// node limit, unlike a depth, keeps a label's cost and meaning when the
+// search changes. Its zero value sets no soft limit, so every caller that
+// leaves it out searches as before; uci never sets it.
+//
 // In a browser build (js/wasm) the search also pauses at those polls, once
 // 16 ms have passed since its last pause. Go's wasm runtime returns to
 // JavaScript only when no goroutine can run, so without the pause a running

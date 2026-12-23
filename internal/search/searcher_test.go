@@ -366,6 +366,49 @@ func nodesPerDepth(t *testing.T, fen string, depth int) []uint64 {
 	return nodes
 }
 
+func searchWithNodeLimits(t *testing.T, fen string, soft, hard uint64) Result {
+	t.Helper()
+	p := positionAfter(t, fen, "")
+	limits := Limits{Depth: MaxPly, Nodes: hard, SoftNodes: soft}
+	return NewSearcher(ignoreInfo, time.Now, testHashMB).Search(&p, &limits)
+}
+
+func TestNoNewDepthStartsOnceTheSoftNodeLimitIsReached(t *testing.T) {
+	const deepest = 5
+	nodes := nodesPerDepth(t, suiteFENs[1], deepest)
+	for depth := 1; depth < deepest; depth++ {
+		reached := nodes[depth-1]
+		if got := searchWithNodeLimits(t, suiteFENs[1], reached, NoNodeLimit); got.Depth != depth ||
+			got.Nodes != reached {
+			t.Errorf("a soft limit of %d nodes ends at depth %d after %d nodes, want depth %d", reached,
+				got.Depth, got.Nodes, depth)
+		}
+		if got := searchWithNodeLimits(t, suiteFENs[1], reached+1, NoNodeLimit); got.Depth != depth+1 ||
+			got.Nodes != nodes[depth] {
+			t.Errorf("a soft limit of %d nodes ends at depth %d after %d nodes, want depth %d completed at %d",
+				reached+1, got.Depth, got.Nodes, depth+1, nodes[depth])
+		}
+	}
+}
+
+func TestTheHardNodeLimitStillInterruptsADepthBelowTheSoftLimit(t *testing.T) {
+	nodes := nodesPerDepth(t, suiteFENs[1], 4)
+	hard := (nodes[2] + nodes[3]) / 2
+	if got := searchWithNodeLimits(t, suiteFENs[1], nodes[3], hard); got.Depth != 3 || got.Nodes != hard {
+		t.Fatalf("depth %d after %d nodes, want depth 3 kept and the search stopped at the hard limit, %d",
+			got.Depth, got.Nodes, hard)
+	}
+}
+
+func TestASoftNodeLimitOfZeroLimitsNothing(t *testing.T) {
+	if got := (&Limits{}).softNodes(); got != NoNodeLimit {
+		t.Fatalf("no soft node limit gives %d, want NoNodeLimit", got)
+	}
+	if got := (&Limits{SoftNodes: 7}).softNodes(); got != 7 {
+		t.Fatalf("a soft node limit of 7 gives %d", got)
+	}
+}
+
 func TestNoNewDepthStartsOnceHalfTheSoftLimitHasPassed(t *testing.T) {
 	afterTwo := nodesPerDepth(t, suiteFENs[1], 2)[1]
 	got := searchOnNodeClock(t, suiteFENs[1], moveTimeLimits(2*time.Duration(afterTwo)*nodeTime, clockBase))

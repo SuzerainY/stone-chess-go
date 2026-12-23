@@ -106,7 +106,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 			break
 		}
 		result = s.complete(p, depth, score)
-		if s.settled(p, score) || s.overdue(s.budget.soft/2) {
+		if s.settled(p, score) || s.overdue(s.budget.soft/2) || s.nodes >= s.limits.softNodes() {
 			break
 		}
 	}
