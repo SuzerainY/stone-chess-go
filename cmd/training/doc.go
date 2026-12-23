@@ -15,13 +15,12 @@
 // and fails if the book breaks one of its rules.
 //
 // "training games -out <dir> [-games 200000] [-seed 1] [-nodes 20000]
-// [-soft-nodes 0] [-ply-cap 1000] [-starts <file> | -book <file>] [-workers
-// n]" plays the
-// self-play games described in internal/training/selfplay, each move searched
-// to at most -nodes and, with a -soft-nodes limit, starting no new depth
-// after that many, from 8 random plies, with starts that a
-// 5,000-node search scores beyond 300 centipawns either way drawn again, and
-// a 16 MB table. It writes header.txt first: the recipe, the engine's
+// [-soft-nodes 0] [-ply-cap 1000] [-starts <file> | -book <file>]
+// [-attacking-rate 0] [-locked-rate 0] [-workers n]" plays the self-play
+// games described in internal/training/selfplay, each move searched to at
+// most -nodes and, with a -soft-nodes limit, starting no new depth after that
+// many, from 8 random plies, with starts that a 5,000-node search scores
+// beyond 300 centipawns either way drawn again, and a 16 MB table. It writes header.txt first: the recipe, the engine's
 // version, its bench count and the evaluation's fingerprint. A directory
 // whose header.txt differs is another run's, and is refused. The games go in
 // chunks of 1,000, each gzipped as games-NNNNNN.txt.gz, written under a
@@ -37,6 +36,10 @@
 // random plies, as internal/training/selfplay describes, and the header names
 // the book by its SHA-256 and its count of lines. It needs every line and
 // its random plies shorter than the ply cap, and refuses -starts with it.
+// -attacking-rate and -locked-rate set the branches per 10,000 games from the
+// attacking and locked positions games reach at plies 16 to 30, each at most
+// 20,000, as internal/training/selfplay describes, and the header names them.
+// Branching needs a ply cap above 32, and refuses -starts.
 //
 // "training games-summary <dir>" reads and checks every chunk written so far,
 // from the first until one is missing, and writes the header and the

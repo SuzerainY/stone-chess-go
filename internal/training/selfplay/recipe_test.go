@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 )
 
 func testHeader() Header {
@@ -83,6 +84,8 @@ func FuzzParseHeader(f *testing.F) {
 	f.Add(h.Format())
 	book := Header{Recipe: bookRecipe(3), Engine: "e", Bench: 1, Evaluation: "ab"}
 	book.Recipe.SoftNodes = 10
+	f.Add(book.Format())
+	book.Recipe.BranchRates = [startkinds.NumKinds]int{startkinds.Attacking: 1, startkinds.Locked: MaxBranchRate}
 	f.Add(book.Format())
 	f.Fuzz(func(t *testing.T, text string) {
 		got, err := ParseHeader(text)

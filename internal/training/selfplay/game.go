@@ -3,6 +3,7 @@ package selfplay
 import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 )
 
 type Result uint8
@@ -53,6 +54,8 @@ var (
 
 type Game struct {
 	Number uint64
+	Kind   startkinds.Kind
+	Fork   int
 	Starts int
 	Moves  []chess.Move
 	Labels []Label
