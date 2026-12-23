@@ -15,8 +15,10 @@
 // and fails if the book breaks one of its rules.
 //
 // "training games -out <dir> [-games 200000] [-seed 1] [-nodes 20000]
-// [-ply-cap 1000] [-starts <file>] [-workers n]" plays the self-play games described in
-// internal/training/selfplay, from 8 random plies, with starts that a
+// [-soft-nodes 0] [-ply-cap 1000] [-starts <file>] [-workers n]" plays the
+// self-play games described in internal/training/selfplay, each move searched
+// to at most -nodes and, with a -soft-nodes limit, starting no new depth
+// after that many, from 8 random plies, with starts that a
 // 5,000-node search scores beyond 300 centipawns either way drawn again, and
 // a 16 MB table. It writes header.txt first: the recipe, the engine's
 // version, its bench count and the evaluation's fingerprint. A directory

@@ -50,6 +50,7 @@ func TestValidateRefusesEachValueOutsideItsRange(t *testing.T) {
 		{"no nodes", func(r *Recipe) { r.Nodes = 0 }, ErrNodes},
 		{"too many nodes", func(r *Recipe) { r.Nodes = MaxNodes + 1 }, ErrNodes},
 		{"no start nodes", func(r *Recipe) { r.StartNodes = 0 }, ErrNodes},
+		{"a soft node limit over the nodes", func(r *Recipe) { r.SoftNodes = r.Nodes + 1 }, ErrSoftNodes},
 		{"a negative start bound", func(r *Recipe) { r.StartMaxScore = -1 }, ErrStartScore},
 		{"a start bound at mate", func(r *Recipe) { r.StartMaxScore = search.MateBound }, ErrStartScore},
 		{"negative random plies", func(r *Recipe) { r.RandomPlies = -1 }, ErrRandomPlies},
@@ -70,6 +71,10 @@ func TestValidateRefusesEachValueOutsideItsRange(t *testing.T) {
 	r := testRecipe()
 	if err := r.Validate(); err != nil {
 		t.Fatalf("the test recipe: %v", err)
+	}
+	r.SoftNodes = r.Nodes
+	if err := r.Validate(); err != nil {
+		t.Fatalf("a soft node limit equal to the nodes: %v", err)
 	}
 }
 
@@ -113,11 +118,41 @@ func TestAStartsRunAlternatesHalvesInBlocksAndUsesEachStartOnce(t *testing.T) {
 	}
 }
 
-func TestAHeaderWithStartsReadsBackAndOneWithoutStillReads(t *testing.T) {
-	for _, h := range []Header{testHeader(), {Recipe: startsRecipe(7), Engine: "e", Bench: 1, Evaluation: "ab"}} {
+func TestAHeaderWithOrWithoutASoftNodeLimitAndStartsReadsBack(t *testing.T) {
+	soft, softWithStarts := testRecipe(), startsRecipe(7)
+	soft.SoftNodes, softWithStarts.SoftNodes = 50, soft.Nodes
+	for _, r := range []Recipe{testRecipe(), startsRecipe(7), soft, softWithStarts} {
+		h := Header{Recipe: r, Engine: "e", Bench: 1, Evaluation: "ab"}
 		got, err := ParseHeader(h.Format())
 		if err != nil || got != h {
 			t.Errorf("ParseHeader(%q) = %+v, %v", h.Format(), got, err)
+		}
+	}
+}
+
+func TestAHeaderWrittenBeforeSoftNodeLimitsReadsAsARunWithout(t *testing.T) {
+	const text = "seed 1\nnodes 200\nstart-nodes 200\nstart-max-score 300\nrandom-plies 8\nply-cap 60\n" +
+		"hash-mb 1\nengine 0.3.1-0.20261218-642cec3\nbench 2840232\nevaluation ab12\n"
+	if got, err := ParseHeader(text); err != nil || got != testHeader() {
+		t.Fatalf("ParseHeader = %+v, %v, want %+v", got, err, testHeader())
+	}
+}
+
+func TestASoftNodeLimitIsReadOnlyIfItIsWrittenAsFormatWritesIt(t *testing.T) {
+	r := startsRecipe(7)
+	r.SoftNodes = 50
+	text := (&Header{Recipe: r, Engine: "e", Bench: 1, Evaluation: "ab"}).Format()
+	tests := []struct {
+		name, text string
+		want       error
+	}{
+		{"a zero limit", strings.Replace(text, "soft-nodes 50", "soft-nodes 0", 1), errHeader},
+		{"a limit after the starts", strings.Replace(text, "soft-nodes 50\n", "", 1) + "soft-nodes 50\n", errHeader},
+		{"a limit over the nodes", strings.Replace(text, "soft-nodes 50", "soft-nodes 201", 1), ErrSoftNodes},
+	}
+	for _, tt := range tests {
+		if _, err := ParseHeader(tt.text); !errors.Is(err, tt.want) {
+			t.Errorf("%s: %v, want %v", tt.name, err, tt.want)
 		}
 	}
 }

@@ -17,13 +17,15 @@ const (
 	MaxPlyCap      = 10_000
 	headerFormat   = "seed %d\nnodes %d\nstart-nodes %d\nstart-max-score %d\n" +
 		"random-plies %d\nply-cap %d\nhash-mb %d\nengine %s\nbench %d\nevaluation %s\n"
-	startsFormat = "starts %s %d\n"
-	sha256Bytes  = 32
-	HalfBlock    = 10
+	softNodesFormat = "soft-nodes %d\n"
+	startsFormat    = "starts %s %d\n"
+	sha256Bytes     = 32
+	HalfBlock       = 10
 )
 
 var (
 	ErrNodes       = fmt.Errorf("want 1 to %d nodes", MaxNodes)
+	ErrSoftNodes   = errors.New("want no soft node limit, or one of at most the nodes")
 	ErrStartScore  = fmt.Errorf("want a start score bound of 0 to %d", search.MateBound-1)
 	ErrRandomPlies = fmt.Errorf("want 0 to %d random plies", MaxRandomPlies)
 	ErrPlyCap      = fmt.Errorf("want a ply cap above the random plies and at most %d", MaxPlyCap)
@@ -35,6 +37,7 @@ var (
 type Recipe struct {
 	Seed          uint64
 	Nodes         uint64
+	SoftNodes     uint64
 	StartNodes    uint64
 	StartMaxScore int
 	RandomPlies   int
@@ -81,6 +84,8 @@ func (r *Recipe) validateSearches() error {
 	switch {
 	case r.Nodes < 1 || r.Nodes > MaxNodes:
 		return fmt.Errorf("nodes %d: %w", r.Nodes, ErrNodes)
+	case r.SoftNodes > r.Nodes:
+		return fmt.Errorf("soft nodes %d over %d: %w", r.SoftNodes, r.Nodes, ErrSoftNodes)
 	case r.StartNodes < 1 || r.StartNodes > MaxNodes:
 		return fmt.Errorf("start nodes %d: %w", r.StartNodes, ErrNodes)
 	case r.StartMaxScore < 0 || r.StartMaxScore >= search.MateBound:
@@ -112,10 +117,13 @@ func (h *Header) Format() string {
 	r := &h.Recipe
 	text := fmt.Sprintf(headerFormat, r.Seed, r.Nodes, r.StartNodes, r.StartMaxScore,
 		r.RandomPlies, r.PlyCap, r.HashMB, h.Engine, h.Bench, h.Evaluation)
-	if r.Starts.Count == 0 {
-		return text
+	if r.SoftNodes > 0 {
+		text += fmt.Sprintf(softNodesFormat, r.SoftNodes)
 	}
-	return text + fmt.Sprintf(startsFormat, r.Starts.SHA256, r.Starts.Count)
+	if r.Starts.Count != 0 {
+		text += fmt.Sprintf(startsFormat, r.Starts.SHA256, r.Starts.Count)
+	}
+	return text
 }
 
 func ParseHeader(text string) (Header, error) {
@@ -132,18 +140,35 @@ func ParseHeader(text string) (Header, error) {
 	return h, nil
 }
 
+type headerShape struct {
+	softNodes, starts bool
+}
+
+var headerShapes = [...]headerShape{{true, true}, {true, false}, {false, true}, {false, false}}
+
 func scanHeader(text string) (Header, error) {
-	var h Header
+	var err error
+	for _, shape := range headerShapes {
+		var h Header
+		format, fields := shape.layout(&h)
+		if _, err = fmt.Sscanf(text, format, fields...); err == nil {
+			return h, nil
+		}
+	}
+	return Header{}, err
+}
+
+func (s headerShape) layout(h *Header) (string, []any) {
 	r := &h.Recipe
-	fields := []any{
+	format, fields := headerFormat, []any{
 		&r.Seed, &r.Nodes, &r.StartNodes, &r.StartMaxScore, &r.RandomPlies, &r.PlyCap, &r.HashMB, &h.Engine, &h.Bench,
 		&h.Evaluation,
 	}
-	withStarts := slices.Concat(fields, []any{&r.Starts.SHA256, &r.Starts.Count})
-	if _, err := fmt.Sscanf(text, headerFormat+startsFormat, withStarts...); err == nil {
-		return h, nil
+	if s.softNodes {
+		format, fields = format+softNodesFormat, append(fields, &r.SoftNodes)
 	}
-	h = Header{}
-	_, err := fmt.Sscanf(text, headerFormat, fields...)
-	return h, err
+	if s.starts {
+		format, fields = format+startsFormat, slices.Concat(fields, []any{&r.Starts.SHA256, &r.Starts.Count})
+	}
+	return format, fields
 }
