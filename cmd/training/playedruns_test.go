@@ -17,6 +17,7 @@ var (
 	sharedRunsRoot  = sync.OnceValues(func() (string, error) { return os.MkdirTemp("", "training-runs-") })
 	sharedRun       = sync.OnceValues(playRun)
 	sharedStartsRun = sync.OnceValues(playStartsRun)
+	sharedLabelled  = sync.OnceValues(playLabelledRun)
 )
 
 func TestMain(m *testing.M) {
@@ -47,6 +48,15 @@ func playRun() (string, error) {
 	return dir, run(playedRunArgs(dir), io.Discard, io.Discard)
 }
 
+func playLabelledRun() (string, error) {
+	root, err := sharedRunsRoot()
+	if err != nil {
+		return "", err
+	}
+	dir := filepath.Join(root, "labelled-games")
+	return dir, run(append(playedRunArgs(dir), "-soft-nodes", "10"), io.Discard, io.Discard)
+}
+
 func playStartsRun() (startsRunFiles, error) {
 	root, err := sharedRunsRoot()
 	if err != nil {
@@ -67,6 +77,15 @@ func playStartsRun() (startsRunFiles, error) {
 func playedGames(t *testing.T) string {
 	t.Helper()
 	dir, err := sharedRun()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func labelledGames(t *testing.T) string {
+	t.Helper()
+	dir, err := sharedLabelled()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -57,6 +57,16 @@
 // each rule refused or passed, how many repeated a position already met, and
 // how many each set kept.
 //
+// "training netdata -out <new dir> <games dir>" reads and checks every chunk
+// of a labelled games run twice, from the first until one is missing, and
+// selects a network's positions from it as internal/training/netdata
+// describes: first the training set, then the validation set, which keeps no
+// position the training set kept. It refuses a run without a soft node
+// limit. It makes <new dir>, refusing one that exists, and writes train.bin
+// and validation.bin, each position a 32-byte bullet board, each under a
+// .partial name until every chunk is read, then summary.txt: the games'
+// header, then for each set its counts.
+//
 // "training texel-k <positions dir>" reads train.txt and writes the scale K
 // that best fits the current weights to its results, and the loss at it, as
 // internal/training/texel describes. K is found once and then fixed.

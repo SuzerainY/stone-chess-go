@@ -28,7 +28,8 @@ var layers = map[string][]string{
 	"cmd/searchstats":   {"internal/searchstats"},
 	"cmd/training": {
 		"internal/training/openings", "internal/training/selfplay", "internal/training/positions",
-		"internal/training/texel", "internal/training/shelter", "internal/training/residuals", "internal/eval",
+		"internal/training/netdata", "internal/training/texel", "internal/training/shelter",
+		"internal/training/residuals", "internal/eval",
 		"internal/bench", "internal/search",
 		"internal/version",
 	},
