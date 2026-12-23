@@ -7,10 +7,11 @@
 // structure, tactics, promotions, mates and endings from pawn races to KBNK,
 // all checked for legality and against Stockfish's perft at depths 1 and 2.
 // One rook ending starts at halfmove clock 60, so the bench searches nodes
-// at clocks past 40, about 2,200 of them, up to clock 70: its main search
-// reaches 69, and quiescence goes further only through quiet evasions, since
-// its other moves reset the clock. No node reaches 90, where the table and
-// the pruning rules stop trusting the clock.
+// at clocks past 40, about 1,900 of them, up to clock 71. Check extensions
+// take the main search a little past the iteration's depth, and quiescence
+// goes further only through quiet evasions, since its other moves reset the
+// clock. No node reaches 90, where the table and the pruning rules stop
+// trusting the clock.
 // An untimed search never reads the clock, so the count is the same on every
 // run and every machine.
 //
@@ -32,8 +33,9 @@
 //
 // Result also sums each search's beta cutoffs (search.Cutoffs), second
 // searches (search.Researches), reductions (search.Reductions), prunings
-// (search.Prunings) and window widenings (search.Widenings) for the searchstats tool; String leaves them out, so the
-// bench line is unchanged. They are deterministic like the nodes, and the
+// (search.Prunings), window widenings (search.Widenings) and check
+// extensions (Searcher.Extended) for the searchstats tool; String leaves them
+// out, so the bench line is unchanged. They are deterministic like the nodes, and the
 // fingerprint test checks that two runs and a fresh Searcher per position
 // agree on them.
 //
