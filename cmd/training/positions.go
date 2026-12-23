@@ -6,7 +6,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -24,12 +23,6 @@ var (
 	errNoGames        = errors.New("no chunk of games to read")
 )
 
-type positionsOutput struct {
-	dir     string
-	files   [positions.NumSets]*os.File
-	writers [positions.NumSets]*bufio.Writer
-}
-
 func samplePositions(args []string, _, stderr io.Writer) error {
 	flags := flag.NewFlagSet("training positions", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -44,7 +37,7 @@ func samplePositions(args []string, _, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	o, err := createPositionsOutput(*out)
+	o, err := createSetFiles(*out, positionsFileNames())
 	if err != nil {
 		return err
 	}
@@ -70,7 +63,7 @@ func readHeaders(dirs []string) ([]selfplay.Header, error) {
 	return headers, nil
 }
 
-func sampleRuns(dirs []string, headers []selfplay.Header, o *positionsOutput) (string, error) {
+func sampleRuns(dirs []string, headers []selfplay.Header, o *setFiles) (string, error) {
 	var summary strings.Builder
 	sampler := positions.NewSampler(&headers[0].Recipe)
 	for i, dir := range dirs {
@@ -85,26 +78,15 @@ func sampleRuns(dirs []string, headers []selfplay.Header, o *positionsOutput) (s
 	return summary.String(), nil
 }
 
-func createPositionsOutput(dir string) (*positionsOutput, error) {
-	if err := os.Mkdir(dir, directoryMode); err != nil {
-		return nil, fmt.Errorf("make a new directory: %w", err)
-	}
-	o := &positionsOutput{dir: dir}
+func positionsFileNames() []string {
+	names := make([]string, positions.NumSets)
 	for set := range positions.NumSets {
-		f, err := os.Create(o.path(set) + partialSuffix)
-		if err != nil {
-			return nil, errors.Join(fmt.Errorf("create the %v positions: %w", set, err), o.close())
-		}
-		o.files[set], o.writers[set] = f, bufio.NewWriter(f)
+		names[set] = set.String() + positionsSuffix
 	}
-	return o, nil
+	return names
 }
 
-func (o *positionsOutput) path(set positions.Set) string {
-	return filepath.Join(o.dir, set.String()+positionsSuffix)
-}
-
-func sampleChunks(dir string, r *selfplay.Recipe, sampler *positions.Sampler, o *positionsOutput) error {
+func sampleChunks(dir string, r *selfplay.Recipe, sampler *positions.Sampler, o *setFiles) error {
 	if !chunkExists(dir, 0) {
 		return errNoGames
 	}
@@ -114,7 +96,7 @@ func sampleChunks(dir string, r *selfplay.Recipe, sampler *positions.Sampler, o 
 			return err
 		}
 		for i := range games {
-			if err := o.write(positions.SetOf(&games[i]), sampler.Sample(&games[i])); err != nil {
+			if err := writePositions(o.writers[positions.SetOf(&games[i])], sampler.Sample(&games[i])); err != nil {
 				return err
 			}
 		}
@@ -122,38 +104,11 @@ func sampleChunks(dir string, r *selfplay.Recipe, sampler *positions.Sampler, o 
 	return nil
 }
 
-func (o *positionsOutput) write(set positions.Set, kept []positions.Labelled) error {
+func writePositions(w *bufio.Writer, kept []positions.Labelled) error {
 	for i := range kept {
-		if _, err := o.writers[set].WriteString(kept[i].Line()); err != nil {
-			return fmt.Errorf("write the %v positions: %w", set, err)
+		if _, err := w.WriteString(kept[i].Line()); err != nil {
+			return fmt.Errorf("write the positions: %w", err)
 		}
 	}
 	return nil
-}
-
-func (o *positionsOutput) finish() error {
-	for set := range positions.NumSets {
-		if err := o.writers[set].Flush(); err != nil {
-			return errors.Join(fmt.Errorf("write the %v positions: %w", set, err), o.close())
-		}
-	}
-	if err := o.close(); err != nil {
-		return err
-	}
-	for set := range positions.NumSets {
-		if err := os.Rename(o.path(set)+partialSuffix, o.path(set)); err != nil {
-			return fmt.Errorf("finish the %v positions: %w", set, err)
-		}
-	}
-	return nil
-}
-
-func (o *positionsOutput) close() error {
-	var errs []error
-	for _, f := range o.files {
-		if f != nil {
-			errs = append(errs, f.Close())
-		}
-	}
-	return errors.Join(errs...)
 }

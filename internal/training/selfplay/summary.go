@@ -22,7 +22,7 @@ type Summary struct {
 	Games     int
 	Starts    int
 	Results   [numResults]int
-	Endings   [numEndings]int
+	Endings   [NumEndings]int
 	Identical int
 	lengths   []int
 	seen      map[uint64]bool
