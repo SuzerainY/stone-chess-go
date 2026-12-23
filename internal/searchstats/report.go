@@ -52,6 +52,8 @@ func Write(w io.Writer, r *bench.Result) error {
 	fmt.Fprintf(&b, "losing captures: %d skipped, %s per node, by depth %s\n",
 		losing, share(losing, r.Nodes), losingDepths)
 	b.WriteString(windowLine(&r.Widenings))
+	fmt.Fprintf(&b, "check extensions: %d nodes in check searched at their own depth, %s of nodes\n",
+		r.Extended, share(r.Extended, r.Nodes))
 	b.WriteString(cutoffHeader)
 	var allSoFar, quietSoFar uint64
 	for slot := range search.CutoffSlots {
