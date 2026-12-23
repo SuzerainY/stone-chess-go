@@ -128,7 +128,7 @@ func TestTableNeverHidesAThreefoldRepetition(t *testing.T) {
 }
 
 func TestPerpetualCheckScoresADrawAtEveryDepthWithOneTable(t *testing.T) {
-	const first, last = 5, 12
+	const first, last = 3, 12
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
 	reportsTo(t, s, &reports, "5r1k/8/6Q1/8/8/3K4/1p6/q7 w - - 0 1", "", last)
@@ -205,7 +205,7 @@ func TestSearchStoresTheRootWithItsBestMoveAndExactScore(t *testing.T) {
 }
 
 func TestPerpetualThroughGameHistoryScoresADrawWithAPoisonedTable(t *testing.T) {
-	const fen, history, first, last = "5r1k/8/6Q1/8/8/3K4/1p6/q7 w - - 0 1", "g6h6 h8g8", 5, 12
+	const fen, history, first, last = "5r1k/8/6Q1/8/8/3K4/1p6/q7 w - - 0 1", "g6h6 h8g8", 3, 12
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
 	reportsTo(t, s, &reports, fen, "", first-1)
