@@ -4,7 +4,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
@@ -19,6 +18,13 @@ const (
 		"random-plies %d\nply-cap %d\nhash-mb %d\nengine %s\nbench %d\nevaluation %s\n"
 	softNodesFormat = "soft-nodes %d\n"
 	startsFormat    = "starts %s %d\n"
+	bookFormat      = "book %s %d\n"
+	baseHeaderLines = 10
+	MinBookPlies    = 2
+	MaxBookPlies    = 4
+	bookShare       = 45
+	ordinaryShare   = 85
+	startKindSalt   = 0x626f6f6b2d6f722d
 	sha256Bytes     = 32
 	HalfBlock       = 10
 )
@@ -31,6 +37,8 @@ var (
 	ErrPlyCap      = fmt.Errorf("want a ply cap above the random plies and at most %d", MaxPlyCap)
 	ErrHash        = fmt.Errorf("want a hash of 1 to %d MB", search.MaxHashMB)
 	ErrStarts      = errors.New("want a starts file's lowercase SHA-256 and its count of starts, or neither")
+	ErrBook        = errors.New("want a book's lowercase SHA-256 and its count of lines, or neither")
+	ErrBookStarts  = errors.New("want a book or a starts file, not both")
 	errHeader      = errors.New("not a header as Format writes it")
 )
 
@@ -44,6 +52,7 @@ type Recipe struct {
 	PlyCap        int
 	HashMB        int
 	Starts        StartSet
+	Book          StartSet
 }
 
 type StartSet struct {
@@ -55,6 +64,22 @@ type Start []chess.Move
 
 func (r *Recipe) Attacking(number uint64) bool {
 	return r.Starts.Count > 0 && number/HalfBlock%2 == 1
+}
+
+func (r *Recipe) BookStart(number uint64) (int, int, bool) {
+	if r.Book.Count == 0 {
+		return 0, 0, false
+	}
+	source := chess.NumberedSplitMix(r.Seed^startKindSalt, number)
+	fromBook := source.Below(ordinaryShare) < bookShare
+	line := source.Below(r.Book.Count)
+	plies := MinBookPlies + source.Below(MaxBookPlies-MinBookPlies+1)
+	return line, plies, fromBook
+}
+
+func (r *Recipe) unscoredStart(number uint64) bool {
+	_, _, fromBook := r.BookStart(number)
+	return fromBook || r.Attacking(number)
 }
 
 func (r *Recipe) Labelled() bool {
@@ -79,14 +104,23 @@ func (r *Recipe) Validate() error {
 	if err := r.validatePlies(); err != nil {
 		return err
 	}
-	return r.Starts.validate()
+	if err := r.Starts.validate(ErrStarts); err != nil {
+		return err
+	}
+	if err := r.Book.validate(ErrBook); err != nil {
+		return err
+	}
+	if r.Starts.Count > 0 && r.Book.Count > 0 {
+		return ErrBookStarts
+	}
+	return nil
 }
 
-func (s *StartSet) validate() error {
+func (s *StartSet) validate(unnamed error) error {
 	sum, err := hex.DecodeString(s.SHA256)
 	named := err == nil && len(sum) == sha256Bytes && strings.ToLower(s.SHA256) == s.SHA256
 	if s.Count < 0 || named != (s.Count > 0) {
-		return fmt.Errorf("%q and %d: %w", s.SHA256, s.Count, ErrStarts)
+		return fmt.Errorf("%q and %d: %w", s.SHA256, s.Count, unnamed)
 	}
 	return nil
 }
@@ -124,17 +158,49 @@ type Header struct {
 	Evaluation string
 }
 
+type optionalLine struct {
+	format  string
+	present func(*Recipe) bool
+	values  func(*Recipe) []any
+	targets func(*Recipe) []any
+}
+
+var optionalLines = [...]optionalLine{
+	{
+		softNodesFormat,
+		func(r *Recipe) bool { return r.SoftNodes > 0 },
+		func(r *Recipe) []any { return []any{r.SoftNodes} },
+		func(r *Recipe) []any { return []any{&r.SoftNodes} },
+	},
+	{
+		bookFormat,
+		func(r *Recipe) bool { return r.Book.Count != 0 },
+		func(r *Recipe) []any { return []any{r.Book.SHA256, r.Book.Count} },
+		func(r *Recipe) []any { return []any{&r.Book.SHA256, &r.Book.Count} },
+	},
+	{
+		startsFormat,
+		func(r *Recipe) bool { return r.Starts.Count != 0 },
+		func(r *Recipe) []any { return []any{r.Starts.SHA256, r.Starts.Count} },
+		func(r *Recipe) []any { return []any{&r.Starts.SHA256, &r.Starts.Count} },
+	},
+}
+
+func (l *optionalLine) keyword() string {
+	return l.format[:strings.IndexByte(l.format, ' ')+1]
+}
+
 func (h *Header) Format() string {
 	r := &h.Recipe
-	text := fmt.Sprintf(headerFormat, r.Seed, r.Nodes, r.StartNodes, r.StartMaxScore,
+	var b strings.Builder
+	fmt.Fprintf(&b, headerFormat, r.Seed, r.Nodes, r.StartNodes, r.StartMaxScore,
 		r.RandomPlies, r.PlyCap, r.HashMB, h.Engine, h.Bench, h.Evaluation)
-	if r.SoftNodes > 0 {
-		text += fmt.Sprintf(softNodesFormat, r.SoftNodes)
+	for i := range optionalLines {
+		if l := &optionalLines[i]; l.present(r) {
+			fmt.Fprintf(&b, l.format, l.values(r)...)
+		}
 	}
-	if r.Starts.Count != 0 {
-		text += fmt.Sprintf(startsFormat, r.Starts.SHA256, r.Starts.Count)
-	}
-	return text
+	return b.String()
 }
 
 func ParseHeader(text string) (Header, error) {
@@ -151,35 +217,21 @@ func ParseHeader(text string) (Header, error) {
 	return h, nil
 }
 
-type headerShape struct {
-	softNodes, starts bool
-}
-
-var headerShapes = [...]headerShape{{true, true}, {true, false}, {false, true}, {false, false}}
-
 func scanHeader(text string) (Header, error) {
-	var err error
-	for _, shape := range headerShapes {
-		var h Header
-		format, fields := shape.layout(&h)
-		if _, err = fmt.Sscanf(text, format, fields...); err == nil {
-			return h, nil
+	var h Header
+	r := &h.Recipe
+	lines := strings.SplitAfter(text, "\n")
+	if len(lines) < baseHeaderLines {
+		return Header{}, errHeader
+	}
+	_, err := fmt.Sscanf(strings.Join(lines[:baseHeaderLines], ""), headerFormat, &r.Seed, &r.Nodes, &r.StartNodes,
+		&r.StartMaxScore, &r.RandomPlies, &r.PlyCap, &r.HashMB, &h.Engine, &h.Bench, &h.Evaluation)
+	rest := lines[baseHeaderLines:]
+	for i := range optionalLines {
+		if l := &optionalLines[i]; err == nil && len(rest) > 0 && strings.HasPrefix(rest[0], l.keyword()) {
+			_, err = fmt.Sscanf(rest[0], l.format, l.targets(r)...)
+			rest = rest[1:]
 		}
 	}
-	return Header{}, err
-}
-
-func (s headerShape) layout(h *Header) (string, []any) {
-	r := &h.Recipe
-	format, fields := headerFormat, []any{
-		&r.Seed, &r.Nodes, &r.StartNodes, &r.StartMaxScore, &r.RandomPlies, &r.PlyCap, &r.HashMB, &h.Engine, &h.Bench,
-		&h.Evaluation,
-	}
-	if s.softNodes {
-		format, fields = format+softNodesFormat, append(fields, &r.SoftNodes)
-	}
-	if s.starts {
-		format, fields = format+startsFormat, slices.Concat(fields, []any{&r.Starts.SHA256, &r.Starts.Count})
-	}
-	return format, fields
+	return h, err
 }

@@ -41,7 +41,7 @@ type count struct {
 }
 
 func Check(f Files, workers int) (string, error) {
-	moves, err := parseBook(f.UCI)
+	moves, err := ParseBook(f.UCI)
 	if err != nil {
 		return "", fmt.Errorf("read the book: %w", err)
 	}

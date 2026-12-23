@@ -70,7 +70,10 @@ func (pl *player) begin(r *Recipe, starts []Start, g *Game) board.Position {
 		return fromStart(starts[StartIndex(g.Number)], g)
 	}
 	source := chess.NumberedSplitMix(r.Seed, g.Number)
-	return pl.start(r, &source, g)
+	if line, plies, fromBook := r.BookStart(g.Number); fromBook {
+		return pl.start(r, starts[line], plies, &source, g)
+	}
+	return pl.start(r, nil, r.RandomPlies, &source, g)
 }
 
 func fromStart(moves Start, g *Game) board.Position {
@@ -83,10 +86,10 @@ func fromStart(moves Start, g *Game) board.Position {
 	return p
 }
 
-func (pl *player) start(r *Recipe, source *chess.SplitMix, g *Game) board.Position {
+func (pl *player) start(r *Recipe, lead Start, plies int, source *chess.SplitMix, g *Game) board.Position {
 	for {
 		g.Starts++
-		moves, p, ok := randomPlies(r.RandomPlies, source)
+		moves, p, ok := randomPlies(lead, plies, source)
 		if ok && pl.balanced(&p, r) {
 			g.Moves = moves
 			return p
@@ -94,9 +97,13 @@ func (pl *player) start(r *Recipe, source *chess.SplitMix, g *Game) board.Positi
 	}
 }
 
-func randomPlies(plies int, source *chess.SplitMix) ([]chess.Move, board.Position, bool) {
+func randomPlies(lead Start, plies int, source *chess.SplitMix) ([]chess.Move, board.Position, bool) {
 	p := board.StartPosition()
-	moves := make([]chess.Move, 0, plies)
+	moves := make([]chess.Move, 0, len(lead)+plies)
+	for _, m := range lead {
+		moves = append(moves, m)
+		p.Make(m)
+	}
 	for range plies {
 		legal := sortedLegal(&p)
 		if len(legal) == 0 {

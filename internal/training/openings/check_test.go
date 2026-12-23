@@ -123,7 +123,7 @@ func TestCountsComeCommonestFirstThenByName(t *testing.T) {
 }
 
 func TestStatisticsGiveLengthsFirstMovesRepliesAndScores(t *testing.T) {
-	moves, err := parseBook(ruyLopez + "\n" + sicilian + "\n")
+	moves, err := ParseBook(ruyLopez + "\n" + sicilian + "\n")
 	if err != nil {
 		t.Fatal(err)
 	}
