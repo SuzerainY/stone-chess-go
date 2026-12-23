@@ -8,19 +8,16 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 	"github.com/SuzerainY/stone-chess-go/internal/notation"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 )
 
 const (
-	FirstStartPly    = 20
-	LastStartPly     = 50
-	StartMaxScore    = 200
-	maxShieldPawns   = 1
-	attackersOnShell = 2
-	startHeadFields  = 4
-	noWing           = -1
+	FirstStartPly   = 20
+	LastStartPly    = 50
+	StartMaxScore   = 200
+	startHeadFields = 4
 )
 
 type Pool uint8
@@ -32,19 +29,7 @@ const (
 )
 
 var (
-	poolTexts = [NumPools]string{"O", "S"}
-	ownRanks  = [chess.NumColors]chess.Bitboard{
-		chess.White: chess.Rank1.Bitboard() | chess.Rank2.Bitboard(),
-		chess.Black: chess.Rank8.Bitboard() | chess.Rank7.Bitboard(),
-	}
-	shieldRanks = [chess.NumColors]chess.Bitboard{
-		chess.White: chess.Rank2.Bitboard() | chess.Rank3.Bitboard(),
-		chess.Black: chess.Rank7.Bitboard() | chess.Rank6.Bitboard(),
-	}
-	wings = [2]chess.Bitboard{
-		chess.FileA.Bitboard() | chess.FileB.Bitboard() | chess.FileC.Bitboard(),
-		chess.FileF.Bitboard() | chess.FileG.Bitboard() | chess.FileH.Bitboard(),
-	}
+	poolTexts    = [NumPools]string{"O", "S"}
 	errStartLine = errors.New("want a pool (O or S), a game, a ply, a score and the UCI moves")
 )
 
@@ -69,45 +54,10 @@ func (s *Start) Line() string {
 	return b.String() + "\n"
 }
 
-func wingOf(p *board.Position, c chess.Color) int {
-	king := p.Pieces(chess.NewPiece(c, chess.King))
-	for w, files := range wings {
-		if king&files&ownRanks[c] != 0 {
-			return w
-		}
-	}
-	return noWing
+var poolRules = [NumPools]func(*board.Position) bool{
+	OppositeWings: startkinds.OppositeWings,
+	ThinShield:    startkinds.ThinShield,
 }
-
-func oppositeWings(p *board.Position) bool {
-	white, black := wingOf(p, chess.White), wingOf(p, chess.Black)
-	return white != noWing && black != noWing && white != black
-}
-
-func shieldFiles(king chess.Square) chess.Bitboard {
-	var files chess.Bitboard
-	for zone := eval.KingZone(king); zone != 0; {
-		files |= zone.PopLSB().File().Bitboard()
-	}
-	return files
-}
-
-func thinShieldUnderAttack(p *board.Position, c chess.Color) bool {
-	king := p.Pieces(chess.NewPiece(c, chess.King)).LSB()
-	shield := p.Pieces(chess.NewPiece(c, chess.Pawn)) & shieldFiles(king) & shieldRanks[c]
-	return wingOf(p, c) != noWing && shield.Count() <= maxShieldPawns &&
-		eval.ZoneAttackers(p, c.Other()) >= attackersOnShell
-}
-
-func thinShield(p *board.Position) bool {
-	return thinShieldUnderAttack(p, chess.White) || thinShieldUnderAttack(p, chess.Black)
-}
-
-func bothQueens(p *board.Position) bool {
-	return p.Pieces(chess.WhiteQueen) != 0 && p.Pieces(chess.BlackQueen) != 0
-}
-
-var poolRules = [NumPools]func(*board.Position) bool{OppositeWings: oppositeWings, ThinShield: thinShield}
 
 func FirstAttack(g *selfplay.Game) (Start, bool) {
 	if SetOf(g) != Train {
@@ -137,7 +87,7 @@ func preferred(found *[NumPools]Start, seen *[NumPools]bool) (Start, bool) {
 }
 
 func markFirst(found *[NumPools]Start, seen *[NumPools]bool, x *played, g *selfplay.Game, ply int) {
-	if verdictOf(x) != Passed || !bothQueens(x.position) {
+	if verdictOf(x) != Passed || !startkinds.BothQueens(x.position) {
 		return
 	}
 	for pl, rule := range poolRules {
