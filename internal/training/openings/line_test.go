@@ -86,8 +86,8 @@ func TestBadBooksAreRejected(t *testing.T) {
 		{"king takes rook", "e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 e1h1\n", notation.ErrNoSuchMove},
 	}
 	for _, tt := range tests {
-		if _, err := parseBook(tt.uci); !errors.Is(err, tt.want) {
-			t.Errorf("%s: parseBook = %v, want %v", tt.name, err, tt.want)
+		if _, err := ParseBook(tt.uci); !errors.Is(err, tt.want) {
+			t.Errorf("%s: ParseBook = %v, want %v", tt.name, err, tt.want)
 		}
 	}
 }
@@ -97,7 +97,7 @@ func FuzzParsedBooksFormatToThemselves(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, uci string) {
-		parsed, err := parseBook(uci)
+		parsed, err := ParseBook(uci)
 		if err != nil {
 			return
 		}

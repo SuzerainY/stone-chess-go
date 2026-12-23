@@ -81,6 +81,9 @@ func TestValidateRefusesEachValueOutsideItsRange(t *testing.T) {
 func FuzzParseHeader(f *testing.F) {
 	h := testHeader()
 	f.Add(h.Format())
+	book := Header{Recipe: bookRecipe(3), Engine: "e", Bench: 1, Evaluation: "ab"}
+	book.Recipe.SoftNodes = 10
+	f.Add(book.Format())
 	f.Fuzz(func(t *testing.T, text string) {
 		got, err := ParseHeader(text)
 		if err == nil && got.Format() != text {

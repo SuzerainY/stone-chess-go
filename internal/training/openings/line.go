@@ -67,7 +67,7 @@ func Format(lines []Line) Files {
 	return Files{UCI: uci.String(), PGN: pgn.String(), EPD: positions.String()}
 }
 
-func parseBook(uci string) ([][]chess.Move, error) {
+func ParseBook(uci string) ([][]chess.Move, error) {
 	if uci == "" {
 		return nil, errNoLines
 	}

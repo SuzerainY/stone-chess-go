@@ -35,7 +35,8 @@
 //
 // Format writes a book as three texts. UCI is the source: one line a row, its
 // moves separated by spaces. PGN holds the same lines as unfinished games, and
-// EPD their final positions, in the same order.
+// EPD their final positions, in the same order. ParseBook reads the UCI
+// text back as each line's moves, for self-play to start games from.
 //
 // Check reads the UCI text as untrusted input. It replays every move, requires
 // the PGN and EPD to be exactly what Format writes for those lines, judges

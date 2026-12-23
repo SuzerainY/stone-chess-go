@@ -47,6 +47,7 @@ func TestBadGamesRequestsAreRejected(t *testing.T) {
 		{"-out d -nodes 4000 -soft-nodes 4001", selfplay.ErrSoftNodes},
 		{"-out d -ply-cap 8", selfplay.ErrPlyCap},
 		{"-out d -workers 0", errWorkers},
+		{"-out d -book b -starts s", selfplay.ErrBookStarts},
 	}
 	for _, tt := range tests {
 		if _, err := parseGamesRequest(strings.Fields(tt.args), io.Discard); !errors.Is(err, tt.want) {

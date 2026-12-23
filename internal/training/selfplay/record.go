@@ -95,8 +95,8 @@ func parseGame(line string, r *Recipe) (Game, error) {
 	if err != nil {
 		return Game{}, err
 	}
-	if r.Attacking(g.Number) && g.Starts != 1 {
-		return Game{}, fmt.Errorf("attacking game %d: %w", g.Number, errStarts)
+	if err := g.checkStart(r, fields[headFields:]); err != nil {
+		return Game{}, err
 	}
 	if err := g.replay(fields[headFields:], r); err != nil {
 		return Game{}, err
@@ -108,6 +108,16 @@ func parseGame(line string, r *Recipe) (Game, error) {
 		return Game{}, errLine
 	}
 	return g, nil
+}
+
+func (g *Game) checkStart(r *Recipe, tokens []string) error {
+	if r.Attacking(g.Number) && g.Starts != 1 {
+		return fmt.Errorf("attacking game %d: %w", g.Number, errStarts)
+	}
+	if _, plies, fromBook := r.BookStart(g.Number); fromBook && unscoredLead(tokens) < plies {
+		return fmt.Errorf("book game %d: %w", g.Number, errScore)
+	}
+	return nil
 }
 
 func parseHead(fields []string) (Game, error) {
@@ -144,7 +154,7 @@ func (g *Game) replay(tokens []string, r *Recipe) error {
 }
 
 func (r *Recipe) prefixOf(number uint64, tokens []string) int {
-	if r.Attacking(number) {
+	if r.unscoredStart(number) {
 		return unscoredLead(tokens)
 	}
 	return r.RandomPlies

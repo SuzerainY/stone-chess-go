@@ -15,7 +15,8 @@
 // and fails if the book breaks one of its rules.
 //
 // "training games -out <dir> [-games 200000] [-seed 1] [-nodes 20000]
-// [-soft-nodes 0] [-ply-cap 1000] [-starts <file>] [-workers n]" plays the
+// [-soft-nodes 0] [-ply-cap 1000] [-starts <file> | -book <file>] [-workers
+// n]" plays the
 // self-play games described in internal/training/selfplay, each move searched
 // to at most -nodes and, with a -soft-nodes limit, starting no new depth
 // after that many, from 8 random plies, with starts that a
@@ -31,7 +32,11 @@
 // half the games are attacking games played from those starts, as
 // internal/training/selfplay describes, and the header names the file by its
 // SHA-256. It needs a start for each attacking game, half the games, and
-// every start shorter than the ply cap.
+// every start shorter than the ply cap. With -book, the UCI file that
+// training book wrote, 45 games in 85 start from one of its lines and 2 to 4
+// random plies, as internal/training/selfplay describes, and the header names
+// the book by its SHA-256 and its count of lines. It needs every line and
+// its random plies shorter than the ply cap, and refuses -starts with it.
 //
 // "training games-summary <dir>" reads and checks every chunk written so far,
 // from the first until one is missing, and writes the header and the

@@ -16,6 +16,16 @@
 // Recipe.PlyCap plies, the random ones included, ends with the ending PlyCap
 // and no result, and it is written like the others so its count is known.
 //
+// A run may instead have a book, Recipe.Book naming its UCI file by its
+// SHA-256 and its count of lines, never with starts too. Recipe.BookStart
+// then draws, from chess.NumberedSplitMix of the seed changed by a fixed
+// salt and the game's number, whether game n starts from the book, 45 games
+// in 85, and if so a line, drawn evenly, and MinBookPlies to MaxBookPlies
+// random plies after it, each count equally often. Such a game plays its line
+// and then its random plies, drawn and drawn again as the standard start's
+// are, and Game.Prefix is the line's length and its random plies. The other
+// games start from the standard position as above.
+//
 // A run may also have starts: move sequences from the standard position,
 // which Recipe.Starts names by their file's SHA-256 and their count. Game n
 // is then an attacking game when n/HalfBlock is odd, so the run alternates
@@ -48,15 +58,17 @@
 // ParseChunk reads a chunk as untrusted input: it replays every move, requires
 // the ending and the result to be the ones the final position gives, refuses a
 // move after the end, requires an ordinary game's first Recipe.RandomPlies
-// moves and no others to be unscored and an attacking game to have one start
-// and its unscored moves first, and requires the text to be exactly what
+// moves and no others to be unscored, an attacking game to have one start
+// and its unscored moves first, and a book game at least its random plies
+// unscored first, and requires the text to be exactly what
 // FormatChunk writes for the games it read.
 //
 // A Header records the Recipe with the engine's version, its bench count and
 // EvaluationFingerprint, so the data names the code that made it. A run with
-// a soft node limit adds a soft-nodes line, then a run with starts a last line
-// naming them; a header without either reads as a run without it, so headers
-// written before soft limits existed still read. The
+// a soft node limit adds a soft-nodes line, then a run with a book a line
+// naming it, then a run with starts a last line naming them; a header without
+// one of them reads as a run without it, so headers written before soft
+// limits existed still read. The
 // fingerprint is the SHA-256 of Evaluate's values over fingerprintPositions
 // positions of a fixed random walk from the standard position, restarted
 // every fingerprintWalk plies, with each move drawn from the sorted legal

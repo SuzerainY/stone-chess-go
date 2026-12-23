@@ -16,6 +16,7 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/internal/bench"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/internal/training/openings"
 	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 	"github.com/SuzerainY/stone-chess-go/internal/version"
@@ -41,11 +42,13 @@ var (
 	errOtherRun  = errors.New(headerName + " belongs to another run: other recipe, engine or evaluation")
 	errFewStarts = errors.New("want a start for every attacking game, half the games")
 	errLongStart = errors.New("want every start shorter than the ply cap")
+	errLongLine  = errors.New("want every book line and its random plies shorter than the ply cap")
 )
 
 type gamesRequest struct {
 	dir     string
 	starts  string
+	book    string
 	games   int
 	workers int
 	recipe  selfplay.Recipe
@@ -84,6 +87,7 @@ func parseGamesRequest(args []string, stderr io.Writer) (gamesRequest, error) {
 	flags.SetOutput(stderr)
 	flags.StringVar(&r.dir, "out", "", "directory for the games")
 	flags.StringVar(&r.starts, "starts", "", "file of attacking starts, from training attack-starts")
+	flags.StringVar(&r.book, "book", "", "a book's UCI file, from training book")
 	flags.IntVar(&r.games, "games", defaultGames, "number of games")
 	flags.Uint64Var(&r.recipe.Seed, "seed", defaultSeed, "seed for the starts")
 	flags.Uint64Var(&r.recipe.Nodes, "nodes", defaultGameNodes, "nodes a move")
@@ -108,6 +112,8 @@ func (r *gamesRequest) validate() error {
 		return errNoDirectory
 	case r.games < selfplay.GamesPerChunk || r.games > maxGames || r.games%selfplay.GamesPerChunk != 0:
 		return fmt.Errorf("%d: %w", r.games, errGames)
+	case r.book != "" && r.starts != "":
+		return selfplay.ErrBookStarts
 	}
 	if err := r.recipe.Validate(); err != nil {
 		return err
@@ -116,6 +122,9 @@ func (r *gamesRequest) validate() error {
 }
 
 func (r *gamesRequest) loadStarts() ([]selfplay.Start, error) {
+	if r.book != "" {
+		return r.loadBook()
+	}
 	if r.starts == "" {
 		return nil, nil
 	}
@@ -145,6 +154,26 @@ func (r *gamesRequest) checkStarts(moves []selfplay.Start) error {
 		}
 	}
 	return r.recipe.Validate()
+}
+
+func (r *gamesRequest) loadBook() ([]selfplay.Start, error) {
+	text, err := os.ReadFile(r.book)
+	if err != nil {
+		return nil, fmt.Errorf("read the book: %w", err)
+	}
+	lines, err := openings.ParseBook(string(text))
+	if err != nil {
+		return nil, fmt.Errorf("read the book: %w", err)
+	}
+	r.recipe.Book = selfplay.StartSet{SHA256: sha256Text(text), Count: len(lines)}
+	moves := make([]selfplay.Start, len(lines))
+	for i, line := range lines {
+		if len(line)+selfplay.MaxBookPlies >= r.recipe.PlyCap {
+			return nil, fmt.Errorf("line %d: %w", i+1, errLongLine)
+		}
+		moves[i] = line
+	}
+	return moves, r.recipe.Validate()
 }
 
 func sha256Text(content []byte) string {
