@@ -10,6 +10,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/notation"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 )
 
 const (
@@ -31,6 +32,7 @@ var (
 	errResult    = errors.New("result does not match the ending")
 	errLongGame  = errors.New("more plies than the ply cap")
 	errUnknownID = errors.New("unknown name")
+	errBranch    = errors.New("not a branch its parent's plan allows")
 )
 
 var errDepth = fmt.Errorf("want a depth of 1 to %d, then %q if a limit cut the search and %q if its line ends "+
@@ -38,15 +40,23 @@ var errDepth = fmt.Errorf("want a depth of 1 to %d, then %q if a limit cut the s
 
 func (g *Game) line() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d %d %v %v", g.Number, g.Starts, g.Result(), g.Ending)
+	b.WriteString(g.head())
 	prefix := g.Prefix()
-	for i, m := range g.Moves {
-		b.WriteString(" " + m.String())
+	for i := g.Fork; i < len(g.Moves); i++ {
+		b.WriteString(" " + g.Moves[i].String())
 		if i >= prefix {
 			b.WriteString(g.Labels[i-prefix].text())
 		}
 	}
 	return b.String()
+}
+
+func (g *Game) head() string {
+	tail := fmt.Sprintf(" %d %v %v", g.Starts, g.Result(), g.Ending)
+	if g.Kind == startkinds.Ordinary {
+		return strconv.FormatUint(g.Number, 10) + tail
+	}
+	return fmt.Sprintf("%d%s %d", g.Number, kindLetters[g.Kind], g.Fork) + tail
 }
 
 func (l *Label) text() string {
@@ -67,23 +77,77 @@ func FormatChunk(games []Game) string {
 	return b.String()
 }
 
+type chunkReader struct {
+	recipe  *Recipe
+	next    uint64
+	games   []Game
+	parent  Game
+	planned []plannedBranch
+}
+
 func ParseChunk(text string, r *Recipe, chunk uint64) ([]Game, error) {
-	lines := strings.Split(strings.TrimSuffix(text, "\n"), "\n")
-	if len(lines) != GamesPerChunk {
-		return nil, fmt.Errorf("%d lines: %w", len(lines), errCount)
-	}
-	games := make([]Game, len(lines))
-	for i, line := range lines {
-		g, err := parseGame(line, r)
-		if err == nil && g.Number != chunk*GamesPerChunk+uint64(i) {
-			err = fmt.Errorf("number %d: %w", g.Number, errNumber)
-		}
-		if err != nil {
+	c := chunkReader{recipe: r, next: chunk * GamesPerChunk}
+	for i, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
+		if err := c.read(line); err != nil {
 			return nil, fmt.Errorf("line %d: %w", i+1, err)
 		}
-		games[i] = g
 	}
-	return games, nil
+	if c.next != (chunk+1)*GamesPerChunk {
+		return nil, fmt.Errorf("%d games: %w", c.next-chunk*GamesPerChunk, errCount)
+	}
+	return c.games, nil
+}
+
+func (c *chunkReader) read(line string) error {
+	fields := strings.Split(line, " ")
+	if len(fields) < headFields || slices.Contains(fields, "") {
+		return errLine
+	}
+	if _, letter := splitKind(fields[0]); letter != kindLetters[startkinds.Ordinary] {
+		return c.readBranch(line, fields)
+	}
+	g, err := parseGame(line, c.recipe)
+	if err == nil && g.Number != c.next {
+		err = fmt.Errorf("number %d: %w", g.Number, errNumber)
+	}
+	if err != nil {
+		return err
+	}
+	c.next++
+	c.games = append(c.games, g)
+	c.parent = g
+	c.planned, _ = c.recipe.branchPlan(&g)
+	return nil
+}
+
+func splitKind(text string) (string, string) {
+	number := strings.TrimRightFunc(text, func(r rune) bool { return r < '0' || r > '9' })
+	return number, text[len(number):]
+}
+
+func (c *chunkReader) readBranch(line string, fields []string) error {
+	number, letter := splitKind(fields[0])
+	kind := startkinds.Kind(slices.Index(kindLetters[:], letter))
+	fork, err := strconv.Atoi(fields[1])
+	if err != nil || len(fields) == headFields || number != strconv.FormatUint(c.parent.Number, 10) {
+		return fmt.Errorf("%q after game %d: %w", fields[0], c.parent.Number, errBranch)
+	}
+	head := slices.Concat([]string{number}, fields[2:])
+	g, err := parseHead(head)
+	if err != nil {
+		return err
+	}
+	planned := slices.IndexFunc(c.planned, func(b plannedBranch) bool { return b.allows(kind, fork, g.Starts) })
+	if planned < 0 {
+		return fmt.Errorf("%s at ply %d after %d starts: %w", fields[0], fork, g.Starts, errBranch)
+	}
+	c.planned = c.planned[planned+1:]
+	g.Kind, g.Fork, g.Moves = kind, fork, slices.Clone(c.parent.Moves[:fork])
+	if err := g.finish(line, head, c.recipe, fork+BranchPlies); err != nil {
+		return err
+	}
+	c.games = append(c.games, g)
+	return nil
 }
 
 func parseGame(line string, r *Recipe) (Game, error) {
@@ -98,16 +162,23 @@ func parseGame(line string, r *Recipe) (Game, error) {
 	if err := g.checkStart(r, fields[headFields:]); err != nil {
 		return Game{}, err
 	}
-	if err := g.replay(fields[headFields:], r); err != nil {
+	if err := g.finish(line, fields, r, r.prefixOf(g.Number, fields[headFields:])); err != nil {
 		return Game{}, err
 	}
+	return g, nil
+}
+
+func (g *Game) finish(line string, fields []string, r *Recipe, prefix int) error {
+	if err := g.replay(fields[headFields:], r, prefix); err != nil {
+		return err
+	}
 	if g.Result().String() != fields[2] {
-		return Game{}, fmt.Errorf("%s after %v: %w", fields[2], g.Ending, errResult)
+		return fmt.Errorf("%s after %v: %w", fields[2], g.Ending, errResult)
 	}
 	if g.line() != line {
-		return Game{}, errLine
+		return errLine
 	}
-	return g, nil
+	return nil
 }
 
 func (g *Game) checkStart(r *Recipe, tokens []string) error {
@@ -136,18 +207,21 @@ func parseHead(fields []string) (Game, error) {
 	return Game{Number: number, Starts: starts, Ending: Ending(ending)}, nil
 }
 
-func (g *Game) replay(tokens []string, r *Recipe) error {
-	if len(tokens) > r.PlyCap {
-		return fmt.Errorf("%d plies: %w", len(tokens), errLongGame)
+func (g *Game) replay(tokens []string, r *Recipe, prefix int) error {
+	if len(g.Moves)+len(tokens) > r.PlyCap {
+		return fmt.Errorf("%d plies: %w", len(g.Moves)+len(tokens), errLongGame)
 	}
 	p := board.StartPosition()
-	prefix := r.prefixOf(g.Number, tokens)
-	for i, token := range tokens {
+	for _, m := range g.Moves {
+		p.Make(m)
+	}
+	for _, token := range tokens {
+		ply := len(g.Moves)
 		if _, over := endingOf(&p); over {
-			return fmt.Errorf("ply %d: %w", i+1, errAfterEnd)
+			return fmt.Errorf("ply %d: %w", ply+1, errAfterEnd)
 		}
-		if err := g.playToken(&p, token, r.labelFields(i >= prefix)); err != nil {
-			return fmt.Errorf("ply %d: %w", i+1, err)
+		if err := g.playToken(&p, token, r.labelFields(ply >= prefix)); err != nil {
+			return fmt.Errorf("ply %d: %w", ply+1, err)
 		}
 	}
 	return g.checkEnding(&p, r.PlyCap)

@@ -1,6 +1,8 @@
 package selfplay
 
 import (
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/notation"
@@ -26,6 +28,25 @@ func TestPGNReadsBackAsTheSameGamesWithTheirResults(t *testing.T) {
 			if ply.Move != g.Moves[j] || (len(ply.Comments) == 1) != (j >= r.RandomPlies) {
 				t.Fatalf("game %d, ply %d: %s with comments %q", g.Number, j+1, ply.SAN, ply.Comments)
 			}
+		}
+	}
+}
+
+func TestABranchsPGNRoundIsItsParentsNumberAndItsKindsLetter(t *testing.T) {
+	r := branchRecipe()
+	games := playGames(&r, nil, 0, branchGames, 3)
+	parsed, err := notation.ParseGames(PGN(games))
+	if err != nil || len(parsed) != len(games) {
+		t.Fatalf("%d games read back, want %d: %v", len(parsed), len(games), err)
+	}
+	for i, pg := range parsed {
+		g := &games[i]
+		if round := strconv.FormatUint(g.Number, 10) + kindLetters[g.Kind]; pg.Tags["Round"] != round {
+			t.Errorf("game %d round %q, want %q", i, pg.Tags["Round"], round)
+		}
+		scored := slices.IndexFunc(pg.Plies, func(p notation.Ply) bool { return len(p.Comments) > 0 })
+		if scored >= 0 && scored != g.Prefix() {
+			t.Errorf("round %s scored from ply %d, want %d", pg.Tags["Round"], scored, g.Prefix())
 		}
 	}
 }

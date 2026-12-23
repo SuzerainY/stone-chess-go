@@ -28,20 +28,25 @@ func (pl *player) keepLine(info search.Info) {
 func (pl *player) play(r *Recipe, starts []Start, number uint64) Game {
 	g := Game{Number: number}
 	p := pl.begin(r, starts, &g)
+	pl.playOut(r, &g, &p)
+	return g
+}
+
+func (pl *player) playOut(r *Recipe, g *Game, p *board.Position) {
 	pl.past = keysBefore(g.Moves)
 	limits := search.Limits{Depth: search.MaxPly, Nodes: r.Nodes, SoftNodes: r.SoftNodes}
 	for {
-		if ending, over := endingOf(&p); over {
+		if ending, over := endingOf(p); over {
 			g.Ending = ending
-			return g
+			return
 		}
 		if len(g.Moves) == r.PlyCap {
 			g.Ending = PlyCap
-			return g
+			return
 		}
-		result := pl.searchAfresh(&p, &limits)
+		result := pl.searchAfresh(p, &limits)
 		g.Moves = append(g.Moves, result.Best)
-		g.Labels = append(g.Labels, r.label(&result, pl.lineRepeatsThePast(&p)))
+		g.Labels = append(g.Labels, r.label(&result, pl.lineRepeatsThePast(p)))
 		pl.past = append(pl.past, p.Key())
 		p.Make(result.Best)
 	}

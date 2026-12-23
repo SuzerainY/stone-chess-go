@@ -37,6 +37,26 @@
 // for an attacking one, so a game's scores line up with its moves without the
 // starts.
 //
+// A run without starts may branch: Recipe.BranchRates gives, for attacking
+// and locked positions as startkinds.KindOf tells them, the branches per
+// RateScale games. After an ordinary game is played, QualifyingPlies lists the
+// positions of each kind it reached before plies FirstForkPly to LastForkPly.
+// From chess.NumberedSplitMix of the seed changed by another salt and the
+// game's number, each kind then branches once with its rate's chance, capped
+// at one, and a second time only when its rate is above RateScale, with the
+// chance of the excess. A branch takes a qualifying position drawn evenly from
+// those of its kind left, and the next one left as its fallback, and neither
+// is left to another branch, so two branches never share a position. It plays
+// its parent's moves up to that position, then BranchPlies random plies,
+// drawn and drawn again as a start's are, at most MaxBranchDraws times at
+// each of its positions, and is dropped when neither gives a start; its
+// Game.Starts counts the draws at both, so it tells which position was used.
+// Then it searches as a game does. Game.Kind and Game.Fork, the ply at which
+// it leaves its parent, name it, and Game.Prefix is Game.Fork plus
+// BranchPlies. A branch keeps its parent's number, never branches itself and
+// is played in its parent's job, so a run with branches is still a pure
+// function of its Recipe.
+//
 // A run is a pure function of the code and the Recipe. Game n draws its
 // random numbers from chess.NumberedSplitMix of the seed and n, its moves come
 // from searches under a node limit, never a clock, and a game's searcher
@@ -48,9 +68,12 @@
 // game's earlier positions as its history, which is what a label needs.
 //
 // Games are kept in chunks of GamesPerChunk, chunk k holding games
-// k·GamesPerChunk onward in order, one line a game: the number, the starts,
-// the result, the ending, then the moves in UCI, each searched move followed
-// by ":" and its score. A run with a soft node limit is a labelled run: each
+// k·GamesPerChunk onward in order, each followed by its branches in the order
+// they were planned, one line a game: the number, for a branch followed by its
+// kind's letter, "a" for attacking or "l" for locked, and then its fork; the
+// starts, the result, the ending, then the moves in UCI, a branch's from its
+// fork on since those before are its parent's, each searched move followed by
+// ":" and its score. A run with a soft node limit is a labelled run: each
 // score is then followed by ":" and the depth its search completed, then "c"
 // when a limit cut the search short, then "r" when the search's line ends in
 // a draw on a position the game reached before the move: a score of 0 that
@@ -59,14 +82,18 @@
 // the ending and the result to be the ones the final position gives, refuses a
 // move after the end, requires an ordinary game's first Recipe.RandomPlies
 // moves and no others to be unscored, an attacking game to have one start
-// and its unscored moves first, and a book game at least its random plies
-// unscored first, and requires the text to be exactly what
+// and its unscored moves first, a book game at least its random plies
+// unscored first, and a branch to be one its parent's plan holds, after the
+// branches before it, at one of its positions with the draws that position
+// allows, and its random plies and no other moves unscored. It requires the
+// text to be exactly what
 // FormatChunk writes for the games it read.
 //
 // A Header records the Recipe with the engine's version, its bench count and
 // EvaluationFingerprint, so the data names the code that made it. A run with
 // a soft node limit adds a soft-nodes line, then a run with a book a line
-// naming it, then a run with starts a last line naming them; a header without
+// naming it, then a run with branches a line of its rates, then a run with
+// starts a last line naming them; a header without
 // one of them reads as a run without it, so headers written before soft
 // limits existed still read. The
 // fingerprint is the SHA-256 of Evaluate's values over fingerprintPositions

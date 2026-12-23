@@ -14,7 +14,7 @@ const (
 	pgnHead = `[Event "Stone self-play"]
 [Site "?"]
 [Date "????.??.??"]
-[Round "%d"]
+[Round "%d%s"]
 [White "Stone"]
 [Black "Stone"]
 [Result "%v"]
@@ -30,7 +30,7 @@ func PGN(games []Game) string {
 	var b strings.Builder
 	for i := range games {
 		g := &games[i]
-		fmt.Fprintf(&b, pgnHead, g.Number, g.Result(), g.Ending)
+		fmt.Fprintf(&b, pgnHead, g.Number, kindLetters[g.Kind], g.Result(), g.Ending)
 		b.WriteString(movetext(g))
 		fmt.Fprintf(&b, " %v\n\n", g.Result())
 	}

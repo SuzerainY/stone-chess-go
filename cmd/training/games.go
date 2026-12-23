@@ -19,6 +19,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/training/openings"
 	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 	"github.com/SuzerainY/stone-chess-go/internal/version"
 )
 
@@ -92,6 +93,10 @@ func parseGamesRequest(args []string, stderr io.Writer) (gamesRequest, error) {
 	flags.Uint64Var(&r.recipe.Seed, "seed", defaultSeed, "seed for the starts")
 	flags.Uint64Var(&r.recipe.Nodes, "nodes", defaultGameNodes, "nodes a move")
 	flags.Uint64Var(&r.recipe.SoftNodes, "soft-nodes", 0, "nodes after which a move starts no new depth; 0 for none")
+	flags.IntVar(&r.recipe.BranchRates[startkinds.Attacking], "attacking-rate", 0,
+		"branches per 10000 games from the attacking positions games reach at plies 16 to 30")
+	flags.IntVar(&r.recipe.BranchRates[startkinds.Locked], "locked-rate", 0,
+		"branches per 10000 games from the locked positions games reach at plies 16 to 30")
 	flags.IntVar(&r.recipe.PlyCap, "ply-cap", defaultPlyCap, "plies after which a game ends with no result")
 	flags.IntVar(&r.workers, "workers", runtime.NumCPU(), "games at a time")
 	if err := flags.Parse(args); err != nil {
@@ -114,6 +119,8 @@ func (r *gamesRequest) validate() error {
 		return fmt.Errorf("%d: %w", r.games, errGames)
 	case r.book != "" && r.starts != "":
 		return selfplay.ErrBookStarts
+	case r.starts != "" && r.recipe.Branching():
+		return fmt.Errorf("%v: %w", r.recipe.BranchRates, selfplay.ErrBranchRate)
 	}
 	if err := r.recipe.Validate(); err != nil {
 		return err

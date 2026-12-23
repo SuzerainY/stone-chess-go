@@ -40,7 +40,7 @@ func TestAChunkReadsBackAsTheGamesItWasWrittenFrom(t *testing.T) {
 func TestAChunkNeedsAllItsGamesInOrder(t *testing.T) {
 	r := testRecipe()
 	games := copiesNumbered(playGames(&r, nil, 0, 2, 2), GamesPerChunk, 0)
-	if _, err := ParseChunk(FormatChunk(games[1:]), &r, 0); !errors.Is(err, errCount) {
+	if _, err := ParseChunk(FormatChunk(games[:len(games)-1]), &r, 0); !errors.Is(err, errCount) {
 		t.Errorf("a short chunk: %v, want %v", err, errCount)
 	}
 	if _, err := ParseChunk(FormatChunk(games), &r, 1); !errors.Is(err, errNumber) {

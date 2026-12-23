@@ -8,6 +8,7 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 )
 
 const (
@@ -19,6 +20,7 @@ const (
 	softNodesFormat = "soft-nodes %d\n"
 	startsFormat    = "starts %s %d\n"
 	bookFormat      = "book %s %d\n"
+	branchFormat    = "branch-rates %d %d\n"
 	baseHeaderLines = 10
 	MinBookPlies    = 2
 	MaxBookPlies    = 4
@@ -39,7 +41,9 @@ var (
 	ErrStarts      = errors.New("want a starts file's lowercase SHA-256 and its count of starts, or neither")
 	ErrBook        = errors.New("want a book's lowercase SHA-256 and its count of lines, or neither")
 	ErrBookStarts  = errors.New("want a book or a starts file, not both")
-	errHeader      = errors.New("not a header as Format writes it")
+	ErrBranchRate  = fmt.Errorf("want branch rates of 0 to %d in %d, and branches only with no starts file and "+
+		"a ply cap above %d", MaxBranchRate, RateScale, LastForkPly+BranchPlies)
+	errHeader = errors.New("not a header as Format writes it")
 )
 
 type Recipe struct {
@@ -53,6 +57,7 @@ type Recipe struct {
 	HashMB        int
 	Starts        StartSet
 	Book          StartSet
+	BranchRates   [startkinds.NumKinds]int
 }
 
 type StartSet struct {
@@ -113,7 +118,26 @@ func (r *Recipe) Validate() error {
 	if r.Starts.Count > 0 && r.Book.Count > 0 {
 		return ErrBookStarts
 	}
+	return r.validateBranchRates()
+}
+
+var maxBranchRates = [startkinds.NumKinds]int{startkinds.Attacking: MaxBranchRate, startkinds.Locked: MaxBranchRate}
+
+func (r *Recipe) validateBranchRates() error {
+	for kind, rate := range r.BranchRates {
+		if rate < 0 || rate > maxBranchRates[kind] {
+			return fmt.Errorf("%v: %w", r.BranchRates, ErrBranchRate)
+		}
+	}
+	if r.Branching() && (r.Starts.Count > 0 || r.PlyCap <= LastForkPly+BranchPlies) {
+		return fmt.Errorf("%v with %d starts and ply cap %d: %w", r.BranchRates, r.Starts.Count, r.PlyCap,
+			ErrBranchRate)
+	}
 	return nil
+}
+
+func (r *Recipe) Branching() bool {
+	return r.BranchRates != [startkinds.NumKinds]int{}
 }
 
 func (s *StartSet) validate(unnamed error) error {
@@ -177,6 +201,16 @@ var optionalLines = [...]optionalLine{
 		func(r *Recipe) bool { return r.Book.Count != 0 },
 		func(r *Recipe) []any { return []any{r.Book.SHA256, r.Book.Count} },
 		func(r *Recipe) []any { return []any{&r.Book.SHA256, &r.Book.Count} },
+	},
+	{
+		branchFormat,
+		(*Recipe).Branching,
+		func(r *Recipe) []any {
+			return []any{r.BranchRates[startkinds.Attacking], r.BranchRates[startkinds.Locked]}
+		},
+		func(r *Recipe) []any {
+			return []any{&r.BranchRates[startkinds.Attacking], &r.BranchRates[startkinds.Locked]}
+		},
 	},
 	{
 		startsFormat,

@@ -48,6 +48,9 @@ func TestBadGamesRequestsAreRejected(t *testing.T) {
 		{"-out d -ply-cap 8", selfplay.ErrPlyCap},
 		{"-out d -workers 0", errWorkers},
 		{"-out d -book b -starts s", selfplay.ErrBookStarts},
+		{"-out d -starts s -attacking-rate 1", selfplay.ErrBranchRate},
+		{"-out d -locked-rate 20001", selfplay.ErrBranchRate},
+		{"-out d -attacking-rate 1 -ply-cap 32", selfplay.ErrBranchRate},
 	}
 	for _, tt := range tests {
 		if _, err := parseGamesRequest(strings.Fields(tt.args), io.Discard); !errors.Is(err, tt.want) {
