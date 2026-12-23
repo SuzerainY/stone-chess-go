@@ -85,12 +85,64 @@ func TestEveryPlayedMoveIsTheBestOfAFreshSearchWithItsScore(t *testing.T) {
 	for i, label := range g.Labels {
 		ply := g.Prefix() + i
 		p := positionAfter(&g, ply)
-		got := newPlayer(r.HashMB).searcher.Search(&p, &limits)
-		want := Label{Score: got.Score, Depth: got.Depth, Cut: got.Interrupted}
+		fresh := newPlayer(r.HashMB)
+		fresh.past = keysBefore(g.Moves[:ply])
+		got := fresh.searcher.Search(&p, &limits)
+		repeats := fresh.lineRepeatsThePast(&p)
+		want := Label{Score: got.Score, Depth: got.Depth, Cut: got.Interrupted, Repetition: repeats}
 		if got.Best != g.Moves[ply] || label != want {
 			t.Fatalf("ply %d: played %v labelled %+v, a fresh searcher gives %v labelled %+v", ply, g.Moves[ply],
 				label, got.Best, want)
 		}
+	}
+}
+
+func TestALineIsFlaggedOnlyWhenItEndsInADrawOnAPositionFromBeforeItsRoot(t *testing.T) {
+	const shuffled, opened = "g1f3 g8f6 f3g1 f6g8 g1f3 g8f6", "e2e4 e7e5"
+	tests := []struct {
+		name, game, line string
+		want             bool
+	}{
+		{"the standard position a third time", shuffled, "f3g1 f6g8", true},
+		{"a position seen once before", shuffled, "f3g1", false},
+		{"passing a third time and ending elsewhere", shuffled, "f3g1 f6g8 b1c3", false},
+		{"a repetition inside the line only", opened, "g1f3 g8f6 f3g1 f6g8 g1f3", false},
+	}
+	for _, tt := range tests {
+		game := testMoves(t, tt.game)
+		pl := newPlayer(1)
+		pl.past = keysBefore(game)
+		root := board.StartPosition()
+		for _, m := range game {
+			root.Make(m)
+		}
+		pl.line = movesFrom(t, &root, tt.line)
+		if got := pl.lineRepeatsThePast(&root); got != tt.want {
+			t.Errorf("%s: flagged %v, want %v", tt.name, got, tt.want)
+		}
+	}
+}
+
+const repetitionScanGames = 32
+
+func TestEveryLabelWhoseLineRepeatsThePastIsADraw(t *testing.T) {
+	r := testRecipe()
+	r.Nodes, r.SoftNodes, r.PlyCap = 2000, 300, 200
+	flaggedInRepetitions := 0
+	for _, g := range playGames(&r, nil, 0, repetitionScanGames, 3) {
+		for i, label := range g.Labels {
+			if !label.Repetition {
+				continue
+			}
+			flaggedInRepetitions += indicator(g.Ending == Repetition)
+			if label.Score != search.Draw {
+				t.Errorf("game %d, label %d: flagged for repetition with score %d", g.Number, i, label.Score)
+			}
+		}
+	}
+	if flaggedInRepetitions == 0 {
+		t.Fatalf("no game of the first %d drawn by repetition has a flagged label, so the test checks nothing",
+			repetitionScanGames)
 	}
 }
 
@@ -118,6 +170,12 @@ func TestAnAttackingGameIsSearchedFromItsStartAndAnOrdinaryOneFromRandomPlies(t 
 func testMoves(t *testing.T, line string) []chess.Move {
 	t.Helper()
 	p := board.StartPosition()
+	return movesFrom(t, &p, line)
+}
+
+func movesFrom(t *testing.T, from *board.Position, line string) []chess.Move {
+	t.Helper()
+	p := *from
 	var moves []chess.Move
 	for text := range strings.FieldsSeq(line) {
 		m, err := notation.ParseUCI(&p, text)

@@ -60,9 +60,10 @@ type Game struct {
 }
 
 type Label struct {
-	Score int
-	Depth int
-	Cut   bool
+	Score      int
+	Depth      int
+	Cut        bool
+	Repetition bool
 }
 
 func (g *Game) Prefix() int {

@@ -61,11 +61,11 @@ func (r *Recipe) Labelled() bool {
 	return r.SoftNodes > 0
 }
 
-func (r *Recipe) label(result *search.Result) Label {
+func (r *Recipe) label(result *search.Result, repeatsThePast bool) Label {
 	if !r.Labelled() {
 		return Label{Score: result.Score}
 	}
-	return Label{Score: result.Score, Depth: result.Depth, Cut: result.Interrupted}
+	return Label{Score: result.Score, Depth: result.Depth, Cut: result.Interrupted, Repetition: repeatsThePast}
 }
 
 func StartIndex(number uint64) int {

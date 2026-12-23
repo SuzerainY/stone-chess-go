@@ -17,6 +17,7 @@ const (
 	headFields     = 4
 	labelSeparator = ":"
 	cutMark        = "c"
+	repetitionMark = "r"
 )
 
 var (
@@ -25,13 +26,15 @@ var (
 	errNumber    = errors.New("game out of order")
 	errStarts    = errors.New("want at least one start")
 	errScore     = errors.New("a searched move needs a score, and a depth in a labelled run; a random ply neither")
-	errDepth     = fmt.Errorf("want a depth of 1 to %d, then %q if a limit cut the search", search.MaxPly, cutMark)
 	errAfterEnd  = errors.New("moves after the game ended")
 	errEnding    = errors.New("ending does not match the final position")
 	errResult    = errors.New("result does not match the ending")
 	errLongGame  = errors.New("more plies than the ply cap")
 	errUnknownID = errors.New("unknown name")
 )
+
+var errDepth = fmt.Errorf("want a depth of 1 to %d, then %q if a limit cut the search and %q if its line ends "+
+	"drawn on a position from before it", search.MaxPly, cutMark, repetitionMark)
 
 func (g *Game) line() string {
 	var b strings.Builder
@@ -51,10 +54,10 @@ func (l *Label) text() string {
 	if l.Depth == 0 {
 		return text
 	}
-	return text + labelSeparator + strconv.Itoa(l.Depth) + cutMarks[indicator(l.Cut)]
+	return text + labelSeparator + strconv.Itoa(l.Depth) + labelMarks[indicator(l.Cut)][indicator(l.Repetition)]
 }
 
-var cutMarks = [2]string{"", cutMark}
+var labelMarks = [2][2]string{{"", repetitionMark}, {cutMark, cutMark + repetitionMark}}
 
 func FormatChunk(games []Game) string {
 	var b strings.Builder
@@ -185,12 +188,13 @@ func parseLabel(parts []string) (Label, error) {
 	if err != nil || len(parts) == 1 {
 		return Label{Score: score}, err
 	}
-	depth, cut := strings.CutSuffix(parts[1], cutMark)
+	depth, repetition := strings.CutSuffix(parts[1], repetitionMark)
+	depth, cut := strings.CutSuffix(depth, cutMark)
 	d, err := strconv.Atoi(depth)
 	if err != nil || d < 1 || d > search.MaxPly {
 		return Label{}, fmt.Errorf("depth %q: %w", parts[1], errDepth)
 	}
-	return Label{Score: score, Depth: d, Cut: cut}, nil
+	return Label{Score: score, Depth: d, Cut: cut, Repetition: repetition}, nil
 }
 
 func parseScore(text string) (int, error) {
