@@ -103,8 +103,14 @@
 // changes its order.
 //
 // Summary counts what the pilot and the long run report: results, endings,
-// the share of starts rejected, the length of the games, and the games
-// identical move for move to an earlier one. PGN writes games for reading,
+// the share of starts rejected, the length of the games, the games
+// identical move for move to an earlier one, and the start mix: the games
+// from the standard position, from the book, and attacking and locked. For
+// each kind of branch it counts the ordinary games that qualify, the share q
+// the pilot measures, and the rate that gives the kind its target share of
+// all games, 10% attacking and 5% locked, with ordinary games 85%: RateScale
+// times the target over 85% of q, rounded. It also counts the branches
+// planned and written, so those dropped, and the redraws of those written. PGN writes games for reading,
 // each searched move followed by its score from White's view in pawns, or #n
 // for a mate in n moves.
 package selfplay
