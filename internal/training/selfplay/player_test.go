@@ -123,24 +123,26 @@ func TestALineIsFlaggedOnlyWhenItEndsInADrawOnAPositionFromBeforeItsRoot(t *test
 	}
 }
 
+const repetitionScanGames = 32
+
 func TestEveryLabelWhoseLineRepeatsThePastIsADraw(t *testing.T) {
 	r := testRecipe()
 	r.Nodes, r.SoftNodes, r.PlyCap = 2000, 300, 200
-	const drawnByRepetition = 31
-	flagged := 0
-	for _, g := range playGames(&r, nil, drawnByRepetition, 1, 1) {
+	flaggedInRepetitions := 0
+	for _, g := range playGames(&r, nil, 0, repetitionScanGames, 3) {
 		for i, label := range g.Labels {
 			if !label.Repetition {
 				continue
 			}
-			flagged++
+			flaggedInRepetitions += indicator(g.Ending == Repetition)
 			if label.Score != search.Draw {
 				t.Errorf("game %d, label %d: flagged for repetition with score %d", g.Number, i, label.Score)
 			}
 		}
 	}
-	if flagged == 0 {
-		t.Fatal("no label was flagged, so the test checks nothing")
+	if flaggedInRepetitions == 0 {
+		t.Fatalf("no game of the first %d drawn by repetition has a flagged label, so the test checks nothing",
+			repetitionScanGames)
 	}
 }
 
