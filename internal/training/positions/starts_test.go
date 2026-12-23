@@ -10,6 +10,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/notation"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 )
 
 const (
@@ -18,7 +19,6 @@ const (
 	attackGameNumber    = 1
 	drawSeed            = 3
 	drawPerPool         = 10
-	thinShieldFEN       = "3q2k1/ppp4p/8/6N1/8/3Q4/5PPP/6K1 w - - 0 1"
 	bothWaysFEN         = "1k1q4/p7/8/2N5/8/5Q2/5PPP/6K1 w - - 0 1"
 )
 
@@ -30,47 +30,6 @@ func attackGame(t *testing.T, number uint64) selfplay.Game {
 		g.Labels[i].Score = i + testRecipe.RandomPlies
 	}
 	return g
-}
-
-func TestOppositeWingsNeedEachKingOnItsOwnTwoRanksOnOppositeWings(t *testing.T) {
-	cases := []struct {
-		fen  string
-		want bool
-	}{
-		{"2kr3r/ppp2ppp/8/8/8/8/PPP2PPP/5RK1 w - - 0 1", true},
-		{"5rk1/ppp2ppp/8/8/8/8/PPP2PPP/1KR5 w - - 0 1", true},
-		{"2r5/1pp2ppp/1k6/8/8/8/PPP2PPP/5RK1 w - - 0 1", false},
-		{"5rk1/ppp2ppp/8/8/8/8/PPP2PPP/5RK1 w - - 0 1", false},
-		{"3k3r/ppp2ppp/8/8/8/8/PPP2PPP/5RK1 w - - 0 1", false},
-		{"2kr3r/ppp2ppp/8/8/8/6K1/PPP2PPP/5R2 w - - 0 1", false},
-	}
-	for _, c := range cases {
-		p := positionOf(t, c.fen)
-		if got := oppositeWings(&p); got != c.want {
-			t.Errorf("%s: opposite wings %v, want %v", c.fen, got, c.want)
-		}
-	}
-}
-
-func TestAThinShieldNeedsAWingKingAtMostOneShieldPawnAndTheTermsTwoAttackers(t *testing.T) {
-	cases := []struct {
-		name, fen string
-		want      bool
-	}{
-		{"one shield pawn, queen and knight", thinShieldFEN, true},
-		{"two shield pawns", "3q2k1/ppp3pp/8/6N1/8/3Q4/5PPP/6K1 w - - 0 1", false},
-		{"a shield pawn on the third rank", "3q2k1/ppp4p/6p1/6N1/8/3Q4/5PPP/6K1 w - - 0 1", false},
-		{"one attacker", "3q2k1/ppp4p/8/8/8/3Q4/5PPP/6K1 w - - 0 1", false},
-		{"two attackers but no queen", "3q2k1/ppp4p/8/6N1/8/3B4/5PPP/6K1 w - - 0 1", false},
-		{"king in the centre", "3qk3/ppp4p/8/6N1/8/3Q4/5PPP/6K1 w - - 0 1", false},
-		{"king off its first two ranks", "3q4/ppp4p/7k/6N1/8/3Q4/5PPP/6K1 w - - 0 1", false},
-	}
-	for _, c := range cases {
-		p := positionOf(t, c.fen)
-		if got := thinShield(&p); got != c.want {
-			t.Errorf("%s: thin shield %v, want %v", c.name, got, c.want)
-		}
-	}
 }
 
 func TestAStartNeedsBothQueens(t *testing.T) {
@@ -100,7 +59,7 @@ func TestAStartNeedsBothQueens(t *testing.T) {
 
 func TestAGameOnBothRulesGivesItsOppositeWingsStart(t *testing.T) {
 	p := positionOf(t, bothWaysFEN)
-	if !oppositeWings(&p) || !thinShield(&p) {
+	if !startkinds.OppositeWings(&p) || !startkinds.ThinShield(&p) {
 		t.Fatalf("%s should meet both rules", bothWaysFEN)
 	}
 	both := [NumPools]Start{{Pool: OppositeWings}, {Pool: ThinShield}}
