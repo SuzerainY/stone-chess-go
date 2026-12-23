@@ -26,6 +26,13 @@ func TestGamesDefaultsAreTheTunersRecipe(t *testing.T) {
 	}
 }
 
+func TestSoftNodesSetsTheRecipesSoftNodeLimit(t *testing.T) {
+	got, err := parseGamesRequest(strings.Fields("-out dir -nodes 20000 -soft-nodes 5000"), io.Discard)
+	if err != nil || got.recipe.SoftNodes != 5000 || got.recipe.Nodes != 20000 {
+		t.Fatalf("parseGamesRequest = %+v, %v, want a soft limit of 5000 under a hard one of 20000", got, err)
+	}
+}
+
 func TestBadGamesRequestsAreRejected(t *testing.T) {
 	tests := []struct {
 		args string
@@ -37,6 +44,7 @@ func TestBadGamesRequestsAreRejected(t *testing.T) {
 		{"-out d -games 1500", errGames},
 		{"-out d -games 10001000", errGames},
 		{"-out d -nodes 0", selfplay.ErrNodes},
+		{"-out d -nodes 4000 -soft-nodes 4001", selfplay.ErrSoftNodes},
 		{"-out d -ply-cap 8", selfplay.ErrPlyCap},
 		{"-out d -workers 0", errWorkers},
 	}

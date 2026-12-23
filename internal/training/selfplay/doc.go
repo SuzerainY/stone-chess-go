@@ -6,8 +6,10 @@
 // plies, each drawn evenly from the legal moves in their sorted order. A start
 // is drawn again if the game is over there, or a search of Recipe.StartNodes
 // nodes scores it beyond Recipe.StartMaxScore either way; Game.Starts counts
-// the draws. From there every move is the best move of a search of
-// Recipe.Nodes nodes, and its score, from the mover's view, is kept. Games
+// the draws. From there every move is the best move of a search of at most
+// Recipe.Nodes nodes, which starts no new depth after Recipe.SoftNodes nodes
+// when that soft limit is set, and its score, from the mover's view, is kept.
+// Games
 // end only by the rules: checkmate, stalemate, threefold repetition, the
 // fifty-move rule, or material with which no mate is possible, as board
 // defines them. Nothing adjudicates a game by its score. A game that reaches
@@ -28,10 +30,12 @@
 // A run is a pure function of the code and the Recipe. Game n draws its
 // random numbers from chess.NumberedSplitMix of the seed and n, its moves come
 // from searches under a node limit, never a clock, and a game's searcher
-// clears its table and history before the start's search and again before
-// the first move. A game therefore doesn't depend on what its worker played
-// before, and neither the number of workers nor the order in which games
-// finish changes a chunk.
+// clears its table and history before every search, the start's and each
+// move's. So a game doesn't depend on what its worker played before, and
+// neither the number of workers nor the order in which games finish changes a
+// chunk. And the search that picks a move is the one that scores it: a move
+// and its score are what a fresh searcher finds in that position, with the
+// game's earlier positions as its history, which is what a label needs.
 //
 // Games are kept in chunks of GamesPerChunk, chunk k holding games
 // k·GamesPerChunk onward in order, one line a game: the number, the starts,
@@ -45,8 +49,9 @@
 //
 // A Header records the Recipe with the engine's version, its bench count and
 // EvaluationFingerprint, so the data names the code that made it. A run with
-// starts adds a last line naming them; a header without one reads as a run
-// with none. The
+// a soft node limit adds a soft-nodes line, then a run with starts a last line
+// naming them; a header without either reads as a run without it, so headers
+// written before soft limits existed still read. The
 // fingerprint is the SHA-256 of Evaluate's values over fingerprintPositions
 // positions of a fixed random walk from the standard position, restarted
 // every fingerprintWalk plies, with each move drawn from the sorted legal

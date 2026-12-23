@@ -22,8 +22,7 @@ func ignoreInfo(search.Info) {}
 func (pl *player) play(r *Recipe, starts []Start, number uint64) Game {
 	g := Game{Number: number}
 	p := pl.begin(r, starts, &g)
-	pl.searcher.NewGame()
-	limits := search.Limits{Depth: search.MaxPly, Nodes: r.Nodes}
+	limits := search.Limits{Depth: search.MaxPly, Nodes: r.Nodes, SoftNodes: r.SoftNodes}
 	for {
 		if ending, over := endingOf(&p); over {
 			g.Ending = ending
@@ -33,7 +32,7 @@ func (pl *player) play(r *Recipe, starts []Start, number uint64) Game {
 			g.Ending = PlyCap
 			return g
 		}
-		result := pl.searcher.Search(&p, &limits)
+		result := pl.searchAfresh(&p, &limits)
 		g.Moves = append(g.Moves, result.Best)
 		g.Scores = append(g.Scores, result.Score)
 		p.Make(result.Best)
@@ -94,7 +93,11 @@ func sortedLegal(p *board.Position) []chess.Move {
 }
 
 func (pl *player) balanced(p *board.Position, r *Recipe) bool {
-	pl.searcher.NewGame()
-	score := pl.searcher.Search(p, &search.Limits{Depth: search.MaxPly, Nodes: r.StartNodes}).Score
+	score := pl.searchAfresh(p, &search.Limits{Depth: search.MaxPly, Nodes: r.StartNodes}).Score
 	return score >= -r.StartMaxScore && score <= r.StartMaxScore
+}
+
+func (pl *player) searchAfresh(p *board.Position, limits *search.Limits) search.Result {
+	pl.searcher.NewGame()
+	return pl.searcher.Search(p, limits)
 }

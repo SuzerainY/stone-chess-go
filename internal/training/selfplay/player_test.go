@@ -77,16 +77,19 @@ func TestGamesEndByTheRulesOrAtThePlyCapWithAScorePerSearchedMove(t *testing.T) 
 	}
 }
 
-func TestAPlayedMoveIsTheSearchsBestWithItsScore(t *testing.T) {
+func TestEveryPlayedMoveIsTheBestOfAFreshSearchWithItsScore(t *testing.T) {
 	r := testRecipe()
+	r.Nodes, r.SoftNodes = 4000, 500
 	g := newPlayer(r.HashMB).play(&r, nil, 0)
-	s := newPlayer(r.HashMB).searcher
-	p := positionAfter(&g, r.RandomPlies)
-	s.NewGame()
-	got := s.Search(&p, &search.Limits{Depth: search.MaxPly, Nodes: r.Nodes})
-	if got.Best != g.Moves[r.RandomPlies] || got.Score != g.Scores[0] {
-		t.Fatalf("first searched move %v %d, a fresh search gives %v %d",
-			g.Moves[r.RandomPlies], g.Scores[0], got.Best, got.Score)
+	limits := search.Limits{Depth: search.MaxPly, Nodes: r.Nodes, SoftNodes: r.SoftNodes}
+	for i, score := range g.Scores {
+		ply := g.Prefix() + i
+		p := positionAfter(&g, ply)
+		got := newPlayer(r.HashMB).searcher.Search(&p, &limits)
+		if got.Best != g.Moves[ply] || got.Score != score {
+			t.Fatalf("ply %d: played %v at %d, a fresh searcher gives %v at %d", ply, g.Moves[ply], score,
+				got.Best, got.Score)
+		}
 	}
 }
 
