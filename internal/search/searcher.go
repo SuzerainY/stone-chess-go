@@ -23,10 +23,11 @@ type Info struct {
 }
 
 type Result struct {
-	Best  chess.Move
-	Score int
-	Depth int
-	Nodes uint64
+	Best        chess.Move
+	Score       int
+	Depth       int
+	Nodes       uint64
+	Interrupted bool
 }
 
 type Searcher struct {
@@ -108,7 +109,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 			break
 		}
 	}
-	result.Nodes = s.nodes
+	result.Nodes, result.Interrupted = s.nodes, s.aborted
 	return result
 }
 

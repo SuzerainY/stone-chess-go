@@ -57,6 +57,17 @@ func (r *Recipe) Attacking(number uint64) bool {
 	return r.Starts.Count > 0 && number/HalfBlock%2 == 1
 }
 
+func (r *Recipe) Labelled() bool {
+	return r.SoftNodes > 0
+}
+
+func (r *Recipe) label(result *search.Result) Label {
+	if !r.Labelled() {
+		return Label{Score: result.Score}
+	}
+	return Label{Score: result.Score, Depth: result.Depth, Cut: result.Interrupted}
+}
+
 func StartIndex(number uint64) int {
 	return int(number/(2*HalfBlock)*HalfBlock + number%HalfBlock)
 }

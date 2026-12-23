@@ -26,8 +26,8 @@ func attackGame(t *testing.T, number uint64) selfplay.Game {
 	t.Helper()
 	moves := castledOppositeWays + strings.Repeat(knightShuffle, 2) + "h2h3 h7h6 " + strings.Repeat(knightShuffle, 8)
 	g := gameOf(t, number, moves)
-	for i := range g.Scores {
-		g.Scores[i] = i + testRecipe.RandomPlies
+	for i := range g.Labels {
+		g.Labels[i].Score = i + testRecipe.RandomPlies
 	}
 	return g
 }
@@ -126,8 +126,8 @@ func TestFirstAttackTakesTheFirstPassingPositionFromPly20To50WithItsOwnScore(t *
 	}
 	for _, c := range cases {
 		g := attackGame(t, attackGameNumber)
-		for i := range g.Scores[:c.unmated-testRecipe.RandomPlies] {
-			g.Scores[i] = search.MateBound
+		for i := range g.Labels[:c.unmated-testRecipe.RandomPlies] {
+			g.Labels[i].Score = search.MateBound
 		}
 		s, ok := FirstAttack(&g)
 		if ok != (c.want != 0) || len(s.Moves) != c.want {

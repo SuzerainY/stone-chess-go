@@ -55,12 +55,18 @@ type Game struct {
 	Number uint64
 	Starts int
 	Moves  []chess.Move
-	Scores []int
+	Labels []Label
 	Ending Ending
 }
 
+type Label struct {
+	Score int
+	Depth int
+	Cut   bool
+}
+
 func (g *Game) Prefix() int {
-	return len(g.Moves) - len(g.Scores)
+	return len(g.Moves) - len(g.Labels)
 }
 
 func (g *Game) Result() Result {

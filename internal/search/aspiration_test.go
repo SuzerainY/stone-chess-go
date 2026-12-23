@@ -270,6 +270,7 @@ func TestANodeLimitInsideASecondSearchKeepsTheLastCompletedDepth(t *testing.T) {
 	const samples = 40
 	for _, f := range failingDepths {
 		want, failed, completed := f.nodesAroundTheSecondSearch(t)
+		want.Interrupted = true
 		p := positionAfter(t, f.fen, "")
 		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 		for i := range uint64(samples) {
@@ -289,7 +290,7 @@ func TestANodeLimitInsideASecondSearchKeepsTheLastCompletedDepth(t *testing.T) {
 func TestAStopOrTheHardLimitInsideASecondSearchKeepsTheLastCompletedDepth(t *testing.T) {
 	for _, f := range failsWithALongSecondSearch {
 		want, failed, completed := f.nodesAroundTheSecondSearch(t)
-		want.Nodes = failed | pollMask + 1
+		want.Nodes, want.Interrupted = failed|pollMask+1, true
 		if want.Nodes >= completed {
 			t.Fatalf("%s: the second search ends at node %d, before the poll at %d", f.name, completed, want.Nodes)
 		}

@@ -15,7 +15,8 @@ import (
 const (
 	GamesPerChunk  = 1000
 	headFields     = 4
-	scoreSeparator = ":"
+	labelSeparator = ":"
+	cutMark        = "c"
 )
 
 var (
@@ -23,7 +24,8 @@ var (
 	errCount     = fmt.Errorf("want %d games", GamesPerChunk)
 	errNumber    = errors.New("game out of order")
 	errStarts    = errors.New("want at least one start")
-	errScore     = errors.New("a searched move needs a score, a random ply none")
+	errScore     = errors.New("a searched move needs a score, and a depth in a labelled run; a random ply neither")
+	errDepth     = fmt.Errorf("want a depth of 1 to %d, then %q if a limit cut the search", search.MaxPly, cutMark)
 	errAfterEnd  = errors.New("moves after the game ended")
 	errEnding    = errors.New("ending does not match the final position")
 	errResult    = errors.New("result does not match the ending")
@@ -38,11 +40,21 @@ func (g *Game) line() string {
 	for i, m := range g.Moves {
 		b.WriteString(" " + m.String())
 		if i >= prefix {
-			b.WriteString(scoreSeparator + strconv.Itoa(g.Scores[i-prefix]))
+			b.WriteString(g.Labels[i-prefix].text())
 		}
 	}
 	return b.String()
 }
+
+func (l *Label) text() string {
+	text := labelSeparator + strconv.Itoa(l.Score)
+	if l.Depth == 0 {
+		return text
+	}
+	return text + labelSeparator + strconv.Itoa(l.Depth) + cutMarks[indicator(l.Cut)]
+}
+
+var cutMarks = [2]string{"", cutMark}
 
 func FormatChunk(games []Game) string {
 	var b strings.Builder
@@ -121,7 +133,7 @@ func (g *Game) replay(tokens []string, r *Recipe) error {
 		if _, over := endingOf(&p); over {
 			return fmt.Errorf("ply %d: %w", i+1, errAfterEnd)
 		}
-		if err := g.playToken(&p, token, i >= prefix); err != nil {
+		if err := g.playToken(&p, token, r.labelFields(i >= prefix)); err != nil {
 			return fmt.Errorf("ply %d: %w", i+1, err)
 		}
 	}
@@ -136,32 +148,49 @@ func (r *Recipe) prefixOf(number uint64, tokens []string) int {
 }
 
 func unscoredLead(tokens []string) int {
-	scored := slices.IndexFunc(tokens, func(token string) bool { return strings.Contains(token, scoreSeparator) })
+	scored := slices.IndexFunc(tokens, func(token string) bool { return strings.Contains(token, labelSeparator) })
 	if scored < 0 {
 		return len(tokens)
 	}
 	return scored
 }
 
-func (g *Game) playToken(p *board.Position, token string, searched bool) error {
-	text, scoreText, scored := strings.Cut(token, scoreSeparator)
-	if scored != searched {
+func (r *Recipe) labelFields(searched bool) int {
+	return indicator(searched) * (1 + indicator(r.Labelled()))
+}
+
+func (g *Game) playToken(p *board.Position, token string, fields int) error {
+	parts := strings.Split(token, labelSeparator)
+	if len(parts) != 1+fields {
 		return fmt.Errorf("%q: %w", token, errScore)
 	}
-	m, err := notation.ParseUCI(p, text)
+	m, err := notation.ParseUCI(p, parts[0])
 	if err != nil {
 		return err
 	}
-	if searched {
-		score, err := parseScore(scoreText)
+	if fields > 0 {
+		label, err := parseLabel(parts[1:])
 		if err != nil {
 			return err
 		}
-		g.Scores = append(g.Scores, score)
+		g.Labels = append(g.Labels, label)
 	}
 	g.Moves = append(g.Moves, m)
 	p.Make(m)
 	return nil
+}
+
+func parseLabel(parts []string) (Label, error) {
+	score, err := parseScore(parts[0])
+	if err != nil || len(parts) == 1 {
+		return Label{Score: score}, err
+	}
+	depth, cut := strings.CutSuffix(parts[1], cutMark)
+	d, err := strconv.Atoi(depth)
+	if err != nil || d < 1 || d > search.MaxPly {
+		return Label{}, fmt.Errorf("depth %q: %w", parts[1], errDepth)
+	}
+	return Label{Score: score, Depth: d, Cut: cut}, nil
 }
 
 func parseScore(text string) (int, error) {
