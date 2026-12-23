@@ -18,10 +18,11 @@
 // is a dead rook-pawn draw. That last is the only rule that refuses a
 // position for being drawn, because Stone scores it badly wrong: one side
 // has its king, pawns on one rook file and perhaps bishops, none on a square
-// of the promotion corner's shade; the other has its king, on that corner or
-// next to it, and perhaps pawns, none on a square the rook pawns could ever
-// capture on. No rule reads the game's result, so a score that disagrees with it
-// stays, for the training's blend of the two to weigh. A label whose search
+// of the promotion corner's shade; the other has only its king, on that
+// corner or next to it. A defender's pawn can queen or take away the
+// stalemate, so a position with one stays. No rule reads the game's result,
+// so a score that disagrees with it stays, for the training's blend of the
+// two to weigh. A label whose search
 // a limit cut short, or whose line ends in a draw on a position the game
 // reached before, is kept and counted.
 //

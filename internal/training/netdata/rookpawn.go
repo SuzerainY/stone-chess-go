@@ -16,12 +16,7 @@ type rookCorner struct {
 var (
 	rookFiles      = [numRookFiles]chess.File{chess.FileA, chess.FileH}
 	promotionRanks = [chess.NumColors]chess.Rank{chess.White: chess.Rank8, chess.Black: chess.Rank1}
-	forwards       = [chess.NumColors]chess.Direction{chess.White: chess.North, chess.Black: chess.South}
-	captureSides   = [chess.NumColors][2]chess.Direction{
-		chess.White: {chess.NorthEast, chess.NorthWest},
-		chess.Black: {chess.SouthEast, chess.SouthWest},
-	}
-	rookCorners = newRookCorners()
+	rookCorners    = newRookCorners()
 )
 
 func newRookCorners() [chess.NumColors][numRookFiles]rookCorner {
@@ -47,23 +42,21 @@ func shadeOf(sq chess.Square) chess.Bitboard {
 }
 
 type rookPawnSides struct {
-	strong    chess.Color
-	pawns     chess.Bitboard
-	bishops   chess.Bitboard
-	king      chess.Bitboard
-	weakKing  chess.Bitboard
-	weakPawns chess.Bitboard
+	strong   chess.Color
+	pawns    chess.Bitboard
+	bishops  chess.Bitboard
+	king     chess.Bitboard
+	weakKing chess.Bitboard
 }
 
 func sidesOf(p *board.Position, strong chess.Color) rookPawnSides {
 	weak := strong.Other()
 	return rookPawnSides{
-		strong:    strong,
-		pawns:     p.Pieces(chess.NewPiece(strong, chess.Pawn)),
-		bishops:   p.Pieces(chess.NewPiece(strong, chess.Bishop)),
-		king:      p.Pieces(chess.NewPiece(strong, chess.King)),
-		weakKing:  p.Pieces(chess.NewPiece(weak, chess.King)),
-		weakPawns: p.Pieces(chess.NewPiece(weak, chess.Pawn)),
+		strong:   strong,
+		pawns:    p.Pieces(chess.NewPiece(strong, chess.Pawn)),
+		bishops:  p.Pieces(chess.NewPiece(strong, chess.Bishop)),
+		king:     p.Pieces(chess.NewPiece(strong, chess.King)),
+		weakKing: p.Pieces(chess.NewPiece(weak, chess.King)),
 	}
 }
 
@@ -73,17 +66,13 @@ func deadRookPawnDraw(p *board.Position) bool {
 
 func deadRookPawnDrawFor(p *board.Position, strong chess.Color) bool {
 	s := sidesOf(p, strong)
-	return s.materialFits(p) && s.noPawnToCapture() && s.heldCorner()
+	return s.materialFits(p) && s.heldCorner()
 }
 
 func (s *rookPawnSides) materialFits(p *board.Position) bool {
 	return s.pawns != 0 &&
 		p.Occupancy(s.strong) == s.king|s.pawns|s.bishops &&
-		p.Occupancy(s.strong.Other()) == s.weakKing|s.weakPawns
-}
-
-func (s *rookPawnSides) noPawnToCapture() bool {
-	return s.weakPawns&captureSpan(s.strong, s.pawns) == 0
+		p.Occupancy(s.strong.Other()) == s.weakKing
 }
 
 func (s *rookPawnSides) heldCorner() bool {
@@ -93,12 +82,4 @@ func (s *rookPawnSides) heldCorner() bool {
 		}
 	}
 	return false
-}
-
-func captureSpan(c chess.Color, pawns chess.Bitboard) chess.Bitboard {
-	var span chess.Bitboard
-	for ahead := pawns; ahead != 0; ahead = ahead.Shift(forwards[c]) {
-		span |= ahead.Shift(captureSides[c][0]) | ahead.Shift(captureSides[c][1])
-	}
-	return span
 }
