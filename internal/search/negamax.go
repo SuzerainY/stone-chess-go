@@ -82,14 +82,15 @@ func (s *Searcher) searchInOrder(
 ) (int, chess.Move) {
 	best, bestMove := noMoveSearched, noMove
 	rules := s.skipRulesAt(depth, ply, alpha, beta)
+	full := s.fullDepth(depth, ply)
 	for i := 0; s.pick(p, order, i, depth, ply, &rules); i++ {
 		m := order.searched(i)
 		u := p.Make(m)
 		scout := scoutBeta(i, alpha, beta)
-		reduced := s.childDepth(p, order, i, depth, ply, alpha, beta)
+		reduced := s.childDepth(order, i, depth, full, ply, alpha, beta)
 		score := -s.negamax(p, reduced, ply+1, -scout, -alpha, m == pv)
-		if s.searchesAgain(score, scout, beta, reduced < depth-1) {
-			score = s.searchAgain(p, depth, reduced, ply, alpha, beta, m == pv)
+		if s.searchesAgain(score, scout, beta, reduced < full) {
+			score = s.searchAgain(p, full, reduced, ply, alpha, beta, m == pv)
 		}
 		p.Unmake(m, u)
 		if s.aborted {
@@ -127,20 +128,20 @@ func zeroWindow(alpha, beta int) bool {
 	return beta-alpha == 1
 }
 
-func (s *Searcher) searchAgain(p *board.Position, depth, reduced, ply, alpha, beta int, onPrevious bool) int {
-	if reduced < depth-1 {
-		score := s.verifyReduction(p, depth, ply, alpha, onPrevious)
+func (s *Searcher) searchAgain(p *board.Position, full, reduced, ply, alpha, beta int, onPrevious bool) int {
+	if reduced < full {
+		score := s.verifyReduction(p, full, ply, alpha, onPrevious)
 		if !s.searchesAgain(score, alpha+1, beta, false) {
 			return score
 		}
 	}
-	score := -s.negamax(p, depth-1, ply+1, -beta, -alpha, onPrevious)
+	score := -s.negamax(p, full, ply+1, -beta, -alpha, onPrevious)
 	s.researches.record(score, alpha)
 	return score
 }
 
-func (s *Searcher) verifyReduction(p *board.Position, depth, ply, alpha int, onPrevious bool) int {
-	score := -s.negamax(p, depth-1, ply+1, -alpha-1, -alpha, onPrevious)
+func (s *Searcher) verifyReduction(p *board.Position, full, ply, alpha int, onPrevious bool) int {
+	score := -s.negamax(p, full, ply+1, -alpha-1, -alpha, onPrevious)
 	s.reduced.record(score, alpha)
 	return score
 }
