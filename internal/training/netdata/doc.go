@@ -9,8 +9,10 @@
 // A Selector reads the games of one run in order of their numbers. A game
 // that ended at the ply cap has no result and is dropped whole. In the
 // others, the positions before ply OpeningPlies of a game from the standard
-// position, or before the end of its start's plies for an attacking game,
-// are refused as Opening. Every later position from which the game played a
+// position, or before the end of its start's plies for a game from an
+// attacking start or a book line, are refused as Opening. A branch, as
+// selfplay names it, leaves its parent at ply FirstForkPly or later, so
+// either rule refuses the plies of its start. Every later position from which the game played a
 // move gets a Verdict from the rules in order, the first that refuses it
 // naming it: the side to move is in check; the move played, the search's
 // best, captures or promotes; the halfmove clock is HalfmoveLimit or more;
@@ -39,15 +41,19 @@
 // A position that passes every rule is a candidate unless its key was kept
 // before. From each game's candidates at most PerGame are drawn, in an order
 // shuffled by chess.NumberedSplitMix of the run's seed, changed by a fixed
-// salt, and the game's number, each taken unless one already taken is fewer
+// salt and by a branch's kind and fork ply, and the game's number, so a game
+// and its branches, which share its number, draw apart, each taken unless one already taken is fewer
 // than MinPlyGap plies away, so plies i and i+MinPlyGap can both be taken,
 // or unless a position of this game taken before it has its key. The draw is
 // a pure function of the games read so far.
 //
-// One game in HeldOutOneIn is held out for validation. SetOf draws the set
-// from chess.NumberedSplitMix of heldOutSalt, a constant that no run changes,
-// and the game's number, so the rule is the same in every generation and
-// validation losses compare from net to net. The training set is selected
+// One group of games in HeldOutOneIn is held out for validation. SetOf draws
+// the set from chess.NumberedSplitMix of heldOutSalt, a constant that no run
+// changes, and the group, so the rule is the same in every generation and
+// validation losses compare from net to net. A game's group is its number,
+// or for a game from a book line the line's index with the top bit set, so
+// the games of one line, which share its first positions, and a game's
+// branches, which share its number, are all in one set. The training set is selected
 // first, by a Selector from NewSelector, which reads only Train games. Its
 // Validation Selector then reads the run again and selects from the held-out
 // games, refusing any position whose key the training set kept and counting
