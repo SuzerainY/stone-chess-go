@@ -400,6 +400,26 @@ func TestTheHardNodeLimitStillInterruptsADepthBelowTheSoftLimit(t *testing.T) {
 	}
 }
 
+func TestOnlyASearchCutShortByALimitIsInterrupted(t *testing.T) {
+	nodes := nodesPerDepth(t, suiteFENs[1], 4)
+	tests := []struct {
+		name        string
+		soft, hard  uint64
+		interrupted bool
+	}{
+		{"no limit", 0, NoNodeLimit, false},
+		{"a soft limit", nodes[1], NoNodeLimit, false},
+		{"a hard limit inside depth 4", 0, (nodes[2] + nodes[3]) / 2, true},
+	}
+	for _, tt := range tests {
+		p := positionAfter(t, suiteFENs[1], "")
+		limits := Limits{Depth: 4, Nodes: tt.hard, SoftNodes: tt.soft}
+		if got := NewSearcher(ignoreInfo, time.Now, testHashMB).Search(&p, &limits); got.Interrupted != tt.interrupted {
+			t.Errorf("%s: interrupted %v, want %v", tt.name, got.Interrupted, tt.interrupted)
+		}
+	}
+}
+
 func TestASoftNodeLimitOfZeroLimitsNothing(t *testing.T) {
 	if got := (&Limits{}).softNodes(); got != NoNodeLimit {
 		t.Fatalf("no soft node limit gives %d, want NoNodeLimit", got)

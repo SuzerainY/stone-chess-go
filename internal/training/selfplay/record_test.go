@@ -78,6 +78,59 @@ func TestAGameLineIsReadOnlyIfItIsExactlyAPlayableRecord(t *testing.T) {
 	}
 }
 
+const labelledFoolsMate = "0 1 0-1 checkmate f2f3 e7e5 g2g4:-5:3c d8h4:31999:1"
+
+func labelledFoolsRecipe() Recipe {
+	r := foolsRecipe()
+	r.SoftNodes = r.Nodes
+	return r
+}
+
+func TestALabelledRunsChunkReadsBackWithEachDepthAndCut(t *testing.T) {
+	r := testRecipe()
+	r.Nodes, r.SoftNodes = 4000, 500
+	games := copiesNumbered(playGames(&r, nil, 0, 2, 2), GamesPerChunk, 0)
+	got, err := ParseChunk(FormatChunk(games), &r, 0)
+	if err != nil || !reflect.DeepEqual(got, games) {
+		t.Fatalf("the chunk read back differs from the games written: %v", err)
+	}
+	if label := got[0].Labels[0]; label.Depth < 1 {
+		t.Fatalf("a labelled run's first label %+v has no depth", label)
+	}
+}
+
+func TestALabelledGameReadsItsDepthsAndCuts(t *testing.T) {
+	r := labelledFoolsRecipe()
+	g, err := parseGame(labelledFoolsMate, &r)
+	want := []Label{{Score: -5, Depth: 3, Cut: true}, {Score: 31999, Depth: 1}}
+	if err != nil || !reflect.DeepEqual(g.Labels, want) {
+		t.Fatalf("parseGame = %+v, %v, want labels %+v", g.Labels, err, want)
+	}
+}
+
+func TestALabelIsReadOnlyInTheFormItsRunWritesIt(t *testing.T) {
+	labelled, plain := labelledFoolsRecipe(), foolsRecipe()
+	tests := []struct {
+		name, line string
+		recipe     *Recipe
+		want       error
+	}{
+		{"a depth in a run without labels", strings.Replace(foolsMate, ":-5", ":-5:3", 1), &plain, errScore},
+		{"no depth in a labelled run", strings.Replace(labelledFoolsMate, ":-5:3c", ":-5", 1), &labelled, errScore},
+		{"a depth of 0", strings.Replace(labelledFoolsMate, ":3c", ":0c", 1), &labelled, errDepth},
+		{"a depth beyond the ply limit", strings.Replace(labelledFoolsMate, ":3c", ":129", 1), &labelled, errDepth},
+		{"an unknown mark", strings.Replace(labelledFoolsMate, ":3c", ":3x", 1), &labelled, errDepth},
+		{"a doubled mark", strings.Replace(labelledFoolsMate, ":3c", ":3cc", 1), &labelled, errDepth},
+		{"a leading zero", strings.Replace(labelledFoolsMate, ":3c", ":03c", 1), &labelled, errLine},
+		{"a random ply with a label", strings.Replace(labelledFoolsMate, "f2f3", "f2f3:0:1", 1), &labelled, errScore},
+	}
+	for _, tt := range tests {
+		if _, err := parseGame(tt.line, tt.recipe); !errors.Is(err, tt.want) {
+			t.Errorf("%s: %v, want %v", tt.name, err, tt.want)
+		}
+	}
+}
+
 func TestAGameLongerThanThePlyCapIsRefused(t *testing.T) {
 	r := foolsRecipe()
 	r.PlyCap = 3
@@ -87,18 +140,23 @@ func TestAGameLongerThanThePlyCapIsRefused(t *testing.T) {
 }
 
 func FuzzParseGame(f *testing.F) {
-	r := foolsRecipe()
+	plain, labelled := foolsRecipe(), labelledFoolsRecipe()
 	f.Add(foolsMate)
-	for _, g := range playGames(&r, nil, 0, 2, 2) {
-		f.Add(g.line())
+	f.Add(labelledFoolsMate)
+	for _, r := range []*Recipe{&plain, &labelled} {
+		for _, g := range playGames(r, nil, 0, 2, 2) {
+			f.Add(g.line())
+		}
 	}
 	f.Fuzz(func(t *testing.T, line string) {
-		g, err := parseGame(line, &r)
-		if err != nil {
-			return
-		}
-		if again, err := parseGame(g.line(), &r); err != nil || !reflect.DeepEqual(again, g) {
-			t.Fatalf("%q read as a game that does not read back: %v", line, err)
+		for _, r := range []*Recipe{&plain, &labelled} {
+			g, err := parseGame(line, r)
+			if err != nil {
+				continue
+			}
+			if again, err := parseGame(g.line(), r); err != nil || !reflect.DeepEqual(again, g) {
+				t.Fatalf("%q read as a game that does not read back: %v", line, err)
+			}
 		}
 	})
 }

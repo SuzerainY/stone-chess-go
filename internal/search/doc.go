@@ -444,7 +444,8 @@
 // node, the root of every search of a depth included, so a node limit is
 // exact, and the stop request and the hard time limit every 1024 nodes. An
 // interrupted iteration is discarded, and the result is the last completed
-// depth. Stop may be called from another goroutine at any time. The request
+// depth, with Result.Interrupted set, so a label can say that a limit cut its
+// search short. Stop may be called from another goroutine at any time. The request
 // stays until ClearStop, so it ends the running search and every later one.
 // The caller clears it before starting a search, while none runs: a stop
 // sent just after the search is started is then never lost, and one sent

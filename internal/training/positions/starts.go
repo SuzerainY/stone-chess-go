@@ -119,7 +119,7 @@ func FirstAttack(g *selfplay.Game) (Start, bool) {
 	prefix := g.Prefix()
 	for ply, m := range g.Moves[:min(len(g.Moves), LastStartPly+1)] {
 		if ply >= FirstStartPly && ply >= prefix {
-			x := played{position: &p, move: m, score: g.Scores[ply-prefix]}
+			x := played{position: &p, move: m, score: g.Labels[ply-prefix].Score}
 			markFirst(&found, &seen, &x, g, ply)
 		}
 		p.Make(m)

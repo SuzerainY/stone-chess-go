@@ -47,7 +47,7 @@ func movetext(g *Game) string {
 		}
 		words = append(words, notation.SAN(&p, m))
 		if i >= prefix {
-			words = append(words, "{"+scoreText(g.Scores[i-prefix]*whiteSign[p.Side()])+"}")
+			words = append(words, "{"+scoreText(g.Labels[i-prefix].Score*whiteSign[p.Side()])+"}")
 		}
 		p.Make(m)
 	}

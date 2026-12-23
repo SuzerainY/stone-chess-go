@@ -71,8 +71,8 @@ func TestGamesEndByTheRulesOrAtThePlyCapWithAScorePerSearchedMove(t *testing.T) 
 			t.Errorf("game %d ends %v after %d plies, the position says %v, over %v",
 				g.Number, g.Ending, len(g.Moves), ending, over)
 		}
-		if len(g.Scores) != len(g.Moves)-r.RandomPlies {
-			t.Errorf("game %d has %d scores for %d searched moves", g.Number, len(g.Scores), len(g.Moves)-r.RandomPlies)
+		if len(g.Labels) != len(g.Moves)-r.RandomPlies {
+			t.Errorf("game %d has %d labels for %d searched moves", g.Number, len(g.Labels), len(g.Moves)-r.RandomPlies)
 		}
 	}
 }
@@ -82,13 +82,14 @@ func TestEveryPlayedMoveIsTheBestOfAFreshSearchWithItsScore(t *testing.T) {
 	r.Nodes, r.SoftNodes = 4000, 500
 	g := newPlayer(r.HashMB).play(&r, nil, 0)
 	limits := search.Limits{Depth: search.MaxPly, Nodes: r.Nodes, SoftNodes: r.SoftNodes}
-	for i, score := range g.Scores {
+	for i, label := range g.Labels {
 		ply := g.Prefix() + i
 		p := positionAfter(&g, ply)
 		got := newPlayer(r.HashMB).searcher.Search(&p, &limits)
-		if got.Best != g.Moves[ply] || got.Score != score {
-			t.Fatalf("ply %d: played %v at %d, a fresh searcher gives %v at %d", ply, g.Moves[ply], score,
-				got.Best, got.Score)
+		want := Label{Score: got.Score, Depth: got.Depth, Cut: got.Interrupted}
+		if got.Best != g.Moves[ply] || label != want {
+			t.Fatalf("ply %d: played %v labelled %+v, a fresh searcher gives %v labelled %+v", ply, g.Moves[ply],
+				label, got.Best, want)
 		}
 	}
 }

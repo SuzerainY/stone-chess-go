@@ -102,7 +102,7 @@ func (s *Sampler) candidates(g *selfplay.Game) []candidate {
 	inGame := map[string]struct{}{}
 	for i, m := range g.Moves[first:] {
 		ply := first + i
-		verdict := verdictOf(&played{position: &p, move: m, score: g.Scores[ply-prefix]})
+		verdict := verdictOf(&played{position: &p, move: m, score: g.Labels[ply-prefix].Score})
 		s.Counts.Verdicts[verdict]++
 		if verdict == Passed {
 			out = s.appendFresh(out, inGame, ply, &p)

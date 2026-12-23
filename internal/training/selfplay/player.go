@@ -34,7 +34,7 @@ func (pl *player) play(r *Recipe, starts []Start, number uint64) Game {
 		}
 		result := pl.searchAfresh(&p, &limits)
 		g.Moves = append(g.Moves, result.Best)
-		g.Scores = append(g.Scores, result.Score)
+		g.Labels = append(g.Labels, r.label(&result))
 		p.Make(result.Best)
 	}
 }
