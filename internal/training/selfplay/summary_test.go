@@ -31,6 +31,7 @@ func TestTheSummaryCountsResultsEndingsStartsLengthsAndRepeats(t *testing.T) {
 		"white score 62.5% of the games with a result\n",
 		"endings checkmate 3 stalemate 0 repetition 1 fifty-moves 0 material 0 ply-cap 1\n",
 		"starts rejected 44.4%, 4 of 9\n",
+		"starts rejected by kind standard 44.4% 4 of 9 book 0.0% 0 of 0 attacking 0.0% 0 of 0 locked 0.0% 0 of 0\n",
 		"plies 50.0% 41, 90.0% 100, 99.0% 100, 99.9% 100, longest 100\n",
 		"identical games 1, 20.00%\n",
 		"mix standard 5 100.0% book 0 0.0% attacking 0 0.0% locked 0 0.0%\n",
@@ -100,6 +101,29 @@ func TestRatesFromTheQualifyingShareGiveTheTargetMix(t *testing.T) {
 	if r.BranchRates[startkinds.Locked] <= RateScale {
 		t.Errorf("locked rate %d, want one above %d so that some games branch twice", r.BranchRates[startkinds.Locked],
 			RateScale)
+	}
+}
+
+func firstNumberFrom(r *Recipe, book bool) uint64 {
+	n := uint64(0)
+	for _, _, fromBook := r.BookStart(n); fromBook != book; _, _, fromBook = r.BookStart(n) {
+		n++
+	}
+	return n
+}
+
+func TestStartsRejectedAreCountedForEachKindOfStart(t *testing.T) {
+	r := bookRecipe(3)
+	s := NewSummary(&r)
+	standard, book := shuffleOf(t, 20, PlyCap, 3), shuffleOf(t, 20, PlyCap, 2)
+	standard.Number, book.Number = firstNumberFrom(&r, false), firstNumberFrom(&r, true)
+	attacking, locked := shuffleOf(t, 20, PlyCap, 4), shuffleOf(t, 20, PlyCap, 1)
+	attacking.Kind, locked.Kind = startkinds.Attacking, startkinds.Locked
+	s.Add([]Game{standard, book, attacking, locked})
+	want := "starts rejected by kind standard 66.7% 2 of 3 book 50.0% 1 of 2 attacking 75.0% 3 of 4 " +
+		"locked 0.0% 0 of 1\n"
+	if got := s.Text(); !strings.Contains(got, want) {
+		t.Fatalf("summary:\n%s\nwant it to hold:\n%s", got, want)
 	}
 }
 

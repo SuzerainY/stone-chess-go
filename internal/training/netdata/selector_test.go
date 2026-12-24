@@ -467,8 +467,11 @@ func TestTheCountsAddUp(t *testing.T) {
 		t.Fatalf("%d verdicts for %d plies, %d kept and %d phases for %d records", sum(c.Verdicts[:]), plies,
 			sum(c.Kept[:]), sum(c.Phases[:]), len(records))
 	}
-	if c.Cut != cut || c.Repetition != flagged || cut == 0 || flagged == 0 {
-		t.Fatalf("%d cut and %d flagged counted, %d and %d kept", c.Cut, c.Repetition, cut, flagged)
+	if cut != 0 || c.Verdicts[Cut] == 0 {
+		t.Fatalf("%d cut labels kept, %d refused", cut, c.Verdicts[Cut])
+	}
+	if c.Repetition != flagged || flagged == 0 {
+		t.Fatalf("%d flagged counted, %d kept", c.Repetition, flagged)
 	}
 }
 

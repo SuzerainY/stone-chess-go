@@ -23,13 +23,14 @@ const (
 	MateScore
 	BeyondScoreLimit
 	DeadRookPawn
+	Cut
 	Passed
 	NumVerdicts
 )
 
 var verdictTexts = [NumVerdicts]string{
 	"opening", "in-check", "capture-or-promotion", "halfmove-clock", "repeated", "mate-score",
-	"beyond-score-limit", "dead-rook-pawn", "passed",
+	"beyond-score-limit", "dead-rook-pawn", "cut", "passed",
 }
 
 func (v Verdict) String() string {
@@ -40,6 +41,7 @@ type played struct {
 	position *board.Position
 	move     chess.Move
 	score    int
+	cut      bool
 }
 
 type rule struct {
@@ -55,6 +57,7 @@ var rules = [...]rule{
 	{MateScore, mateScore},
 	{BeyondScoreLimit, beyondScoreLimit},
 	{DeadRookPawn, deadRookPawn},
+	{Cut, cutByCap},
 }
 
 func verdictOf(x *played) Verdict {
@@ -92,4 +95,8 @@ func beyondScoreLimit(x *played) bool {
 
 func deadRookPawn(x *played) bool {
 	return deadRookPawnDraw(x.position)
+}
+
+func cutByCap(x *played) bool {
+	return x.cut
 }
