@@ -11,6 +11,7 @@
 2 internal/training/positions none
 2 internal/training/netdata none
 2 internal/training/labelaudit all
+2 internal/training/labelstats none
 2 internal/training/startkinds none
 2 internal/training/selfplay tool
 2 internal/training/texel tool

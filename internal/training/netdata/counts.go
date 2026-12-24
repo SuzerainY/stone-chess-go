@@ -14,7 +14,6 @@ type Counts struct {
 	InTraining int
 	Duplicates int
 	Kept       [selfplay.NumEndings]int
-	Cut        int
 	Repetition int
 	Phases     [eval.MaxPhase + 1]int
 }
@@ -31,7 +30,7 @@ func (c *Counts) Text() string {
 	for e := range selfplay.NumEndings {
 		fmt.Fprintf(&b, "kept %v %d\n", e, c.Kept[e])
 	}
-	fmt.Fprintf(&b, "cut %d\nrepetition %d\n", c.Cut, c.Repetition)
+	fmt.Fprintf(&b, "repetition %d\n", c.Repetition)
 	for phase, n := range c.Phases {
 		fmt.Fprintf(&b, "phase %d %d\n", phase, n)
 	}
