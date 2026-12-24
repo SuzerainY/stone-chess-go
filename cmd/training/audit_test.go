@@ -1,0 +1,72 @@
+package main
+
+import (
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/internal/training/labelaudit"
+)
+
+func auditOfRun(t *testing.T, args ...string) (string, error) {
+	t.Helper()
+	var out strings.Builder
+	err := run(append([]string{"label-audit", "-labels", "50", "-cut", "10", "-workers", "2"}, args...), &out,
+		io.Discard)
+	return out.String(), err
+}
+
+func TestTheLabelAuditIsTheHeaderTheCountsThenTheReport(t *testing.T) {
+	games := labelledGames(t)
+	audit, err := auditOfRun(t, games)
+	if err != nil {
+		t.Fatal(err)
+	}
+	header := readText(t, filepath.Join(games, headerName))
+	body, found := strings.CutPrefix(audit, header)
+	if !found || !strings.HasPrefix(body, "seed 1, of ") || !strings.Contains(body, "\nlabels ") ||
+		!strings.Contains(body, "\ngame checkmate within ") {
+		t.Fatalf("audit %q, want the header, the seed and counts, then the report", audit)
+	}
+}
+
+func TestTheLabelAuditRefusesARunWithoutLabels(t *testing.T) {
+	if _, err := auditOfRun(t, playedGames(t)); !errors.Is(err, labelaudit.ErrUnlabelled) {
+		t.Errorf("err = %v, want %v", err, labelaudit.ErrUnlabelled)
+	}
+}
+
+func TestTheLabelAuditRefusesAnotherEnginesRun(t *testing.T) {
+	games := copyOfRun(t, labelledGames(t))
+	path := filepath.Join(games, headerName)
+	header := readText(t, path)
+	other := strings.Replace(header, "\nbench ", "\nbench 1", 1)
+	if err := os.WriteFile(path, []byte(other), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := auditOfRun(t, games); !errors.Is(err, errOtherEngine) {
+		t.Errorf("err = %v, want %v", err, errOtherEngine)
+	}
+}
+
+func TestTheLabelAuditNeedsGames(t *testing.T) {
+	games := copyOfRun(t, labelledGames(t))
+	if err := os.Remove(chunkPath(games, 0)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := auditOfRun(t, games); !errors.Is(err, errNoGames) {
+		t.Errorf("audit of a run with no chunk: %v, want %v", err, errNoGames)
+	}
+}
+
+func TestTheLabelAuditWantsOneGamesDirectoryAndSensibleCounts(t *testing.T) {
+	for _, args := range []string{"", "games more", "-labels -1 games", "-cut -1 games", "-workers 0 games"} {
+		err := run(append([]string{"label-audit"}, strings.Fields(args)...), io.Discard, io.Discard)
+		if !errors.Is(err, errAuditUsage) {
+			t.Errorf("label-audit %q: %v, want %v", args, err, errAuditUsage)
+		}
+	}
+}
