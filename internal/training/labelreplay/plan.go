@@ -1,4 +1,4 @@
-package labelaudit
+package labelreplay
 
 import (
 	"github.com/SuzerainY/stone-chess-go/internal/chess"

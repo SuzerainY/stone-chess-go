@@ -1,4 +1,4 @@
-package labelaudit
+package labelreplay
 
 import (
 	"errors"
@@ -19,7 +19,7 @@ var (
 	ErrNotReproduced = errors.New("a label's search gave another result than the run's")
 )
 
-type Auditor struct {
+type Replayer struct {
 	Report  Report
 	plan    *Plan
 	label   search.Limits
@@ -39,11 +39,11 @@ type outcome struct {
 	finishNodes uint64
 }
 
-func NewAuditor(r *selfplay.Recipe, plan *Plan, workers int) (*Auditor, error) {
+func NewReplayer(r *selfplay.Recipe, plan *Plan, workers int) (*Replayer, error) {
 	if !r.Labelled() {
 		return nil, ErrUnlabelled
 	}
-	return &Auditor{
+	return &Replayer{
 		plan:    plan,
 		label:   search.Limits{Depth: search.MaxPly, Nodes: r.Nodes, SoftNodes: r.SoftNodes},
 		finish:  search.Limits{Depth: search.MaxPly, Nodes: FinishNodes, SoftNodes: r.SoftNodes},
@@ -52,34 +52,34 @@ func NewAuditor(r *selfplay.Recipe, plan *Plan, workers int) (*Auditor, error) {
 	}, nil
 }
 
-func (a *Auditor) Audit(games []selfplay.Game) error {
-	a.tasks = a.tasks[:0]
+func (rp *Replayer) Replay(games []selfplay.Game) error {
+	rp.tasks = rp.tasks[:0]
 	for i := range games {
-		a.tasks = a.plan.tasksOf(&games[i], a.tasks)
+		rp.tasks = rp.plan.tasksOf(&games[i], rp.tasks)
 	}
-	outcomes := a.run()
-	for i := range a.tasks {
+	outcomes := rp.run()
+	for i := range rp.tasks {
 		if !outcomes[i].reproduced {
 			return ErrNotReproduced
 		}
-		a.Report.add(&a.tasks[i], &outcomes[i])
+		rp.Report.add(&rp.tasks[i], &outcomes[i])
 	}
 	return nil
 }
 
-func (a *Auditor) run() []outcome {
-	outcomes := make([]outcome, len(a.tasks))
+func (rp *Replayer) run() []outcome {
+	outcomes := make([]outcome, len(rp.tasks))
 	next := make(chan int)
 	var wg sync.WaitGroup
-	for range a.workers {
+	for range rp.workers {
 		wg.Go(func() {
-			searcher := search.NewSearcher(func(search.Info) {}, time.Now, a.hashMB)
+			searcher := search.NewSearcher(func(search.Info) {}, time.Now, rp.hashMB)
 			for i := range next {
-				outcomes[i] = a.audit(searcher, &a.tasks[i])
+				outcomes[i] = rp.replay(searcher, &rp.tasks[i])
 			}
 		})
 	}
-	for i := range a.tasks {
+	for i := range rp.tasks {
 		next <- i
 	}
 	close(next)
@@ -87,10 +87,10 @@ func (a *Auditor) run() []outcome {
 	return outcomes
 }
 
-func (a *Auditor) audit(searcher *search.Searcher, t *task) outcome {
+func (rp *Replayer) replay(searcher *search.Searcher, t *task) outcome {
 	searcher.NewGame()
 	position := t.position
-	got := searcher.Search(&position, &a.label)
+	got := searcher.Search(&position, &rp.label)
 	o := outcome{
 		reproduced: got.Score == t.label.Score && got.Depth == t.label.Depth && got.Interrupted == t.label.Cut &&
 			got.Best == t.best,
@@ -101,7 +101,7 @@ func (a *Auditor) audit(searcher *search.Searcher, t *task) outcome {
 	}
 	searcher.NewGame()
 	position = t.position
-	done := searcher.Search(&position, &a.finish)
+	done := searcher.Search(&position, &rp.finish)
 	o.compare(&got, &done)
 	return o
 }

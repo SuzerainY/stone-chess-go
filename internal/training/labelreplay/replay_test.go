@@ -1,4 +1,4 @@
-package labelaudit
+package labelreplay
 
 import (
 	"errors"
@@ -8,7 +8,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 )
 
-const auditedGames = 40
+const replayedGames = 40
 
 var (
 	testRecipe = selfplay.Recipe{
@@ -16,11 +16,11 @@ var (
 	}
 	playedGames = sync.OnceValue(func() []selfplay.Game {
 		r := testRecipe
-		return selfplay.PlayChunk(&r, nil, 0, 4)[:auditedGames]
+		return selfplay.PlayChunk(&r, nil, 0, 4)[:replayedGames]
 	})
 )
 
-func auditorOf(t *testing.T, games []selfplay.Game, workers int) (*Plan, *Auditor) {
+func replayerOf(t *testing.T, games []selfplay.Game, workers int) (*Plan, *Replayer) {
 	t.Helper()
 	r := testRecipe
 	plan := NewPlan(1, 0, 0)
@@ -28,24 +28,24 @@ func auditorOf(t *testing.T, games []selfplay.Game, workers int) (*Plan, *Audito
 		plan.Count(&games[i])
 	}
 	plan.Want, plan.WantCut = plan.Labels, plan.Cut
-	a, err := NewAuditor(&r, plan, workers)
+	a, err := NewReplayer(&r, plan, workers)
 	if err != nil {
 		t.Fatal(err)
 	}
 	return plan, a
 }
 
-func auditOf(t *testing.T, games []selfplay.Game, workers int) (*Plan, *Auditor, error) {
+func replayOf(t *testing.T, games []selfplay.Game, workers int) (*Plan, *Replayer, error) {
 	t.Helper()
-	plan, a := auditorOf(t, games, workers)
-	err := a.Audit(games)
+	plan, a := replayerOf(t, games, workers)
+	err := a.Replay(games)
 	return plan, a, err
 }
 
 func TestADepthTheFinishingCapAlsoCutsIsNotFinished(t *testing.T) {
-	_, a := auditorOf(t, playedGames(), 3)
+	_, a := replayerOf(t, playedGames(), 3)
 	a.finish.Nodes = a.label.Nodes
-	if err := a.Audit(playedGames()); err != nil {
+	if err := a.Replay(playedGames()); err != nil {
 		t.Fatal(err)
 	}
 	if a.Report.Cut == 0 || a.Report.Finished != 0 {
@@ -54,12 +54,12 @@ func TestADepthTheFinishingCapAlsoCutsIsNotFinished(t *testing.T) {
 }
 
 func TestEveryLabelOfARunIsReproducedAndSampled(t *testing.T) {
-	plan, a, err := auditOf(t, playedGames(), 3)
+	plan, a, err := replayOf(t, playedGames(), 3)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if plan.Cut == 0 || a.Report.Sampled != plan.Labels || a.Report.Cut != plan.Cut {
-		t.Fatalf("%d of %d labels and %d of %d cut ones audited, want all and some cut",
+		t.Fatalf("%d of %d labels and %d of %d cut ones replayed, want all and some cut",
 			a.Report.Sampled, plan.Labels, a.Report.Cut, plan.Cut)
 	}
 	if a.Report.Finished == 0 {
@@ -68,11 +68,11 @@ func TestEveryLabelOfARunIsReproducedAndSampled(t *testing.T) {
 }
 
 func TestTheReportIsTheSameForAnyNumberOfWorkers(t *testing.T) {
-	_, one, err := auditOf(t, playedGames(), 1)
+	_, one, err := replayOf(t, playedGames(), 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, four, err := auditOf(t, playedGames(), 4)
+	_, four, err := replayOf(t, playedGames(), 4)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,16 +90,16 @@ func TestALabelItsSearchDoesNotGiveIsRefused(t *testing.T) {
 		games := []selfplay.Game{playedGames()[0]}
 		games[0].Labels = append([]selfplay.Label(nil), games[0].Labels...)
 		change(&games[0].Labels[len(games[0].Labels)/2])
-		if _, _, err := auditOf(t, games, 2); !errors.Is(err, ErrNotReproduced) {
+		if _, _, err := replayOf(t, games, 2); !errors.Is(err, ErrNotReproduced) {
 			t.Errorf("another %s: err = %v, want %v", name, err, ErrNotReproduced)
 		}
 	}
 }
 
-func TestAnAuditorRefusesARunWithoutLabels(t *testing.T) {
+func TestAReplayerRefusesARunWithoutLabels(t *testing.T) {
 	r := testRecipe
 	r.SoftNodes = 0
-	if _, err := NewAuditor(&r, NewPlan(1, 0, 0), 1); !errors.Is(err, ErrUnlabelled) {
+	if _, err := NewReplayer(&r, NewPlan(1, 0, 0), 1); !errors.Is(err, ErrUnlabelled) {
 		t.Fatalf("err = %v, want %v", err, ErrUnlabelled)
 	}
 }

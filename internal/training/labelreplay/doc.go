@@ -1,4 +1,4 @@
-// Package labelaudit searches a sample of a labelled self-play run's labels
+// Package labelreplay searches a sample of a labelled self-play run's labels
 // again, so the test run can tell what the hard node cap costs before
 // labelling starts. It is a tool package: the engine never imports it.
 //
@@ -9,10 +9,10 @@
 // and ply, so the sample is a pure function of the run and the seed, and a
 // label can be in both samples.
 //
-// An Auditor searches each drawn label's position as the run did: from a
+// A Replayer searches each drawn label's position as the run did: from a
 // cleared table, with the run's hard and soft node limits and table size.
 // Every search must give the label's score, depth and cut flag and the
-// game's move, or Audit returns ErrNotReproduced, because the rest of the
+// game's move, or Replay returns ErrNotReproduced, because the rest of the
 // report would describe another search. Over the uniform sample it reports
 // the mean and median nodes a label took. Each cut label is then searched
 // again with the soft limit alone, so the depth the cap cut can finish, up
@@ -23,4 +23,4 @@
 // game ended in checkmate within MateHorizon plies, by the same sign. The
 // searches run on a pool of workers, each with its own searcher, and the
 // report is the same for any number of them.
-package labelaudit
+package labelreplay

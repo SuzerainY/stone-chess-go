@@ -7,28 +7,28 @@ import (
 	"io"
 	"runtime"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/labelaudit"
+	"github.com/SuzerainY/stone-chess-go/internal/training/labelreplay"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 )
 
 const (
-	defaultAuditLabels = 20_000
-	defaultAuditCut    = 2_000
+	defaultReplayLabels = 20_000
+	defaultReplayCut    = 2_000
 )
 
 var (
-	errAuditUsage  = errors.New("usage: training label-audit [-labels n] [-cut n] [-seed n] [-workers n] <games dir>")
+	errReplayUsage = errors.New("usage: training label-replay [-labels n] [-cut n] [-seed n] [-workers n] <games dir>")
 	errOtherEngine = errors.New("the run's bench count or evaluation is not this engine's")
 )
 
-type auditOptions struct {
+type replayOptions struct {
 	labels, cut, workers int
 	seed                 uint64
 	dir                  string
 }
 
-func auditLabels(args []string, stdout, stderr io.Writer) error {
-	o, err := parseAuditOptions(args, stderr)
+func replayLabels(args []string, stdout, stderr io.Writer) error {
+	o, err := parseReplayOptions(args, stderr)
 	if err != nil {
 		return err
 	}
@@ -36,8 +36,8 @@ func auditLabels(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	plan := labelaudit.NewPlan(o.seed, o.labels, o.cut)
-	a, err := labelaudit.NewAuditor(&header.Recipe, plan, o.workers)
+	plan := labelreplay.NewPlan(o.seed, o.labels, o.cut)
+	replayer, err := labelreplay.NewReplayer(&header.Recipe, plan, o.workers)
 	if err != nil {
 		return fmt.Errorf("%s: %w", o.dir, err)
 	}
@@ -52,30 +52,30 @@ func auditLabels(args []string, stdout, stderr io.Writer) error {
 	}); err != nil {
 		return err
 	}
-	if err := eachChunk(o.dir, &header.Recipe, a.Audit); err != nil {
+	if err := eachChunk(o.dir, &header.Recipe, replayer.Replay); err != nil {
 		return err
 	}
 	text := fmt.Sprintf("%sseed %d, of %d labels %d cut\n%s", header.Format(), o.seed, plan.Labels, plan.Cut,
-		a.Report.Text())
+		replayer.Report.Text())
 	if _, err := io.WriteString(stdout, text); err != nil {
-		return fmt.Errorf("write the audit: %w", err)
+		return fmt.Errorf("write the replay: %w", err)
 	}
 	return nil
 }
 
-func parseAuditOptions(args []string, stderr io.Writer) (auditOptions, error) {
-	flags := flag.NewFlagSet("training label-audit", flag.ContinueOnError)
+func parseReplayOptions(args []string, stderr io.Writer) (replayOptions, error) {
+	flags := flag.NewFlagSet("training label-replay", flag.ContinueOnError)
 	flags.SetOutput(stderr)
-	var o auditOptions
-	flags.IntVar(&o.labels, "labels", defaultAuditLabels, "labels in the uniform sample")
-	flags.IntVar(&o.cut, "cut", defaultAuditCut, "cut labels in their sample")
+	var o replayOptions
+	flags.IntVar(&o.labels, "labels", defaultReplayLabels, "labels in the uniform sample")
+	flags.IntVar(&o.cut, "cut", defaultReplayCut, "cut labels in their sample")
 	flags.Uint64Var(&o.seed, "seed", 1, "seed of the samples")
 	flags.IntVar(&o.workers, "workers", runtime.NumCPU(), "searches at a time")
 	if err := flags.Parse(args); err != nil {
-		return auditOptions{}, fmt.Errorf("parse flags: %w", err)
+		return replayOptions{}, fmt.Errorf("parse flags: %w", err)
 	}
 	if flags.NArg() != 1 || o.labels < 0 || o.cut < 0 || o.workers < 1 {
-		return auditOptions{}, errAuditUsage
+		return replayOptions{}, errReplayUsage
 	}
 	o.dir = flags.Arg(0)
 	return o, nil

@@ -52,14 +52,14 @@
 //
 // "training games-pgn [-first 0] [-count 20] <dir>" writes those games as PGN.
 //
-// "training label-audit [-labels 20000] [-cut 2000] [-seed 1] [-workers n]
+// "training label-replay [-labels 20000] [-cut 2000] [-seed 1] [-workers n]
 // <games dir>" reads and checks every chunk of a labelled games run twice,
 // first counting its labels and those the hard node cap cut, then searching
-// a sample of each again as internal/training/labelaudit describes. It
+// a sample of each again as internal/training/labelreplay describes. It
 // refuses a run without a soft node limit, and a run whose header names
 // another bench count or evaluation than this engine's, because its searches
 // would differ. It writes the header, the seed and the counts, then the
-// audit.
+// report.
 //
 // "training labels-summary <games dir>" reads and checks every chunk of a
 // labelled games run, from the first until one is missing, and writes the
