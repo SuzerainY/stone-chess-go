@@ -52,6 +52,13 @@
 //
 // "training games-pgn [-first 0] [-count 20] <dir>" writes those games as PGN.
 //
+// "training labels-summary <games dir>" reads and checks every chunk of a
+// labelled games run, from the first until one is missing, and writes the
+// header and, for each group of positions internal/training/labelstats
+// names, its labels, the share the hard node cap cut, the share with the
+// repetition flag, and the median and tenth-percentile depth. It refuses a
+// run without a soft node limit.
+//
 // "training attack-starts -out <new file> [-per-pool 7500] [-seed 1] <games
 // dir>" reads and checks every chunk of a games run and draws from them the
 // starts of attacking games, as internal/training/positions describes. It
