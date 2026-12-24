@@ -18,16 +18,20 @@
 // best, captures or promotes; the halfmove clock is HalfmoveLimit or more;
 // the position was met earlier in its game, as board's Repeated tells; the
 // score is a mate; the score is beyond ScoreLimit either way; the position
-// is a dead rook-pawn draw. That last is the only rule that refuses a
-// position for being drawn, because Stone scores it badly wrong: one side
-// has its king, pawns on one rook file and perhaps bishops, none on a square
-// of the promotion corner's shade; the other has only its king, on that
-// corner or next to it. A defender's pawn can queen or take away the
-// stalemate, so a position with one stays. No rule reads the game's result,
+// is a dead rook-pawn draw; the label's search was cut by the run's hard node
+// limit. The dead rook-pawn draw is the only rule that refuses a position for
+// being drawn, because Stone scores it badly wrong: one side has its king,
+// pawns on one rook file and perhaps bishops, none on a square of the
+// promotion corner's shade; the other has only its king, on that corner or
+// next to it. A defender's pawn can queen or take away the stalemate, so a
+// position with one stays. A cut label's search stopped partway through a
+// depth, and finishing that depth often changes its score or its move. Its
+// rule comes last, so its count is the positions no other rule refuses. The
+// label still records the cut, so a later selection can keep it without new
+// games. No rule reads the game's result,
 // so a score that disagrees with it stays, for the training's blend of the
-// two to weigh. A label whose search
-// a limit cut short, or whose line ends in a draw on a position the game
-// reached before, is kept and counted.
+// two to weigh. A label whose line ends in a draw on a position the game
+// reached before is kept and counted.
 //
 // A position's key is the Zobrist key of the position with White to move: its
 // own key with White to move and board's FlippedKey with Black to move, so a
@@ -62,7 +66,7 @@
 //
 // Counts records, for one set, the games by how they ended, every verdict,
 // the candidates refused as kept before, the positions kept by how their game
-// ended, those with a cut or repetition label, and the kept positions by
+// ended, those with a repetition label, and the kept positions by
 // eval.Phase, the weight of the pieces other than pawns and kings.
 //
 // A Record is written as bullet's 32-byte ChessBoard, as bullet reads it at

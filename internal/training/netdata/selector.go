@@ -100,7 +100,8 @@ func (s *Selector) judge(g *selfplay.Game) {
 	}
 	for i, m := range g.Moves[first:] {
 		ply := first + i
-		verdict := verdictOf(&played{position: &s.position, move: m, score: g.Labels[ply-prefix].Score})
+		label := &g.Labels[ply-prefix]
+		verdict := verdictOf(&played{position: &s.position, move: m, score: label.Score, cut: label.Cut})
 		s.Counts.Verdicts[verdict]++
 		if verdict == Passed {
 			s.consider(ply)
@@ -165,7 +166,6 @@ func (s *Selector) replay(g *selfplay.Game, keep func(*Record)) {
 
 func (s *Selector) count(r *Record) {
 	s.Counts.Kept[r.Ending]++
-	s.Counts.Cut += indicator(r.Label.Cut)
 	s.Counts.Repetition += indicator(r.Label.Repetition)
 	s.Counts.Phases[eval.Phase(r.Position)]++
 }
