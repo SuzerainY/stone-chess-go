@@ -21,20 +21,21 @@ const (
 var lengthQuantiles = [lengthPoints]int{500, 900, 990, 999}
 
 type Summary struct {
-	Games      int
-	Starts     int
-	Results    [numResults]int
-	Endings    [NumEndings]int
-	Identical  int
-	Origins    [numOrigins]int
-	Parents    int
-	Qualifying [startkinds.NumKinds]int
-	Planned    [startkinds.NumKinds]int
-	Branches   [startkinds.NumKinds]int
-	Redraws    [startkinds.NumKinds]int
-	recipe     *Recipe
-	lengths    []int
-	seen       map[uint64]bool
+	Games       int
+	Starts      int
+	Results     [numResults]int
+	Endings     [NumEndings]int
+	Identical   int
+	Origins     [numOrigins]int
+	OriginDraws [numOrigins]int
+	Parents     int
+	Qualifying  [startkinds.NumKinds]int
+	Planned     [startkinds.NumKinds]int
+	Branches    [startkinds.NumKinds]int
+	Redraws     [startkinds.NumKinds]int
+	recipe      *Recipe
+	lengths     []int
+	seen        map[uint64]bool
 }
 
 func NewSummary(r *Recipe) Summary {
@@ -45,7 +46,9 @@ func (s *Summary) Add(games []Game) {
 	for i := range games {
 		g := &games[i]
 		s.Games++
-		s.Origins[s.recipe.originOf(g)]++
+		o := s.recipe.originOf(g)
+		s.Origins[o]++
+		s.OriginDraws[o] += g.Starts
 		s.addBranching(g)
 		s.Starts += g.Starts
 		s.Results[g.Result()]++
@@ -92,6 +95,7 @@ func (s *Summary) Text() string {
 	fmt.Fprintf(&b, "white score %.1f%% of the games with a result\n", s.whiteScore())
 	fmt.Fprintf(&b, "endings%s\n", countsText(endingTexts[:], s.Endings[:]))
 	fmt.Fprintf(&b, "starts rejected %.1f%%, %d of %d\n", share(s.Starts-s.Games, s.Starts), s.Starts-s.Games, s.Starts)
+	fmt.Fprintf(&b, "starts rejected by kind%s\n", s.rejectionsText())
 	fmt.Fprintf(&b, "plies%s\n", s.lengthsText())
 	fmt.Fprintf(&b, "identical games %d, %.2f%%\n", s.Identical, share(s.Identical, s.Games))
 	fmt.Fprintf(&b, "mix%s\n", s.mixText())
@@ -105,6 +109,15 @@ func (s *Summary) mixText() string {
 	var b strings.Builder
 	for o, name := range originTexts {
 		fmt.Fprintf(&b, " %s %d %.1f%%", name, s.Origins[o], share(s.Origins[o], s.Games))
+	}
+	return b.String()
+}
+
+func (s *Summary) rejectionsText() string {
+	var b strings.Builder
+	for o, name := range originTexts {
+		rejected := s.OriginDraws[o] - s.Origins[o]
+		fmt.Fprintf(&b, " %s %.1f%% %d of %d", name, share(rejected, s.OriginDraws[o]), rejected, s.OriginDraws[o])
 	}
 	return b.String()
 }
