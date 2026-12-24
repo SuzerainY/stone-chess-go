@@ -103,7 +103,8 @@
 // changes its order.
 //
 // Summary counts what the pilot and the long run report: results, endings,
-// the share of starts rejected, the length of the games, the games
+// the share of starts rejected, overall and for each kind of start, where a
+// branch's redraws count as its rejected starts, the length of the games, the games
 // identical move for move to an earlier one, and the start mix: the games
 // from the standard position, from the book, and attacking and locked. For
 // each kind of branch it counts the ordinary games that qualify, the share q

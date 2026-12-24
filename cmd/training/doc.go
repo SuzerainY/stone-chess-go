@@ -44,10 +44,11 @@
 // "training games-summary <dir>" reads and checks every chunk written so far,
 // from the first until one is missing, and writes the header and the
 // summary: results, White's score, endings, the share of starts drawn again,
-// the length of the games, the games identical to an earlier one, the start
-// mix, and for attacking and locked positions the share of games reaching
-// them at plies 16 to 30, the rate that share calls for, and the branches
-// planned, written and dropped, and their redraws.
+// overall and for each kind of start, the length of the games, the games
+// identical to an earlier one, the start mix, and for attacking and locked
+// positions the share of games reaching them at plies 16 to 30, the rate that
+// share calls for, and the branches planned, written and dropped, and their
+// redraws.
 //
 // "training games-pgn [-first 0] [-count 20] <dir>" writes those games as PGN.
 //
