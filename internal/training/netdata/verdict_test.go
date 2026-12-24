@@ -26,6 +26,12 @@ func positionOf(t *testing.T, fen string) board.Position {
 
 func verdictAfter(t *testing.T, fen, moves, move string, score int) Verdict {
 	t.Helper()
+	x := playedAfter(t, fen, moves, move, score)
+	return verdictOf(&x)
+}
+
+func playedAfter(t *testing.T, fen, moves, move string, score int) played {
+	t.Helper()
 	p := positionOf(t, fen)
 	for text := range strings.FieldsSeq(moves) {
 		m, err := notation.ParseUCI(&p, text)
@@ -38,7 +44,7 @@ func verdictAfter(t *testing.T, fen, moves, move string, score int) Verdict {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return verdictOf(&played{position: &p, move: m, score: score})
+	return played{position: &p, move: m, score: score}
 }
 
 func TestEachRuleGivesItsVerdict(t *testing.T) {
@@ -117,7 +123,7 @@ func TestTheRulesRunInTheOrderOfTheirVerdicts(t *testing.T) {
 		}
 	}
 	if len(rules) != int(Passed-InCheck) {
-		t.Errorf("%d rules, want one for each verdict from %v to %v", len(rules), InCheck, DeadRookPawn)
+		t.Errorf("%d rules, want one for each verdict from %v to %v", len(rules), InCheck, Passed-1)
 	}
 }
 
@@ -128,5 +134,48 @@ func TestEveryVerdictHasItsOwnName(t *testing.T) {
 	}
 	if len(names) != int(NumVerdicts) {
 		t.Fatalf("%d names for %d verdicts", len(names), NumVerdicts)
+	}
+}
+
+func TestALabelTheCapCutIsRefusedOnlyWhenEveryOtherRulePasses(t *testing.T) {
+	tests := []struct {
+		name  string
+		fen   string
+		move  string
+		score int
+		want  Verdict
+	}{
+		{"a quiet move in a quiet position", startFEN, "e2e4", quietScore, Cut},
+		{"in check", "4k3/8/8/8/8/8/4r3/4K2R w K - 0 1", "e1f1", quietScore, InCheck},
+		{"a mate score", startFEN, "e2e4", search.MateBound, MateScore},
+		{"a dead rook-pawn draw", deadFEN, "e1d2", quietScore, DeadRookPawn},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			x := playedAfter(t, tt.fen, "", tt.move, tt.score)
+			x.cut = true
+			if got := verdictOf(&x); got != tt.want {
+				t.Errorf("verdict = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestOnlyACutLabelGetsTheCutVerdictAndOnlyWhereItWouldPass(t *testing.T) {
+	for _, g := range walkGames() {
+		p := board.StartPosition()
+		prefix := g.Prefix()
+		for ply, m := range g.Moves {
+			if ply >= prefix {
+				x := played{position: &p, move: m, score: g.Labels[ply-prefix].Score}
+				uncut := verdictOf(&x)
+				x.cut = true
+				cut := verdictOf(&x)
+				if uncut == Cut || (cut == Cut) != (uncut == Passed) || (cut != Cut && cut != uncut) {
+					t.Fatalf("game %d ply %d: %v uncut, %v cut", g.Number, ply, uncut, cut)
+				}
+			}
+			p.Make(m)
+		}
 	}
 }
