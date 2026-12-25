@@ -15,11 +15,13 @@
 // and fails if the book breaks one of its rules.
 //
 // "training games -out <dir> [-games 200000] [-seed 1] [-nodes 20000]
-// [-soft-nodes 0] [-ply-cap 1000] [-starts <file> | -book <file>]
+// [-soft-nodes 0] [-random-plies 8] [-ply-cap 1000] [-starts <file> | -book <file>]
+// [-attacking-rate 0] [-locked-rate 0] [-workers n]" plays the self-play| -book <file>]
 // [-attacking-rate 0] [-locked-rate 0] [-workers n]" plays the self-play
 // games described in internal/training/selfplay, each move searched to at
 // most -nodes and, with a -soft-nodes limit, starting no new depth after that
-// many, from 8 random plies, with starts that a 5,000-node search scores
+// many, from -random-plies random plies, a count or a range such as 6-9 from
+// which each game draws its own, with starts that a 5,000-node search scores
 // beyond 300 centipawns either way drawn again, and a 16 MB table. It writes header.txt first: the recipe, the engine's
 // version, its bench count and the evaluation's fingerprint. A directory
 // whose header.txt differs is another run's, and is refused. The games go in
@@ -44,7 +46,8 @@
 // "training games-summary <dir>" reads and checks every chunk written so far,
 // from the first until one is missing, and writes the header and the
 // summary: results, White's score, endings, the share of starts drawn again,
-// overall and for each kind of start, the length of the games, the games
+// overall, for each kind of start and for standard starts by their count of
+// random plies, the length of the games, the games
 // identical to an earlier one, the start mix, and for attacking and locked
 // positions the share of games reaching them at plies 16 to 30, the rate that
 // share calls for, and the branches planned, written and dropped, and their

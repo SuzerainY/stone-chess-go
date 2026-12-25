@@ -26,7 +26,9 @@ const (
 )
 
 var (
-	testRecipe   = selfplay.Recipe{Seed: 1, Nodes: 4000, SoftNodes: 1000, RandomPlies: 8}
+	testRecipe = selfplay.Recipe{
+		Seed: 1, Nodes: 4000, SoftNodes: 1000, RandomPlies: selfplay.PlyRange{Min: 8, Max: 8},
+	}
 	scorePattern = []int{0, 35, search.MateBound, -12, ScoreLimit + 1, -40, -search.MateBound, 120}
 )
 
@@ -57,7 +59,7 @@ func walkGame(number uint64, lead []chess.Move) selfplay.Game {
 		g.Moves = append(g.Moves, m)
 		p.Make(m)
 	}
-	labelPlies(&g, testRecipe.RandomPlies)
+	labelPlies(&g, testRecipe.RandomPlies.Min)
 	return g
 }
 
@@ -320,7 +322,7 @@ func TestAGameWithNoResultGivesNoPositions(t *testing.T) {
 func TestAGameFromTheStandardPositionIsJudgedFromPly16(t *testing.T) {
 	for _, randomPlies := range []int{0, 8, OpeningPlies, OpeningPlies + 4} {
 		r := testRecipe
-		r.RandomPlies = randomPlies
+		r.RandomPlies = selfplay.PlyRange{Min: randomPlies, Max: randomPlies}
 		g := walkGame(numberIn(t, Train), nil)
 		labelPlies(&g, randomPlies)
 		s := newTestSelector(t, &r)

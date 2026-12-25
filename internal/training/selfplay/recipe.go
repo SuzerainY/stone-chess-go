@@ -16,7 +16,7 @@ const (
 	MaxRandomPlies = 40
 	MaxPlyCap      = 10_000
 	headerFormat   = "seed %d\nnodes %d\nstart-nodes %d\nstart-max-score %d\n" +
-		"random-plies %d\nply-cap %d\nhash-mb %d\nengine %s\nbench %d\nevaluation %s\n"
+		"random-plies %s\nply-cap %d\nhash-mb %d\nengine %s\nbench %d\nevaluation %s\n"
 	softNodesFormat = "soft-nodes %d\n"
 	startsFormat    = "starts %s %d\n"
 	bookFormat      = "book %s %d\n"
@@ -27,6 +27,7 @@ const (
 	bookShare       = 45
 	ordinaryShare   = 85
 	startKindSalt   = 0x626f6f6b2d6f722d
+	randomPliesSalt = 0x72616e646f6d2d70
 	sha256Bytes     = 32
 	HalfBlock       = 10
 )
@@ -35,8 +36,8 @@ var (
 	ErrNodes       = fmt.Errorf("want 1 to %d nodes", MaxNodes)
 	ErrSoftNodes   = errors.New("want no soft node limit, or one of at most the nodes")
 	ErrStartScore  = fmt.Errorf("want a start score bound of 0 to %d", search.MateBound-1)
-	ErrRandomPlies = fmt.Errorf("want 0 to %d random plies", MaxRandomPlies)
-	ErrPlyCap      = fmt.Errorf("want a ply cap above the random plies and at most %d", MaxPlyCap)
+	ErrRandomPlies = fmt.Errorf("want 0 to %d random plies, the fewest first", MaxRandomPlies)
+	ErrPlyCap      = fmt.Errorf("want a ply cap above the most random plies and at most %d", MaxPlyCap)
 	ErrHash        = fmt.Errorf("want a hash of 1 to %d MB", search.MaxHashMB)
 	ErrStarts      = errors.New("want a starts file's lowercase SHA-256 and its count of starts, or neither")
 	ErrBook        = errors.New("want a book's lowercase SHA-256 and its count of lines, or neither")
@@ -52,7 +53,7 @@ type Recipe struct {
 	SoftNodes     uint64
 	StartNodes    uint64
 	StartMaxScore int
-	RandomPlies   int
+	RandomPlies   PlyRange
 	PlyCap        int
 	HashMB        int
 	Starts        StartSet
@@ -80,6 +81,11 @@ func (r *Recipe) BookStart(number uint64) (int, int, bool) {
 	line := source.Below(r.Book.Count)
 	plies := MinBookPlies + source.Below(MaxBookPlies-MinBookPlies+1)
 	return line, plies, fromBook
+}
+
+func (r *Recipe) OrdinaryPlies(number uint64) int {
+	source := chess.NumberedSplitMix(r.Seed^randomPliesSalt, number)
+	return r.RandomPlies.Min + source.Below(r.RandomPlies.Max-r.RandomPlies.Min+1)
 }
 
 func (r *Recipe) unscoredStart(number uint64) bool {
@@ -167,9 +173,9 @@ func (r *Recipe) validateSearches() error {
 
 func (r *Recipe) validatePlies() error {
 	switch {
-	case r.RandomPlies < 0 || r.RandomPlies > MaxRandomPlies:
-		return fmt.Errorf("%d: %w", r.RandomPlies, ErrRandomPlies)
-	case r.PlyCap <= r.RandomPlies || r.PlyCap > MaxPlyCap:
+	case r.RandomPlies.Min < 0 || r.RandomPlies.Min > r.RandomPlies.Max || r.RandomPlies.Max > MaxRandomPlies:
+		return fmt.Errorf("%v: %w", r.RandomPlies, ErrRandomPlies)
+	case r.PlyCap <= r.RandomPlies.Max || r.PlyCap > MaxPlyCap:
 		return fmt.Errorf("%d: %w", r.PlyCap, ErrPlyCap)
 	}
 	return nil
@@ -228,7 +234,7 @@ func (h *Header) Format() string {
 	r := &h.Recipe
 	var b strings.Builder
 	fmt.Fprintf(&b, headerFormat, r.Seed, r.Nodes, r.StartNodes, r.StartMaxScore,
-		r.RandomPlies, r.PlyCap, r.HashMB, h.Engine, h.Bench, h.Evaluation)
+		r.RandomPlies.String(), r.PlyCap, r.HashMB, h.Engine, h.Bench, h.Evaluation)
 	for i := range optionalLines {
 		if l := &optionalLines[i]; l.present(r) {
 			fmt.Fprintf(&b, l.format, l.values(r)...)

@@ -190,7 +190,7 @@ Three jobs need compute:
 
 ## 3. Phased plan
 
-**Current phase: 5.** Phases 0–4 are complete. `v0.3.0`, Phase 4's exit release, is estimated at 2491 ± 17 CCRL Blitz by our own gauntlet. It got there mostly by search, on a hand-written evaluation whose values were set by rule and never tuned, so the evaluation is now the weaker half. Phase 5 tunes it: `v0.4.0`, with the first fit of its weights to Stone's self-play games, is estimated at 2690 ± 20, and `v1.0.0`, the finished hand-written evaluation, targets about 2750–2850. Then a first net trained only on Stone's own games replaces it (`v2.0.0`, about 3000–3150).
+**Current phase: 5.** Phases 0–4 are complete. `v0.3.0`, Phase 4's exit release, is estimated at 2491 ± 17 CCRL Blitz by our own gauntlet. It got there mostly by search, on a hand-written evaluation whose values were set by rule and never tuned, so the evaluation is now the weaker half. Phase 5 tunes it: `v0.4.0`, with the first fit of its weights to Stone's self-play games, is estimated at 2690 ± 20, and `v1.0.0`, the finished hand-written evaluation, at 2885 ± 15, above its target of about 2750–2850. Then a first net trained only on Stone's own games replaces it (`v2.0.0`, about 3000–3150).
 
 | Phase | Theme | Target CCRL Blitz |
 |---|---|---|
@@ -199,7 +199,7 @@ Three jobs need compute:
 | 2 | First playable engine, live on Lichess | ~1600–1900; measured 1732 ± 23 (`v0.1.0`) |
 | 3 | Test infrastructure | (method) |
 | 4 | Search core | ~2300–2500; measured 2491 ± 17 (`v0.3.0`) |
-| 5 | Evaluation, first NNUE, dedicated bot host | ~2750–2850 with the finished hand-written evaluation (`v1.0.0`); ~3000–3150 with the first NNUE (`v2.0.0`) |
+| 5 | Evaluation, first NNUE, dedicated bot host | ~2750–2850 with the finished hand-written evaluation (`v1.0.0`), measured 2885 ± 15; ~3000–3150 with the first NNUE (`v2.0.0`) |
 | 6 | Strength scaling | exit about 3300 |
 | 7 | Production on Lichess | Lichess rating stable and free of time losses |
 | 8 | Top 100 on CCRL | **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU** (`v3.0.0`) |
@@ -212,6 +212,7 @@ Three jobs need compute:
 | `v0.2.0` | 2026-12-13 | +620.3 ± 38.1 (320 games) | 2146 ± 23 | none (hand-written eval) | — | — |
 | `v0.3.0` | 2026-12-17 | +636.5 ± 37.5 (330 games) | 2491 ± 17 (about ± 31 allowing for the anchors' disagreement); +309 ± 37 against `v0.2.0`'s engine (games only, chained and paired) | none (hand-written eval) | — | — |
 | `v0.4.0` | 2026-12-20 | +345.6 ± 35.4 (370 games) | 2690 ± 20 (about ± 32 allowing for the anchors' disagreement); +187 ± 29 against `v0.3.0`'s engine (games only, paired on four shared anchors) | none (hand-written eval, weights fitted to self-play) | — | — |
+| `v1.0.0` | 2026-12-25 | +270.7 ± 33.4 (416 games) | 2885 ± 15 (2,400 games against six anchors, each consistent with it: every z within ±2); the Halogen 6 block carries a REVIEW mark: a few seconds of single-core Python ran at 19:50:55; its games were read and showed no effect | none (hand-written eval, weights fitted to self-play) | — | — |
 
 ### Phase 0: Project foundation
 - **Set up:** install Go 1.27 on the 5800X. Create the Go module with `go 1.27` and the pinned `toolchain go1.27.x` line (P8). Set `GOAMD64=v3` in release builds.
