@@ -18,7 +18,8 @@ func TestGamesDefaultsAreTheTunersRecipe(t *testing.T) {
 	want := gamesRequest{
 		dir: "dir", games: 200_000, workers: runtime.NumCPU(),
 		recipe: selfplay.Recipe{
-			Seed: 1, Nodes: 20_000, StartNodes: 5_000, StartMaxScore: 300, RandomPlies: 8, PlyCap: 1_000, HashMB: 16,
+			Seed: 1, Nodes: 20_000, StartNodes: 5_000, StartMaxScore: 300,
+			RandomPlies: selfplay.PlyRange{Min: 8, Max: 8}, PlyCap: 1_000, HashMB: 16,
 		},
 	}
 	if err != nil || got != want {
@@ -30,6 +31,16 @@ func TestSoftNodesSetsTheRecipesSoftNodeLimit(t *testing.T) {
 	got, err := parseGamesRequest(strings.Fields("-out dir -nodes 20000 -soft-nodes 5000"), io.Discard)
 	if err != nil || got.recipe.SoftNodes != 5000 || got.recipe.Nodes != 20000 {
 		t.Fatalf("parseGamesRequest = %+v, %v, want a soft limit of 5000 under a hard one of 20000", got, err)
+	}
+}
+
+func TestRandomPliesSetsTheRangeOfAStandardStart(t *testing.T) {
+	got, err := parseGamesRequest(strings.Fields("-out dir -random-plies 6-9"), io.Discard)
+	if err != nil || got.recipe.RandomPlies != (selfplay.PlyRange{Min: 6, Max: 9}) {
+		t.Fatalf("parseGamesRequest = %+v, %v, want 6 to 9 random plies", got, err)
+	}
+	if _, err := parseGamesRequest(strings.Fields("-out dir -random-plies six"), io.Discard); err == nil {
+		t.Error("random plies that are no count are accepted")
 	}
 }
 
@@ -46,6 +57,9 @@ func TestBadGamesRequestsAreRejected(t *testing.T) {
 		{"-out d -nodes 0", selfplay.ErrNodes},
 		{"-out d -nodes 4000 -soft-nodes 4001", selfplay.ErrSoftNodes},
 		{"-out d -ply-cap 8", selfplay.ErrPlyCap},
+		{"-out d -random-plies 9-6", selfplay.ErrRandomPlies},
+		{"-out d -random-plies 6-41", selfplay.ErrRandomPlies},
+		{"-out d -random-plies 6-9 -ply-cap 9", selfplay.ErrPlyCap},
 		{"-out d -workers 0", errWorkers},
 		{"-out d -book b -starts s", selfplay.ErrBookStarts},
 		{"-out d -starts s -attacking-rate 1", selfplay.ErrBranchRate},
