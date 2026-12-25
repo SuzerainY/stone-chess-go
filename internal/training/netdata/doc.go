@@ -89,4 +89,11 @@
 // square that does not match, a pawn on the first or last rank, an outcome
 // above 2, an ending code above 4 or a spare byte other than 0. What it
 // reads, BulletBoard.Append writes back byte for byte.
+//
+// Shuffle puts a set's records in an order drawn by a Fisher-Yates shuffle
+// from chess.SplitMix of a seed, because bullet reads a file in order and its
+// own shuffle seeds itself from the clock. The order depends only on the seed
+// and the number of records, so two files of one length, such as the same
+// positions under two labels, shuffled with one seed keep their records side
+// by side.
 package netdata

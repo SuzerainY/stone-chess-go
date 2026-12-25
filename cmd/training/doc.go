@@ -98,6 +98,13 @@
 // .partial name until every chunk is read, then summary.txt: the games'
 // header, then for each set its counts.
 //
+// "training net-shuffle [-seed 1] -out <new file> <bullet file>" reads a
+// file of bullet boards that training netdata wrote, refusing it if any
+// record isn't one, and writes them to <new file> in the order Shuffle draws
+// from the seed, under a .partial name until it is complete. It refuses a
+// file that exists. Two files with as many positions shuffled with one seed
+// keep their positions side by side.
+//
 // "training texel-k <positions dir>" reads train.txt and writes the scale K
 // that best fits the current weights to its results, and the loss at it, as
 // internal/training/texel describes. K is found once and then fixed.
