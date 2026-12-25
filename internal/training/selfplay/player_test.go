@@ -15,7 +15,10 @@ import (
 const testGames = 6
 
 func testRecipe() Recipe {
-	return Recipe{Seed: 1, Nodes: 200, StartNodes: 200, StartMaxScore: 300, RandomPlies: 8, PlyCap: 60, HashMB: 1}
+	return Recipe{
+		Seed: 1, Nodes: 200, StartNodes: 200, StartMaxScore: 300,
+		RandomPlies: PlyRange{Min: 8, Max: 8}, PlyCap: 60, HashMB: 1,
+	}
 }
 
 func positionAfter(g *Game, plies int) board.Position {
@@ -48,7 +51,7 @@ func TestEveryStartIsLiveAndBalancedWithinTheRecipe(t *testing.T) {
 	redrawn := 0
 	pl := newPlayer(r.HashMB)
 	for _, g := range playGames(&r, nil, 0, testGames, 3) {
-		p := positionAfter(&g, r.RandomPlies)
+		p := positionAfter(&g, r.RandomPlies.Min)
 		if _, over := endingOf(&p); over {
 			t.Fatalf("game %d starts from a finished position", g.Number)
 		}
@@ -71,8 +74,8 @@ func TestGamesEndByTheRulesOrAtThePlyCapWithAScorePerSearchedMove(t *testing.T) 
 			t.Errorf("game %d ends %v after %d plies, the position says %v, over %v",
 				g.Number, g.Ending, len(g.Moves), ending, over)
 		}
-		if len(g.Labels) != len(g.Moves)-r.RandomPlies {
-			t.Errorf("game %d has %d labels for %d searched moves", g.Number, len(g.Labels), len(g.Moves)-r.RandomPlies)
+		if searched := len(g.Moves) - r.RandomPlies.Min; len(g.Labels) != searched {
+			t.Errorf("game %d has %d labels for %d searched moves", g.Number, len(g.Labels), searched)
 		}
 	}
 }
@@ -156,8 +159,8 @@ func TestAnAttackingGameIsSearchedFromItsStartAndAnOrdinaryOneFromRandomPlies(t 
 	}{{HalfBlock, starts[0]}, {HalfBlock + 1, starts[1]}, {2 * HalfBlock, nil}} {
 		g := pl.play(&r, starts, tt.number)
 		if tt.start == nil {
-			if g.Prefix() != r.RandomPlies {
-				t.Errorf("game %d: %d unsearched plies, want %d", tt.number, g.Prefix(), r.RandomPlies)
+			if g.Prefix() != r.RandomPlies.Min {
+				t.Errorf("game %d: %d unsearched plies, want %d", tt.number, g.Prefix(), r.RandomPlies.Min)
 			}
 			continue
 		}
