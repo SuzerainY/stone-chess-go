@@ -2,8 +2,11 @@
 // from, and reads and writes them. It is a tool package: the engine never
 // imports it.
 //
-// Game n of a run starts from the standard position and Recipe.RandomPlies
-// plies, each drawn evenly from the legal moves in their sorted order. A start
+// Game n of a run starts from the standard position and OrdinaryPlies(n)
+// plies, each drawn evenly from the legal moves in their sorted order. That
+// count is drawn evenly from Recipe.RandomPlies, a PlyRange, by a source of
+// its own seeded from the seed and n, so a range of one count leaves the
+// game's draws as they were before ranges existed. A start
 // is drawn again if the game is over there, or a search of Recipe.StartNodes
 // nodes scores it beyond Recipe.StartMaxScore either way; Game.Starts counts
 // the draws. From there every move is the best move of a search of at most
@@ -33,7 +36,7 @@
 // plays start StartIndex(n) exactly as given, with one start and no random
 // plies or start search, then searches from there. The attacking games use
 // each start once, in order. Game.Prefix is the plies before the first
-// searched move: Recipe.RandomPlies for an ordinary game, its start's length
+// searched move: OrdinaryPlies(n) for an ordinary game, its start's length
 // for an attacking one, so a game's scores line up with its moves without the
 // starts.
 //
@@ -80,7 +83,7 @@
 // the game's history gave, not the board. So later filters need no new games.
 // ParseChunk reads a chunk as untrusted input: it replays every move, requires
 // the ending and the result to be the ones the final position gives, refuses a
-// move after the end, requires an ordinary game's first Recipe.RandomPlies
+// move after the end, requires an ordinary game's first OrdinaryPlies(n)
 // moves and no others to be unscored, an attacking game to have one start
 // and its unscored moves first, a book game at least its random plies
 // unscored first, and a branch to be one its parent's plan holds, after the
@@ -93,9 +96,11 @@
 // EvaluationFingerprint, so the data names the code that made it. A run with
 // a soft node limit adds a soft-nodes line, then a run with a book a line
 // naming it, then a run with branches a line of its rates, then a run with
-// starts a last line naming them; a header without
-// one of them reads as a run without it, so headers written before soft
-// limits existed still read. The
+// starts a last line naming them; a header without one of them reads as a run
+// without it, so headers written before soft limits existed still read. Its
+// random-plies line is a count, such as 8, or a range, such as 6-9, and a
+// range of one count is written as the count, so headers written before
+// ranges existed still read, and read the same. The
 // fingerprint is the SHA-256 of Evaluate's values over fingerprintPositions
 // positions of a fixed random walk from the standard position, restarted
 // every fingerprintWalk plies, with each move drawn from the sorted legal
@@ -104,7 +109,8 @@
 //
 // Summary counts what the pilot and the long run report: results, endings,
 // the share of starts rejected, overall and for each kind of start, where a
-// branch's redraws count as its rejected starts, the length of the games, the games
+// branch's redraws count as its rejected starts, and for standard starts by
+// their count of random plies, the length of the games, the games
 // identical move for move to an earlier one, and the start mix: the games
 // from the standard position, from the book, and attacking and locked. For
 // each kind of branch it counts the ordinary games that qualify, the share q

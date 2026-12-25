@@ -20,7 +20,7 @@ const (
 )
 
 var (
-	testRecipe   = selfplay.Recipe{Seed: 1, RandomPlies: 8}
+	testRecipe   = selfplay.Recipe{Seed: 1, RandomPlies: selfplay.PlyRange{Min: 8, Max: 8}}
 	scorePattern = []int{0, search.MateBound, 35, -search.MateBound, -12}
 )
 
@@ -38,7 +38,7 @@ func walkGame(number uint64) selfplay.Game {
 		g.Moves = append(g.Moves, m)
 		p.Make(m)
 	}
-	for i := range max(len(g.Moves)-testRecipe.RandomPlies, 0) {
+	for i := range max(len(g.Moves)-testRecipe.RandomPlies.Min, 0) {
 		g.Labels = append(g.Labels, selfplay.Label{Score: scorePattern[i%len(scorePattern)]})
 	}
 	return g
@@ -55,7 +55,7 @@ func gameOf(t *testing.T, number uint64, moves string) selfplay.Game {
 		}
 		g.Moves = append(g.Moves, m)
 		p.Make(m)
-		if i >= testRecipe.RandomPlies {
+		if i >= testRecipe.RandomPlies.Min {
 			g.Labels = append(g.Labels, selfplay.Label{})
 		}
 	}
@@ -85,7 +85,7 @@ func playedAt(g *selfplay.Game, ply int) played {
 	for _, m := range g.Moves[:ply] {
 		p.Make(m)
 	}
-	return played{position: &p, move: g.Moves[ply], score: g.Labels[ply-testRecipe.RandomPlies].Score}
+	return played{position: &p, move: g.Moves[ply], score: g.Labels[ply-testRecipe.RandomPlies.Min].Score}
 }
 
 func TestADrawTakesPassedPositionsAfterTheOpeningAtLeastTheGapApart(t *testing.T) {
@@ -272,7 +272,7 @@ func TestAnAttackingGameIsSampledFromTwoPliesAfterItsStart(t *testing.T) {
 	const attackPrefix = 20
 	r := startsRecipe()
 	attacking := walkGame(selfplay.HalfBlock + 1)
-	attacking.Labels = attacking.Labels[attackPrefix-r.RandomPlies:]
+	attacking.Labels = attacking.Labels[attackPrefix-r.RandomPlies.Min:]
 	for _, tt := range []struct {
 		g     selfplay.Game
 		first int

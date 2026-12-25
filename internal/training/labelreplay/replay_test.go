@@ -12,7 +12,8 @@ const replayedGames = 40
 
 var (
 	testRecipe = selfplay.Recipe{
-		Seed: 1, Nodes: 300, SoftNodes: 60, StartNodes: 60, StartMaxScore: 300, RandomPlies: 8, PlyCap: 40, HashMB: 1,
+		Seed: 1, Nodes: 300, SoftNodes: 60, StartNodes: 60, StartMaxScore: 300,
+		RandomPlies: selfplay.PlyRange{Min: 8, Max: 8}, PlyCap: 40, HashMB: 1,
 	}
 	playedGames = sync.OnceValue(func() []selfplay.Game {
 		r := testRecipe

@@ -57,7 +57,7 @@ func TestABookRunNamesItsBookAndPlaysItsGamesFromItsLinesOrTheStandardStart(t *t
 func beganAsTheBookRecipeSays(g *selfplay.Game, r *selfplay.Recipe) bool {
 	line, plies, ok := r.BookStart(g.Number)
 	if !ok {
-		return g.Prefix() == r.RandomPlies
+		return g.Prefix() == r.OrdinaryPlies(g.Number)
 	}
 	moves := strings.Fields(testBookLines[line])
 	return g.Prefix() == len(moves)+plies && slices.Equal(uciMoves(g)[:len(moves)], moves)

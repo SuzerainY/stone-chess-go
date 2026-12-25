@@ -11,7 +11,7 @@ const foolsMate = "0 1 0-1 checkmate f2f3 e7e5 g2g4:-5 d8h4:31999"
 
 func foolsRecipe() Recipe {
 	r := testRecipe()
-	r.RandomPlies = 2
+	r.RandomPlies = PlyRange{Min: 2, Max: 2}
 	return r
 }
 
