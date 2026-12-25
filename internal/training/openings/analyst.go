@@ -13,7 +13,6 @@ import (
 
 const (
 	moveNodes   = 1_000
-	finalNodes  = 5_000
 	draftHashMB = 1
 	maxScore    = 100
 )
@@ -59,7 +58,7 @@ func (a *analyst) soundMoves(p *board.Position, margin int) []chess.Move {
 	scores := make([]int, legal.Len())
 	best := math.MinInt
 	for i, m := range legal.Moves() {
-		scores[i] = a.scoreAfter(p, m)
+		scores[i] = a.scoreAfter(p, m, moveNodes)
 		best = max(best, scores[i])
 	}
 	sound := make([]chess.Move, 0, legal.Len())
@@ -71,9 +70,9 @@ func (a *analyst) soundMoves(p *board.Position, margin int) []chess.Move {
 	return sound
 }
 
-func (a *analyst) scoreAfter(p *board.Position, m chess.Move) int {
+func (a *analyst) scoreAfter(p *board.Position, m chess.Move, nodes uint64) int {
 	undo := p.Make(m)
-	score := -a.search(p, moveNodes).Score
+	score := -a.search(p, nodes).Score
 	p.Unmake(m, undo)
 	return score
 }
@@ -83,14 +82,14 @@ func (a *analyst) scoreLine(moves []chess.Move, nodes uint64) int {
 	return -a.search(&p, nodes).Score
 }
 
-func (a *analyst) judge(p *board.Position) (Verdict, int) {
+func (a *analyst) judge(p *board.Position, nodes uint64) (Verdict, int) {
 	switch {
 	case over(p):
 		return GameOver, search.Draw
 	case p.InCheck():
 		return InCheck, search.Draw
 	}
-	r := a.search(p, finalNodes)
+	r := a.search(p, nodes)
 	switch {
 	case r.Score < -maxScore || r.Score > maxScore:
 		return Unbalanced, r.Score

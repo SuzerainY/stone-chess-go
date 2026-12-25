@@ -37,7 +37,7 @@ func TestJudgeNamesWhyAPositionIsTurnedDown(t *testing.T) {
 	a := newAnalyst(draftHashMB)
 	for _, tt := range tests {
 		p := position(t, tt.fen)
-		if got, score := a.judge(&p); got != tt.want {
+		if got, score := a.judge(&p, testFinalNodes); got != tt.want {
 			t.Errorf("%s: judged %q at %d, want %q", tt.name, got, score, tt.want)
 		}
 	}
@@ -49,7 +49,7 @@ func TestJudgeAndSoundMovesLeaveThePositionAlone(t *testing.T) {
 	before := p.FEN()
 	key := p.Key()
 	a.soundMoves(&p, testMargin)
-	a.judge(&p)
+	a.judge(&p, testFinalNodes)
 	if p.FEN() != before || p.Key() != key {
 		t.Fatalf("%q became %q", before, p.FEN())
 	}
@@ -79,11 +79,11 @@ func TestSoundMovesAreThoseWithinTheMarginOfTheBest(t *testing.T) {
 	p.GenerateLegal(&legal)
 	best := math.MinInt
 	for _, m := range legal.Moves() {
-		best = max(best, a.scoreAfter(&p, m))
+		best = max(best, a.scoreAfter(&p, m, moveNodes))
 	}
 	sound := a.soundMoves(&p, testMargin)
 	for _, m := range legal.Moves() {
-		within := a.scoreAfter(&p, m) >= best-testMargin
+		within := a.scoreAfter(&p, m, moveNodes) >= best-testMargin
 		if within != slices.Contains(sound, m) {
 			t.Errorf("%v: within the margin %v, kept %v", m, within, !within)
 		}

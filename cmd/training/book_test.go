@@ -25,7 +25,7 @@ func TestDefaultsAreThePublishedBook(t *testing.T) {
 	got, err := parseBookRequest([]string{"-out", "dir"}, io.Discard)
 	want := bookRequest{
 		dir: "dir", lines: 500_000, workers: runtime.NumCPU(),
-		recipe: openings.Recipe{Seed: 1, Margin: 50, FirstPlyNodes: 200_000, FirstPlyWindow: 30},
+		recipe: openings.Recipe{Seed: 1, Margin: 50, FirstPlyNodes: 200_000, FirstPlyWindow: 30, FinalNodes: 5_000},
 	}
 	if err != nil || got != want {
 		t.Fatalf("parseBookRequest = %+v, %v, want %+v", got, err, want)
@@ -47,6 +47,9 @@ func TestBadBookRequestsAreRejected(t *testing.T) {
 		{"-out d -first-ply-nodes 10000001", errFirstPlyNodes},
 		{"-out d -first-ply-window 0", errFirstPlyWindow},
 		{"-out d -first-ply-window 101", errFirstPlyWindow},
+		{"-out d -candidate-nodes 10000001", errCandidateNodes},
+		{"-out d -final-nodes 0", errFinalNodes},
+		{"-out d -final-nodes 10000001", errFinalNodes},
 		{"-out d -workers 0", errWorkers},
 		{"-out d -workers 1025", errWorkers},
 	}
@@ -66,6 +69,27 @@ func TestBadCheckRequestsAreRejected(t *testing.T) {
 	}
 	if _, err := parseCheckRequest([]string{"a", "b"}, io.Discard); !errors.Is(err, errCheckUsage) {
 		t.Errorf("two directories: %v, want %v", err, errCheckUsage)
+	}
+	if _, err := parseCheckRequest([]string{"-final-nodes", "0", "d"}, io.Discard); !errors.Is(err, errFinalNodes) {
+		t.Errorf("no final nodes: %v, want %v", err, errFinalNodes)
+	}
+}
+
+func TestBookCheckSearchesFinalPositionsWithTheNodesItIsGiven(t *testing.T) {
+	got, err := parseCheckRequest([]string{"-final-nodes", "200000", "d"}, io.Discard)
+	if err != nil || got.finalNodes != 200_000 {
+		t.Fatalf("parseCheckRequest = %+v, %v, want 200000 final nodes", got, err)
+	}
+	if got, err := parseCheckRequest([]string{"d"}, io.Discard); err != nil || got.finalNodes != defaultFinalNodes {
+		t.Fatalf("parseCheckRequest = %+v, %v, want %d final nodes", got, err, defaultFinalNodes)
+	}
+}
+
+func TestSampledCandidatesAndFinalNodesEnterTheRecipe(t *testing.T) {
+	args := []string{"-out", "d", "-candidate-nodes", "20000", "-final-nodes", "200000"}
+	got, err := parseBookRequest(args, io.Discard)
+	if err != nil || got.recipe.CandidateNodes != 20_000 || got.recipe.FinalNodes != 200_000 {
+		t.Fatalf("parseBookRequest = %+v, %v, want 20000 candidate and 200000 final nodes", got, err)
 	}
 }
 

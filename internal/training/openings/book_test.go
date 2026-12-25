@@ -12,12 +12,16 @@ const (
 	testMargin  = 50
 	testLines   = 4
 	testWorkers = 2
+
+	testFinalNodes     = 5_000
+	testCandidateNodes = 2_000
 )
 
 var (
 	errStopped = errors.New("stopped")
 	testRecipe = Recipe{
 		Seed: testSeed, Margin: testMargin, FirstPlyNodes: testFirstPlyNodes, FirstPlyWindow: testWindow,
+		FinalNodes: testFinalNodes,
 	}
 )
 
@@ -65,7 +69,8 @@ func TestEveryLineIsAcceptedAndHasOneOfTheLengths(t *testing.T) {
 			t.Fatal(err)
 		}
 		p := finalPosition(moves)
-		if verdict, score := a.judge(&p); verdict != Accepted || !slices.Contains(lineLengths, len(moves)) {
+		verdict, score := a.judge(&p, testFinalNodes)
+		if verdict != Accepted || !slices.Contains(lineLengths, len(moves)) {
 			t.Errorf("%q, %d plies, is judged %q at %d", l.UCI, len(moves), verdict, score)
 		}
 	}

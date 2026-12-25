@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"errors"
 	"flag"
@@ -21,7 +22,8 @@ const (
 	defaultMargin         = 50
 	maxMargin             = 100
 	defaultFirstPlyNodes  = 200_000
-	maxFirstPlyNodes      = 10_000_000
+	maxNodes              = 10_000_000
+	defaultFinalNodes     = 5_000
 	defaultFirstPlyWindow = 30
 	maxWorkers            = 1024
 	uciName               = "stone-openings.uci"
@@ -37,10 +39,12 @@ var (
 	errArguments      = errors.New("unexpected arguments")
 	errLines          = fmt.Errorf("want 1 to %d lines", maxLines)
 	errMargin         = fmt.Errorf("want a margin of 0 to %d centipawns", maxMargin)
-	errFirstPlyNodes  = fmt.Errorf("want 1 to %d nodes for the first plies", maxFirstPlyNodes)
+	errFirstPlyNodes  = fmt.Errorf("want 1 to %d nodes for the first plies", maxNodes)
+	errCandidateNodes = fmt.Errorf("want 0 to %d nodes for each candidate after the first plies", maxNodes)
+	errFinalNodes     = fmt.Errorf("want 1 to %d nodes for the final position", maxNodes)
 	errFirstPlyWindow = fmt.Errorf("want a window of 1 to %d centipawns for the first plies", maxMargin)
 	errWorkers        = fmt.Errorf("want 1 to %d workers", maxWorkers)
-	errCheckUsage     = errors.New("usage: training book-check [-workers n] <dir>")
+	errCheckUsage     = errors.New("usage: training book-check [-final-nodes 5000] [-workers n] <dir>")
 	errSums           = errors.New(sumsName + " does not match the files")
 )
 
@@ -52,8 +56,9 @@ type bookRequest struct {
 }
 
 type checkRequest struct {
-	dir     string
-	workers int
+	dir        string
+	finalNodes uint64
+	workers    int
 }
 
 type namedText struct {
@@ -98,6 +103,9 @@ func parseBookRequest(args []string, stderr io.Writer) (bookRequest, error) {
 		"nodes that score each move of the first two plies")
 	flags.IntVar(&r.recipe.FirstPlyWindow, "first-ply-window", defaultFirstPlyWindow,
 		"centipawns below the best at which a move of the first two plies is never drawn")
+	flags.Uint64Var(&r.recipe.CandidateNodes, "candidate-nodes", 0,
+		"nodes that score each drawn candidate after the first two plies; 0 searches every move instead")
+	flags.Uint64Var(&r.recipe.FinalNodes, "final-nodes", defaultFinalNodes, "nodes that judge the final position")
 	flags.IntVar(&r.workers, "workers", runtime.NumCPU(), "searches at a time")
 	if err := flags.Parse(args); err != nil {
 		return bookRequest{}, fmt.Errorf("parse flags: %w", err)
@@ -112,26 +120,33 @@ func parseBookRequest(args []string, stderr io.Writer) (bookRequest, error) {
 }
 
 func (r *bookRequest) validate() error {
-	switch {
-	case r.dir == "":
+	if r.dir == "" {
 		return errNoDirectory
-	case r.lines < 1 || r.lines > maxLines:
-		return fmt.Errorf("%d: %w", r.lines, errLines)
-	case r.recipe.Margin < 0 || r.recipe.Margin > maxMargin:
-		return fmt.Errorf("%d: %w", r.recipe.Margin, errMargin)
-	case r.recipe.FirstPlyNodes < 1 || r.recipe.FirstPlyNodes > maxFirstPlyNodes:
-		return fmt.Errorf("%d: %w", r.recipe.FirstPlyNodes, errFirstPlyNodes)
-	case r.recipe.FirstPlyWindow < 1 || r.recipe.FirstPlyWindow > maxMargin:
-		return fmt.Errorf("%d: %w", r.recipe.FirstPlyWindow, errFirstPlyWindow)
 	}
-	return validateWorkers(r.workers)
+	return cmp.Or(
+		within(r.lines, 1, maxLines, errLines),
+		within(r.recipe.Margin, 0, maxMargin, errMargin),
+		within(r.recipe.FirstPlyNodes, 1, maxNodes, errFirstPlyNodes),
+		within(r.recipe.FirstPlyWindow, 1, maxMargin, errFirstPlyWindow),
+		within(r.recipe.CandidateNodes, 0, maxNodes, errCandidateNodes),
+		validateFinalNodes(r.recipe.FinalNodes),
+		validateWorkers(r.workers),
+	)
+}
+
+func within[T cmp.Ordered](value, low, high T, outside error) error {
+	if value < low || value > high {
+		return fmt.Errorf("%v: %w", value, outside)
+	}
+	return nil
+}
+
+func validateFinalNodes(nodes uint64) error {
+	return within(nodes, 1, maxNodes, errFinalNodes)
 }
 
 func validateWorkers(workers int) error {
-	if workers < 1 || workers > maxWorkers {
-		return fmt.Errorf("%d: %w", workers, errWorkers)
-	}
-	return nil
+	return within(workers, 1, maxWorkers, errWorkers)
 }
 
 func checkBook(args []string, stdout, stderr io.Writer) error {
@@ -143,7 +158,7 @@ func checkBook(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	statistics, faults := openings.Check(files, r.workers)
+	statistics, faults := openings.Check(files, r.finalNodes, r.workers)
 	if _, err := io.WriteString(stdout, statistics); err != nil {
 		return fmt.Errorf("write the statistics: %w", err)
 	}
@@ -153,6 +168,7 @@ func checkBook(args []string, stdout, stderr io.Writer) error {
 func parseCheckRequest(args []string, stderr io.Writer) (checkRequest, error) {
 	flags := flag.NewFlagSet("training book-check", flag.ContinueOnError)
 	flags.SetOutput(stderr)
+	finalNodes := flags.Uint64("final-nodes", defaultFinalNodes, "nodes that judge each final position")
 	workers := flags.Int("workers", runtime.NumCPU(), "searches at a time")
 	if err := flags.Parse(args); err != nil {
 		return checkRequest{}, fmt.Errorf("parse flags: %w", err)
@@ -163,7 +179,10 @@ func parseCheckRequest(args []string, stderr io.Writer) (checkRequest, error) {
 	if err := validateWorkers(*workers); err != nil {
 		return checkRequest{}, err
 	}
-	return checkRequest{dir: flags.Arg(0), workers: *workers}, nil
+	if err := validateFinalNodes(*finalNodes); err != nil {
+		return checkRequest{}, err
+	}
+	return checkRequest{dir: flags.Arg(0), finalNodes: *finalNodes, workers: *workers}, nil
 }
 
 func bookTexts(f openings.Files) []namedText {

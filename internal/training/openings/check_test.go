@@ -31,7 +31,7 @@ func moveLists(whole []chess.Move, plies []int) [][]chess.Move {
 }
 
 func TestAMadeBookHasNoFaultsInItsLines(t *testing.T) {
-	text, err := Check(Format(makeLines(t, testRecipe, testLines, testWorkers)), testWorkers)
+	text, err := Check(Format(makeLines(t, testRecipe, testLines, testWorkers)), testFinalNodes, testWorkers)
 	for _, fault := range []error{errOtherPGN, errOtherEPD, errRejected, errLength} {
 		if errors.Is(err, fault) {
 			t.Errorf("a made book has the fault %v", fault)
@@ -39,6 +39,9 @@ func TestAMadeBookHasNoFaultsInItsLines(t *testing.T) {
 	}
 	if !strings.HasPrefix(text, fmt.Sprintf("lines: %d\n", testLines)) {
 		t.Errorf("the statistics start %q, want %d lines", text, testLines)
+	}
+	if want := fmt.Sprintf("after %d nodes\n", testFinalNodes); !strings.Contains(text, want) {
+		t.Errorf("the statistics do not say the final positions were searched %q", want)
 	}
 }
 
@@ -65,7 +68,7 @@ func TestCheckFindsAChangedPGNOrEPD(t *testing.T) {
 }
 
 func TestCheckReturnsTheReadingError(t *testing.T) {
-	if _, err := Check(Files{UCI: "e2e5\n"}, 1); !errors.Is(err, notation.ErrNoSuchMove) {
+	if _, err := Check(Files{UCI: "e2e5\n"}, testFinalNodes, 1); !errors.Is(err, notation.ErrNoSuchMove) {
 		t.Fatalf("Check = %v, want %v", err, notation.ErrNoSuchMove)
 	}
 }
@@ -127,7 +130,7 @@ func TestStatisticsGiveLengthsFirstMovesRepliesAndScores(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	text := statistics(moves, []Line{newLine(moves[0]), newLine(moves[1])}, []int{30, -20})
+	text := statistics(moves, []Line{newLine(moves[0]), newLine(moves[1])}, []int{30, -20}, testFinalNodes)
 	for _, want := range []string{
 		"lines: 2\n", "10 plies\t1\t50.0%\n", "e2e4\t2\t100.0%\n", "e2e4 c7c5\t1\t50.0%\n",
 		"first moves with their replies: 2\n", "  0% of lines at most\t-20\n", "100% of lines at most\t+30\n",

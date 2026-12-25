@@ -16,6 +16,8 @@ type Recipe struct {
 	Margin         int
 	FirstPlyNodes  uint64
 	FirstPlyWindow int
+	CandidateNodes uint64
+	FinalNodes     uint64
 }
 
 type Tally [numVerdicts]int
@@ -60,29 +62,15 @@ func (a *analyst) draft(r Recipe, opening *firstPlies, number uint64) draft {
 	p := board.StartPosition()
 	moves := make([]chess.Move, drawFrom(&source, lineLengths))
 	for i := range moves {
-		m, ok := a.nextMove(&p, r.Margin, opening, moves[:i], &source)
+		m, ok := a.nextMove(&p, &r, opening, moves[:i], &source)
 		if !ok {
 			return draft{verdict: GameOver}
 		}
 		moves[i] = m
 		p.Make(m)
 	}
-	verdict, _ := a.judge(&p)
+	verdict, _ := a.judge(&p, r.FinalNodes)
 	return draft{line: newLine(moves), verdict: verdict}
-}
-
-func (a *analyst) nextMove(
-	p *board.Position, margin int, opening *firstPlies, played []chess.Move, source *chess.SplitMix,
-) (chess.Move, bool) {
-	if len(played) < weightedPlies {
-		choices := opening.choices(played)
-		return choices.draw(source), true
-	}
-	sound := a.soundMoves(p, margin)
-	if len(sound) == 0 {
-		return 0, false
-	}
-	return drawFrom(source, sound), true
 }
 
 func (b *book) add(d *draft) {

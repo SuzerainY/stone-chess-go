@@ -40,7 +40,7 @@ type count struct {
 	lines int
 }
 
-func Check(f Files, workers int) (string, error) {
+func Check(f Files, finalNodes uint64, workers int) (string, error) {
 	moves, err := ParseBook(f.UCI)
 	if err != nil {
 		return "", fmt.Errorf("read the book: %w", err)
@@ -50,10 +50,10 @@ func Check(f Files, workers int) (string, error) {
 	shareOut(workers, len(moves), draftHashMB, func(a *analyst, job int) {
 		p := finalPosition(moves[job])
 		lines[job] = newLine(moves[job])
-		verdicts[job], scores[job] = a.judge(&p)
+		verdicts[job], scores[job] = a.judge(&p, finalNodes)
 	})
 	faults := errors.Join(textFaults(f, lines), lineFaults(moves, lines, verdicts), spreadFaults(lines))
-	return statistics(moves, lines, scores), faults
+	return statistics(moves, lines, scores, finalNodes), faults
 }
 
 func textFaults(f Files, lines []Line) error {
@@ -131,7 +131,7 @@ func commonestFirst(counts map[string]int) []count {
 	return sorted
 }
 
-func statistics(moves [][]chess.Move, lines []Line, scores []int) string {
+func statistics(moves [][]chess.Move, lines []Line, scores []int, finalNodes uint64) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "lines: %d\n", len(lines))
 	lengths := map[string]int{}
