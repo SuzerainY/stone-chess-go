@@ -82,7 +82,8 @@ func playGames(args []string, _, stderr io.Writer) error {
 
 func parseGamesRequest(args []string, stderr io.Writer) (gamesRequest, error) {
 	r := gamesRequest{recipe: selfplay.Recipe{
-		StartNodes: startNodes, StartMaxScore: startMaxScore, RandomPlies: randomPlies, HashMB: gameHashMB,
+		StartNodes: startNodes, StartMaxScore: startMaxScore, HashMB: gameHashMB,
+		RandomPlies: selfplay.PlyRange{Min: randomPlies, Max: randomPlies},
 	}}
 	flags := flag.NewFlagSet("training games", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -97,6 +98,7 @@ func parseGamesRequest(args []string, stderr io.Writer) (gamesRequest, error) {
 		"branches per 10000 games from the attacking positions games reach at plies 16 to 30")
 	flags.IntVar(&r.recipe.BranchRates[startkinds.Locked], "locked-rate", 0,
 		"branches per 10000 games from the locked positions games reach at plies 16 to 30")
+	flags.Var(&r.recipe.RandomPlies, "random-plies", "random plies of a standard start: a count, or a range like 6-9")
 	flags.IntVar(&r.recipe.PlyCap, "ply-cap", defaultPlyCap, "plies after which a game ends with no result")
 	flags.IntVar(&r.workers, "workers", runtime.NumCPU(), "games at a time")
 	if err := flags.Parse(args); err != nil {

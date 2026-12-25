@@ -33,6 +33,8 @@ type Summary struct {
 	Planned     [startkinds.NumKinds]int
 	Branches    [startkinds.NumKinds]int
 	Redraws     [startkinds.NumKinds]int
+	PlyGames    [MaxRandomPlies + 1]int
+	PlyDraws    [MaxRandomPlies + 1]int
 	recipe      *Recipe
 	lengths     []int
 	seen        map[uint64]bool
@@ -49,6 +51,7 @@ func (s *Summary) Add(games []Game) {
 		o := s.recipe.originOf(g)
 		s.Origins[o]++
 		s.OriginDraws[o] += g.Starts
+		s.addStandardStart(g, o)
 		s.addBranching(g)
 		s.Starts += g.Starts
 		s.Results[g.Result()]++
@@ -58,6 +61,15 @@ func (s *Summary) Add(games []Game) {
 		s.Identical += indicator(s.seen[key])
 		s.seen[key] = true
 	}
+}
+
+func (s *Summary) addStandardStart(g *Game, o origin) {
+	if o != standardOrigin {
+		return
+	}
+	plies := s.recipe.OrdinaryPlies(g.Number)
+	s.PlyGames[plies]++
+	s.PlyDraws[plies] += g.Starts
 }
 
 func (s *Summary) addBranching(g *Game) {
@@ -96,6 +108,7 @@ func (s *Summary) Text() string {
 	fmt.Fprintf(&b, "endings%s\n", countsText(endingTexts[:], s.Endings[:]))
 	fmt.Fprintf(&b, "starts rejected %.1f%%, %d of %d\n", share(s.Starts-s.Games, s.Starts), s.Starts-s.Games, s.Starts)
 	fmt.Fprintf(&b, "starts rejected by kind%s\n", s.rejectionsText())
+	fmt.Fprintf(&b, "standard starts rejected by random plies%s\n", s.plyRejectionsText())
 	fmt.Fprintf(&b, "plies%s\n", s.lengthsText())
 	fmt.Fprintf(&b, "identical games %d, %.2f%%\n", s.Identical, share(s.Identical, s.Games))
 	fmt.Fprintf(&b, "mix%s\n", s.mixText())
@@ -118,6 +131,15 @@ func (s *Summary) rejectionsText() string {
 	for o, name := range originTexts {
 		rejected := s.OriginDraws[o] - s.Origins[o]
 		fmt.Fprintf(&b, " %s %.1f%% %d of %d", name, share(rejected, s.OriginDraws[o]), rejected, s.OriginDraws[o])
+	}
+	return b.String()
+}
+
+func (s *Summary) plyRejectionsText() string {
+	var b strings.Builder
+	for plies := s.recipe.RandomPlies.Min; plies <= s.recipe.RandomPlies.Max; plies++ {
+		rejected := s.PlyDraws[plies] - s.PlyGames[plies]
+		fmt.Fprintf(&b, " %d %.1f%% %d of %d", plies, share(rejected, s.PlyDraws[plies]), rejected, s.PlyDraws[plies])
 	}
 	return b.String()
 }

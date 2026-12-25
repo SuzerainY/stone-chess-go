@@ -78,7 +78,7 @@ func (pl *player) begin(r *Recipe, starts []Start, g *Game) board.Position {
 	if line, plies, fromBook := r.BookStart(g.Number); fromBook {
 		return pl.start(r, starts[line], plies, &source, g)
 	}
-	return pl.start(r, nil, r.RandomPlies, &source, g)
+	return pl.start(r, nil, r.OrdinaryPlies(g.Number), &source, g)
 }
 
 func fromStart(moves Start, g *Game) board.Position {
