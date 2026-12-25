@@ -25,7 +25,7 @@ func TestPGNReadsBackAsTheSameGamesWithTheirResults(t *testing.T) {
 			t.Fatalf("game %d read back as %s %s with %d plies", g.Number, pg.Result, pg.Tags["Ending"], len(pg.Plies))
 		}
 		for j, ply := range pg.Plies {
-			if ply.Move != g.Moves[j] || (len(ply.Comments) == 1) != (j >= r.RandomPlies) {
+			if ply.Move != g.Moves[j] || (len(ply.Comments) == 1) != (j >= r.RandomPlies.Min) {
 				t.Fatalf("game %d, ply %d: %s with comments %q", g.Number, j+1, ply.SAN, ply.Comments)
 			}
 		}

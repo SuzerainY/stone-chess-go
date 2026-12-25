@@ -74,7 +74,7 @@ func TestAStartsRunNamesItsStartsAndPlaysHalfItsGamesFromThem(t *testing.T) {
 
 func beganAsTheRecipeSays(g *selfplay.Game, r *selfplay.Recipe) bool {
 	if !r.Attacking(g.Number) {
-		return g.Prefix() == r.RandomPlies
+		return g.Prefix() == r.OrdinaryPlies(g.Number)
 	}
 	line := strings.Fields(testStartLines[selfplay.StartIndex(g.Number)%len(testStartLines)])
 	return g.Prefix() == len(line) && g.Starts == 1 && slices.Equal(uciMoves(g)[:len(line)], line)

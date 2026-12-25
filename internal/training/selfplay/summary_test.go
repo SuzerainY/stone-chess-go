@@ -32,6 +32,7 @@ func TestTheSummaryCountsResultsEndingsStartsLengthsAndRepeats(t *testing.T) {
 		"endings checkmate 3 stalemate 0 repetition 1 fifty-moves 0 material 0 ply-cap 1\n",
 		"starts rejected 44.4%, 4 of 9\n",
 		"starts rejected by kind standard 44.4% 4 of 9 book 0.0% 0 of 0 attacking 0.0% 0 of 0 locked 0.0% 0 of 0\n",
+		"standard starts rejected by random plies 8 44.4% 4 of 9\n",
 		"plies 50.0% 41, 90.0% 100, 99.0% 100, 99.9% 100, longest 100\n",
 		"identical games 1, 20.00%\n",
 		"mix standard 5 100.0% book 0 0.0% attacking 0 0.0% locked 0 0.0%\n",

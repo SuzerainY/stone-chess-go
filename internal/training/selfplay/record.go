@@ -231,7 +231,7 @@ func (r *Recipe) prefixOf(number uint64, tokens []string) int {
 	if r.unscoredStart(number) {
 		return unscoredLead(tokens)
 	}
-	return r.RandomPlies
+	return r.OrdinaryPlies(number)
 }
 
 func unscoredLead(tokens []string) int {
