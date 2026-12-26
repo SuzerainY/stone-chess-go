@@ -462,7 +462,7 @@ func TestTheCountsAddUp(t *testing.T) {
 	s := newTestSelector(t, &testRecipe)
 	records := selectAll(s, games)
 	c := &s.Counts
-	plies := trainingPlies(games)
+	plies := trainingPlies(s, games)
 	cut := marked(records, func(l *selfplay.Label) bool { return l.Cut })
 	flagged := marked(records, func(l *selfplay.Label) bool { return l.Repetition })
 	if sum(c.Verdicts[:]) != plies || sum(c.Kept[:]) != len(records) || sum(c.Phases[:]) != len(records) {
@@ -477,10 +477,10 @@ func TestTheCountsAddUp(t *testing.T) {
 	}
 }
 
-func trainingPlies(games []selfplay.Game) int {
+func trainingPlies(s *Selector, games []selfplay.Game) int {
 	plies := 0
 	for i := range games {
-		if SetOf(games[i].Number) == Train {
+		if set, _ := s.setOf(&games[i]); set == Train {
 			plies += len(games[i].Moves)
 		}
 	}
@@ -514,11 +514,15 @@ func TestTheValidationSetReadsOnlyHeldOutGamesAndNoPositionTrainingKept(t *testi
 	}
 	validation := train.Validation()
 	records := selectAll(validation, games)
+	setOfNumber := map[uint64]Set{}
+	for i := range games {
+		setOfNumber[games[i].Number], _ = train.setOf(&games[i])
+	}
 	if len(records) == 0 || validation.Counts.InTraining == 0 {
 		t.Fatalf("%d validation positions, %d refused as in training", len(records), validation.Counts.InTraining)
 	}
 	for _, k := range records {
-		if SetOf(k.number) != Validation || trainKeys[k.key] {
+		if setOfNumber[k.number] != Validation || trainKeys[k.key] {
 			t.Fatalf("game %d: validation kept %s, from a training game or kept in training", k.number, k.fen)
 		}
 	}

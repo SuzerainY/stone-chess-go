@@ -63,9 +63,11 @@ func (s *Selector) Validation() *Selector {
 }
 
 func (s *Selector) Select(g *selfplay.Game, keep func(*Record)) {
-	if SetOf(s.groupOf(g)) != s.set {
+	set, heldOutFor := s.setOf(g)
+	if set != s.set {
 		return
 	}
+	s.Counts.HeldOutFor[heldOutFor]++
 	s.Counts.Games[g.Ending]++
 	if g.Result() == selfplay.NoResult {
 		return
@@ -73,6 +75,15 @@ func (s *Selector) Select(g *selfplay.Game, keep func(*Record)) {
 	s.judge(g)
 	s.draw(s.sourceOf(g), len(g.Moves))
 	s.replay(g, keep)
+}
+
+func (s *Selector) setOf(g *selfplay.Game) (Set, Imbalance) {
+	group := s.groupOf(g)
+	if SetOf(group) == Validation {
+		return Validation, NoImbalance
+	}
+	i := s.heldOutImbalance(g, group)
+	return setByHeldOut[indicator(i != NoImbalance)], i
 }
 
 func (s *Selector) groupOf(g *selfplay.Game) uint64 {

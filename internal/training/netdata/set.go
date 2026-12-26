@@ -16,8 +16,9 @@ const (
 )
 
 var (
-	setTexts  = [NumSets]string{"train", "validation"}
-	setByDraw = [2]Set{Validation, Train}
+	setTexts     = [NumSets]string{"train", "validation"}
+	setByDraw    = [2]Set{Validation, Train}
+	setByHeldOut = [2]Set{Train, Validation}
 )
 
 func (s Set) String() string {

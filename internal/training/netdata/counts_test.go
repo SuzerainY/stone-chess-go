@@ -14,7 +14,7 @@ func TestTheCountsTextNamesEveryCountOnItsOwnLine(t *testing.T) {
 	for _, line := range lines {
 		names[line[:strings.LastIndexByte(line, ' ')]] = true
 	}
-	want := 2*int(selfplay.NumEndings) + int(NumVerdicts) + 3 + eval.MaxPhase + 1
+	want := 2*int(selfplay.NumEndings) + int(NumVerdicts) + 3 + eval.MaxPhase + 1 + int(NumImbalances)
 	if len(lines) != want || len(names) != want {
 		t.Fatalf("%d lines with %d names, want %d", len(lines), len(names), want)
 	}
