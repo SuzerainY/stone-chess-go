@@ -97,6 +97,9 @@ jobs:
       - name: Test, without the race detector
         run: make test-plain
 
+      - name: Vet, lint and test the AVX2 kernels' build
+        run: make simd
+
   scripts:
     needs: changes
     if: needs.changes.outputs.lane == 'full'
