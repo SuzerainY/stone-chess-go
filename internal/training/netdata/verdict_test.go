@@ -179,3 +179,24 @@ func TestOnlyACutLabelGetsTheCutVerdictAndOnlyWhereItWouldPass(t *testing.T) {
 		}
 	}
 }
+
+func TestALabelIsJudgedByTheRulesThatReadOnlyTheLabel(t *testing.T) {
+	for _, c := range []struct {
+		score int
+		cut   bool
+		want  Verdict
+	}{
+		{quietScore, false, Passed},
+		{-ScoreLimit, false, Passed},
+		{ScoreLimit + 1, false, BeyondScoreLimit},
+		{-ScoreLimit - 1, false, BeyondScoreLimit},
+		{search.MateBound, false, MateScore},
+		{-search.MateBound, true, MateScore},
+		{ScoreLimit + 1, true, BeyondScoreLimit},
+		{quietScore, true, Cut},
+	} {
+		if got := LabelVerdict(c.score, c.cut); got != c.want {
+			t.Errorf("score %d, cut %v: got %v, want %v", c.score, c.cut, got, c.want)
+		}
+	}
+}

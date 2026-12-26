@@ -60,7 +60,21 @@ var rules = [...]rule{
 	{Cut, cutByCap},
 }
 
+var labelRules = [...]rule{
+	{MateScore, mateScore},
+	{BeyondScoreLimit, beyondScoreLimit},
+	{Cut, cutByCap},
+}
+
 func verdictOf(x *played) Verdict {
+	return firstRefusal(rules[:], x)
+}
+
+func LabelVerdict(score int, cut bool) Verdict {
+	return firstRefusal(labelRules[:], &played{score: score, cut: cut})
+}
+
+func firstRefusal(rules []rule, x *played) Verdict {
 	for _, r := range rules {
 		if r.refuses(x) {
 			return r.verdict
