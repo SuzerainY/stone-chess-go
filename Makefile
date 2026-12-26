@@ -6,18 +6,19 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LINT    := go tool -modfile=tools/go.mod golangci-lint
 LINTBIN := go tool -modfile=tools/go.mod -n golangci-lint
 WASM    := GOOS=js GOARCH=wasm
+SIMD    := GOEXPERIMENT=simd GOAMD64=v3
 BUILD   := go build -trimpath
 RACE    := scripts/ci/race.txt
 
 .PHONY: build check check-pr lint vet fmt test test-plain test-race test-race-pr test-race-shard test-scripts \
-	perft-deep perft-baseline bench wasm-bench wasm-test pgo release clean
+	perft-deep perft-baseline bench wasm-bench wasm-test simd pgo release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
 
-check: lint vet test perft-deep wasm-bench wasm-test
+check: lint vet test perft-deep wasm-bench wasm-test simd
 
-check-pr: lint vet test-plain test-race-pr test-scripts perft-deep wasm-bench wasm-test
+check-pr: lint vet test-plain test-race-pr test-scripts perft-deep wasm-bench wasm-test simd
 
 lint:
 	$(LINT) run ./...
@@ -87,6 +88,11 @@ wasm-bench: build
 
 wasm-test:
 	PATH="$$(go env GOROOT)/lib/wasm:$$PATH" $(WASM) go test -run Wasm ./...
+
+simd:
+	$(SIMD) go vet ./...
+	$(SIMD) "$$($(LINTBIN))" run ./...
+	$(SIMD) go test ./internal/eval/nnue/...
 
 pgo:
 	tmp=$$(mktemp -d) && . scripts/worktree-build.sh && . scripts/machine.sh && record_profile . "$$tmp/cpu.pprof" && \
