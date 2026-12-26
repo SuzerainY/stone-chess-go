@@ -97,7 +97,7 @@ Trailers go at the end of the message, one per line, in `Key: value` form.
 |---|---|---|
 | `Bench:` | **Every commit on `main`**, once the `bench` command exists (Roadmap Phase 0) | `Bench: 4372855` |
 | `STC:` | The bench count changed, or time management did, unless a `Play unchanged:` line applies | `STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 5240 games, 8+0.08` |
-| `LTC:` | The LTC guard (section 4): changes to the TT, time management, the net's inference or `nets/`, non-regression changes to `internal/search/`, our own ideas and tuned constants | `LTC: +2.10 ± 9.00 nElo, LLR 2.95 (-2.94, 2.94) [-10.00, 0.00], 2210 games, 40+0.4` |
+| `LTC:` | The LTC guard (section 4): changes to the TT, time management, the net's inference or the net file (`internal/eval/nnue/`), non-regression changes to `internal/search/`, our own ideas and tuned constants | `LTC: +2.10 ± 9.00 nElo, LLR 2.95 (-2.94, 2.94) [-10.00, 0.00], 2210 games, 40+0.4` |
 | `LTC-exempt:` | Instead of `LTC:`, for a gainer that adds one standard search feature to `internal/search/`, adds one term to the hand-written evaluation, or refits its existing weights (section 4) | `LTC-exempt: standard null move pruning`, `LTC-exempt: standard evaluation weight fit` |
 | `Base bench:` | `STC:` is required. `sprt.sh` prints it with its result; add it by hand for an OpenBench result, from the base build's bench count | `Base bench: 4310228` |
 | `Play unchanged:` | Instead of SPRT evidence, when the bench count is unchanged and the change touches `limits.go`, `timecontrol.go` or `searcher.go` in `internal/search/` without altering play, or when only the bench itself changed (section 4) | `Play unchanged: moves the root search into its own function` |
@@ -163,7 +163,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 - **Passing:** an SPRT passes when its LLR reaches the upper bound, 2.94. A gainer also passes at the cap, when it played exactly the cap's games and its LLR is above 0: its estimate is then above the bounds' midpoint, +5 nElo. A non-regression test never passes at the cap, so a change that may lose 5 nElo isn't let through. Any other ending fails.
 - **A change that fails, or reaches the cap without passing, returns only as a changed idea.** No test is extended or rerun, and failed changes are not bundled together for a retest.
 - **The LTC guard** checks that a change doesn't lose at depth what it gained at STC: a non-regression SPRT at LTC, `[-10, 0]`, capped at 3,000 games, played after the STC passes, with the bot stopped. It never passes at the cap. It is required:
-  - **by CI** for changes to the TT (`internal/search/tt.go`, `ttrules.go`), time management (`limits.go`, `timecontrol.go`), the net's inference (`internal/eval/nnue/`) and `nets/`, whatever an exemption says (`sprt_ltc_paths`). How full the table gets and how the clock is spent depend on the time control, and a net stays, unlike the hand-written terms it replaces;
+  - **by CI** for changes to the TT (`internal/search/tt.go`, `ttrules.go`), time management (`limits.go`, `timecontrol.go`), the net's inference and the net file (`internal/eval/nnue/`), whatever an exemption says (`sprt_ltc_paths`). How full the table gets and how the clock is spent depend on the time control, and a net stays, unlike the hand-written terms it replaces;
   - **by CI** for a non-regression change to `internal/search/`, and for any change there that carries no exemption;
   - **by CI** for a gainer to `internal/eval/` that carries no exemption. A non-regression change there needs only its STC;
   - **by review** for our own ideas, for constants we tuned or chose beyond a standard version, every SPSA result included, and for singular extensions. Weights fitted to the hand-written evaluation are covered by the batch guard instead.
@@ -349,7 +349,7 @@ A release that renames a UCI option, or changes what an option or `go` form that
 ## 8. Network files
 
 - **Name:** `stone-<first 12 hex digits of SHA-256>.nnue`. The name identifies the exact file.
-- **Location:** `nets/`, embedded into the binary with `go:embed`. Nets under 10 MB are committed normally. Once nets grow past 10 MB, they are stored with Git LFS.
+- **Location:** `internal/eval/nnue/`, beside the code that embeds it with `go:embed`, because a `go:embed` pattern can't name a file outside its package's directory. Nets under 10 MB are committed normally. Once nets grow past 10 MB, they are stored with Git LFS.
 - Every `net` commit carries `Net:` and `Data:` trailers, so the training data behind any release can be traced (Roadmap P4).
 
 ---
