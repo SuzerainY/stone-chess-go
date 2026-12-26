@@ -78,6 +78,7 @@ func checkedPerft(t *testing.T, p *Position, depth uint) uint64 {
 		if p.hash != p.computeHash() {
 			t.Fatalf("%v from %q: hash %#016x, from scratch %#016x", m, before.FEN(), p.hash, p.computeHash())
 		}
+		checkChanges(t, &before, m, p)
 		nodes += checkedPerft(t, p, depth-1)
 		p.Unmake(m, u)
 		if *p != before {

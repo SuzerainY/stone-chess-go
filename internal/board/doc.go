@@ -139,6 +139,21 @@
 // After a double push, the en passant square is set only if epCaptureLegal
 // finds a legal capture, the same rule as ParseFEN.
 //
+// Changes says, before a legal move is made, which pieces it takes off which
+// squares and puts on which, from the same rules and layout as Make, for the
+// NNUE accumulator. The first removal is the moving piece from its square
+// and the first addition what lands: the piece, the promoted piece, or the
+// king on its castling target. The second removal is what the move captures,
+// from the en passant victim's square for en passant, or the castling rook;
+// the second addition is the castling rook on its target, and otherwise
+// chess.NoPiece on chess.NoSquare. A chess.NoPiece entry changes nothing.
+// Removing both and then adding both gives Make's placement however the
+// squares overlap, and tests check it for every move of the perft walk and
+// the random playouts. A table by move kind selects each entry with masks,
+// so the method has no branch. It does not fit the inline budget, and is
+// called once for each move the accumulator follows, beside an update that
+// costs far more.
+//
 // The history is a ring of HistoryKeys (256) keys inside the position. Make
 // pushes the hash from before the move, and Unmake pops it back as the hash,
 // so Undo does not store the hash. Make returns the key it overwrote and

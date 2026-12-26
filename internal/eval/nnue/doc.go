@@ -34,4 +34,26 @@
 // can wrap; wherever it does not, the scores are equal. A position and its
 // colour-flipped mirror have the same inputs from the side to move's view
 // and score the same.
+//
+// The input table has an entry for chess.NoPiece and chess.NoSquare, so an
+// entry of board's Changes that changes nothing still indexes it without a
+// guard; no update reads its row.
+//
+// A Stack follows the search: one accumulator per ply, allocated once for
+// the deepest ply it will reach, with the root's built by Reset. Its Make
+// reads board's Changes for the move before making it and writes the next
+// ply's accumulator from the current one, so Unmake only steps back and the
+// current one is never modified. The update is chosen by the shape of the
+// changes, from a table indexed by how many second entries are present: a
+// move or a promotion adds one row and removes one, a capture or en passant
+// removes two, castling adds two and removes two. Each shape is one pass
+// over the hidden layer for each perspective. The int16 sums wrap, so the
+// order of additions and removals does not matter, and the result is the
+// accumulator Refresh builds, which tests check after every move and unmake
+// of the perft walks, random playouts with null moves, and a fuzz test. A
+// shape's inputs pass by value, because a pointer through the table of
+// functions would escape and allocate on every move. MakeNull copies the
+// current accumulator to the next ply, because a null move changes no piece.
+// Board never imports this package: the Stack wraps board's Make and Unmake,
+// so the search cannot make a move without its update or in the wrong order.
 package nnue
