@@ -30,6 +30,13 @@
 // GOTOOLCHAIN to that version in its top-level env, and names it nowhere
 // else, so no job overrides it. tools/go.mod names the same toolchain.
 //
+// The experiment rule makes what ships run the AVX2 kernels: every workflow
+// that sets up Go sets GOEXPERIMENT to simd in its top-level env, and the
+// Makefile exports it to every target, each naming it nowhere else, so no
+// job or target builds without it. A plain go command without it still
+// builds and tests the scalar kernels, as arm64 and amd64 below v3 always
+// do.
+//
 // The inlining rule reads the compiler's own verdicts from
 // go build -gcflags=-m=2 on the hot functions' packages, so it needs the go
 // command, which go test puts on PATH. It builds with -pgo=off: PGO raises the

@@ -11,6 +11,7 @@ permissions:
 
 env:
   GOTOOLCHAIN: go1.27.4
+  GOEXPERIMENT: simd
 
 jobs:
   release:
@@ -48,6 +49,7 @@ jobs:
         run: |
           make release VERSION="$TAG"
           sh scripts/ci/check-pgo.sh dist/stone-"$TAG"-*
+          sh scripts/ci/check-simd.sh dist/stone-"$TAG"-*
           built=$(go version dist/stone-"$TAG"-linux-amd64-v3)
           printf '\n### Build\n- Go: %s\n' "${built##* }" >> "$RUNNER_TEMP/notes.md"
           (cd dist && sha256sum -- stone-* > SHA256SUMS)

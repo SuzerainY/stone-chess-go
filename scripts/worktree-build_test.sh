@@ -17,13 +17,14 @@ GIT_AUTHOR_NAME=test
 GIT_AUTHOR_EMAIL=test@example.com
 GIT_COMMITTER_NAME=test
 GIT_COMMITTER_EMAIL=test@example.com
+unset GOEXPERIMENT GOAMD64
 export FAKE_LOG FAKE_TEST_BINARY MACHINE_STAT FAKE_LOADS GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 mkdir -p "$tmp/bin" "$tmp/dir/sub"
 cat > "$tmp/bin/go" <<'EOF'
 #!/bin/sh
 [ "$1" = env ] && echo "" && exit 0
-printf '%s\n' "go $* GOAMD64=$GOAMD64 in $(basename "$PWD")" >> "$FAKE_LOG"
+printf '%s\n' "go $* GOEXPERIMENT=$GOEXPERIMENT GOAMD64=$GOAMD64 in $(basename "$PWD")" >> "$FAKE_LOG"
 command=$1
 while [ $# -gt 0 ]; do
     case $1 in
@@ -102,7 +103,7 @@ in_repo build_ref main~1 ./cmd/stone "$tmp/old" "$tmp/tree"
 check "a build succeeds" "$?" 0
 check "the named commit is built, not the working tree" "$(in_repo bench_nodes "$tmp/old")" 100
 check "it builds the package for x86-64-v3 inside the worktree" "$(cat "$FAKE_LOG")" \
-    "go build -trimpath -o $tmp/old ./cmd/stone GOAMD64=v3 in tree"
+    "go build -trimpath -o $tmp/old ./cmd/stone GOEXPERIMENT=simd GOAMD64=v3 in tree"
 check "the worktree is removed after a build" "$(worktrees)" 1
 check "the worktree directory is gone" "$([ -e "$tmp/tree" ] && echo present)" ""
 
@@ -147,12 +148,12 @@ check "a fresh-profile build succeeds" "$(fresh main~1)" "idle at 0.00"
 check "the profile is the named commit's" "$(cat "$tmp/fresh.pgo")" "profile of 100"
 check "the binary is built from that profile" "$(tail -n 1 "$tmp/fresh")" "# built with profile of 100"
 check "it compiles the bench tests, checks for BenchmarkRun, waits for idle, profiles 20 s of runs, then builds" \
-    "$(cat "$FAKE_LOG")" "go test -c -trimpath -o $tmp/bench.test ./internal/bench GOAMD64=v3 in tree
+    "$(cat "$FAKE_LOG")" "go test -c -trimpath -o $tmp/bench.test ./internal/bench GOEXPERIMENT=simd GOAMD64=v3 in tree
 bench.test -test.list ^BenchmarkRun$
 sleep 10
 sleep 10
 bench.test -test.run ^$ -test.bench ^BenchmarkRun$ -test.benchtime 20s -test.cpuprofile $tmp/fresh.pgo
-go build -trimpath -pgo=$tmp/fresh.pgo -o $tmp/fresh ./cmd/stone GOAMD64=v3 in tree"
+go build -trimpath -pgo=$tmp/fresh.pgo -o $tmp/fresh ./cmd/stone GOEXPERIMENT=simd GOAMD64=v3 in tree"
 check "the worktree is removed after a fresh-profile build" "$(worktrees)" 1
 check "the bench test binary beside the profile is removed" "$([ -e "$tmp/bench.test" ] && echo kept)" ""
 
@@ -192,7 +193,7 @@ rm -f "$tmp/kept.pgo"
 in_repo profile_ref main~1 "$tmp/tree" "$tmp/kept.pgo"
 check "a commit's profile is recorded on its own" "$(cat "$tmp/kept.pgo")" "profile of 100"
 check "recording a profile alone builds nothing and waits for idle" "$(cat "$FAKE_LOG")" \
-    "go test -c -trimpath -o $tmp/bench.test ./internal/bench GOAMD64=v3 in tree
+    "go test -c -trimpath -o $tmp/bench.test ./internal/bench GOEXPERIMENT=simd GOAMD64=v3 in tree
 bench.test -test.list ^BenchmarkRun$
 sleep 10
 sleep 10
@@ -207,7 +208,7 @@ check "a refused profile leaves no worktree" "$(worktrees)" 1
 in_repo build_ref_with_profile main ./cmd/stone "$tmp/with-kept" "$tmp/tree" "$tmp/kept.pgo"
 check "a build from a kept profile succeeds" "$?" 0
 check "a build from a kept profile records none and uses the one given" "$(cat "$FAKE_LOG")" \
-    "go build -trimpath -pgo=$tmp/kept.pgo -o $tmp/with-kept ./cmd/stone GOAMD64=v3 in tree"
+    "go build -trimpath -pgo=$tmp/kept.pgo -o $tmp/with-kept ./cmd/stone GOEXPERIMENT=simd GOAMD64=v3 in tree"
 check "the kept profile is built in, whatever the commit" "$(tail -n 1 "$tmp/with-kept")" "# built with profile of 100"
 check "the kept profile is left as it was" "$(cat "$tmp/kept.pgo")" "profile of 100"
 check "the worktree is removed after a build from a kept profile" "$(worktrees)" 1

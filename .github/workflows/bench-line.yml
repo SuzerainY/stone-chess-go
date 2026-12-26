@@ -13,6 +13,7 @@ permissions:
 
 env:
   GOTOOLCHAIN: go1.27.4
+  GOEXPERIMENT: simd
 
 jobs:
   bench-line:

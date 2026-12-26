@@ -19,7 +19,7 @@ The perft baseline is not a forecast of search speed. From Phase 2, the number t
 Run `make perft-baseline`. On a machine without `make`, run the same steps by hand:
 
 ```sh
-GOAMD64=v3 go build -trimpath -o stone ./cmd/stone
+GOEXPERIMENT=simd GOAMD64=v3 go build -trimpath -o stone ./cmd/stone
 sh scripts/perft-baseline.sh ./stone
 ```
 

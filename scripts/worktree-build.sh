@@ -32,7 +32,7 @@ close_tree() {
 }
 
 build_tree() {
-    (cd "$1" && GOAMD64=v3 go build -trimpath ${4:+"-pgo=$4"} -o "$3" "$2")
+    (cd "$1" && GOEXPERIMENT=simd GOAMD64=v3 go build -trimpath ${4:+"-pgo=$4"} -o "$3" "$2")
 }
 
 record_profile() {
@@ -43,7 +43,7 @@ record_profile() {
             ;;
     esac
     wb_bench_test="$(absolute_dir "$(dirname -- "$2")")/bench.test$(go env GOEXE)"
-    (cd "$1" && GOAMD64=v3 go test -c -trimpath -o "$wb_bench_test" ./internal/bench) || return 1
+    (cd "$1" && GOEXPERIMENT=simd GOAMD64=v3 go test -c -trimpath -o "$wb_bench_test" ./internal/bench) || return 1
     profile_bench "$1" "$2"
     wb_profiled=$?
     rm -f "$wb_bench_test"
