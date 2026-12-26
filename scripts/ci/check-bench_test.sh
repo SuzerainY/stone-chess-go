@@ -148,8 +148,8 @@ printf 'internal/eval/passer.go\ninternal/eval/passer_test.go\ninternal/search/t
 printf 'internal/eval/passer_test.go\ninternal/evalx/x.go\ncmd/eval/x.go\n' > "$tmp/eval-lookalike-change"
 printf 'internal/eval/passer.go\ninternal/search/negamax.go\n' > "$tmp/eval-and-search-change"
 printf 'docs/roadmap.md\ninternal/search/negamax.go\n' > "$tmp/search-change"
-printf 'nets/stone-3f9a1c0e2b7d.nnue\n' > "$tmp/net-change"
-printf 'internal/searchx/x.go\ninternal/board/search/x.go\nscripts/nets/x.sh\n' > "$tmp/lookalike-change"
+printf 'internal/eval/nnue/stone-3f9a1c0e2b7d.nnue\n' > "$tmp/net-change"
+printf 'internal/searchx/x.go\ninternal/board/search/x.go\nscripts/eval/nnue/x.sh\n' > "$tmp/lookalike-change"
 printf 'internal/search/tt_test.go\ninternal/search/ttx.go\ninternal/search/x/tt.go\n' > "$tmp/guarded-lookalike-change"
 printf 'internal/search/tt.go\r\n' > "$tmp/guarded-crlf-change"
 
@@ -242,7 +242,7 @@ expect 1 "a non-regression change to the evaluation and the search without LTC f
 for path in $sprt_batched_paths; do
     [ -d "$root/$path" ] || fail "$path, a path whose gainers count towards the batch guard, does not exist"
 done
-expect 1 "a bench change to nets/ without LTC fails" "$tmp/bench-stc" 123 100 "$tmp/net-change"
+expect 1 "a bench change to the net file without LTC fails" "$tmp/bench-stc" 123 100 "$tmp/net-change"
 for path in $sprt_ltc_paths; do
     case "$path" in
         */) changed="${path}x" ;;
@@ -265,7 +265,7 @@ expect 0 "search files that only resemble the guarded ones accept the exemption"
     "$tmp/exempt" 123 100 "$tmp/guarded-lookalike-change"
 expect 1 "search files that only resemble the guarded ones still need LTC or the exemption" \
     "$tmp/bench-stc" 123 100 "$tmp/guarded-lookalike-change"
-expect 0 "paths that only resemble search/ or nets/ need no LTC" "$tmp/bench-stc" 123 100 "$tmp/lookalike-change"
+expect 0 "paths that only resemble search/ or eval/nnue/ need no LTC" "$tmp/bench-stc" 123 100 "$tmp/lookalike-change"
 expect 1 "a bench change with no changed-files list fails" "$tmp/bench-stc" 123 100
 expect 1 "a bench change with a missing changed-files list fails" "$tmp/bench-stc" 123 100 "$tmp/absent"
 expect 0 "an unchanged bench needs no LTC for a search change" "$tmp/bench" 123 123 "$tmp/search-change"
@@ -303,7 +303,8 @@ expect 1 "a change to the bench that gives the old count without a reason fails"
 expect 1 "a change to the bench with a failed STC line fails" "$tmp/bench-change-h0" 123 100 "$tmp/bench-change-files"
 expect 1 "a change to the bench with no changed-files list fails" "$tmp/bench-change" 123 100
 for other in internal/search/negamax.go internal/eval/tables.go internal/board/movegen.go internal/uci/bench.go \
-    internal/benchx/x.go internal/search/testdata/x.txt cmd/stone/default.pgo go.mod nets/stone-3f9a1c0e2b7d.nnue \
+    internal/benchx/x.go internal/search/testdata/x.txt cmd/stone/default.pgo go.mod \
+    internal/eval/nnue/stone-3f9a1c0e2b7d.nnue \
     internal/chess/magic_amd64.s scripts/worktree-build.sh; do
     printf 'internal/bench/bench.go\n%s\n' "$other" > "$tmp/bench-and-other"
     expect 1 "a change to the bench and $other can't say play is unchanged" "$tmp/bench-change" 123 100 "$tmp/bench-and-other"

@@ -30,7 +30,7 @@ cmd/<tool>/        testing and data tools, one binary each; logic beyond a small
 internal/
   chess/           (Phase 1) squares, pieces, colours, bitboards, moves, attack tables
   board/           (Phase 1) position, FEN, Zobrist keys, make/unmake, legal move generation, perft
-  eval/            (Phase 2) static evaluation; eval/nnue/ from Phase 5
+  eval/            (Phase 2) static evaluation; eval/nnue/ from Phase 5, with the embedded net file
   search/          (Phase 2) search, transposition table, move ordering, time management
   bench/           the fixed benchmark whose node count is the Bench fingerprint
   uci/             the UCI loop: the only place the engine's input is parsed; tools reuse its position parser
@@ -41,7 +41,6 @@ docs/              roadmap and long-form documents
 scripts/           shell scripts for CI and testing
 tools/             a separate Go module that pins development tools
 .claude/           Claude Code team agents (agents/), project settings, agent memory (agent-memory/)
-nets/              (Phase 5) NNUE network files
 train/             (Phase 5) bullet training configuration
 ```
 
