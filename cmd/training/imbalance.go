@@ -63,13 +63,14 @@ func collectImbalances(args []string, stdout, stderr io.Writer) error {
 			return err
 		}
 	}
-	if err := writeNewFile(*out, imbalance.Format(c.Positions())); err != nil {
+	file := c.File()
+	if err := writeNewFile(*out, file.Format()); err != nil {
 		return err
 	}
 	counts := c.Counts()
 	var summary strings.Builder
 	for i := range netdata.NumImbalances {
-		fmt.Fprintf(&summary, "%v positions %d minimum %d\n", i, counts[i], imbalance.Minimums[i])
+		fmt.Fprintf(&summary, "%v candidates %d minimum %d\n", i, counts[i], imbalance.Minimums[i])
 	}
 	_, err := io.WriteString(stdout, summary.String())
 	return err
@@ -101,6 +102,7 @@ func collectSelfPlay(dir string, c *imbalance.Collector) error {
 
 func collectPGN(dir string, c *imbalance.Collector) error {
 	source := filepath.Base(dir)
+	limits := c.PGNLimits()
 	return filepath.WalkDir(dir, func(path string, e fs.DirEntry, err error) error {
 		if err != nil || e.IsDir() || !strings.HasSuffix(path, pgnSuffix) {
 			return err
@@ -109,7 +111,7 @@ func collectPGN(dir string, c *imbalance.Collector) error {
 		if err != nil {
 			return fmt.Errorf("read %s: %w", path, err)
 		}
-		if err := c.AddPGN(source, string(text)); err != nil {
+		if err := c.AddPGN(source, string(text), &limits); err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}
 		return nil
@@ -130,26 +132,26 @@ func labelImbalances(args []string, _, stderr io.Writer) error {
 	if *out == "" || l.Path == "" || l.Nodes == 0 || l.Jobs < 1 || flags.NArg() != 1 {
 		return errImbalanceLabelUsage
 	}
-	positions, err := readProbe(flags.Arg(0))
+	f, err := readProbe(flags.Arg(0))
 	if err != nil {
 		return err
 	}
-	if err := l.Label(context.Background(), positions); err != nil {
+	if err := l.Label(context.Background(), &f, selfplay.EvaluationFingerprint(), eval.Evaluate); err != nil {
 		return fmt.Errorf("label: %w", err)
 	}
-	return writeNewFile(*out, imbalance.Format(positions))
+	return writeNewFile(*out, f.Format())
 }
 
-func readProbe(path string) ([]imbalance.Position, error) {
+func readProbe(path string) (imbalance.File, error) {
 	text, err := os.ReadFile(path)
 	if err != nil {
-		return nil, fmt.Errorf("read the probe: %w", err)
+		return imbalance.File{}, fmt.Errorf("read the probe: %w", err)
 	}
-	positions, err := imbalance.Parse(string(text))
+	f, err := imbalance.Parse(string(text))
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", filepath.Base(path), err)
+		return imbalance.File{}, fmt.Errorf("%s: %w", filepath.Base(path), err)
 	}
-	return positions, nil
+	return f, nil
 }
 
 type probeRequest struct {
@@ -164,7 +166,7 @@ func probeImbalances(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	positions, err := readProbe(r.probe)
+	f, err := readProbe(r.probe)
 	if err != nil {
 		return err
 	}
@@ -176,13 +178,12 @@ func probeImbalances(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", filepath.Base(r.net), err)
 	}
-	judges := [imbalance.NumJudges]imbalance.Evaluator{imbalance.Baseline: eval.Evaluate, imbalance.Net: netJudge(net)}
-	report, err := imbalance.Score(positions, r.k, &judges)
+	report, err := imbalance.Score(&f, r.k, netJudge(net))
 	if err != nil {
 		return err
 	}
-	text := fmt.Sprintf("engine %s\nevaluation %s\nnet %x\nscale %d\n%s", version.Full(),
-		selfplay.EvaluationFingerprint(), sha256.Sum256(data), r.scale, report.Text())
+	text := fmt.Sprintf("engine %s\nnet %x\nscale %d\n%s", version.Full(), sha256.Sum256(data), r.scale,
+		report.Text())
 	if _, err := io.WriteString(stdout, text); err != nil {
 		return err
 	}

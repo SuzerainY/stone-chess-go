@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/uciclient"
 )
 
@@ -17,7 +18,11 @@ const (
 	closeWait     = 10 * time.Second
 )
 
-var ErrNoWDL = errors.New("the engine gave no win, draw and loss chances")
+var (
+	ErrNoWDL       = errors.New("the engine gave no win, draw and loss chances")
+	ErrNotBaseline = errors.New("not the baseline evaluation, v1.0.0's")
+	ErrLabelled    = errors.New("the probe file is labelled already")
+)
 
 type Labeller struct {
 	Path  string
@@ -25,7 +30,29 @@ type Labeller struct {
 	Jobs  int
 }
 
-func (l *Labeller) Label(ctx context.Context, positions []Position) error {
+func (l *Labeller) Label(ctx context.Context, f *File, evaluation string, baseline Evaluator) error {
+	if evaluation != BaselineEvaluation {
+		return fmt.Errorf("%w: %s", ErrNotBaseline, evaluation)
+	}
+	if f.Labelled() {
+		return ErrLabelled
+	}
+	if err := l.search(ctx, f.Positions); err != nil {
+		return err
+	}
+	for i := range f.Positions {
+		p := &f.Positions[i]
+		b, err := board.ParseFEN(p.FEN)
+		if err != nil {
+			return fmt.Errorf("%s: %w", p.FEN, err)
+		}
+		p.Baseline = baseline(&b)
+	}
+	f.Evaluation = evaluation
+	return nil
+}
+
+func (l *Labeller) search(ctx context.Context, positions []Position) error {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	work := make(chan int, len(positions))
@@ -81,6 +108,6 @@ func (l *Labeller) label(ctx context.Context, e *uciclient.Engine, p *Position) 
 	if len(result.Lines) == 0 || !result.Lines[0].HasWDL || !validWDL(result.Lines[0].WDL) {
 		return fmt.Errorf("%s: %w", p.FEN, ErrNoWDL)
 	}
-	p.WDL, p.Labelled = result.Lines[0].WDL, true
+	p.WDL = result.Lines[0].WDL
 	return nil
 }

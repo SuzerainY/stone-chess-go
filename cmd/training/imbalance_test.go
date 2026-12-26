@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/eval"
 	"github.com/SuzerainY/stone-chess-go/internal/training/imbalance"
 	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
 )
@@ -19,9 +21,10 @@ const (
 	queenVsRooksPGN  = "[SetUp \"1\"]\n[FEN \"" + queenVsRooksFEN + "\"]\n\n" +
 		"1. a3 a6 2. b3 b6 3. c3 c6 4. c4 c5 5. Kf1 Kf8 6. Kg1 Kg8 7. Kg2 Kh7 8. Kf2 Kg6 " +
 		"9. Ke2 Kf6 10. Kd2 Ke6 11. Ke3 Kf5 12. Kf3 Kg5 *\n"
-	toyNet   = "../../internal/eval/nnue/testdata/toy-256.nnue"
-	toyScale = "145"
-	testK    = "0.00692"
+	toyNet         = "../../internal/eval/nnue/testdata/toy-256.nnue"
+	toyScale       = "145"
+	testK          = "0.00692"
+	storedBaseline = "1234"
 )
 
 var fakeReferenceAnswers = map[string]string{
@@ -54,17 +57,17 @@ func writeTestFile(t *testing.T, name, text string) string {
 	return path
 }
 
-func readTestProbe(t *testing.T, path string) []imbalance.Position {
+func readTestProbe(t *testing.T, path string) imbalance.File {
 	t.Helper()
 	text, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	positions, err := imbalance.Parse(string(text))
+	f, err := imbalance.Parse(string(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return positions
+	return f
 }
 
 func TestImbalancePositionsTakesHeldOutGamesThenTopsUpFromEachPGNDirectory(t *testing.T) {
@@ -84,7 +87,7 @@ func TestImbalancePositionsTakesHeldOutGamesThenTopsUpFromEachPGNDirectory(t *te
 		t.Fatal(err)
 	}
 	fromPGN := 0
-	for _, p := range readTestProbe(t, out) {
+	for _, p := range readTestProbe(t, out).Positions {
 		if p.Source == "gauntlet" {
 			fromPGN++
 			if p.Class != netdata.QueenVsTwoRooks {
@@ -110,7 +113,7 @@ func writeTestFileAt(t *testing.T, path, text string) {
 	}
 }
 
-func TestImbalanceLabelWritesTheReferenceEnginesChances(t *testing.T) {
+func TestImbalanceLabelWritesTheReferenceEnginesChancesAndTheBaselinesScore(t *testing.T) {
 	self, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
@@ -122,14 +125,23 @@ func TestImbalanceLabelWritesTheReferenceEnginesChances(t *testing.T) {
 	if err := run(args, io.Discard, io.Discard); err != nil {
 		t.Fatal(err)
 	}
-	got := readTestProbe(t, out)
-	if len(got) != 1 || !got[0].Labelled || got[0].WDL.Win != 250 || got[0].WDL.Draw != 500 || got[0].WDL.Loss != 250 {
-		t.Fatalf("labelled %+v", got)
+	f := readTestProbe(t, out)
+	p, err := board.ParseFEN(queenVsRooksFEN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Evaluation != imbalance.BaselineEvaluation || len(f.Positions) != 1 {
+		t.Fatalf("labelled %+v", f)
+	}
+	got := f.Positions[0]
+	if got.WDL.Win != 250 || got.WDL.Draw != 500 || got.WDL.Loss != 250 || got.Baseline != eval.Evaluate(&p) {
+		t.Fatalf("labelled %+v, want the engine's chances and the evaluation's %d", got, eval.Evaluate(&p))
 	}
 }
 
-func TestImbalanceProbeReportsAndBlocksAnImbalanceShortOfItsMinimum(t *testing.T) {
-	probe := writeTestFile(t, "labelled.txt", "queen-vs-two-rooks\tself-play\t"+queenVsRooksFEN+"\t250 500 250\n")
+func TestImbalanceProbeReadsTheStoredBaselineAndBlocksAnImbalanceShortOfItsMinimum(t *testing.T) {
+	probe := writeTestFile(t, "labelled.txt", "evaluation "+imbalance.BaselineEvaluation+"\n"+
+		"queen-vs-two-rooks\tself-play\t"+queenVsRooksFEN+"\t250 500 250\t"+storedBaseline+"\n")
 	var report strings.Builder
 	err := run([]string{"imbalance-probe", "-k", testK, "-net", toyNet, "-scale", toyScale, probe}, &report,
 		io.Discard)
@@ -137,7 +149,7 @@ func TestImbalanceProbeReportsAndBlocksAnImbalanceShortOfItsMinimum(t *testing.T
 		t.Fatalf("got %v, want %v", err, errImbalanceGate)
 	}
 	for _, want := range []string{
-		"\nnet ", "\nscale 145\n", "K 0.00692\n", "queen-vs-two-rooks all positions 1 ",
+		"\nnet ", "\nscale 145\n", "K 0.00692\n", "queen-vs-two-rooks all positions 1 baseline-error 0.4998 ",
 		"queen-vs-two-rooks minimum 200 gate too-few\n", "gate fail\n",
 	} {
 		if !strings.Contains(report.String(), want) {

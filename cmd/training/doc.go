@@ -137,25 +137,29 @@
 // weights that failed it.
 //
 // "training imbalance-positions -out <new file> [-pgn <dir>]... <games dir>"
-// collects the imbalance probe's positions as internal/training/imbalance
+// collects the imbalance probe's candidates as internal/training/imbalance
 // describes: first from the held-out games of a labelled run, then from the
 // .pgn files under each -pgn directory, in the order given and each
 // directory's files in lexical order of their paths, its subdirectories
-// included, each position's source the directory's name, topping up only
-// the imbalances still short of their
-// minimum. It writes the probe file to <new file>, refusing one that exists,
-// and to stdout each imbalance's positions and minimum.
+// included, each position's source the directory's name, for the
+// imbalances still short of their minimum. It writes the probe file to
+// <new file>, refusing one that exists, and to stdout each imbalance's
+// candidates and minimum.
 //
 // "training imbalance-label -engine <path> -out <new file> [-nodes 1000000]
-// [-jobs 1] <probe file>" searches each position of a probe file with the
-// reference engine and writes the file again, each line with the engine's
-// win, draw and loss chances, to <new file>, refusing one that exists.
+// [-jobs 1] <probe file>" refuses to run unless this build's evaluation is
+// the probe's baseline, `v1.0.0`'s. It searches each position of a probe
+// file with the reference engine and writes the file again to <new file>,
+// refusing one that exists, headed by the evaluation's fingerprint, each
+// line with the engine's win, draw and loss chances and the evaluation's
+// score.
 //
 // "training imbalance-probe -k <k> -net <file> -scale <s> <labelled probe
-// file>" scores the probe with the current evaluation and with the net, read
-// with scale <s>, through one sigmoid of scale <k>, and writes the engine's
-// version, the evaluation's fingerprint, the net's SHA-256, the scale and the
-// report. It fails if the net fails the probe's gate.
+// file>" selects and scores the probe with the stored baseline scores and
+// with the net, read with scale <s>, through one sigmoid of scale <k>, and
+// writes the engine's version, the net's SHA-256, the scale and the report.
+// It never evaluates with this build's evaluation. It fails if the net fails
+// the probe's gate.
 //
 // "training shelter-residuals -k <k> -decide <positions file> [-inform
 // <positions file>]" runs the residual check internal/training/shelter

@@ -2,6 +2,7 @@ package imbalance
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
@@ -11,8 +12,10 @@ import (
 )
 
 const (
-	MaxPerClass    = 500
-	SelfPlaySource = "self-play"
+	MaxPerClass        = 500
+	CandidatesPerClass = 1200
+	SelfPlaySource     = "self-play"
+	noLimit            = math.MaxInt
 )
 
 var (
@@ -22,7 +25,10 @@ var (
 		netdata.ExchangeForAPawn:      200,
 		netdata.QueenVsThreeMinors:    100,
 	}
-	maxima = [netdata.NumImbalances]int{MaxPerClass, MaxPerClass, MaxPerClass, MaxPerClass}
+	selfPlayLimits = [netdata.NumImbalances]int{
+		CandidatesPerClass, CandidatesPerClass, CandidatesPerClass, CandidatesPerClass,
+	}
+	limitsWhenShort = [2]int{0, noLimit}
 )
 
 type Collector struct {
@@ -37,11 +43,19 @@ func NewCollector() *Collector {
 func (c *Collector) AddSelfPlay(s *netdata.Selector, g *selfplay.Game) {
 	if s.HeldOut(g) {
 		start := board.StartPosition()
-		c.addReached(SelfPlaySource, &start, g.Moves, s.Imbalances(g), &maxima)
+		c.addReached(SelfPlaySource, &start, g.Moves, s.Imbalances(g), &selfPlayLimits)
 	}
 }
 
-func (c *Collector) AddPGN(source, text string) error {
+func (c *Collector) PGNLimits() [netdata.NumImbalances]int {
+	var limits [netdata.NumImbalances]int
+	for i := range c.classes {
+		limits[i] = limitsWhenShort[indicator(len(c.classes[i]) < Minimums[i])]
+	}
+	return limits
+}
+
+func (c *Collector) AddPGN(source, text string, limits *[netdata.NumImbalances]int) error {
 	if err := checkSource(source); err != nil {
 		return err
 	}
@@ -55,7 +69,7 @@ func (c *Collector) AddPGN(source, text string) error {
 			return fmt.Errorf("%s: game %d: %w", source, i+1, err)
 		}
 		moves := movesOf(&games[i])
-		c.addReached(source, &start, moves, netdata.ReachedImbalances(&start, moves), &Minimums)
+		c.addReached(source, &start, moves, netdata.ReachedImbalances(&start, moves), limits)
 	}
 	return nil
 }
@@ -98,7 +112,11 @@ func (c *Collector) Counts() [netdata.NumImbalances]int {
 	return counts
 }
 
-func (c *Collector) Positions() []Position {
+func (c *Collector) File() File {
+	return File{Positions: c.positions()}
+}
+
+func (c *Collector) positions() []Position {
 	var positions []Position
 	for i := range c.classes {
 		positions = append(positions, c.classes[i]...)

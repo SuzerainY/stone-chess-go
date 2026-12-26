@@ -23,6 +23,7 @@ const (
 	labelNodes    = 1000000
 	labelJobs     = 2
 	labelledCount = 5
+	baselineScore = -73
 )
 
 func TestMain(m *testing.M) {
@@ -79,23 +80,41 @@ func fakeLabeller(t *testing.T, mode string) (*Labeller, string) {
 	return &Labeller{Path: self, Nodes: labelNodes, Jobs: labelJobs}, logPath
 }
 
-func unlabelled(count int) []Position {
+func unlabelled(count int) File {
 	positions := make([]Position, count)
 	for i := range positions {
 		positions[i] = Position{Class: netdata.QueenVsTwoRooks, Source: SelfPlaySource, FEN: queenVsTwoRooksFEN}
 	}
-	return positions
+	return File{Positions: positions}
+}
+
+func TestTheLabellerRefusesAnyEvaluationButTheBaselinesAndALabelledFile(t *testing.T) {
+	l, logPath := fakeLabeller(t, fakeWithWDL)
+	f := unlabelled(1)
+	if err := l.Label(context.Background(), &f, "another", constant(0)); !errors.Is(err, ErrNotBaseline) {
+		t.Fatalf("another evaluation gave %v, want %v", err, ErrNotBaseline)
+	}
+	f.Evaluation = BaselineEvaluation
+	if err := l.Label(context.Background(), &f, BaselineEvaluation, constant(0)); !errors.Is(err, ErrLabelled) {
+		t.Fatalf("a labelled file gave %v, want %v", err, ErrLabelled)
+	}
+	if _, err := os.Stat(logPath); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("a refused file still started the engine: %v", err)
+	}
 }
 
 func TestTheLabellerSearchesEachPositionAfreshOnOneThreadWithChancesShown(t *testing.T) {
 	l, logPath := fakeLabeller(t, fakeWithWDL)
-	positions := unlabelled(labelledCount)
-	if err := l.Label(context.Background(), positions); err != nil {
+	f := unlabelled(labelledCount)
+	if err := l.Label(context.Background(), &f, BaselineEvaluation, constant(baselineScore)); err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range positions {
-		if !p.Labelled || p.WDL != (uciclient.WDL{Win: 300, Draw: 500, Loss: 200}) {
-			t.Fatalf("labelled %+v, want the engine's %s", p, fakeWDL)
+	if f.Evaluation != BaselineEvaluation {
+		t.Fatalf("the labelled file names evaluation %q, want the baseline's", f.Evaluation)
+	}
+	for _, p := range f.Positions {
+		if p.WDL != (uciclient.WDL{Win: 300, Draw: 500, Loss: 200}) || p.Baseline != baselineScore {
+			t.Fatalf("labelled %+v, want the engine's %s and the baseline's %d", p, fakeWDL, baselineScore)
 		}
 	}
 	log, err := os.ReadFile(logPath)
@@ -118,7 +137,8 @@ func TestTheLabellerSearchesEachPositionAfreshOnOneThreadWithChancesShown(t *tes
 
 func TestTheLabellerRefusesAnEngineThatShowsNoChances(t *testing.T) {
 	l, _ := fakeLabeller(t, fakeWithout)
-	if err := l.Label(context.Background(), unlabelled(1)); !errors.Is(err, ErrNoWDL) {
+	f := unlabelled(1)
+	if err := l.Label(context.Background(), &f, BaselineEvaluation, constant(0)); !errors.Is(err, ErrNoWDL) {
 		t.Fatalf("got %v, want %v", err, ErrNoWDL)
 	}
 }
