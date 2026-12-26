@@ -172,6 +172,7 @@ func checkMakeUnmake(t *testing.T, p *Position, m chess.Move) {
 	before := *p
 	u := p.Make(m)
 	checkInvariants(t, p)
+	checkChanges(t, &before, m, p)
 	if p.hash != p.computeHash() {
 		t.Fatalf("%v from %q: hash %#016x, from scratch %#016x", m, before.FEN(), p.hash, p.computeHash())
 	}

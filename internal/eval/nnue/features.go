@@ -10,8 +10,8 @@ const (
 
 var features = newFeatures()
 
-func newFeatures() [chess.NumColors][chess.NumPieces][chess.NumSquares]uint16 {
-	var f [chess.NumColors][chess.NumPieces][chess.NumSquares]uint16
+func newFeatures() [chess.NumColors][chess.NoPiece + 1][chess.NoSquare + 1]uint16 {
+	var f [chess.NumColors][chess.NoPiece + 1][chess.NoSquare + 1]uint16
 	mirror := [chess.NumColors]chess.Square{chess.White: 0, chess.Black: blackMirror}
 	for perspective := range chess.Color(chess.NumColors) {
 		for pc := range chess.Piece(chess.NumPieces) {
