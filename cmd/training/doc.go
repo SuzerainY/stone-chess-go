@@ -98,6 +98,18 @@
 // .partial name until every chunk is read, then summary.txt: the games'
 // header, then for each set its counts.
 //
+// "training relabel -nodes <n> -soft-nodes <n> -out <new dir> [-workers n]
+// <games dir>" selects the positions training netdata would, from a labelled
+// run whose header names this engine's bench count and evaluation, and
+// searches each again at the new limits, as internal/training/relabel
+// describes. A position whose new label is a mate, beyond the score limit or
+// cut by the hard limit is left out of both. It makes <new dir>, refusing one
+// that exists, and writes for each set <set>.bin, the kept positions under
+// the run's labels, and <set>-relabelled.bin, the same positions in the same
+// order under the new labels, each under a .partial name until every chunk
+// is read, then summary.txt: the games' header, the new limits, and for each
+// set netdata's counts and the relabelling's.
+//
 // "training net-shuffle [-seed 1] -out <new file> <bullet file>" reads a
 // file of bullet boards that training netdata wrote, refusing it if any
 // record isn't one, and writes them to <new file> in the order Shuffle draws
