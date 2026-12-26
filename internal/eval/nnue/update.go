@@ -41,23 +41,15 @@ func inputsOf(perspective chess.Color, c *board.Changes) inputs {
 }
 
 func (n *Net) moveOne(dst, src *[Hidden]int16, in inputs) {
-	a, r := &n.featureWeights[in.added[0]], &n.featureWeights[in.removed[0]]
-	for i := range dst {
-		dst[i] = src[i] + a[i] - r[i]
-	}
+	addSub(dst, src, &n.featureWeights[in.added[0]], &n.featureWeights[in.removed[0]])
 }
 
 func (n *Net) capture(dst, src *[Hidden]int16, in inputs) {
-	a, r0, r1 := &n.featureWeights[in.added[0]], &n.featureWeights[in.removed[0]], &n.featureWeights[in.removed[1]]
-	for i := range dst {
-		dst[i] = src[i] + a[i] - r0[i] - r1[i]
-	}
+	w := &n.featureWeights
+	addSubSub(dst, src, &w[in.added[0]], &w[in.removed[0]], &w[in.removed[1]])
 }
 
 func (n *Net) castle(dst, src *[Hidden]int16, in inputs) {
-	a0, a1 := &n.featureWeights[in.added[0]], &n.featureWeights[in.added[1]]
-	r0, r1 := &n.featureWeights[in.removed[0]], &n.featureWeights[in.removed[1]]
-	for i := range dst {
-		dst[i] = src[i] + a0[i] + a1[i] - r0[i] - r1[i]
-	}
+	w := &n.featureWeights
+	addAddSubSub(dst, src, &w[in.added[0]], &w[in.added[1]], &w[in.removed[0]], &w[in.removed[1]])
 }

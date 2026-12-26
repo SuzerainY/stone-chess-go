@@ -56,4 +56,17 @@
 // current accumulator to the next ply, because a null move changes no piece.
 // Board never imports this package: the Stack wraps board's Make and Unmake,
 // so the search cannot make a move without its update or in the wrong order.
+//
+// The kernels, the three row updates and the activated output sum, have a
+// scalar version in kernels.go that is the reference and is always built
+// and tested. Built with GOEXPERIMENT=simd and GOAMD64=v3, kernels_simd.go
+// gives them AVX2 versions from simd/archsimd, 16 int16 lanes at a time;
+// kernels_other.go uses the scalar ones in every other build, wasm and arm64
+// included. v3 guarantees AVX2, so nothing checks the CPU at run time. The
+// output sum clamps to [0, QA], multiplies by the weight in int16, which
+// cannot overflow because 255 × 127 fits, then multiplies by the clamped
+// value again with pairwise sums into int32 lanes. Nothing saturates and the
+// row updates wrap as the scalar ones do, so both versions agree bit for
+// bit, which a fuzz test checks from rows at the clip, at both ends of
+// int16, and of the largest sum.
 package nnue
