@@ -42,3 +42,6 @@ go.work.sum
 .claude/settings.local.json
 .claude/agent-memory-local/
 CLAUDE.local.md
+
+# Rust build outputs of the trainer
+/train/target/
