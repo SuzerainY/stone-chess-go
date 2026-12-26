@@ -2,6 +2,7 @@
 1 internal/search ^TestStop
 1 internal/uci all
 1 internal/eval none
+1 internal/eval/nnue none
 1 internal/chess none
 1 internal/version none
 1 internal/notation none

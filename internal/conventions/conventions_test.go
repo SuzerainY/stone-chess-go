@@ -81,6 +81,7 @@ var layers = map[string][]string{
 	"internal/bench":       {"internal/search", "internal/board"},
 	"internal/search":      {"internal/eval", "internal/board", "internal/chess"},
 	"internal/eval":        {"internal/board", "internal/chess"},
+	"internal/eval/nnue":   {"internal/board", "internal/chess"},
 	"internal/board":       {"internal/chess"},
 	"internal/chess":       {},
 	"internal/version":     {},
