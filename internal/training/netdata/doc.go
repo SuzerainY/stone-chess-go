@@ -64,6 +64,20 @@
 // it as InTraining, so no position, nor its colour flip, is in both sets, the
 // training set keeps its copy and a held-out game keeps its other positions.
 //
+// A few material imbalances are too rare in the held-out games for the
+// imbalance probe to measure, so a training game that reaches one of them is
+// held out too, if its group falls in that imbalance's bucket:
+// imbalanceHeldOutOneIn, drawn from chess.NumberedSplitMix of imbalanceSalt
+// and the imbalance, then the group, so the rule is a pure function of the
+// game and the same in every generation. ImbalanceOf names a position's
+// imbalance from the material difference of either side, the first of
+// imbalancePatterns that matches. A game reaches an imbalance at the first ply
+// from the opening floor that has been in it for ImbalancePlies plies, so a
+// trade in progress is not counted, and whose position passes every rule.
+// Selector.Imbalances gives that ply for each imbalance, and the probe reads
+// the same definition. Counts.HeldOutFor counts the games each set took for
+// that reason, all of them in the Validation set.
+//
 // Counts records, for one set, the games by how they ended, every verdict,
 // the candidates refused as kept before, the positions kept by how their game
 // ended, those with a repetition label, and the kept positions by

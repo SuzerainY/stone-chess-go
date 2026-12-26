@@ -16,6 +16,7 @@ type Counts struct {
 	Kept       [selfplay.NumEndings]int
 	Repetition int
 	Phases     [eval.MaxPhase + 1]int
+	HeldOutFor [NumImbalances + 1]int
 }
 
 func (c *Counts) Text() string {
@@ -33,6 +34,9 @@ func (c *Counts) Text() string {
 	fmt.Fprintf(&b, "repetition %d\n", c.Repetition)
 	for phase, n := range c.Phases {
 		fmt.Fprintf(&b, "phase %d %d\n", phase, n)
+	}
+	for i := range NumImbalances {
+		fmt.Fprintf(&b, "held-out-for %v %d\n", i, c.HeldOutFor[i])
 	}
 	return b.String()
 }
