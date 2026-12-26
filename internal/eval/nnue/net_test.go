@@ -3,8 +3,11 @@ package nnue
 import (
 	"encoding/binary"
 	"errors"
+	"math"
 	"os"
 	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/internal/board"
 )
 
 const (
@@ -110,4 +113,57 @@ func TestParseAcceptsANetBuiltToBulletsLayout(t *testing.T) {
 	if _, err := Parse(syntheticNetFile(maxHiddenWeight, maxOutputWeight), toyScale); err != nil {
 		t.Fatal(err)
 	}
+}
+
+func weightsWithin(n *Net) bool {
+	ok := true
+	for i := range n.featureWeights {
+		ok = ok && inClip(n.featureWeights[i][:], maxHiddenWeight)
+	}
+	return ok && inClip(n.featureBias[:], maxHiddenWeight) &&
+		inClip(n.outputWeights[0][:], maxOutputWeight) && inClip(n.outputWeights[1][:], maxOutputWeight)
+}
+
+func inClip(weights []int16, bound int16) bool {
+	for _, w := range weights {
+		if w < -bound || w > bound {
+			return false
+		}
+	}
+	return true
+}
+
+func FuzzParse(f *testing.F) {
+	data, err := os.ReadFile(toyNetPath)
+	if err != nil {
+		f.Fatal(err)
+	}
+	badPadding := append([]byte(nil), data...)
+	badPadding[FileBytes-1] = 0
+	f.Add(data, int32(toyScale))
+	f.Add(data[:FileBytes-1], int32(toyScale))
+	f.Add(badPadding, int32(toyScale))
+	f.Add(data, int32(0))
+	f.Add(withWeight(data, 0, maxHiddenWeight+1), int32(toyScale))
+	f.Add(syntheticNetFile(QA, maxOutputWeight), int32(math.MaxInt32))
+	positions := []board.Position{parsed(f, kiwipete), parsed(f, "8/8/4k3/8/8/3K4/8/8 w - - 0 1")}
+	f.Fuzz(func(t *testing.T, data []byte, scale int32) {
+		n, err := Parse(data, scale)
+		if err != nil {
+			return
+		}
+		if !weightsWithin(n) {
+			t.Fatal("Parse accepted a weight beyond the clip")
+		}
+		var a Accumulator
+		for i := range positions {
+			p := &positions[i]
+			if allocs := testing.AllocsPerRun(1, func() {
+				n.Refresh(&a, p)
+				n.Evaluate(&a, p.Side())
+			}); allocs != 0 {
+				t.Fatalf("%v allocations scoring %s", allocs, p.FEN())
+			}
+		}
+	})
 }
