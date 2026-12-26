@@ -24,7 +24,7 @@ const FINAL_LR: f32 = 0.001 * 0.3 * 0.3 * 0.3 * 0.3 * 0.3;
 const SAVE_RATE: usize = 5;
 const LOADER_THREADS: usize = 2;
 const BATCH_QUEUE: usize = 32;
-const USAGE: &str = "usage: stone-train <train.bin> <output dir> <scale>";
+const USAGE: &str = "usage: stone-train <train.bin> <output dir> <scale> | stone-train eval <checkpoint dir> <scale> <file of FENs>";
 
 struct Run {
     train: String,
@@ -54,25 +54,31 @@ fn parse(args: &[String]) -> Result<Run, String> {
     Ok(Run { train: train.clone(), output: output.clone(), scale, superbatches })
 }
 
+macro_rules! stone_trainer {
+    () => {
+        ValueTrainerBuilder::default()
+            .dual_perspective()
+            .optimiser(AdamW)
+            .inputs(Chess768)
+            .save_format(&[
+                SavedFormat::id("l0w").round().quantise::<i16>(QA),
+                SavedFormat::id("l0b").round().quantise::<i16>(QA),
+                SavedFormat::id("l1w").round().quantise::<i16>(QB),
+                SavedFormat::id("l1b").round().quantise::<i16>(QA * QB),
+            ])
+            .loss_fn(|output, target| output.sigmoid().squared_error(target))
+            .build(|builder, stm_inputs, ntm_inputs| {
+                let l0 = builder.new_affine("l0", 768, HIDDEN_SIZE);
+                let l1 = builder.new_affine("l1", 2 * HIDDEN_SIZE, 1);
+                let stm_hidden = l0.forward(stm_inputs).screlu();
+                let ntm_hidden = l0.forward(ntm_inputs).screlu();
+                l1.forward(stm_hidden.concat(ntm_hidden))
+            })
+    };
+}
+
 fn train(run: &Run) {
-    let mut trainer = ValueTrainerBuilder::default()
-        .dual_perspective()
-        .optimiser(AdamW)
-        .inputs(Chess768)
-        .save_format(&[
-            SavedFormat::id("l0w").round().quantise::<i16>(QA),
-            SavedFormat::id("l0b").round().quantise::<i16>(QA),
-            SavedFormat::id("l1w").round().quantise::<i16>(QB),
-            SavedFormat::id("l1b").round().quantise::<i16>(QA * QB),
-        ])
-        .loss_fn(|output, target| output.sigmoid().squared_error(target))
-        .build(|builder, stm_inputs, ntm_inputs| {
-            let l0 = builder.new_affine("l0", 768, HIDDEN_SIZE);
-            let l1 = builder.new_affine("l1", 2 * HIDDEN_SIZE, 1);
-            let stm_hidden = l0.forward(stm_inputs).screlu();
-            let ntm_hidden = l0.forward(ntm_inputs).screlu();
-            l1.forward(stm_hidden.concat(ntm_hidden))
-        });
+    let mut trainer = stone_trainer!();
 
     let schedule = TrainingSchedule {
         net_id: "stone".to_string(),
@@ -103,8 +109,28 @@ fn train(run: &Run) {
     trainer.run(&schedule, &settings, &data_loader);
 }
 
+fn evaluate(checkpoint: &str, scale: &str, fens: &str) -> Result<(), String> {
+    let scale: f32 = scale.parse().map_err(|e| format!("scale {scale:?}: {e}"))?;
+    let text = fs::read_to_string(fens).map_err(|e| format!("{fens}: {e}"))?;
+    let mut trainer = stone_trainer!();
+    trainer.load_from_checkpoint(checkpoint);
+    for fen in text.lines() {
+        println!("{fen} | {}", scale * trainer.eval(&format!("{fen} | 0 | 0.0")));
+    }
+    Ok(())
+}
+
 fn main() {
     let args: Vec<String> = env::args().collect();
+    if let [_, mode, checkpoint, scale, fens] = &args[..]
+        && mode == "eval"
+    {
+        if let Err(e) = evaluate(checkpoint, scale, fens) {
+            eprintln!("stone-train: {e}");
+            process::exit(2);
+        }
+        return;
+    }
     match parse(&args) {
         Ok(run) => train(&run),
         Err(e) => {
