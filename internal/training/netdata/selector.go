@@ -77,6 +77,11 @@ func (s *Selector) Select(g *selfplay.Game, keep func(*Record)) {
 	s.replay(g, keep)
 }
 
+func (s *Selector) HeldOut(g *selfplay.Game) bool {
+	set, _ := s.setOf(g)
+	return set == Validation
+}
+
 func (s *Selector) setOf(g *selfplay.Game) (Set, Imbalance) {
 	group := s.groupOf(g)
 	if SetOf(group) == Validation {

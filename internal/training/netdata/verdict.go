@@ -60,6 +60,14 @@ var rules = [...]rule{
 	{Cut, cutByCap},
 }
 
+var positionRules = [...]rule{
+	{InCheck, inCheck},
+	{Noisy, noisy},
+	{StaleClock, staleClock},
+	{Repeated, repeated},
+	{DeadRookPawn, deadRookPawn},
+}
+
 var labelRules = [...]rule{
 	{MateScore, mateScore},
 	{BeyondScoreLimit, beyondScoreLimit},
@@ -72,6 +80,10 @@ func verdictOf(x *played) Verdict {
 
 func LabelVerdict(score int, cut bool) Verdict {
 	return firstRefusal(labelRules[:], &played{score: score, cut: cut})
+}
+
+func PositionVerdict(p *board.Position, m chess.Move) Verdict {
+	return firstRefusal(positionRules[:], &played{position: p, move: m})
 }
 
 func firstRefusal(rules []rule, x *played) Verdict {

@@ -29,7 +29,13 @@ type Line struct {
 	Nodes    uint64
 	Time     time.Duration
 	Score    Score
+	WDL      WDL
+	HasWDL   bool
 	PV       []string
+}
+
+type WDL struct {
+	Win, Draw, Loss int
 }
 
 type Score struct {
@@ -77,13 +83,13 @@ func infoFields() map[string]infoField {
 		"multipv":        multiPVField,
 		"score":          scoreField,
 		"pv":             pvField,
-		"nps":            skipField(1),
-		"hashfull":       skipField(1),
-		"tbhits":         skipField(1),
-		"cpuload":        skipField(1),
-		"currmove":       skipField(1),
-		"currmovenumber": skipField(1),
-		"wdl":            skipField(wdlValues),
+		"nps":            skipValue,
+		"hashfull":       skipValue,
+		"tbhits":         skipValue,
+		"cpuload":        skipValue,
+		"currmove":       skipValue,
+		"currmovenumber": skipValue,
+		"wdl":            wdlField,
 		"string":         restField,
 		"refutation":     restField,
 		"currline":       restField,
@@ -176,18 +182,32 @@ func scoreField(in *info, args []string) (int, error) {
 	return scoreKindArgs, nil
 }
 
+func wdlField(in *info, args []string) (int, error) {
+	if len(args) < wdlValues {
+		return 0, errMissingValue
+	}
+	var values [wdlValues]int
+	for i := range values {
+		n, err := strconv.ParseUint(args[i], 10, countBits)
+		if err != nil {
+			return 0, err
+		}
+		values[i] = int(n)
+	}
+	in.line.WDL, in.line.HasWDL = WDL{Win: values[0], Draw: values[1], Loss: values[2]}, true
+	return wdlValues, nil
+}
+
 func pvField(in *info, args []string) (int, error) {
 	in.line.PV = append([]string(nil), args...)
 	return len(args), nil
 }
 
-func skipField(values int) infoField {
-	return func(_ *info, args []string) (int, error) {
-		if len(args) < values {
-			return 0, errMissingValue
-		}
-		return values, nil
+func skipValue(_ *info, args []string) (int, error) {
+	if len(args) == 0 {
+		return 0, errMissingValue
 	}
+	return 1, nil
 }
 
 func restField(_ *info, args []string) (int, error) {

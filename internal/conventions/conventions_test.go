@@ -30,8 +30,8 @@ var layers = map[string][]string{
 		"internal/training/openings", "internal/training/selfplay", "internal/training/positions",
 		"internal/training/netdata", "internal/training/texel", "internal/training/shelter",
 		"internal/training/residuals", "internal/training/startkinds", "internal/training/labelreplay",
-		"internal/training/labelstats", "internal/training/relabel",
-		"internal/eval", "internal/bench", "internal/search",
+		"internal/training/labelstats", "internal/training/relabel", "internal/training/imbalance",
+		"internal/eval", "internal/eval/nnue", "internal/bench", "internal/search", "internal/board",
 		"internal/version",
 	},
 	"internal/endgamestarts": {"internal/board", "internal/chess"},
@@ -62,6 +62,10 @@ var layers = map[string][]string{
 	"internal/training/netdata": {
 		"internal/training/selfplay", "internal/training/startkinds", "internal/search", "internal/eval",
 		"internal/notation", "internal/board", "internal/chess",
+	},
+	"internal/training/imbalance": {
+		"internal/training/netdata", "internal/training/selfplay", "internal/uciclient", "internal/notation",
+		"internal/board", "internal/chess",
 	},
 	"internal/training/relabel": {
 		"internal/training/netdata", "internal/training/selfplay", "internal/training/startkinds", "internal/search",

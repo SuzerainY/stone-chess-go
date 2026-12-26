@@ -27,9 +27,10 @@ func TestParseInfoReadsEachField(t *testing.T) {
 		{"score cp 7 upperbound", info{multiPV: 1, scored: true, bound: upperBound, line: Line{Score: seven}}},
 		{"pv e2e4 e7e5", info{multiPV: 1, line: Line{PV: []string{"e2e4", "e7e5"}}}},
 		{"pv", info{multiPV: 1}},
-		{"nps 1 hashfull 2 tbhits 3 cpuload 4 currmove e2e4 currmovenumber 5 wdl 1 2 3 depth 6", info{
+		{"nps 1 hashfull 2 tbhits 3 cpuload 4 currmove e2e4 currmovenumber 5 depth 6", info{
 			multiPV: 1, line: Line{Depth: 6},
 		}},
+		{"wdl 120 830 50", info{multiPV: 1, line: Line{WDL: WDL{Win: 120, Draw: 830, Loss: 50}, HasWDL: true}}},
 		{"string depth 9 score cp 1", info{multiPV: 1}},
 		{"depth 3 refutation d1h5 g6h5", info{multiPV: 1, line: Line{Depth: 3}}},
 		{"depth 3 currline 1 e2e4", info{multiPV: 1, line: Line{Depth: 3}}},
@@ -49,7 +50,7 @@ func TestParseInfoRejectsMalformedValues(t *testing.T) {
 	cases := []string{
 		"depth", "depth deep", "depth -1", "seldepth 2147483648", "nodes 18446744073709551616",
 		"time -5", "time 1099511627776", "multipv 0", "multipv 257", "score", "score cp", "score wdl 1",
-		"score cp x", "score mate 2147483648", "nps", "wdl 1 2", "currmove",
+		"score cp x", "score mate 2147483648", "nps", "wdl 1 2", "wdl 1 -2 3", "wdl 1 2 x", "currmove",
 	}
 	for _, text := range cases {
 		t.Run(text, func(t *testing.T) {
@@ -73,6 +74,10 @@ func formatInfo(in *info) string {
 	}
 	if in.bound != exactBound {
 		fields = append(fields, map[bound]string{lowerBound: "lowerbound", upperBound: "upperbound"}[in.bound])
+	}
+	if in.line.HasWDL {
+		w := in.line.WDL
+		fields = append(fields, "wdl", strconv.Itoa(w.Win), strconv.Itoa(w.Draw), strconv.Itoa(w.Loss))
 	}
 	if len(in.line.PV) > 0 {
 		fields = append(append(fields, "pv"), in.line.PV...)

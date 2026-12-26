@@ -39,6 +39,9 @@
 // line. Unknown keys are skipped one token at a time, as UCI asks. A known
 // key with a missing or malformed value is a protocol error. A multipv index
 // must be 1 to 256, more than the 218 legal moves any position can have.
+// "wdl" takes three counts, the engine's win, draw and loss chances per mille
+// from the side to move's view, kept in Line.WDL with Line.HasWDL set, since
+// an engine shows them only when asked, as Stockfish does with UCI_ShowWDL.
 //
 // An Engine is either healthy or closed. Every call takes a context that
 // bounds how long it waits for the engine. When the context ends, the engine
