@@ -4,6 +4,8 @@ Stone is a UCI chess engine in Go, aiming for the top 100 of the CCRL Blitz and 
 
 ## Commands
 
+Every command runs with `GOEXPERIMENT=simd`, as the Makefile and CI set it, so builds and tests use the AVX2 kernels that ship: set it once per shell (`export GOEXPERIMENT=simd`, or `$env:GOEXPERIMENT = "simd"` in PowerShell). Without it the scalar kernels build and pass the same tests.
+
 | Task | Command |
 |---|---|
 | Test, including the repository rules | `go test ./...` |
@@ -11,7 +13,8 @@ Stone is a UCI chess engine in Go, aiming for the top 100 of the CCRL Blitz and 
 | Lint the browser build | `GOOS=js GOARCH=wasm "$(go tool -modfile=tools/go.mod -n golangci-lint)" run ./...` |
 | Vet, here, for arm64 and for the browser | `go vet ./...`, `GOOS=darwin GOARCH=arm64 go vet ./...` and `GOOS=js GOARCH=wasm go vet ./...` |
 | Format | `go tool -modfile=tools/go.mod golangci-lint fmt ./...` |
-| Build | `go build -o stone ./cmd/stone` (`stone.exe` on Windows) |
+| Build | `GOAMD64=v3 go build -o stone ./cmd/stone` (`stone.exe` on Windows) |
+| Vet, lint and test the AVX2 kernels' build (`GOAMD64=v3`) | `make simd` |
 | Bench | `./stone bench` |
 | Check the browser build's bench count against the native one, under Node | `make wasm-bench` |
 | Run the browser build's tests under Node | `make wasm-test` |

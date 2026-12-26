@@ -10,7 +10,7 @@ Requires Go 1.27. `go.mod` pins the exact toolchain version, and the `go` comman
 
 ```sh
 # Any platform
-go build -o stone ./cmd/stone        # stone.exe on Windows
+GOEXPERIMENT=simd go build -o stone ./cmd/stone   # stone.exe on Windows
 
 # With make (Linux, macOS, CI, OpenBench): targets x86-64-v3 (AVX2)
 make                    # builds ./stone
