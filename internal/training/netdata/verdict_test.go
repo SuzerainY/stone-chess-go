@@ -200,3 +200,42 @@ func TestALabelIsJudgedByTheRulesThatReadOnlyTheLabel(t *testing.T) {
 		}
 	}
 }
+
+func TestThePositionRulesAndTheLabelRulesSplitTheRules(t *testing.T) {
+	seen := map[Verdict]int{}
+	for _, r := range append(positionRules[:], labelRules[:]...) {
+		seen[r.verdict]++
+	}
+	for _, r := range rules {
+		if seen[r.verdict] != 1 {
+			t.Errorf("%v is in %d of the position and label rules, want 1", r.verdict, seen[r.verdict])
+		}
+	}
+	if len(seen) != len(rules) {
+		t.Errorf("the position and label rules name %d verdicts, the rules %d", len(seen), len(rules))
+	}
+}
+
+func TestAPositionIsJudgedByTheRulesThatReadOnlyThePosition(t *testing.T) {
+	for _, c := range []struct {
+		fen, move string
+		want      Verdict
+	}{
+		{"4k3/8/8/8/8/8/4P3/R3K3 w - - 0 1", "a1a2", Passed},
+		{"4k3/8/8/8/8/8/4r3/R3K3 w - - 0 1", "e1f1", InCheck},
+		{"4k3/8/8/8/8/8/r7/R3K3 w - - 0 1", "a1a2", Noisy},
+		{"4k3/8/8/8/8/8/4P3/R3K3 w - - 70 80", "a1a2", StaleClock},
+	} {
+		p, err := board.ParseFEN(c.fen)
+		if err != nil {
+			t.Fatal(err)
+		}
+		m, err := notation.ParseUCI(&p, c.move)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := PositionVerdict(&p, m); got != c.want {
+			t.Errorf("%s %s: got %v, want %v", c.fen, c.move, got, c.want)
+		}
+	}
+}

@@ -13,6 +13,7 @@
 2 internal/training/netdata none
 2 internal/training/labelreplay all
 2 internal/training/relabel all
+2 internal/training/imbalance all
 2 internal/training/labelstats none
 2 internal/training/startkinds none
 2 internal/training/selfplay tool

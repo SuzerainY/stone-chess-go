@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 )
 
@@ -160,6 +161,33 @@ func TestTheImbalanceRuleIsAPureFunctionOfTheGame(t *testing.T) {
 		b, bi := second.setOf(&g)
 		if first.Imbalances(&g) != second.Imbalances(&g) || a != b || ai != bi {
 			t.Fatalf("game %d: two selectors disagree on its imbalances or set", g.Number)
+		}
+	}
+}
+
+func heldAndPassing(positions []board.Position, moves []chess.Move, i Imbalance, ply int) bool {
+	for back := range ImbalancePlies + 1 {
+		if ply < back || ImbalanceOf(&positions[ply-back]) != i {
+			return false
+		}
+	}
+	return PositionVerdict(&positions[ply], moves[ply]) == Passed
+}
+
+func TestAnUnlabelledGameReachesAnImbalanceAtTheFirstHeldPlyThatPassesThePositionRules(t *testing.T) {
+	s := newTestSelector(t, &testRecipe)
+	for _, g := range reachingGames(t, s) {
+		positions := positionsOf(&g)
+		start := board.StartPosition()
+		reached := ReachedImbalances(&start, g.Moves)
+		for i := range NumImbalances {
+			want := NoPly
+			for ply := OpeningPlies; ply < len(g.Moves) && want == NoPly; ply++ {
+				want = [2]int{NoPly, ply}[indicator(heldAndPassing(positions, g.Moves, i, ply))]
+			}
+			if reached[i] != want {
+				t.Fatalf("game %d reaches %v at ply %d, want %d", g.Number, i, reached[i], want)
+			}
 		}
 	}
 }

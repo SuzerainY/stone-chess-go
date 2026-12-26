@@ -88,18 +88,36 @@ func heldOutForImbalance(i Imbalance, group uint64) bool {
 	return oneIn > 0 && source.Below(oneIn) == 0
 }
 
+type passesAt func(ply int, p *board.Position, m chess.Move) bool
+
 func (s *Selector) Imbalances(g *selfplay.Game) [NumImbalances]int {
+	prefix := g.Prefix()
+	passes := func(ply int, p *board.Position, m chess.Move) bool {
+		label := &g.Labels[ply-prefix]
+		return verdictOf(&played{p, m, label.Score, label.Cut}) == Passed
+	}
+	start := board.StartPosition()
+	return reachedPlies(&start, g.Moves, s.firstPly(g), passes)
+}
+
+func ReachedImbalances(start *board.Position, moves []chess.Move) [NumImbalances]int {
+	return reachedPlies(start, moves, OpeningPlies, positionPasses)
+}
+
+func positionPasses(_ int, p *board.Position, m chess.Move) bool {
+	return PositionVerdict(p, m) == Passed
+}
+
+func reachedPlies(start *board.Position, moves []chess.Move, first int, passes passesAt) [NumImbalances]int {
+	p := *start
 	firsts := noPlies
-	first, prefix := s.firstPly(g), g.Prefix()
-	p := board.StartPosition()
 	held, last := 0, NoImbalance
-	for ply, m := range g.Moves {
+	for ply, m := range moves {
 		i := ImbalanceOf(&p)
 		held = (held + 1) * indicator(i == last)
 		last = i
 		if ply >= first && held >= ImbalancePlies && firsts[i] == NoPly {
-			label := &g.Labels[ply-prefix]
-			firsts[i] = [2]int{NoPly, ply}[indicator(verdictOf(&played{&p, m, label.Score, label.Cut}) == Passed)]
+			firsts[i] = [2]int{NoPly, ply}[indicator(passes(ply, &p, m))]
 		}
 		p.Make(m)
 	}

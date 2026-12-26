@@ -21,6 +21,12 @@ var (
 )
 
 func TestMain(m *testing.M) {
+	if os.Getenv(fakeReferenceEnv) != "" {
+		if err := runFakeReference(); err != nil {
+			fmt.Fprintln(os.Stderr, "fake reference:", err)
+		}
+		return
+	}
 	m.Run()
 	root, err := sharedRunsRoot()
 	if err == nil {
