@@ -118,3 +118,18 @@ func BenchmarkEvaluate(b *testing.B) {
 		n.Evaluate(&a, p.Side())
 	}
 }
+
+func TestEvaluateOfTheLargestSumIsTheTrueValueNotAWrappedOne(t *testing.T) {
+	n, err := Parse(syntheticNetFile(QA, maxOutputWeight), toyScale)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const perspectiveSum = Hidden * QA * QA * maxOutputWeight
+	if perspectiveSum > math.MaxInt32 {
+		t.Fatalf("one perspective's largest sum %d does not fit in int32", perspectiveSum)
+	}
+	want := 2 * perspectiveSum / QA * toyScale / (QA * QB)
+	if got := n.scoreFEN(t, kiwipete); got != want {
+		t.Fatalf("%d, want the true value %d", got, want)
+	}
+}

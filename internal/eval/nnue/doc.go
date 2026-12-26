@@ -21,13 +21,17 @@
 // exceed 1.98 QB, because the bounds are what keep the accumulator within
 // int16: 32 pieces and the bias, each at most 505, sum to at most 16,665.
 //
-// Evaluate computes exactly what bullet's reference inference computes, so a
-// net scores the same here as in the trainer's own check: for each
-// perspective, the side to move's first, the sum over the hidden layer of
-// the activation clamped to [0, QA], squared, times its output weight, in
-// one int32 for both perspectives; then divided by QA, plus the output bias,
-// times the net's scale, divided by QA × QB. Every division truncates toward
-// zero and the int32 wraps as bullet's does, so the result does not depend
-// on the order of the sum. A position and its colour-flipped mirror have the
-// same inputs from the side to move's view and score the same.
+// Evaluate computes what bullet's reference inference computes, without its
+// overflow: for each perspective, the side to move's first, the sum over the
+// hidden layer of the activation clamped to [0, QA], squared, times its
+// output weight; then the two sums added, divided by QA, plus the output
+// bias, times the net's scale, divided by QA × QB. Every division truncates
+// toward zero. One perspective's sum is at most 256 × 255² × 127, which fits
+// in int32, and is kept there because vector kernels sum in int32 lanes; a
+// wider hidden layer must prove its own bound. Everything after it is in int,
+// where no net that Parse accepts can overflow, so a score is the true value
+// and never a wrapped one. Bullet adds both perspectives in one int32, which
+// can wrap; wherever it does not, the scores are equal. A position and its
+// colour-flipped mirror have the same inputs from the side to move's view
+// and score the same.
 package nnue

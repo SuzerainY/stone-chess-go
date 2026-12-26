@@ -91,3 +91,23 @@ func TestParseRefusesWhatIsNotABulletNet(t *testing.T) {
 		})
 	}
 }
+
+func syntheticNetFile(bias, outputWeight int16) []byte {
+	data := make([]byte, FileBytes)
+	for i := range Hidden {
+		binary.LittleEndian.PutUint16(data[(Inputs*Hidden+i)*int16Bytes:], uint16(bias))
+	}
+	for i := range 2 * Hidden {
+		binary.LittleEndian.PutUint16(data[(firstOutput+i)*int16Bytes:], uint16(outputWeight))
+	}
+	for i := dataBytes; i < FileBytes; i++ {
+		data[i] = paddingWord[(i-dataBytes)%len(paddingWord)]
+	}
+	return data
+}
+
+func TestParseAcceptsANetBuiltToBulletsLayout(t *testing.T) {
+	if _, err := Parse(syntheticNetFile(maxHiddenWeight, maxOutputWeight), toyScale); err != nil {
+		t.Fatal(err)
+	}
+}
