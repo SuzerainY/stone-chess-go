@@ -1,0 +1,113 @@
+package drawnendings
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/training/imbalance"
+)
+
+func constant(score int) imbalance.Evaluator {
+	return func(*board.Position) int { return score }
+}
+
+func labelledOf(positions ...[]Position) *File {
+	f := &File{Labelled: true}
+	for _, p := range positions {
+		f.Positions = append(f.Positions, p...)
+	}
+	return f
+}
+
+func TestScoreRefusesAnUnlabelledFile(t *testing.T) {
+	if _, err := Score(&File{}, constant(0)); !errors.Is(err, ErrUnlabelled) {
+		t.Fatalf("got %v, want %v", err, ErrUnlabelled)
+	}
+}
+
+func TestTheReportScoresOnlyTheSelectionsDraws(t *testing.T) {
+	f := labelledOf(
+		repeated(endingAt(t, rookPawnFEN, 0, Draw, -40), 4),
+		repeated(endingAt(t, rookPawnFEN, 0, CursedWin, 900), 2),
+		repeated(endingAt(t, rooksFEN, 0, Draw, 10), EqualPawnlessCap+3),
+	)
+	r, err := Score(f, constant(-30))
+	if err != nil {
+		t.Fatal(err)
+	}
+	section := &r.sections[UpToFiveMen]
+	if section.queried[Draw] != 4+EqualPawnlessCap+3 || section.queried[CursedWin] != 2 {
+		t.Fatalf("queried %v", section.queried)
+	}
+	kept := &section.kept
+	if kept.positions != 4+EqualPawnlessCap {
+		t.Fatalf("kept %d, want %d", kept.positions, 4+EqualPawnlessCap)
+	}
+	wantBaseline := float64(4*40+EqualPawnlessCap*10) / float64(kept.positions)
+	wantSigned := float64(-4*40+EqualPawnlessCap*10) / float64(kept.positions)
+	if kept.mean(&kept.absolute, Baseline) != wantBaseline || kept.mean(&kept.signed, Baseline) != wantSigned ||
+		kept.mean(&kept.absolute, Net) != 30 || kept.mean(&kept.signed, Net) != -30 {
+		t.Fatalf("means %+v, want baseline %g and %g, net 30 and -30", kept, wantBaseline, wantSigned)
+	}
+}
+
+func TestTheReportFlagsAWorseNetAShortSectionAndATypeAboveTheLimit(t *testing.T) {
+	few := labelledOf(repeated(endingAt(t, rookPawnFEN, 0, Draw, 0), ReportedAt-1))
+	r, err := Score(few, constant(FlagAbove+1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.Short(UpToFiveMen) || !r.Worse(UpToFiveMen) || r.Worse(SixOrSevenMen) || !r.Short(SixOrSevenMen) {
+		t.Fatalf("short %v %v, worse %v %v", r.Short(UpToFiveMen), r.Short(SixOrSevenMen), r.Worse(UpToFiveMen),
+			r.Worse(SixOrSevenMen))
+	}
+	if r.Flags() != 3 {
+		t.Fatalf("%d flags, want 3: two short sections and one worse, the type too small to flag", r.Flags())
+	}
+	for _, c := range []struct {
+		score, flags int
+	}{{FlagAbove, 0}, {FlagAbove + 1, 1}, {-FlagAbove - 1, 1}} {
+		f := labelledOf(repeated(endingAt(t, sevenMenFEN, 0, Draw, 200), ReportedAt))
+		r, err := Score(f, constant(c.score))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if typeFlags := r.Flags() - 2; typeFlags != c.flags {
+			t.Errorf("net %d: %d type flags, want %d", c.score, typeFlags, c.flags)
+		}
+	}
+}
+
+func TestTheReportTextNamesEveryCountAndFlag(t *testing.T) {
+	f := labelledOf(
+		repeated(endingAt(t, rookPawnFEN, 0, Draw, 20), ReportedAt),
+		repeated(endingAt(t, rooksFEN, 0, Draw, 0), 2),
+		repeated(endingAt(t, sevenMenFEN, 0, Loss, 0), 1),
+	)
+	r, err := Score(f, constant(160))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := r.Text()
+	for _, want := range []string{
+		"baseline " + imbalance.BaselineEvaluation + "\n",
+		"type-cap 60 equal-pawnless-cap 20 reported-at 5 flag-above 150\n",
+		"up-to-5-men queried unknown 0 win 0 syzygy-win 0 maybe-win 0 cursed-win 0 draw 7 ",
+		"up-to-5-men kept 7 cap 500 minimum 200 FLAG too-few\n",
+		"up-to-5-men all positions 7 baseline-mean-absolute 14.3 baseline-mean-signed +14.3 " +
+			"net-mean-absolute 160.0 net-mean-signed +160.0 FLAG worse\n",
+		"up-to-5-men KRPvKR positions 5 baseline-mean-absolute 20.0 baseline-mean-signed +20.0 " +
+			"net-mean-absolute 160.0 net-mean-signed +160.0 FLAG\n",
+		"up-to-5-men types-below-5 positions 2\n",
+		"6-or-7-men queried unknown 0 win 0 syzygy-win 0 maybe-win 0 cursed-win 0 draw 0 blessed-loss 0 " +
+			"maybe-loss 0 syzygy-loss 0 loss 1\n",
+		"6-or-7-men kept 0 cap 300 minimum 100 FLAG too-few\n",
+		"flags 4\n",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("the report lacks %q:\n%s", want, text)
+		}
+	}
+}

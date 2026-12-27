@@ -55,7 +55,7 @@ func collectImbalances(args []string, stdout, stderr io.Writer) error {
 		return errImbalancePositionsUsage
 	}
 	c := imbalance.NewCollector()
-	if err := collectSelfPlay(flags.Arg(0), c); err != nil {
+	if err := eachRunGame(flags.Arg(0), c.AddSelfPlay); err != nil {
 		return err
 	}
 	for _, dir := range pgnDirs {
@@ -76,7 +76,7 @@ func collectImbalances(args []string, stdout, stderr io.Writer) error {
 	return err
 }
 
-func collectSelfPlay(dir string, c *imbalance.Collector) error {
+func eachRunGame(dir string, add func(*netdata.Selector, *selfplay.Game)) error {
 	header, err := readHeader(dir)
 	if err != nil {
 		return err
@@ -94,7 +94,7 @@ func collectSelfPlay(dir string, c *imbalance.Collector) error {
 			return err
 		}
 		for i := range games {
-			c.AddSelfPlay(s, &games[i])
+			add(s, &games[i])
 		}
 	}
 	return nil
