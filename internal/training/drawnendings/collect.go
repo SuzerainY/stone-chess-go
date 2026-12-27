@@ -1,13 +1,18 @@
 package drawnendings
 
 import (
+	"slices"
+
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 )
 
-const CandidatesPerType = 240
+const (
+	CandidatesPerType = 240
+	plySalt           = 0x64726177706c79
+)
 
 type Collector struct {
 	positions []Position
@@ -24,23 +29,59 @@ func (c *Collector) AddSelfPlay(s *netdata.Selector, g *selfplay.Game) {
 		return
 	}
 	start := board.StartPosition()
-	reached := Reached(&start, g.Moves)
+	reached := Reached(&start, g.Moves, g.Number)
 	for i := range reached {
 		c.add(g.Number, &reached[i])
 	}
 }
 
-func Reached(start *board.Position, moves []chess.Move) []board.Position {
-	var positions []board.Position
-	reached := map[Signature]bool{}
+func Reached(start *board.Position, moves []chess.Move, game uint64) []board.Position {
+	return positionsAt(start, moves, chosenPlies(qualifyingPlies(start, moves), game))
+}
+
+type typePlies struct {
+	signature Signature
+	plies     []int
+}
+
+func qualifyingPlies(start *board.Position, moves []chess.Move) []typePlies {
+	var types []typePlies
+	index := map[Signature]int{}
 	p := *start
 	held, last := 0, Signature{}
 	for ply, m := range moves {
 		s := SignatureOf(&p)
 		held = (held + 1) * indicator(s == last)
 		last = s
-		if ply >= netdata.OpeningPlies && held >= netdata.ImbalancePlies && !reached[s] && candidate(&p, m) {
-			reached[s] = true
+		if ply >= netdata.OpeningPlies && held >= netdata.ImbalancePlies && candidate(&p, m) {
+			i, seen := index[s]
+			if !seen {
+				i = len(types)
+				index[s] = i
+				types = append(types, typePlies{signature: s})
+			}
+			types[i].plies = append(types[i].plies, ply)
+		}
+		p.Make(m)
+	}
+	return types
+}
+
+func chosenPlies(types []typePlies, game uint64) []int {
+	source := chess.NumberedSplitMix(plySalt, game)
+	chosen := make([]int, len(types))
+	for i := range types {
+		chosen[i] = types[i].plies[source.Below(len(types[i].plies))]
+	}
+	slices.Sort(chosen)
+	return chosen
+}
+
+func positionsAt(start *board.Position, moves []chess.Move, plies []int) []board.Position {
+	positions := make([]board.Position, 0, len(plies))
+	p := *start
+	for ply, m := range moves {
+		if len(positions) < len(plies) && plies[len(positions)] == ply {
 			positions = append(positions, p)
 		}
 		p.Make(m)

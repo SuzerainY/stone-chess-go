@@ -43,8 +43,8 @@ func TestATypeKeepsAtMostItsCap(t *testing.T) {
 		want int
 	}{
 		{rookPawnFEN, TypeCap},
-		{rooksFEN, EqualPawnlessCap},
-		{bishopsFEN, EqualPawnlessCap},
+		{rooksFEN, TrivialTypeCap},
+		{bishopsFEN, TrivialTypeCap},
 		{sevenMenFEN, TypeCap},
 	} {
 		if got := takenOf(repeated(endingAt(t, c.fen, 0, Draw, 0), 2*TypeCap)); got != c.want {

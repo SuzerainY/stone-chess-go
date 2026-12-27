@@ -72,7 +72,8 @@ func TestDrawnProbeReportsTheNetAgainstTheStoredBaseline(t *testing.T) {
 	}
 	for _, want := range []string{
 		"\nnet ", "\nscale 145\n", "up-to-5-men kept 1 cap 500 minimum 200 FLAG too-few\n",
-		"up-to-5-men all positions 1 baseline-mean-absolute 25.0 baseline-mean-signed -25.0 ",
+		"up-to-5-men all kept 1 baseline-mean-absolute 25.0 baseline-mean-signed -25.0 ",
+		"up-to-5-men KRPvKR queried 1 not-draw 0 kept 1 below 5\n",
 	} {
 		if !strings.Contains(report.String(), want) {
 			t.Errorf("the report lacks %q:\n%s", want, report.String())

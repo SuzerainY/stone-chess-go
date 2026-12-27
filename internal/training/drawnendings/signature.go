@@ -17,7 +17,9 @@ const (
 	MaxMen          = 7
 	mainSectionMen  = 5
 	numMaterialKind = 5
-	pawnIndex       = numMaterialKind - 1
+	bishopIndex     = 2
+	knightIndex     = 3
+	pawnIndex       = 4
 	kingLetter      = 'K'
 	sidesSeparator  = 'v'
 )
@@ -56,9 +58,10 @@ func SignatureOf(p *board.Position) Signature {
 	return Signature{strong: black, weak: white}
 }
 
-func StrongerSide(p *board.Position) chess.Color {
+func strongerSign(p *board.Position) int {
 	white, black := materialOf(p, chess.White), materialOf(p, chess.Black)
-	return [2]chess.Color{chess.Black, chess.White}[indicator(white.stronger(&black))]
+	strongerToMove := white.stronger(&black) == (p.Side() == chess.White)
+	return [2]int{-1, 1}[indicator(strongerToMove)] * indicator(white != black)
 }
 
 func materialOf(p *board.Position, c chess.Color) material {
@@ -119,8 +122,20 @@ func (s Signature) Section() Section {
 	return sectionsByMen[min(s.Men(), MaxMen)]
 }
 
+func (s Signature) EqualMaterial() bool {
+	return s.strong == s.weak
+}
+
 func (s Signature) EqualPawnless() bool {
-	return s.strong == s.weak && s.strong[pawnIndex] == 0
+	return s.EqualMaterial() && s.strong[pawnIndex] == 0
+}
+
+func (s Signature) LoneMinor() bool {
+	return s.strong == material{bishopIndex: 1} || s.strong == material{knightIndex: 1}
+}
+
+func (s Signature) Trivial() bool {
+	return s.EqualPawnless() || s.LoneMinor()
 }
 
 func indicator(b bool) int {

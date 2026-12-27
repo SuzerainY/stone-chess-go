@@ -1,14 +1,14 @@
 package drawnendings
 
 const (
-	TypeCap          = 60
-	EqualPawnlessCap = 20
+	TypeCap        = 60
+	TrivialTypeCap = 20
 )
 
 var (
 	SectionCaps     = [NumSections]int{UpToFiveMen: 500, SixOrSevenMen: 300}
 	SectionMinimums = [NumSections]int{UpToFiveMen: 200, SixOrSevenMen: 100}
-	typeCaps        = [2]int{TypeCap, EqualPawnlessCap}
+	typeCaps        = [2]int{TypeCap, TrivialTypeCap}
 )
 
 type selection struct {
@@ -21,7 +21,7 @@ func newSelection() *selection {
 }
 
 func TypeCapOf(s Signature) int {
-	return typeCaps[indicator(s.EqualPawnless())]
+	return typeCaps[indicator(s.Trivial())]
 }
 
 func (sel *selection) open(s Signature) bool {

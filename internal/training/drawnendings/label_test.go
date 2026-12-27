@@ -54,7 +54,7 @@ func TestTheLabellerRefusesAnotherEvaluationAndALabelledFile(t *testing.T) {
 }
 
 func TestTheLabellerAsksOnlyAboutPositionsTheSelectionCouldTakeAndStoresTheirLabels(t *testing.T) {
-	rooks := repeated(endingAt(t, rooksFEN, 0, Draw, 0), EqualPawnlessCap+5)
+	rooks := repeated(endingAt(t, rooksFEN, 0, Draw, 0), TrivialTypeCap+5)
 	pawn := repeated(endingAt(t, rookPawnFEN, 0, Draw, 0), 3)
 	j := &judged{answer: alwaysDraw}
 	var progress strings.Builder
@@ -63,8 +63,8 @@ func TestTheLabellerAsksOnlyAboutPositionsTheSelectionCouldTakeAndStoresTheirLab
 	if !errors.Is(err, ErrShort) {
 		t.Fatalf("got %v, want %v", err, ErrShort)
 	}
-	if len(j.asked) != EqualPawnlessCap+len(pawn) || len(got.Positions) != len(j.asked) || !got.Labelled {
-		t.Fatalf("asked %d times and wrote %d, want %d", len(j.asked), len(got.Positions), EqualPawnlessCap+len(pawn))
+	if len(j.asked) != TrivialTypeCap+len(pawn) || len(got.Positions) != len(j.asked) || !got.Labelled {
+		t.Fatalf("asked %d times and wrote %d, want %d", len(j.asked), len(got.Positions), TrivialTypeCap+len(pawn))
 	}
 	for _, p := range got.Positions {
 		if p.Category != Draw || p.Baseline != testBaseline {
@@ -74,7 +74,7 @@ func TestTheLabellerAsksOnlyAboutPositionsTheSelectionCouldTakeAndStoresTheirLab
 }
 
 func TestALossDoesNotFillItsType(t *testing.T) {
-	rooks := repeated(endingAt(t, rooksFEN, 0, Draw, 0), EqualPawnlessCap+5)
+	rooks := repeated(endingAt(t, rooksFEN, 0, Draw, 0), TrivialTypeCap+5)
 	answers := 0
 	j := &judged{answer: func(string) Category {
 		answers++
@@ -82,8 +82,8 @@ func TestALossDoesNotFillItsType(t *testing.T) {
 	}}
 	var progress strings.Builder
 	got, _ := testLabeller(j, &progress).Label(context.Background(), unlabelled(rooks), imbalance.BaselineEvaluation)
-	if len(got.Positions) != EqualPawnlessCap+5 {
-		t.Fatalf("labelled %d, want every position: 5 losses and %d draws", len(got.Positions), EqualPawnlessCap)
+	if len(got.Positions) != TrivialTypeCap+5 {
+		t.Fatalf("labelled %d, want every position: 5 losses and %d draws", len(got.Positions), TrivialTypeCap)
 	}
 }
 

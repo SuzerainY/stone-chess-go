@@ -1,6 +1,7 @@
 package drawnendings
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
@@ -40,10 +41,9 @@ func randomWalk(start *board.Position, seed uint64, plies int) []chess.Move {
 	return moves
 }
 
-func referenceReached(start *board.Position, moves []chess.Move) []string {
-	var fens []string
+func referenceQualifying(start *board.Position, moves []chess.Move) []typePlies {
+	var types []typePlies
 	var signatures []Signature
-	taken := map[Signature]bool{}
 	p := *start
 	for ply, m := range moves {
 		s := SignatureOf(&p)
@@ -53,34 +53,89 @@ func referenceReached(start *board.Position, moves []chess.Move) []string {
 			held = signatures[ply-back] == s
 		}
 		passes := Ending(&p) && netdata.PositionVerdict(&p, m) == netdata.Passed
-		if ply >= netdata.OpeningPlies && held && passes && !taken[s] {
-			taken[s] = true
-			fens = append(fens, p.FEN())
+		if ply >= netdata.OpeningPlies && held && passes {
+			if len(types) == 0 || types[len(types)-1].signature != s {
+				types = append(types, typePlies{signature: s})
+			}
+			types[len(types)-1].plies = append(types[len(types)-1].plies, ply)
 		}
 		p.Make(m)
 	}
-	return fens
+	return types
 }
 
-func TestAWalkGivesEachTypeAtItsFirstPlyThatHasHeldItAndPassesTheRules(t *testing.T) {
+func samePlies(a, b []typePlies) bool {
+	return slices.EqualFunc(a, b, func(x, y typePlies) bool {
+		return x.signature == y.signature && slices.Equal(x.plies, y.plies)
+	})
+}
+
+func TestEveryPlyThatHasHeldItsTypeAndPassesTheRulesQualifies(t *testing.T) {
 	start := mustParse(t, sevenMenFEN)
 	types := 0
 	for seed := range uint64(walks) {
 		moves := randomWalk(&start, seed, endingPlies)
-		want := referenceReached(&start, moves)
-		got := Reached(&start, moves)
-		if len(got) != len(want) {
-			t.Fatalf("walk %d: %d positions, want %d", seed, len(got), len(want))
+		want := referenceQualifying(&start, moves)
+		if got := qualifyingPlies(&start, moves); !samePlies(got, want) {
+			t.Fatalf("walk %d: %+v, want %+v", seed, got, want)
 		}
-		for i := range got {
-			if got[i].FEN() != want[i] {
-				t.Fatalf("walk %d: position %d is %s, want %s", seed, i, got[i].FEN(), want[i])
-			}
-		}
-		types += len(got)
+		types += len(want)
 	}
 	if types <= walks {
-		t.Fatalf("%d walks gave %d positions, want walks that change type", walks, types)
+		t.Fatalf("%d walks gave %d types, want walks that change type", walks, types)
+	}
+}
+
+func TestEachTypeGivesOnePlyDrawnFromTheGamesNumber(t *testing.T) {
+	types := []typePlies{{plies: []int{20, 21, 22}}, {plies: []int{40, 41}}}
+	const game = 77
+	source := chess.NumberedSplitMix(plySalt, game)
+	want := []int{types[0].plies[source.Below(3)], types[1].plies[source.Below(2)]}
+	if got := chosenPlies(types, game); !slices.Equal(got, want) {
+		t.Fatalf("chose %v, want %v", got, want)
+	}
+}
+
+func TestTheChosenPlyIsSpreadEvenlyOverTheQualifyingPlies(t *testing.T) {
+	const plies, games = 4, 4000
+	types := []typePlies{{plies: []int{30, 31, 32, 33}}}
+	var counts [plies]int
+	for game := range uint64(games) {
+		counts[chosenPlies(types, game)[0]-30]++
+	}
+	for ply, n := range counts {
+		if n < games/plies*9/10 || n > games/plies*11/10 {
+			t.Errorf("ply %d chosen %d times of %d, want about %d", ply, n, games, games/plies)
+		}
+	}
+}
+
+func TestAWalkGivesThePositionsAtItsChosenPlies(t *testing.T) {
+	start := mustParse(t, sevenMenFEN)
+	later := 0
+	for seed := range uint64(walks) {
+		moves := randomWalk(&start, seed, endingPlies)
+		types := qualifyingPlies(&start, moves)
+		chosen := chosenPlies(types, seed)
+		got := Reached(&start, moves, seed)
+		if len(got) != len(chosen) {
+			t.Fatalf("walk %d: %d positions for %d types", seed, len(got), len(chosen))
+		}
+		for i, ply := range chosen {
+			want := start
+			for _, m := range moves[:ply] {
+				want.Make(m)
+			}
+			if got[i].FEN() != want.FEN() {
+				t.Fatalf("walk %d: position %d is %s, want ply %d, %s", seed, i, got[i].FEN(), ply, want.FEN())
+			}
+		}
+		for i := range types {
+			later += indicator(!slices.Contains(chosen, types[i].plies[0]))
+		}
+	}
+	if later == 0 {
+		t.Fatal("every type gave its first qualifying ply")
 	}
 }
 
@@ -89,7 +144,7 @@ func reachingGame(t *testing.T) selfplay.Game {
 	start := board.StartPosition()
 	for n := range uint64(reachingScan) {
 		moves := randomWalk(&start, n, gamePlies)
-		if len(Reached(&start, moves)) > 0 {
+		if len(Reached(&start, moves, n)) > 0 {
 			g := selfplay.Game{Number: n, Starts: 1, Ending: selfplay.Checkmate, Moves: moves}
 			g.Labels = make([]selfplay.Label, max(len(g.Moves)-randomPrefix, 0))
 			return g
@@ -119,8 +174,8 @@ func TestOnlyHeldOutGamesGiveTheirEndings(t *testing.T) {
 	}
 	g := reachingGame(t)
 	start := board.StartPosition()
-	reached := Reached(&start, g.Moves)
 	held := numberWhere(t, s, &g, true)
+	reached := Reached(&start, g.Moves, held.Number)
 	c := NewCollector()
 	c.AddSelfPlay(s, &held)
 	got := c.File().Positions

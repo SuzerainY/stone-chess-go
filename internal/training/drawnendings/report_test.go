@@ -31,25 +31,43 @@ func TestTheReportScoresOnlyTheSelectionsDraws(t *testing.T) {
 	f := labelledOf(
 		repeated(endingAt(t, rookPawnFEN, 0, Draw, -40), 4),
 		repeated(endingAt(t, rookPawnFEN, 0, CursedWin, 900), 2),
-		repeated(endingAt(t, rooksFEN, 0, Draw, 10), EqualPawnlessCap+3),
+		repeated(endingAt(t, rooksFEN, 0, Draw, 10), TrivialTypeCap+3),
 	)
 	r, err := Score(f, constant(-30))
 	if err != nil {
 		t.Fatal(err)
 	}
 	section := &r.sections[UpToFiveMen]
-	if section.queried[Draw] != 4+EqualPawnlessCap+3 || section.queried[CursedWin] != 2 {
+	if section.queried[Draw] != 4+TrivialTypeCap+3 || section.queried[CursedWin] != 2 {
 		t.Fatalf("queried %v", section.queried)
 	}
 	kept := &section.kept
-	if kept.positions != 4+EqualPawnlessCap {
-		t.Fatalf("kept %d, want %d", kept.positions, 4+EqualPawnlessCap)
+	if kept.positions != 4+TrivialTypeCap {
+		t.Fatalf("kept %d, want %d", kept.positions, 4+TrivialTypeCap)
 	}
-	wantBaseline := float64(4*40+EqualPawnlessCap*10) / float64(kept.positions)
-	wantSigned := float64(-4*40+EqualPawnlessCap*10) / float64(kept.positions)
-	if kept.mean(&kept.absolute, Baseline) != wantBaseline || kept.mean(&kept.signed, Baseline) != wantSigned ||
-		kept.mean(&kept.absolute, Net) != 30 || kept.mean(&kept.signed, Net) != -30 {
-		t.Fatalf("means %+v, want baseline %g and %g, net 30 and -30", kept, wantBaseline, wantSigned)
+	wantBaseline := float64(4*40+TrivialTypeCap*10) / float64(kept.positions)
+	if kept.meanAbsolute(Baseline) != wantBaseline || kept.signedPositions != 4 || kept.meanSigned(Baseline) != -40 ||
+		kept.meanAbsolute(Net) != 30 || kept.meanSigned(Net) != -30 {
+		t.Fatalf("means %+v, want baseline %g and -40 over the 4 unequal positions, net 30 and -30", kept,
+			wantBaseline)
+	}
+}
+
+func TestEachTypeCountsItsQueriesAndThoseThatAreNotDraws(t *testing.T) {
+	f := labelledOf(
+		repeated(endingAt(t, rookPawnFEN, 0, Draw, 0), 4),
+		repeated(endingAt(t, rookPawnFEN, 0, CursedWin, 0), 2),
+		repeated(endingAt(t, rooksFEN, 0, Draw, 0), TrivialTypeCap+3),
+	)
+	r, err := Score(f, constant(0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := r.sections[UpToFiveMen].types
+	pawn, rooks := types[f.Positions[0].Signature], types[f.Positions[len(f.Positions)-1].Signature]
+	if pawn.queried != 6 || pawn.notDraw != 2 || rooks.queried != TrivialTypeCap+3 || rooks.notDraw != 0 {
+		t.Fatalf("types %+v and %+v, want 6 queried with 2 not draws, and %d with none", pawn, rooks,
+			TrivialTypeCap+3)
 	}
 }
 
@@ -83,7 +101,9 @@ func TestTheReportFlagsAWorseNetAShortSectionAndATypeAboveTheLimit(t *testing.T)
 func TestTheReportTextNamesEveryCountAndFlag(t *testing.T) {
 	f := labelledOf(
 		repeated(endingAt(t, rookPawnFEN, 0, Draw, 20), ReportedAt),
-		repeated(endingAt(t, rooksFEN, 0, Draw, 0), 2),
+		repeated(endingAt(t, rookPawnFEN, 0, Win, 20), 2),
+		repeated(endingAt(t, rooksFEN, 0, Draw, 0), ReportedAt),
+		repeated(endingAt(t, bishopsFEN, 0, Draw, 0), 2),
 		repeated(endingAt(t, sevenMenFEN, 0, Loss, 0), 1),
 	)
 	r, err := Score(f, constant(160))
@@ -93,19 +113,23 @@ func TestTheReportTextNamesEveryCountAndFlag(t *testing.T) {
 	text := r.Text()
 	for _, want := range []string{
 		"baseline " + imbalance.BaselineEvaluation + "\n",
-		"type-cap 60 equal-pawnless-cap 20 reported-at 5 flag-above 150\n" +
-			"scores in centipawns, signed from the stronger side's view\n",
-		"up-to-5-men queried unknown 0 win 0 syzygy-win 0 maybe-win 0 cursed-win 0 draw 7 ",
-		"up-to-5-men kept 7 cap 500 minimum 200 FLAG too-few\n",
-		"up-to-5-men all positions 7 baseline-mean-absolute 14.3 baseline-mean-signed +14.3 " +
+		"type-cap 60 trivial-type-cap 20 reported-at 5 flag-above 150\n" +
+			"scores in centipawns, signed from the stronger side's view, n/a for equal material\n",
+		"up-to-5-men queried unknown 0 win 2 syzygy-win 0 maybe-win 0 cursed-win 0 draw 12 ",
+		"up-to-5-men kept 12 cap 500 minimum 200 FLAG too-few\n",
+		"up-to-5-men all kept 12 baseline-mean-absolute 8.3 baseline-mean-signed +20.0 " +
 			"net-mean-absolute 160.0 net-mean-signed +160.0 FLAG worse\n",
-		"up-to-5-men KRPvKR positions 5 baseline-mean-absolute 20.0 baseline-mean-signed +20.0 " +
+		"up-to-5-men KBvKB queried 2 not-draw 0 kept 2 below 5\n",
+		"up-to-5-men KRPvKR queried 7 not-draw 2 kept 5 baseline-mean-absolute 20.0 baseline-mean-signed +20.0 " +
 			"net-mean-absolute 160.0 net-mean-signed +160.0 FLAG\n",
-		"up-to-5-men types-below-5 positions 2\n",
+		"up-to-5-men KRvKR queried 5 not-draw 0 kept 5 baseline-mean-absolute 0.0 baseline-mean-signed n/a " +
+			"net-mean-absolute 160.0 net-mean-signed n/a FLAG\n",
 		"6-or-7-men queried unknown 0 win 0 syzygy-win 0 maybe-win 0 cursed-win 0 draw 0 blessed-loss 0 " +
 			"maybe-loss 0 syzygy-loss 0 loss 1\n",
 		"6-or-7-men kept 0 cap 300 minimum 100 FLAG too-few\n",
-		"flags 4\n",
+		"6-or-7-men all kept 0 baseline-mean-absolute 0.0 baseline-mean-signed n/a ",
+		"6-or-7-men KRPPvKRP queried 1 not-draw 1 kept 0 below 5\n",
+		"flags 5\n",
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the report lacks %q:\n%s", want, text)
@@ -128,7 +152,7 @@ func TestTheSignedMeanIsFromTheStrongerSidesView(t *testing.T) {
 			t.Fatal(err)
 		}
 		kept := &r.sections[UpToFiveMen].kept
-		if got := kept.mean(&kept.signed, Baseline); got != c.want || kept.mean(&kept.signed, Net) != c.want {
+		if got := kept.meanSigned(Baseline); got != c.want || kept.meanSigned(Net) != c.want {
 			t.Errorf("%s scored 50 by the side to move: signed %g, want %g", c.fen, got, c.want)
 		}
 	}
