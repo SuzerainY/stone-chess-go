@@ -11,6 +11,9 @@
 - [Gauntlet and release](gauntlet-and-release.md) — before vetting an anchor, moving blocks or running a gate
 - [Code costs](code-costs.md) — before optimising movegen, make/unmake or evaluation
 - [Stone in the browser](wasm-browser.md) — before any wasm build, browser engine worker or stop/yield design
-- [NNUE data](nnue-data.md) — before the Phase 5 data tool and first net
+- [Level calibration](level-calibration.md) — before re-setting Beginner or Casual, or changing the h0 glance
+- [Chessground](chessground.md) — before changing the site's board: callback timing, premove rules, what clears a premove
+- [NNUE data](nnue-data.md) — before data runs, bullet, a book or tablebase queries: costs, toolchain traps, why the HCE book failed
+- [Texel tuner](texel-tuner.md) — before running or changing texel-fit: timings, the pull's scale, comparing tables
 - This PC, the Lichess bot and the website: `.claude/agent-memory-local/chad/` in the main checkout, ignored by git
 - Agreed designs not yet built are kept outside the repository: ask Angela

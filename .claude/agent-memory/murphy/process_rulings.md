@@ -21,5 +21,10 @@ metadata:
 **When I advise**
 - Read my notes and `git log` on a topic before naming anchors, tests or config faults. I have contradicted my own convention twice.
 - A gate taken from one run's observed maximum has no slack. Set it from what would mean a bug.
+- A pre-registered "k of n patterns" stop rule must count patterns sharing most of their sides as one. Shelter (2026-12-21): missing pawn and open file shared 93-96%; BUILD by the rule as written, 1 of 4 by this principle.
+- Price a term's loss gain pooled over all sets one weight must serve, never set by set.
 
-Related: [[reading-sprt-results]].
+- An after-fit residual test must weigh sides as the fit does, judge the term only on sides whose error it was built to remove, and say in advance what overshoot past zero means. Shelter's retry (2026-12-21) failed on c's 7% of f-file kings by a pawnless e-file: +0.018 before the fit, +0.020 after. My guess that the term over-penalised them was wrong.
+- Check my premises: test a definition on the openings it names (3-ram "locked"), and read a recipe before diagnosing it (book ply 1: 200k, 30 cp), the anchor list (Dumb 2.3), and the roadmap's scope. Chess960 was always planned (owner, 2026-12-26): support in Phase 5, then the bot accepts Chess960 games on Lichess; standard play stays the priority.
+
+Related: [[reading-sprt-results]], [[play-levels]].
