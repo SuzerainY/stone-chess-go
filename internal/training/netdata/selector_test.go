@@ -3,6 +3,7 @@ package netdata
 import (
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
@@ -530,4 +531,44 @@ func TestTheValidationSetReadsOnlyHeldOutGamesAndNoPositionTrainingKept(t *testi
 		t.Fatalf("%d validation and %d training games of %d", sum(validation.Counts.Games[:]),
 			sum(train.Counts.Games[:]), len(games))
 	}
+}
+
+func TestASelectorKnowsEachPositionItKeptAndItsColourFlip(t *testing.T) {
+	s := newTestSelector(t, &testRecipe)
+	records := selectAll(s, walkGames())
+	if len(records) == 0 {
+		t.Fatal("the walks kept nothing")
+	}
+	for _, k := range records {
+		p := positionOf(t, k.fen)
+		flipped := positionOf(t, colourFlipped(k.fen))
+		if !s.Kept(&p) || !s.Kept(&flipped) {
+			t.Fatalf("kept %s, but Kept says %v and %v for its colour flip", k.fen, s.Kept(&p), s.Kept(&flipped))
+		}
+	}
+	start := board.StartPosition()
+	if s.Kept(&start) {
+		t.Fatal("the standard position, never a candidate, is reported kept")
+	}
+}
+
+func colourFlipped(fen string) string {
+	fields := strings.Fields(fen)
+	ranks := strings.Split(fields[0], "/")
+	slices.Reverse(ranks)
+	fields[0] = swapCase(strings.Join(ranks, "/"))
+	fields[1] = map[string]string{"w": "b", "b": "w"}[fields[1]]
+	if fields[2] != "-" {
+		rights := swapCase(fields[2])
+		fields[2] = ""
+		for _, r := range "KQkq" {
+			if strings.ContainsRune(rights, r) {
+				fields[2] += string(r)
+			}
+		}
+	}
+	if fields[3] != "-" {
+		fields[3] = fields[3][:1] + map[byte]string{'3': "6", '6': "3"}[fields[3][1]]
+	}
+	return strings.Join(fields, " ")
 }

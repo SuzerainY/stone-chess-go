@@ -73,66 +73,22 @@ func positionAt(start *board.Position, moves []chess.Move, ply int) board.Positi
 	return p
 }
 
-func TestAPGNGameGivesThePositionWhereItReachesTheImbalance(t *testing.T) {
-	start, moves := quietWalk(t, queenVsTwoRooksFEN, 1)
-	c := NewCollector()
-	limits := c.PGNLimits()
-	if err := c.AddPGN(testSource, pgnOf(&start, moves), &limits); err != nil {
-		t.Fatal(err)
-	}
-	ply := netdata.ReachedImbalances(&start, moves)[netdata.QueenVsTwoRooks]
-	if ply == netdata.NoPly {
-		t.Fatal("the walk never reaches the queen against two rooks")
-	}
-	want := positionAt(&start, moves, ply)
-	got := c.File().Positions
-	if len(got) != 1 || got[0] != (Position{Class: netdata.QueenVsTwoRooks, Source: testSource, FEN: want.FEN()}) {
-		t.Fatalf("took %+v, want the position at ply %d, %s", got, ply, want.FEN())
-	}
-}
-
-func TestAShortImbalanceTakesEveryPGNCandidateAndOneAtItsMinimumNone(t *testing.T) {
-	c := NewCollector()
-	limits := c.PGNLimits()
-	for seed := range uint64(fillGames) {
-		start, moves := quietWalk(t, queenVsThreeMinorsFEN, seed)
-		if err := c.AddPGN(testSource, pgnOf(&start, moves), &limits); err != nil {
-			t.Fatal(err)
-		}
-	}
-	taken := c.Counts()[netdata.QueenVsThreeMinors]
-	if taken <= Minimums[netdata.QueenVsThreeMinors] {
-		t.Fatalf("%d positions from %d games, want every candidate, more than the minimum %d", taken, fillGames,
-			Minimums[netdata.QueenVsThreeMinors])
-	}
-	if got := c.PGNLimits()[netdata.QueenVsThreeMinors]; got != 0 {
-		t.Fatalf("an imbalance past its minimum may take %d more from PGN games, want 0", got)
-	}
-	if got := c.PGNLimits()[netdata.QueenVsTwoRooks]; got != noLimit {
-		t.Fatalf("an empty imbalance may take %d from PGN games, want every candidate", got)
-	}
-}
-
-func TestAPositionIsTakenOnceAndAnImbalanceNoMoreThanItsLimit(t *testing.T) {
+func TestAPositionIsTakenOnceAndAnImbalanceNoMoreThanItsCandidates(t *testing.T) {
 	c := NewCollector()
 	start, moves := quietWalk(t, queenVsTwoRooksFEN, 2)
-	const limit = 2
-	for ply := range limit + 1 {
-		p := positionAt(&start, moves, ply)
-		c.add(netdata.QueenVsTwoRooks, testSource, &p, limit)
-		c.add(netdata.QueenVsTwoRooks, testSource, &p, limit)
+	for range CandidatesPerClass + 1 {
+		c.classes[netdata.QueenVsTwoRooks] = append(c.classes[netdata.QueenVsTwoRooks], Position{})
 	}
-	if got := c.Counts()[netdata.QueenVsTwoRooks]; got != limit {
-		t.Fatalf("%d positions, want %d", got, limit)
+	p := positionAt(&start, moves, 0)
+	c.add(netdata.QueenVsTwoRooks, &p)
+	if got := c.Counts()[netdata.QueenVsTwoRooks]; got != CandidatesPerClass+1 {
+		t.Fatalf("an imbalance past its candidates took more: %d", got)
 	}
-}
-
-func TestAPGNSourceMustBeOneWord(t *testing.T) {
-	for _, source := range []string{"", "two words", "tab\there"} {
-		limits := NewCollector().PGNLimits()
-		if err := NewCollector().AddPGN(source, "", &limits); err == nil {
-			t.Errorf("source %q was accepted", source)
-		}
+	c = NewCollector()
+	c.add(netdata.QueenVsThreeMinors, &p)
+	c.add(netdata.QueenVsThreeMinors, &p)
+	if got := c.Counts()[netdata.QueenVsThreeMinors]; got != 1 {
+		t.Fatalf("one position taken %d times", got)
 	}
 }
 

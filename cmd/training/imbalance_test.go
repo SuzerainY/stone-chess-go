@@ -70,39 +70,65 @@ func readTestProbe(t *testing.T, path string) imbalance.File {
 	return f
 }
 
-func TestImbalancePositionsTakesHeldOutGamesThenTopsUpFromEachPGNDirectory(t *testing.T) {
-	pgnDir := filepath.Join(t.TempDir(), "gauntlet")
-	if err := os.Mkdir(pgnDir, 0o700); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Mkdir(filepath.Join(pgnDir, "anchor"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	writeTestFileAt(t, filepath.Join(pgnDir, "anchor", "games.pgn"), queenVsRooksPGN)
-	writeTestFileAt(t, filepath.Join(pgnDir, "notes.txt"), "not a game")
+func TestImbalancePositionsTakesHeldOutGamesAndCountsEachImbalance(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "probe.txt")
 	var summary strings.Builder
-	args := []string{"imbalance-positions", "-out", out, "-pgn", pgnDir, labelledGames(t)}
+	args := []string{"imbalance-positions", "-out", out, labelledGames(t)}
 	if err := run(args, &summary, io.Discard); err != nil {
 		t.Fatal(err)
 	}
-	fromPGN := 0
 	for _, p := range readTestProbe(t, out).Positions {
-		if p.Source == "gauntlet" {
-			fromPGN++
-			if p.Class != netdata.QueenVsTwoRooks {
-				t.Errorf("the PGN game gave %+v", p)
-			}
+		if p.Source != imbalance.SelfPlaySource {
+			t.Errorf("took %+v, not from self-play", p)
 		}
-	}
-	if fromPGN != 1 {
-		t.Errorf("the PGN directory gave %d positions, want 1", fromPGN)
 	}
 	if lines := strings.Count(summary.String(), "\n"); lines != int(netdata.NumImbalances) {
 		t.Errorf("the summary has %d lines, want one an imbalance:\n%s", lines, summary.String())
 	}
 	if err := run(args, io.Discard, io.Discard); err == nil {
 		t.Error("imbalance-positions wrote over a file that exists")
+	}
+}
+
+func TestImbalanceTopUpLabelsPGNPositionsForAShortImbalanceAndReportsTheirSource(t *testing.T) {
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv(fakeReferenceEnv, "1")
+	pgnDir := filepath.Join(t.TempDir(), "gauntlet")
+	if err := os.MkdirAll(filepath.Join(pgnDir, "anchor"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	writeTestFileAt(t, filepath.Join(pgnDir, "anchor", "games.pgn"), queenVsRooksPGN)
+	writeTestFileAt(t, filepath.Join(pgnDir, "notes.txt"), "not a game")
+	probe := writeTestFile(t, "labelled.txt", "evaluation "+imbalance.BaselineEvaluation+"\n")
+	out := filepath.Join(t.TempDir(), "topped.txt")
+	var summary strings.Builder
+	args := []string{"imbalance-topup", "-engine", self, "-games", labelledGames(t), "-out", out, "-pgn", pgnDir, probe}
+	if err := run(args, &summary, io.Discard); err != nil {
+		t.Fatal(err)
+	}
+	checkToppedUp(t, readTestProbe(t, out), summary.String())
+	if err := run(args, io.Discard, io.Discard); err == nil {
+		t.Error("imbalance-topup wrote over a file that exists")
+	}
+}
+
+func checkToppedUp(t *testing.T, f imbalance.File, summary string) {
+	t.Helper()
+	want := imbalance.Position{Class: netdata.QueenVsTwoRooks, Source: "gauntlet"}
+	if len(f.Positions) != 1 || f.Positions[0].Class != want.Class || f.Positions[0].Source != want.Source ||
+		f.Positions[0].WDL.Draw != 500 {
+		t.Fatalf("topped up %+v, want the PGN game's labelled position", f)
+	}
+	for _, line := range []string{
+		"queen-vs-two-rooks kept-before 0 kept 1 minimum 200 short\n",
+		"queen-vs-two-rooks source gauntlet candidates 1 labelled 1 added 1 kept 1\n",
+	} {
+		if !strings.Contains(summary, line) {
+			t.Errorf("the summary lacks %q:\n%s", line, summary)
+		}
 	}
 }
 
@@ -165,6 +191,12 @@ func TestTheImbalanceCommandsRefuseBadArguments(t *testing.T) {
 		want error
 	}{
 		{[]string{"imbalance-positions", "-out", "x"}, errImbalancePositionsUsage},
+		{[]string{"imbalance-topup", "-engine", "e", "-games", "g", "-out", "x", unlabelled}, errImbalanceTopUpUsage},
+		{[]string{"imbalance-topup", "-engine", "e", "-out", "x", "-pgn", "d", unlabelled}, errImbalanceTopUpUsage},
+		{
+			[]string{"imbalance-topup", "-engine", "e", "-games", "g", "-out", "x", "-pgn", "d", unlabelled},
+			imbalance.ErrUnlabelled,
+		},
 		{[]string{"imbalance-label", "-out", "x", unlabelled}, errImbalanceLabelUsage},
 		{[]string{"imbalance-label", "-engine", "e", "-out", "x", "-jobs", "0", unlabelled}, errImbalanceLabelUsage},
 		{[]string{"imbalance-probe", "-net", toyNet, "-scale", toyScale, unlabelled}, errImbalanceProbeUsage},
