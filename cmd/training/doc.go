@@ -15,15 +15,16 @@
 // and fails if the book breaks one of its rules.
 //
 // "training games -out <dir> [-games 200000] [-seed 1] [-nodes 20000]
-// [-soft-nodes 0] [-random-plies 8] [-ply-cap 1000] [-starts <file> | -book <file>]
-// [-attacking-rate 0] [-locked-rate 0] [-workers n]" plays the self-play| -book <file>]
-// [-attacking-rate 0] [-locked-rate 0] [-workers n]" plays the self-play
-// games described in internal/training/selfplay, each move searched to at
-// most -nodes and, with a -soft-nodes limit, starting no new depth after that
-// many, from -random-plies random plies, a count or a range such as 6-9 from
-// which each game draws its own, with starts that a 5,000-node search scores
-// beyond 300 centipawns either way drawn again, and a 16 MB table. It writes header.txt first: the recipe, the engine's
-// version, its bench count and the evaluation's fingerprint. A directory
+// [-soft-nodes 0] [-random-plies 8] [-ply-cap 1000]
+// [-starts <file> | -book <file>] [-attacking-rate 0] [-locked-rate 0]
+// [-workers n]" plays the self-play games described in
+// internal/training/selfplay, each move searched to at most -nodes and, with
+// a -soft-nodes limit, starting no new depth after that many, from
+// -random-plies random plies, a count or a range such as 6-9 from which each
+// game draws its own, with starts that a 5,000-node search scores beyond 300
+// centipawns either way drawn again, and a 16 MB table. It writes header.txt
+// first: the recipe, the engine's version, its bench count and the
+// evaluation's fingerprint. A directory
 // whose header.txt differs is another run's, and is refused. The games go in
 // chunks of 1,000, each gzipped as games-NNNNNN.txt.gz, written under a
 // .partial name and renamed when complete, so a run that is stopped and
