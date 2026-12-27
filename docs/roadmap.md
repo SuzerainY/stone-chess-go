@@ -28,7 +28,7 @@ This document lists what has to be true for the engine to reach that goal, in th
   - **Milestones on the way:**
     - **≥ 3000 CCRL Blitz.**
     - **About 3360 CCRL Blitz:** Counter 5.5, the strongest Go engine on the December 2026 single-CPU lists (below).
-  - **The Chess960 and Chess324 lists are side benefits, not goals.** Our goal, milestones and Lichess play are standard chess. On the December 2026 lists, the CCRL 40/2 FRC (Chess960) top 100 starts at about 3050 CCRL Blitz-equivalent, and the CCRL Chess324 list rates only invited engines, the weakest at about 3650. Being listed depends on the testers.
+  - **The Chess960 and Chess324 lists are side benefits, not goals.** Our goal and milestones are standard chess, and standard games stay the bot's priority on Lichess. The bot also plays Chess960 there once Chess960 support is released (Phase 5). On the December 2026 lists, the CCRL 40/2 FRC (Chess960) top 100 starts at about 3050 CCRL Blitz-equivalent, and the CCRL Chess324 list rates only invited engines, the weakest at about 3650. Being listed depends on the testers.
   - **Lichess bot rating is for monitoring only.** Bot ratings bunch together at the top, so it cannot track our CCRL progress. Use the rating to catch regressions and deployment problems, not to judge whether we met the goal.
 - **Lichess leaderboard rules** (if we want to appear on it): at least 30 rated games, a rated game in the last week, and rating deviation under 75 ([source](https://lichess.org/team/leaderboards-of-bots-and-engines)).
 
