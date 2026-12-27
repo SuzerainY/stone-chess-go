@@ -56,6 +56,11 @@ func SignatureOf(p *board.Position) Signature {
 	return Signature{strong: black, weak: white}
 }
 
+func StrongerSide(p *board.Position) chess.Color {
+	white, black := materialOf(p, chess.White), materialOf(p, chess.Black)
+	return [2]chess.Color{chess.Black, chess.White}[indicator(white.stronger(&black))]
+}
+
 func materialOf(p *board.Position, c chess.Color) material {
 	var m material
 	for i, t := range materialKinds {

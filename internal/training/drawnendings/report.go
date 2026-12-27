@@ -38,11 +38,12 @@ type tally struct {
 	signed    [NumScorers]float64
 }
 
-func (t *tally) add(scores *[NumScorers]int) {
+func (t *tally) add(scores *[NumScorers]int, strongerToMove bool) {
+	sign := float64([2]int{-1, 1}[indicator(strongerToMove)])
 	t.positions++
 	for s, score := range scores {
 		t.absolute[s] += math.Abs(float64(score))
-		t.signed[s] += float64(score)
+		t.signed[s] += sign * float64(score)
 	}
 }
 
@@ -81,8 +82,9 @@ func Score(f *File, net imbalance.Evaluator) (*Report, error) {
 			return nil, fmt.Errorf("%s: %w", p.FEN, err)
 		}
 		scores := [NumScorers]int{Baseline: p.Baseline, Net: net(&b)}
-		section.kept.add(&scores)
-		section.typeTally(p.Signature).add(&scores)
+		strongerToMove := b.Side() == StrongerSide(&b)
+		section.kept.add(&scores, strongerToMove)
+		section.typeTally(p.Signature).add(&scores, strongerToMove)
 	}
 	return r, nil
 }
@@ -122,7 +124,8 @@ func (r *Report) Flags() int {
 
 func (r *Report) Text() string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "baseline %s\ntype-cap %d equal-pawnless-cap %d reported-at %d flag-above %d\n",
+	fmt.Fprintf(&b, "baseline %s\ntype-cap %d equal-pawnless-cap %d reported-at %d flag-above %d\n"+
+		"scores in centipawns, signed from the stronger side's view\n",
 		imbalance.BaselineEvaluation, TypeCap, EqualPawnlessCap, ReportedAt, FlagAbove)
 	for s := range NumSections {
 		r.writeSection(&b, s)

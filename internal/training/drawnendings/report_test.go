@@ -93,7 +93,8 @@ func TestTheReportTextNamesEveryCountAndFlag(t *testing.T) {
 	text := r.Text()
 	for _, want := range []string{
 		"baseline " + imbalance.BaselineEvaluation + "\n",
-		"type-cap 60 equal-pawnless-cap 20 reported-at 5 flag-above 150\n",
+		"type-cap 60 equal-pawnless-cap 20 reported-at 5 flag-above 150\n" +
+			"scores in centipawns, signed from the stronger side's view\n",
 		"up-to-5-men queried unknown 0 win 0 syzygy-win 0 maybe-win 0 cursed-win 0 draw 7 ",
 		"up-to-5-men kept 7 cap 500 minimum 200 FLAG too-few\n",
 		"up-to-5-men all positions 7 baseline-mean-absolute 14.3 baseline-mean-signed +14.3 " +
@@ -108,6 +109,27 @@ func TestTheReportTextNamesEveryCountAndFlag(t *testing.T) {
 	} {
 		if !strings.Contains(text, want) {
 			t.Errorf("the report lacks %q:\n%s", want, text)
+		}
+	}
+}
+
+func TestTheSignedMeanIsFromTheStrongerSidesView(t *testing.T) {
+	for _, c := range []struct {
+		fen  string
+		want float64
+	}{
+		{"8/8/4k3/8/3P4/8/1R5r/4K3 w - - 0 1", 50},
+		{"8/8/4k3/8/3P4/8/1R5r/4K3 b - - 0 1", -50},
+		{"4k3/1r5R/8/3p4/8/4K3/8/8 b - - 0 1", 50},
+		{"4k3/1r5R/8/3p4/8/4K3/8/8 w - - 0 1", -50},
+	} {
+		r, err := Score(labelledOf([]Position{endingAt(t, c.fen, 0, Draw, 50)}), constant(50))
+		if err != nil {
+			t.Fatal(err)
+		}
+		kept := &r.sections[UpToFiveMen].kept
+		if got := kept.mean(&kept.signed, Baseline); got != c.want || kept.mean(&kept.signed, Net) != c.want {
+			t.Errorf("%s scored 50 by the side to move: signed %g, want %g", c.fen, got, c.want)
 		}
 	}
 }

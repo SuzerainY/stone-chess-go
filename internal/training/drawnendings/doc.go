@@ -57,7 +57,10 @@
 // The report gives each section's positions asked about by category and the
 // draws kept, and, for the baseline and the net, each one's mean absolute
 // and mean signed score, over the section and for each type with at least
-// ReportedAt positions. It flags a section with fewer draws than its
+// ReportedAt positions. The signed score is from the stronger side's view,
+// the side the type names first, so a type the evaluation overrates for the
+// side with more material shows a positive mean whichever side is to move;
+// when both sides have the same material it is white's view. It flags a section with fewer draws than its
 // minimum, a section where the net's mean absolute score is above the
 // baseline's, and a type where the net's is above FlagAbove centipawns; the
 // signed mean beside it gives the direction.
