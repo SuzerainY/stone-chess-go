@@ -39,4 +39,8 @@ metadata:
 **Passed pawns (ref)**
 - `8/8/P7/8/3k4/8/8/K7 w - - 0 1` wins and `1k6/8/P7/8/8/8/8/K7 w - - 0 1` draws, yet the evaluation separates them by only about 28. The rule of the square is the follow-up.
 
+**Evaluation audit (outposts, mobility)**
+- `1rb1q1k1/2p3bp/p1p1n2r/N2pN1p1/1B1P1p2/P1PQ2P1/1P3P1P/3RR1K1 b - - 4 24`: Bxe5 and Qh5 +57 (ref 50M); v0.3.0 played Rb6 (-92) and rated Bxe5 2 cp apart. Check each eval step.
+
 Related: [[stone-weaknesses]], [[search-pruning-lessons]].
+- Perpetual saves, only move a quiet check (reference engine 0 vs -490 or worse): `8/1p2k3/p1P1p1p1/5pPn/5P2/2PQBq2/8/4R1K1 b - - 0 40` Qg3+; `8/2R4N/4k3/1r4pp/1P1pp1P1/2R4P/3n2r1/4K3 w - - 0 60` Nf8+; `r1b2k2/pp1p4/3p1p2/q7/4Q2N/8/PP3PPP/n5K1 w - - 18 28` Ng6+ (all quiet checks incl. Nh8+; main and step 9 both miss it at 10M: a quiet-checks-in-quiescence test).

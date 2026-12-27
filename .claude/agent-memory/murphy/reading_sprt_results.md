@@ -1,6 +1,6 @@
 ---
 name: reading-sprt-results
-description: How to read an SPRT, a speed figure or shadow counts without being fooled; read before judging any result
+description: How to read an SPRT, a speed figure, shadow counts or an error profile without being fooled; read before judging any result
 metadata:
   type: feedback
 ---
@@ -26,5 +26,9 @@ metadata:
 **Game scans**
 - Stone's instant reply with one legal move prints "/1 0.000s" and a meaningless score, such as +9.99 while being mated. Leave those out of any blown-win or depth scan.
 - fastchess's event stream holds depth, nodes and NPS for every move. Read game depth from it before explaining a result with bench figures.
+- A node-limited search is not colour-symmetric: v0.3.0 at 50k nodes scored a colour-flipped pair -181 and -173. Allow about 10 cp before calling a mirror pair a sign bug.
+- Choosing positions for a scale fit by one build's score biases the fit (selection on its own errors). Stratify by an independent score, such as the reference engine's.
+- My first scale fit, Σxy/Σx² through the origin, was wrong: disagreement shrinks it (v0.4.0 opening, r 0.62: 0.64 against an SD ratio of 1.26), and a fit through the origin lets offsets in. For a move window, use the SD ratio about the mean; SE of its log ≈ √((1−r²)/n).
+- **Error profiles: compare blunder rates only within the same games.** A level's rate depends on its opponent (chances, and how many moves pass the ±400 filter): v0.3.0 at 400 read 6.92/40 against Club and 5.38 against Casual. A ratio across two profiles mixes game populations (Casual 1.14 across, 1.46 within; Beginner 1.11 across, 1.54 within). Use the level above as the opponent, or a stand-in matched to it in Elo.
 
 Related: [[forecast-calibration]], [[search-pruning-lessons]].

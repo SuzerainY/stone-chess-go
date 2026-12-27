@@ -31,3 +31,4 @@ The checks and thresholds are in `internal/gamereview/doc.go`; the suite's forma
 **lichess-bot:** its own `move_overhead` is taken off the reported clock on every move, not added up. `go_commands.movetime` caps every move, so it cannot be used to shorten the fixed 10-second first move.
 
 Related: [[stone-weaknesses]], [[positions-outside-the-suites]].
+- **Never name a loss's cause without the reference engine.** My engine-free review of 14 losses (2026-12-21) put the error on the pawn push in 13 of 15 positions; Stockfish found the pushes sound and the losing moves later.

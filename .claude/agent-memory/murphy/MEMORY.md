@@ -1,11 +1,13 @@
 - [Forecast calibration](forecast_calibration.md) — read before giving any Elo range; score open forecasts here when results arrive
 - [Gauntlet anchors](gauntlet_anchors.md) — read before naming anchors, or judging or publishing a gauntlet
-- [Reading SPRT results](reading_sprt_results.md) — read before judging an SPRT, a speed figure, shadow counts or a game scan
-- [Search pruning lessons](search_pruning_lessons.md) — read before ruling on a search feature, a mate row or a regression-suite change
+- [Reading SPRT results](reading_sprt_results.md) — before judging an SPRT, NPS figure, shadow counts, scan, mirror pair, scale fit or error profile
+- [Search pruning lessons](search_pruning_lessons.md) — read before ruling on a search feature, a rival engine, a mate row or a suite change
 - [Positions outside the suites](positions_outside_the_suites.md) — FENs for checking search, null-move, conversion and draw-knowledge changes
-- [Stone's weaknesses](stone_weaknesses.md) — read before setting priorities, reviewing losses, designing a conversion test or a move picker
+- [Stone's weaknesses](stone_weaknesses.md) — read before setting priorities, reviewing losses, or designing a conversion or drawn-endings test
 - [Reviewing games](reviewing_games.md) — read before a game-review batch or a new regression-suite entry; lag and lichess-bot facts
 - [Training data evidence](training_data_evidence.md) — read when Phase 5 labels, node limits, result weight or the first teacher are debated
 - [Public wording](public_wording.md) — read before reviewing the website, release notes, README or the bot's profile
-- [Process rulings](process_rulings.md) — owner decisions and the untimed-bench gap; read before proposing a goal or a test rule
+- [Process rulings](process_rulings.md) — owner decisions, the untimed-bench gap, premise checks; read before proposing a goal, scope or test rule
 - [Teaching lessons](teaching_lessons.md) — read before writing or reviewing a docs/learning/search lesson
+- [Reframing is valued](feedback_reframing.md) — read before a ruling: check the problem is the piece that affects the chess
+- [/play levels](play_levels.md) — read before forecasting a /play level, a picker change or drift between versions

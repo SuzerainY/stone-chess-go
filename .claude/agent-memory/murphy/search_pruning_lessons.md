@@ -30,6 +30,14 @@ The rules and the mate contract are in the roadmap (Phase 4) and `internal/searc
 **Small items, not planned**
 - Mate distance pruning: sound, about 0 Elo, a non-regression STC and the LTC guard.
 - Pin-aware SEE: a few Elo, changes quiescence too. Pins caused 14% of SEE pruning's wrong skips.
+- IIR: the one standard search feature Stone lacks with no slot in the roadmap (aposeij review, 2026-12-18). Forecast +3-12, centre 6, 55%.
+
+**Margins at the frontier (2026-12-22)**
+- Our quiescence has no quiet checks, so a zero RFP margin at depth 1 (100 x (d - improving)) turns the frontier into a stand-pat and hides quiet mates: KRK m3-08 played a mate in 4. Engines whose qsearch adds quiet checks can afford the standard zero; we floor it at one ply.
+
+**Rival engines**
+- A rival's search that "looks the same" is usually a looser copy of ours. Read the scale of each term: aposeij's history term in LMR and LMP is under 0.01 ply. Its edge was its evaluation (Texel-tuned PSTs and mobility), not its search.
 
 Agreed designs not yet built are kept outside the repository: ask Angela.
 Related: [[positions-outside-the-suites]], [[reading-sprt-results]].
+- Improving's uses, isolated on main (2026-12-22): LMP's non-improving count hid the rook-ending mate in 10 (off: found at depth 20); RFP's smaller margin cost WAC.128. Flat evals while a mating net builds read as not improving.
