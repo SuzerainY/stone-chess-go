@@ -110,10 +110,10 @@ func randomPlies(lead Start, plies int, source *chess.SplitMix) ([]chess.Move, b
 		p.Make(m)
 	}
 	for range plies {
-		legal := sortedLegal(&p)
-		if len(legal) == 0 {
+		if _, over := endingOf(&p); over {
 			return nil, p, false
 		}
+		legal := sortedLegal(&p)
 		m := legal[source.Below(len(legal))]
 		moves = append(moves, m)
 		p.Make(m)
