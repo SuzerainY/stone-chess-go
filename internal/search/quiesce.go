@@ -24,7 +24,7 @@ func (s *Searcher) evasions(p *board.Position, ply, alpha, beta int) int {
 }
 
 func (s *Searcher) captures(p *board.Position, ply, alpha, beta int) int {
-	standPat := s.pawns.Evaluate(p)
+	standPat := s.evaluate(p)
 	if standPat >= beta {
 		return standPat
 	}
@@ -48,9 +48,9 @@ func (s *Searcher) quiesceMoves(p *board.Position, ply, alpha, beta, best int, m
 	order.fill(p, moves, noMove, noMove, &quiet)
 	for i := range order.count {
 		m := order.next(i)
-		u := p.Make(m)
+		u := s.stack.Make(p, m)
 		score := -s.quiesce(p, ply+1, -beta, -alpha)
-		p.Unmake(m, u)
+		s.stack.Unmake(p, m, u)
 		if s.aborted {
 			return Draw
 		}

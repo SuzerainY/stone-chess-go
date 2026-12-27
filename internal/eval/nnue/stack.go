@@ -42,7 +42,3 @@ func (s *Stack) UnmakeNull(p *board.Position, u board.Undo) {
 	p.UnmakeNull(u)
 	s.top--
 }
-
-func (s *Stack) Evaluate(side chess.Color) int {
-	return s.net.Evaluate(&s.rows[s.top], side)
-}

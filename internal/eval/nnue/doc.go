@@ -56,6 +56,17 @@
 // current accumulator to the next ply, because a null move changes no piece.
 // Board never imports this package: the Stack wraps board's Make and Unmake,
 // so the search cannot make a move without its update or in the wrong order.
+// The Stack's Evaluate scores the position at the current ply from its
+// accumulator. Built with the nnuerefresh tag, it builds that accumulator
+// again with Refresh first, so the bench under the tag, which make
+// nnue-refresh runs and CI checks, counts the same nodes only if every
+// incremental update the bench reaches is exact.
+//
+// Embedded is the engine's net, compiled in from stone-<first 8 hex digits
+// of its SHA-256>.nnue with EmbeddedScale; tests check that the name matches
+// the file and that Parse accepts it, so decoding it without Parse's checks
+// cannot fail. EmbeddedSHA256 is the file's hash, the fingerprint training
+// data records for the evaluation.
 //
 // The kernels, the three row updates and the activated output sum, have a
 // scalar version in kernels.go that is the reference and is always built

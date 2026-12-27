@@ -77,7 +77,7 @@ func writeShelterHeader(out *strings.Builder, k float64) error {
 		return fmt.Errorf("run the bench: %w", err)
 	}
 	fmt.Fprintf(out, "engine       %s\nbench        %d\nevaluation   %s\nK            %g\n",
-		version.Full(), result.Nodes, selfplay.EvaluationFingerprint(), k)
+		version.Full(), result.Nodes, selfplay.HCEFingerprint(), k)
 	fmt.Fprintf(out, "bootstrap    blocks of %d lines, %d resamples with replacement, SplitMix seeded %d, "+
 		"nearest-rank percentiles\n", shelter.BlockLines, shelter.Resamples, shelter.Seed)
 	return nil

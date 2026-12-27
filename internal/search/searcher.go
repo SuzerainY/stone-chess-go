@@ -8,6 +8,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/internal/eval/nnue"
 )
 
 const (
@@ -61,7 +62,7 @@ type Searcher struct {
 	losingCaptures *exchangeFloors
 	windows        *windowRules
 	tt             table
-	pawns          eval.PawnCache
+	stack          *nnue.Stack
 }
 
 func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher {
@@ -69,6 +70,7 @@ func NewSearcher(report func(Info), now func() time.Time, hashMB int) *Searcher 
 		report: report, now: now, reductions: &lateMoveReductions,
 		futility: &reverseFutilityMargins, lateMoves: &lateMovesByDepth, losingCaptures: &losingCaptureFloors,
 		windows: &aspirationWindows, tt: newTable(hashMB), pause: newPauser(),
+		stack: nnue.NewStack(nnue.Embedded(), MaxPly),
 	}
 	s.markAncestors()
 	return s
@@ -98,6 +100,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 	s.clearKillers()
 	s.budget = s.limits.Time.budget(eval.Phase(p))
 	s.tt.advance()
+	s.stack.Reset(p)
 	p.GenerateLegal(&s.rootMoves)
 	var result Result
 	for depth := 1; depth <= min(s.limits.Depth, MaxPly); depth++ {

@@ -3,7 +3,6 @@ package search
 import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 func (s *Searcher) negamax(p *board.Position, depth, ply, alpha, beta int, onPrevious bool) int {
@@ -34,14 +33,14 @@ func (s *Searcher) enter(p *board.Position, ply int) (int, bool) {
 	if s.aborting() {
 		return Draw, true
 	}
-	return terminal(p, ply)
+	return s.terminal(p, ply)
 }
 
 const noMoveSearched = -Infinity
 
-func terminal(p *board.Position, ply int) (int, bool) {
+func (s *Searcher) terminal(p *board.Position, ply int) (int, bool) {
 	if ply == MaxPly {
-		return eval.Evaluate(p), true
+		return s.evaluate(p), true
 	}
 	if p.IsDraw(ply) {
 		return Draw, true
@@ -85,14 +84,14 @@ func (s *Searcher) searchInOrder(
 	full := s.fullDepth(depth, ply)
 	for i := 0; s.pick(p, order, i, depth, ply, &rules); i++ {
 		m := order.searched(i)
-		u := p.Make(m)
+		u := s.stack.Make(p, m)
 		scout := scoutBeta(i, alpha, beta)
 		reduced := s.childDepth(order, i, depth, full, ply, alpha, beta)
 		score := -s.negamax(p, reduced, ply+1, -scout, -alpha, m == pv)
 		if s.searchesAgain(score, scout, beta, reduced < full) {
 			score = s.searchAgain(p, full, reduced, ply, alpha, beta, m == pv)
 		}
-		p.Unmake(m, u)
+		s.stack.Unmake(p, m, u)
 		if s.aborted {
 			return Draw, noMove
 		}

@@ -184,7 +184,7 @@ func cutoffOrder(t *testing.T, p *board.Position) (*moveOrder, int) {
 func TestAQuietCutoffTeachesTheKillersAndTheHistory(t *testing.T) {
 	const depth, ply = 6, 3
 	p := positionAfter(t, suiteFENs[1], "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	order, cut := cutoffOrder(t, &p)
 	s.recordCutoff(&p, order, cut, depth, ply)
 	m := order.searched(cut)
@@ -205,7 +205,7 @@ func TestAQuietCutoffTeachesTheKillersAndTheHistory(t *testing.T) {
 
 func TestACaptureCutoffTeachesNothing(t *testing.T) {
 	p := positionAfter(t, suiteFENs[1], "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	order := &moveOrder{}
 	order.fill(&p, legalMoves(&p), noMove, noMove, noQuietScorer())
 	if m := order.next(0); isQuiet(&p, m) {
@@ -219,7 +219,7 @@ func TestACaptureCutoffTeachesNothing(t *testing.T) {
 
 func TestASearchStartsWithNoKillers(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	p := positionAfter(t, suiteFENs[1], "")
+	p := positionAfter(t, middlegameFEN, "")
 	s.Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
 	if !holdsKillers(s) {
 		t.Fatal("a depth-4 search left no killer, so this test cannot show they are cleared")
@@ -232,7 +232,7 @@ func TestASearchStartsWithNoKillers(t *testing.T) {
 
 func TestNewGameForgetsTheHistory(t *testing.T) {
 	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	p := positionAfter(t, suiteFENs[1], "")
+	p := positionAfter(t, middlegameFEN, "")
 	s.Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
 	if s.history == (historyTable{}) {
 		t.Fatal("a depth-4 search learnt no history, so this test cannot show NewGame clears it")

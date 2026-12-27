@@ -44,7 +44,7 @@ func (s *Searcher) assess(p *board.Position, ply int) {
 	f.inCheck = p.InCheck()
 	f.eval, f.reference, f.improvement = noEval, grandparent.eval, notImproving
 	if !f.inCheck {
-		f.eval = s.pawns.Evaluate(p)
+		f.eval = s.evaluate(p)
 		f.reference = f.eval
 		f.improvement = improvementOver(f.eval, grandparent.reference)
 	}

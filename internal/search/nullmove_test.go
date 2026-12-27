@@ -2,9 +2,6 @@ package search
 
 import (
 	"testing"
-	"time"
-
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 const (
@@ -53,9 +50,9 @@ func TestNullMoveIsTriedOnlyWhenEveryConditionHolds(t *testing.T) {
 			p := positionAfter(t, c.fen, "")
 			beta := c.beta
 			if beta == 0 {
-				beta = eval.Evaluate(&p) + c.betaShift
+				beta = staticEval(&p) + c.betaShift
 			}
-			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+			s := searcherAt(&p)
 			s.assess(&p, ply)
 			s.frameAt(ply).afterNull = c.afterNull
 			alpha := beta - 1
@@ -72,8 +69,8 @@ func TestNullMoveIsTriedOnlyWhenEveryConditionHolds(t *testing.T) {
 func TestNullMoveCutsWhenPassingStillReachesBeta(t *testing.T) {
 	p := positionAfter(t, queenUpFEN, "")
 	before := p
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
-	beta := eval.Evaluate(&p) / 2
+	s := searcherAt(&p)
+	beta := staticEval(&p) / 2
 	s.assess(&p, 1)
 	score, cut := s.nullMove(&p, nullMinDepth, 1, beta-1, beta)
 	if !cut || score < beta {
@@ -115,7 +112,7 @@ func TestKingAndPawnZugzwangsAreFoundWithNullMovesOn(t *testing.T) {
 func TestTheNullMovesChildKeepsItsStaticEvaluationForItsGrandchildren(t *testing.T) {
 	const ply, depth, stale = 1, 7, 12345
 	p := positionAfter(t, queenUpFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	passed := p
 	passed.MakeNull()
 	s.assess(&p, ply)
@@ -125,7 +122,7 @@ func TestTheNullMovesChildKeepsItsStaticEvaluationForItsGrandchildren(t *testing
 		t.Fatalf("the null move at depth %d would not search a main-search child", depth)
 	}
 	s.nullMove(&p, depth, ply, beta-1, beta)
-	if got, want := s.frameAt(ply+1).eval, eval.Evaluate(&passed); got != want {
+	if got, want := s.frameAt(ply+1).eval, staticEval(&passed); got != want {
 		t.Fatalf("after passing, the child's frame holds %d, want its evaluation %d", got, want)
 	}
 }

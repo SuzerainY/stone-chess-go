@@ -85,7 +85,7 @@ func writeResidualsHeader(out *strings.Builder, k float64, patterns residuals.Pa
 		return fmt.Errorf("run the bench: %w", err)
 	}
 	fmt.Fprintf(out, "engine       %s\nbench        %d\nevaluation   %s\nK            %g\n",
-		version.Full(), result.Nodes, selfplay.EvaluationFingerprint(), k)
+		version.Full(), result.Nodes, selfplay.HCEFingerprint(), k)
 	fmt.Fprintf(out, "patterns     %v\n", patterns)
 	fmt.Fprintf(out, "bootstrap    blocks of %d lines, %d resamples with replacement, SplitMix seeded %d, "+
 		"nearest-rank percentiles; residuals weighted by P(1-P)\n",

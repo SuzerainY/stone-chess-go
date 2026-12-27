@@ -13,14 +13,14 @@ RACE    := scripts/ci/race.txt
 export GOEXPERIMENT := simd
 
 .PHONY: build check check-pr lint vet fmt test test-plain test-race test-race-pr test-race-shard test-scripts \
-	perft-deep perft-baseline bench wasm-bench wasm-test simd pgo release clean
+	perft-deep perft-baseline bench wasm-bench wasm-test simd nnue-refresh pgo release clean
 
 build:
 	GOAMD64=$(GOAMD64) $(BUILD) -o $(EXE) ./cmd/stone
 
-check: lint vet test perft-deep wasm-bench wasm-test simd
+check: lint vet test perft-deep wasm-bench wasm-test simd nnue-refresh
 
-check-pr: lint vet test-plain test-race-pr test-scripts perft-deep wasm-bench wasm-test simd
+check-pr: lint vet test-plain test-race-pr test-scripts perft-deep wasm-bench wasm-test simd nnue-refresh
 
 lint:
 	$(LINT) run ./...
@@ -96,6 +96,10 @@ simd:
 	$(V3) go vet ./...
 	$(V3) "$$($(LINTBIN))" run ./...
 	$(V3) go test ./internal/eval/nnue/...
+
+nnue-refresh:
+	go test -tags nnuerefresh ./internal/eval/nnue/...
+	go test -tags nnuerefresh -count=1 -run '^TestBenchCountIsTheFingerprint$$' ./internal/bench
 
 pgo:
 	tmp=$$(mktemp -d) && . scripts/worktree-build.sh && . scripts/machine.sh && record_profile . "$$tmp/cpu.pprof" && \

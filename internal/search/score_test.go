@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 func TestHistoryHoldsAFiftyMoveRunPlusTheDeepestSearch(t *testing.T) {
@@ -23,7 +22,7 @@ func TestEvaluationStaysBelowMateScores(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if score := eval.Evaluate(&p); score >= MateBound || score <= -MateBound {
+		if score := staticEval(&p); score >= MateBound || score <= -MateBound {
 			t.Fatalf("Evaluate(%q) = %d reaches the mate scores at %d", fen, score, MateBound)
 		}
 	}

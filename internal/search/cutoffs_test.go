@@ -53,7 +53,7 @@ func TestABetaCutoffInTheMoveLoopIsCounted(t *testing.T) {
 	var list board.MoveList
 	p.GenerateLegal(&list)
 	beta := depthOneScore(t, &p, list.Moves()[0].String())
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.moves(&p, 1, 0, beta-1, beta, false, noMove)
 	if got := s.Cutoffs(); got[QuietCutoff][0] != 1 || totalCutoffs(&got) != 1 {
 		t.Fatalf("one cutoff by the first quiet move counts %v", got)

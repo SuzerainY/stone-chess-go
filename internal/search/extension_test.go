@@ -56,7 +56,7 @@ func TestOnlyANodeInCheckBelowTheRootAndTheLimitIsExtended(t *testing.T) {
 
 func TestTheExtensionLimitIsTwiceTheIterationsDepth(t *testing.T) {
 	p := positionAfter(t, middlegameFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	for depth := 1; depth <= 4; depth++ {
 		s.root(&p, legalMoves(&p), depth, -Infinity, Infinity)
 		if s.extensionLimit != 2*depth {
@@ -69,7 +69,7 @@ func TestEveryEvasionIsSearchedAtTheNodesDepthAndStoredAtItsOwn(t *testing.T) {
 	const ply, depth, limit = 1, 2, 4
 	for _, window := range [][2]int{{-Infinity, Infinity}, {Mate - 1, Mate}} {
 		p := positionAfter(t, checkedRootFEN, "")
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&p)
 		withoutReverseFutility(s)
 		s.tt.advance()
 		s.extensionLimit = limit
@@ -87,8 +87,8 @@ func TestEveryEvasionIsSearchedAtTheNodesDepthAndStoredAtItsOwn(t *testing.T) {
 	}
 }
 
-func TestAPerpetualCheckAgainstAnExtraQueenIsADrawFromDepthSevenWithOneTable(t *testing.T) {
-	const first, last = 7, 16
+func TestAPerpetualCheckAgainstAnExtraQueenIsADrawFromDepthSixWithOneTable(t *testing.T) {
+	const first, last = 6, 16
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
 	reportsTo(t, s, &reports, perpetualAgainstAnExtraQueenFEN, "", last)
@@ -112,7 +112,7 @@ func TestCheckExtensionsStayWithinANodeBoundWhenBothKingsAreExposed(t *testing.T
 
 func TestASearchClearsTheExtendedCount(t *testing.T) {
 	p := positionAfter(t, perpetualFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
 	first := s.Extended()
 	s.NewGame()

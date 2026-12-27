@@ -68,7 +68,7 @@ func labelDrawnEndings(args []string, _, stderr io.Writer) error {
 	l := drawnendings.Labeller{
 		Judge: drawnendings.NewTablebase().Category, Baseline: eval.Evaluate, Progress: stderr,
 	}
-	labelled, err := l.Label(context.Background(), &f, selfplay.EvaluationFingerprint())
+	labelled, err := l.Label(context.Background(), &f, selfplay.HCEFingerprint())
 	if err != nil && !errors.Is(err, drawnendings.ErrShort) {
 		return fmt.Errorf("label: %w", err)
 	}

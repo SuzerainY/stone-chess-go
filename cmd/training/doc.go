@@ -24,7 +24,7 @@
 // game draws its own, with starts that a 5,000-node search scores beyond 300
 // centipawns either way drawn again, and a 16 MB table. It writes header.txt
 // first: the recipe, the engine's version, its bench count and the
-// evaluation's fingerprint. A directory
+// evaluation's fingerprint, the embedded net's SHA-256. A directory
 // whose header.txt differs is another run's, and is refused. The games go in
 // chunks of 1,000, each gzipped as games-NNNNNN.txt.gz, written under a
 // .partial name and renamed when complete, so a run that is stopped and
@@ -148,12 +148,12 @@
 // candidates and minimum.
 //
 // "training imbalance-label -engine <path> -out <new file> [-nodes 1000000]
-// [-jobs 1] <probe file>" refuses to run unless this build's evaluation is
-// the probe's baseline, `v1.0.0`'s. It searches each position of a probe
+// [-jobs 1] <probe file>" refuses to run unless this build's hand-written
+// evaluation is the probe's baseline, `v1.0.0`'s. It searches each position of a probe
 // file with the reference engine and writes the file again to <new file>,
-// refusing one that exists, headed by the evaluation's fingerprint, each
-// line with the engine's win, draw and loss chances and the evaluation's
-// score.
+// refusing one that exists, headed by the hand-written evaluation's
+// fingerprint, each line with the engine's win, draw and loss chances and
+// that evaluation's score.
 //
 // "training imbalance-probe -k <k> -net <file> -scale <s> <labelled probe
 // file>" selects and scores the probe with the stored baseline scores and
@@ -168,12 +168,13 @@
 // refusing one that exists, and their count to stdout.
 //
 // "training drawn-label -out <new file> <positions file>" refuses to run
-// unless this build's evaluation is the set's baseline, `v1.0.0`'s, or if
+// unless this build's hand-written evaluation is the set's baseline,
+// `v1.0.0`'s, or if
 // <new file> exists. It asks Lichess's tablebase about the candidates the
 // selection could still take, writes a progress line to stderr every 50
 // positions, and writes the positions it asked about to <new file>, headed
-// by the evaluation's fingerprint, each with its category and the
-// evaluation's score. When a section is short of its minimum it still
+// by the hand-written evaluation's fingerprint, each with its category and
+// that evaluation's score. When a section is short of its minimum it still
 // writes the file, then fails.
 //
 // "training drawn-probe -net <file> -scale <s> <labelled file>" selects the
@@ -185,8 +186,8 @@
 // "training shelter-residuals -k <k> -decide <positions file> [-inform
 // <positions file>]" runs the residual check internal/training/shelter
 // describes on each file of labelled positions, one "FEN result" a line. It
-// writes the engine's version, its bench count and the evaluation's
-// fingerprint, then for each file its SHA-256 and its table, and the stop
+// writes the engine's version, its bench count and the hand-written
+// evaluation's fingerprint, then for each file its SHA-256 and its table, and the stop
 // rule's verdict for the -decide file alone; the -inform file is reported
 // apart, for information only.
 //
@@ -195,7 +196,7 @@
 // internal/training/residuals describes on one file of labelled positions,
 // for the patterns named, such as isolated,backward,doubled or
 // rook-open,rook-half-open. It writes the engine's version, its bench count,
-// the evaluation's fingerprint and the patterns, then the file's SHA-256, its
+// the hand-written evaluation's fingerprint and the patterns, then the file's SHA-256, its
 // table, the sides showing each pair of patterns, each pattern's population
 // and one gate line for each pattern. With -before, naming this command's
 // report from before the fit on the same file and patterns, it also applies

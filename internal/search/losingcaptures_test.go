@@ -28,7 +28,7 @@ func TestLosingCaptureFloorsAreMinusAHundredPerPlyUpToDepthFour(t *testing.T) {
 func searchedAfter(t *testing.T, fen, tableMove string, depth int) (*Searcher, []chess.Move) {
 	t.Helper()
 	p := positionAfter(t, fen, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	withoutLateMoves(s)
 	first := noMove
 	if tableMove != "" {
@@ -102,7 +102,7 @@ func TestNoLosingCaptureIsSkippedWhileEveryMoveGetsMated(t *testing.T) {
 	const fen, getsMated, losing, depth = "r6k/8/7p/6pR/8/8/1PPPPPPP/6K1 w - - 0 1", "g1h1", "h5g5", 2
 	p := positionAfter(t, fen, "")
 	capture := legalMove(t, &p, losing)
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.previous.keep([]chess.Move{capture})
 	s.assess(&p, 0)
 	score := s.moves(&p, depth, 0, -MateBound, 1-MateBound, true, legalMove(t, &p, getsMated))

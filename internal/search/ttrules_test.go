@@ -117,13 +117,13 @@ func TestTableNeverHidesAThreefoldRepetition(t *testing.T) {
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
 	reportsTo(t, s, &reports, "4k3/8/8/8/8/8/3Q4/4K3 w - - 7 5", "", 1)
-	if reports[0].best != "d2d5" {
-		t.Fatalf("alone, the position plays %s, want d2d5", reports[0].best)
+	if reports[0].best != "d2d6" {
+		t.Fatalf("alone, the position plays %s, want d2d6", reports[0].best)
 	}
 	const depth = 8
-	reportsTo(t, s, &reports, "4k3/8/8/3Q4/8/8/8/4K3 b - - 0 1", "e8f8 d5d2 f8e8 d2d5 e8f8 d5d2 f8e8", depth)
-	if len(reports) != depth || slices.ContainsFunc(reports, func(r depthReport) bool { return r.best == "d2d5" }) {
-		t.Fatalf("reports %v, want %d depths none of which plays the threefold d2d5", reports, depth)
+	reportsTo(t, s, &reports, "4k3/8/3Q4/8/8/8/8/4K3 b - - 0 1", "e8f7 d6d2 f7e8 d2d6 e8f7 d6d2 f7e8", depth)
+	if len(reports) != depth || slices.ContainsFunc(reports, func(r depthReport) bool { return r.best == "d2d6" }) {
+		t.Fatalf("reports %v, want %d depths none of which plays the threefold d2d6", reports, depth)
 	}
 }
 
@@ -158,7 +158,7 @@ func TestFine70IsWonWithinItsNodeBudget(t *testing.T) {
 		reports = append(reports, depthReport{info.Score, info.PV[0].String()})
 	}, time.Now, DefaultHashMB)
 	p := positionAfter(t, "8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1", "")
-	winning := eval.Evaluate(&p) + pawnValueEG(t)
+	winning := staticEval(&p) + pawnValueEG(t)
 	got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: budget})
 	last := reports[max(len(reports)-stableDepths, 0):]
 	stable := len(last) == stableDepths && !slices.ContainsFunc(last, func(r depthReport) bool {

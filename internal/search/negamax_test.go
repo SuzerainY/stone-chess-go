@@ -2,11 +2,9 @@ package search
 
 import (
 	"testing"
-	"time"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 func isQuiescenceMove(p *board.Position, m chess.Move) bool {
@@ -22,10 +20,20 @@ func legalMoves(p *board.Position) []chess.Move {
 	return append([]chess.Move(nil), list.Moves()...)
 }
 
+func oracleTerminal(p *board.Position, ply int) (int, bool) {
+	if ply == MaxPly {
+		return staticEval(p), true
+	}
+	if p.IsDraw(ply) {
+		return Draw, true
+	}
+	return 0, false
+}
+
 func childScore(p *board.Position, m chess.Move, depth, ply, iteration int) int {
 	u := p.Make(m)
 	defer p.Unmake(m, u)
-	if score, ok := terminal(p, ply+1); ok {
+	if score, ok := oracleTerminal(p, ply+1); ok {
 		return -score
 	}
 	if depth == 1 {
@@ -43,7 +51,7 @@ func quiescenceOracle(p *board.Position, ply int) int {
 		}
 		return best
 	}
-	best := eval.Evaluate(p)
+	best := staticEval(p)
 	for _, m := range moves {
 		if isQuiescenceMove(p, m) {
 			best = max(best, childScore(p, m, 1, ply, 0))
@@ -80,7 +88,7 @@ func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 		for depth := 1; depth <= deepest; depth++ {
 			p := positionAfter(t, fen, "")
 			want := minimax(&p, depth, 0, depth)
-			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+			s := searcherAt(&p)
 			withoutPruning(s)
 			if got := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit}); got.Score != want {
 				t.Fatalf("depth %d on %q scores %d, minimax gives %d", depth, fen, got.Score, want)
@@ -91,24 +99,26 @@ func TestAlphaBetaScoresMatchPlainMinimax(t *testing.T) {
 
 func TestTerminalRulesRunInTheRoadmapOrder(t *testing.T) {
 	drawnAtTheLimit := positionAfter(t, "8/8/8/4k3/8/8/8/4K3 w - - 0 1", "")
-	if score, ok := terminal(&drawnAtTheLimit, MaxPly); !ok || score != eval.Evaluate(&drawnAtTheLimit) {
+	s := searcherAt(&drawnAtTheLimit)
+	s.stack.Reset(&drawnAtTheLimit)
+	if score, ok := s.terminal(&drawnAtTheLimit, MaxPly); !ok || score != staticEval(&drawnAtTheLimit) {
 		t.Fatalf("at the ply limit a drawn position scores %d, %v, want its evaluation", score, ok)
 	}
-	if score, ok := terminal(&drawnAtTheLimit, 1); !ok || score != Draw {
+	if score, ok := s.terminal(&drawnAtTheLimit, 1); !ok || score != Draw {
 		t.Fatalf("a drawn node scores %d, %v, want a draw", score, ok)
 	}
 	open := positionAfter(t, suiteFENs[0], "")
-	if _, ok := terminal(&open, 1); ok {
+	if _, ok := s.terminal(&open, 1); ok {
 		t.Fatal("an undecided node is treated as terminal")
 	}
 }
 
 func TestDepthZeroEntersQuiescence(t *testing.T) {
 	p := positionAfter(t, "4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1", "")
-	got := NewSearcher(ignoreInfo, time.Now, testHashMB).negamax(&p, 0, 1, -Infinity, Infinity, false)
-	if want := quiescenceOracle(&p, 1); got != want || got <= eval.Evaluate(&p) {
+	got := searcherAt(&p).negamax(&p, 0, 1, -Infinity, Infinity, false)
+	if want := quiescenceOracle(&p, 1); got != want || got <= staticEval(&p) {
 		t.Fatalf("depth 0 scores %d, want the quiescence score %d above the evaluation %d",
-			got, want, eval.Evaluate(&p))
+			got, want, staticEval(&p))
 	}
 }
 
@@ -144,7 +154,7 @@ func TestAMoveReachingBetaCutsOffItsSiblings(t *testing.T) {
 	var list board.MoveList
 	p.GenerateLegal(&list)
 	beta := depthOneScore(t, &p, list.Moves()[0].String())
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	if score := s.moves(&p, 1, 0, beta-1, beta, false, noMove); score != beta || s.nodes != 1 {
 		t.Fatalf("the first move reaches beta %d, yet the node scores %d after %d children", beta, score, s.nodes)
 	}

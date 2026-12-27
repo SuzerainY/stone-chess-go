@@ -142,7 +142,7 @@ func TestPrincipalVariationIsWorthTheScoreAndReachesTheDepthWithWindows(t *testi
 func searchedAndReady(t *testing.T, fen string, depth int) (*Searcher, *board.Position, Result) {
 	t.Helper()
 	p := positionAfter(t, fen, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	result := s.Search(&p, &Limits{Depth: depth, Nodes: NoNodeLimit})
 	return s, &p, result
 }
@@ -245,11 +245,11 @@ type failingDepth struct {
 	failsHigh bool
 }
 
-var perpetualFound = failingDepth{"a perpetual found", perpetualAgainstAnExtraQueenFEN, 7, true}
+var perpetualFound = failingDepth{"a perpetual found", perpetualAgainstAnExtraQueenFEN, 6, true}
 
 var failsWithALongSecondSearch = []failingDepth{
-	{"a higher score found", suiteFENs[3], 7, true},
-	{"a piece lost", "1r3r1k/p6p/1q1pNnpb/4p3/2Q1B3/3NP1P1/PP5P/R3K2R w KQ - 5 21", 5, false},
+	{"a higher score found", middlegameFEN, 8, true},
+	{"a lower score found", "1r3r1k/p6p/1q1pNnpb/4p3/2Q1B3/3NP1P1/PP5P/R3K2R w KQ - 5 21", 7, false},
 }
 
 var failingDepths = append([]failingDepth{perpetualFound}, failsWithALongSecondSearch...)
@@ -272,7 +272,7 @@ func TestANodeLimitInsideASecondSearchKeepsTheLastCompletedDepth(t *testing.T) {
 		want, failed, completed := f.nodesAroundTheSecondSearch(t)
 		want.Interrupted = true
 		p := positionAfter(t, f.fen, "")
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&p)
 		for i := range uint64(samples) {
 			want.Nodes = failed + 1 + i*(completed-failed-1)/samples
 			s.NewGame()
@@ -366,8 +366,8 @@ func TestWideningsCountDepthsByTheStepsOfEachSide(t *testing.T) {
 func TestEachSearchCountsItsOwnWidenings(t *testing.T) {
 	f := &perpetualFound
 	s, p, _ := searchedAndReady(t, f.fen, f.depth)
-	if got, want := s.Widenings(), (Widenings{{1, 1, 1}}); got != want {
-		t.Fatalf("depths %d to %d widen %v, want the first held, the next opened high once, the last twice: %v",
+	if got, want := s.Widenings(), (Widenings{{1, 0, 1}}); got != want {
+		t.Fatalf("depths %d to %d widen %v, want the first held and the last opened high twice: %v",
 			firstWindowedDepth, f.depth, got, want)
 	}
 	s.Search(p, &Limits{Depth: firstWindowedDepth - 1, Nodes: NoNodeLimit})

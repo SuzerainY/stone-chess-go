@@ -62,7 +62,7 @@ func TestReverseFutilityPrunesOnlyWhenEveryConditionHolds(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			const ply = 2
 			p := positionAfter(t, c.fen, "")
-			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+			s := searcherAt(&p)
 			s.assess(&p, ply)
 			s.frameAt(ply).afterNull = c.afterNull
 			beta := c.beta
@@ -86,7 +86,7 @@ func TestReverseFutilityReturnsBetaWithoutSearchingAMoveOrStoringAnEntry(t *test
 	const ply = 2
 	for depth := 1; depth <= reverseFutilityMaxDepth; depth++ {
 		p := positionAfter(t, queenUpFEN, "")
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&p)
 		s.assess(&p, ply)
 		beta := s.frameAt(ply).eval - marginAt(s, ply, depth)
 		got := s.negamax(&p, depth, ply, beta-1, beta, false)
@@ -103,7 +103,7 @@ func TestReverseFutilityReturnsBetaWithoutSearchingAMoveOrStoringAnEntry(t *test
 func TestANodeJustOutsideTheMarginSearchesItsMoves(t *testing.T) {
 	const ply, depth = 2, 2
 	p := positionAfter(t, queenUpFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.assess(&p, ply)
 	beta := s.frameAt(ply).eval - marginAt(s, ply, depth) + 1
 	s.negamax(&p, depth, ply, beta-1, beta, false)
@@ -116,7 +116,7 @@ func TestANodeJustOutsideTheMarginSearchesItsMoves(t *testing.T) {
 func TestATableCutoffComesBeforeReverseFutility(t *testing.T) {
 	const ply, depth = 2, 1
 	p := positionAfter(t, queenUpFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.tt.advance()
 	s.assess(&p, ply)
 	beta := s.frameAt(ply).eval - marginAt(s, ply, depth)
@@ -130,7 +130,7 @@ func TestATableCutoffComesBeforeReverseFutility(t *testing.T) {
 func TestADrawnNodeIsScoredBeforeReverseFutility(t *testing.T) {
 	const ply, depth = 6, 1
 	p := positionAfter(t, queenUpFEN, "d1c1 e8d8 c1d1 d8e8")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.assess(&p, ply)
 	beta := s.frameAt(ply).eval - marginAt(s, ply, depth)
 	if got := s.negamax(&p, depth, ply, beta-1, beta, false); got != Draw {
@@ -173,7 +173,7 @@ func TestANeverPruningMarginTablePrunesNothing(t *testing.T) {
 
 func TestASearchClearsThePruningsCount(t *testing.T) {
 	p := positionAfter(t, suiteFENs[1], "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.Search(&p, &Limits{Depth: 6, Nodes: NoNodeLimit})
 	first := s.Prunings()
 	s.NewGame()

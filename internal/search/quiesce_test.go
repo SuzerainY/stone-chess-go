@@ -2,15 +2,12 @@ package search
 
 import (
 	"testing"
-	"time"
-
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 func quiesceAt(t *testing.T, fen string, ply int) (int, int) {
 	t.Helper()
 	p := positionAfter(t, fen, "")
-	return NewSearcher(ignoreInfo, time.Now, testHashMB).quiesce(&p, ply, -Infinity, Infinity), eval.Evaluate(&p)
+	return searcherAt(&p).quiesce(&p, ply, -Infinity, Infinity), staticEval(&p)
 }
 
 func TestQuiescenceStandsPatWhenNoCaptureHelps(t *testing.T) {
@@ -20,11 +17,11 @@ func TestQuiescenceStandsPatWhenNoCaptureHelps(t *testing.T) {
 }
 
 func TestQuiescenceSearchesEveryEvasionWithoutStandingPat(t *testing.T) {
-	const fen = "r3k3/2N5/8/8/8/8/8/4K3 b - - 0 1"
+	const fen = "q3k3/2N5/8/8/8/8/PP6/4K3 b - - 0 1"
 	got, standPat := quiesceAt(t, fen, 1)
 	p := positionAfter(t, fen, "")
 	if want := quiescenceOracle(&p, 1); got != want || got >= standPat {
-		t.Fatalf("in check quiescence scores %d, want %d below the stand-pat %d: the fork wins the rook",
+		t.Fatalf("in check quiescence scores %d, want %d below the stand-pat %d: the fork wins the queen",
 			got, want, standPat)
 	}
 }
@@ -50,7 +47,7 @@ func TestQuiescenceEvaluatesAtThePlyLimit(t *testing.T) {
 func quiesceNodes(t *testing.T, fen string) (int, uint64) {
 	t.Helper()
 	p := positionAfter(t, fen, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	return s.quiesce(&p, 1, -Infinity, Infinity), s.nodes
 }
 
@@ -58,7 +55,7 @@ func TestQuiescenceSkipsCapturesThatLoseTheExchange(t *testing.T) {
 	const fen = "4k3/3n4/8/1Q2p3/8/8/8/4RK2 w - - 0 1"
 	got, nodes := quiesceNodes(t, fen)
 	p := positionAfter(t, fen, "")
-	if want := quiescenceOracle(&p, 1); got != eval.Evaluate(&p) || got != want || nodes != 1 {
+	if want := quiescenceOracle(&p, 1); got != staticEval(&p) || got != want || nodes != 1 {
 		t.Fatalf("quiescence scores %d after %d nodes, want the stand-pat %d after 1: every capture loses "+
 			"material to a recapture SEE counts, though the knight is pinned", got, nodes, want)
 	}

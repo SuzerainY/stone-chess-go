@@ -37,8 +37,9 @@
 // The tablebase is Lichess's, asked for one position at a time, at least
 // QueryGap apart, with UserAgent and the FEN alone. A refusal for too many
 // requests or a server error waits RetryWait and is asked again, up to Attempts
-// in all. A Labeller refuses to label unless the build's evaluation fingerprint
-// is imbalance.BaselineEvaluation. It walks the candidates in order and asks
+// in all. A Labeller refuses to label unless the fingerprint it is given, the
+// build's hand-written evaluation's from selfplay.HCEFingerprint, is
+// imbalance.BaselineEvaluation. It walks the candidates in order and asks
 // the tablebase only about one its selection could still take, stores the
 // category and the baseline's score of each position it asks about, and stops
 // when every section is full. It fails, after labelling, when a section has
