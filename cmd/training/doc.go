@@ -161,6 +161,26 @@
 // It never evaluates with this build's evaluation. It fails if the net fails
 // the probe's gate.
 //
+// "training drawn-positions -out <new file> <games dir>" collects the
+// drawn-endings set's candidates from the held-out games of a labelled run,
+// as internal/training/drawnendings describes. It writes them to <new file>,
+// refusing one that exists, and their count to stdout.
+//
+// "training drawn-label -out <new file> <positions file>" refuses to run
+// unless this build's evaluation is the set's baseline, `v1.0.0`'s, or if
+// <new file> exists. It asks Lichess's tablebase about the candidates the
+// selection could still take, writes a progress line to stderr every 50
+// positions, and writes the positions it asked about to <new file>, headed
+// by the evaluation's fingerprint, each with its category and the
+// evaluation's score. When a section is short of its minimum it still
+// writes the file, then fails.
+//
+// "training drawn-probe -net <file> -scale <s> <labelled file>" selects the
+// set's draws and scores them with the stored baseline scores and with the
+// net, read with scale <s>, and writes the engine's version, the net's
+// SHA-256, the scale and the report. Its flags are for review: it fails
+// only when it cannot read or score the set.
+//
 // "training shelter-residuals -k <k> -decide <positions file> [-inform
 // <positions file>]" runs the residual check internal/training/shelter
 // describes on each file of labelled positions, one "FEN result" a line. It
