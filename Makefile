@@ -71,6 +71,7 @@ test-scripts:
 	sh scripts/gauntlet_test.sh
 	sh scripts/ltc-batch_test.sh
 	sh scripts/machine_test.sh
+	sh scripts/match-nps_test.sh
 	sh scripts/nps-ab_test.sh
 	sh scripts/sprt_test.sh
 	sh scripts/worktree-build_test.sh

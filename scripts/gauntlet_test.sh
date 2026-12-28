@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs gauntlet.sh in a throwaway repository against a fake go, bench test, CPU times, gauntlet tool, fastchess and ps, and checks its fresh and release profiles, blocks, arguments, identity and refusals. Usage: gauntlet_test.sh
+# Runs gauntlet.sh in a throwaway repository against a fake go, bench test, CPU times, core count, gauntlet tool, fastchess and ps, and checks its fresh and release profiles, blocks, arguments, identity, placement, speed and refusals. Usage: gauntlet_test.sh
 
 script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/gauntlet.sh"
 tmp=$(mktemp -d)
@@ -103,6 +103,7 @@ case $1 in
         printf 'alpha\nbeta-one\n'
         ;;
     blocks)
+        [ -z "$FAKE_BOT_STARTS" ] || echo "$FAKE_BOT_STARTS" >> "$FAKE_PS"
         for slug in alpha beta-one; do
             echo "$slug $(state "$3/$slug") reason"
         done
@@ -125,7 +126,8 @@ while [ $# -gt 0 ]; do
     esac
     shift
 done
-printf '{"event":"tournament_finished","reason":"%s"}\n' "${FAKE_ENDING:-completed}" > "$events"
+printf '{"event":"move","engine":"Stone","time_ms":100,"nodes":250000}\n' > "$events"
+printf '{"event":"tournament_finished","reason":"%s"}\n' "${FAKE_ENDING:-completed}" >> "$events"
 if [ -n "$FAKE_DURING$FAKE_BLIND" ]; then
     block="${events%/*}/block.txt"
     before=$(grep -c '^sample ' "$block")
@@ -207,7 +209,18 @@ printf '%s\n' "$input" | awk 'BEGIN { mount = ENVIRON["FAKE_MOUNT"] }
     }'
 EOF
 
-chmod +x "$tmp/bin/go" "$tmp/bin/ps" "$tmp/bin/sleep" "$tmp/bin/cygpath" "$FAKE_TOOL" "$tmp/fastchess"
+cat > "$tmp/bin/lscpu" <<'EOF'
+#!/bin/sh
+echo "# CORE,SOCKET"
+awk -v n="${FAKE_CORES:-8}" 'BEGIN { for (i = 0; i < n; i++) printf "%d,0\n%d,0\n", i, i }'
+EOF
+cat > "$tmp/bin/powershell.exe" <<'EOF'
+#!/bin/sh
+echo "${FAKE_CORES:-8}"
+EOF
+
+chmod +x "$tmp/bin/go" "$tmp/bin/ps" "$tmp/bin/sleep" "$tmp/bin/cygpath" "$FAKE_TOOL" "$tmp/fastchess" \
+    "$tmp/bin/lscpu" "$tmp/bin/powershell.exe"
 printf '[Event "book"]\n' > "$tmp/book.pgn"
 printf 'name\tccrl\n' > "$tmp/engines.tsv"
 : > "$FAKE_PS"
@@ -365,6 +378,24 @@ holds "identity.txt names Stone's commit and bench" 'grep -Fxq "stone $stone_com
 holds "identity.txt names the size" 'grep -Fxq "size routine, 125 pairs per anchor" "$run_dir/alpha/identity.txt"'
 holds "identity.txt names the conditions" 'grep -Fxq "tc 75+0.6" "$run_dir/alpha/identity.txt" &&
     grep -Fxq "concurrency 7" "$run_dir/alpha/identity.txt" && grep -Fxq "seed 2700" "$run_dir/alpha/identity.txt"'
+case $(uname -s) in
+    Darwin)
+        holds "identity.txt says the games were not pinned on macOS" \
+            'grep -Fxq "placement unpinned" "$run_dir/alpha/identity.txt"'
+        holds "on macOS the games are not pinned, since fastchess can't pin there" '! grep -Fxq -- -use-affinity "$FAKE_LOG"'
+        placed="placement: unpinned, since fastchess can't pin on macos"
+        ;;
+    *)
+        holds "identity.txt says the games were pinned" 'grep -Fxq "placement pinned" "$run_dir/alpha/identity.txt"'
+        argument "each game is pinned to its own physical core" -use-affinity
+        placed="placement: one game per physical core (fastchess -use-affinity), 7 of 8 cores"
+        ;;
+esac
+speed="match NPS: Stone 2.50M over 1 moves (moves of at least 20000 nodes and 50 ms)"
+holds "speed.txt records the placement and the engines' speed" \
+    '[ "$(cat "$run_dir/alpha/speed.txt")" = "$placed
+$speed" ]'
+holds "each block's speed is printed" '[ "$(grep -Fxc "$speed" "$tmp/output")" -eq 2 ]'
 holds "identity.txt names the files by SHA-256" \
     '[ "$(grep -Ec "^(stone|profile|engines|book|fastchess)-sha256 [0-9a-f]{64}$" "$run_dir/alpha/identity.txt")" -eq 5 ]'
 holds "identity.txt names the kept profile by its SHA-256 and its bench time" \
@@ -488,6 +519,35 @@ holds "a commit without a committed profile is never built and plays no game" \
 
 own_stone="$run_dir/build/stone-$stone_short"
 own_stone_left="the run's own Stone is still running \(stone: stone-$stone_short\): did Stone not exit on quit\?"
+
+case $(uname -s) in
+    Darwin) ;;
+    *)
+        export FAKE_CORES=6
+        fresh 2 "more games than physical cores are refused" \
+            "concurrency 7 needs a physical core per game, and there are 6; no game was played" $(routine)
+        holds "a refused placement plays no game" '[ "$(played)" -eq 0 ]'
+        unset FAKE_CORES
+
+        bot=/opt/lichess-bot/runner
+        FAKE_BOT_STARTS=$bot fresh 1 "a bot started after the run's placement stops its blocks" \
+            "block alpha would be played unpinned \(unpinned, since the Lichess bot is running; games are pinned only \
+with the bot stopped\), but this run's blocks are played pinned; block alpha and the rest were not started" $(routine)
+        holds "a block whose placement changed plays no game" '[ "$(played)" -eq 0 ]'
+        holds "a block whose placement changed still gets the estimate" 'grep -q "^FAIL$" "$tmp/output"'
+        echo "$bot" > "$FAKE_PS"
+        fresh 0 "a run started beside the bot plays its blocks" "^PASS$" $(routine)
+        holds "blocks beside the bot are not pinned" '! grep -Fxq -- -use-affinity "$FAKE_LOG"'
+        holds "blocks beside the bot are recorded as unpinned" \
+            'grep -Fxq "placement unpinned" "$run_dir/alpha/identity.txt"'
+        holds "speed.txt says why a block was not pinned" 'grep -Fxq "placement: unpinned, since the Lichess bot is \
+running; games are pinned only with the bot stopped" "$run_dir/alpha/speed.txt"'
+        : > "$FAKE_PS"
+        run 2 "pinned blocks are never added to unpinned ones" "block alpha was played with a different identity" \
+            $(routine)
+        holds "a run that would mix placements plays no game" '[ "$(played)" -eq 0 ]'
+        ;;
+esac
 
 echo stockfish.exe > "$FAKE_PS"
 fresh 1 "a busy machine starts no block" "the machine is not idle \(engines: stockfish.exe\); block alpha and the rest" \

@@ -48,11 +48,13 @@
 // The run. Each anchor's block lives in <run-dir>/<slug>/ and holds
 // identity.txt (what was played, written by scripts/gauntlet.sh before the
 // block starts), block.txt (the script's watch of the machine),
-// events.ndjson (fastchess -events, schema 1), fastchess.log, and
-// faults.tsv when someone has recorded the cause of a fault. Estimate reads
-// every block. Unknown event types are skipped; a game started twice, ended
-// twice or never started, or a result other than 1-0, 0-1 or 1/2-1/2, makes
-// the stream unreadable. Aborted games do not count as finished.
+// events.ndjson (fastchess -events, schema 1), fastchess.log, speed.txt (the
+// placement and both engines' speed, for people; this package does not read
+// it), and faults.tsv when someone has recorded the cause of a fault.
+// Estimate reads every block. Unknown event types are skipped; a game started
+// twice, ended twice or never started, or a result other than 1-0, 0-1 or
+// 1/2-1/2, makes the stream unreadable. Aborted games do not count as
+// finished.
 //
 // The watch (murphy's protocol: the machine stays idle for the whole block).
 // block.txt has the lines "start <time>", "at start: <state>", one
