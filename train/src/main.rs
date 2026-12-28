@@ -1,3 +1,5 @@
+mod run;
+
 use std::{env, fs, process};
 
 use bullet_lib::{
@@ -10,50 +12,16 @@ use bullet_lib::{
     },
     value::{ValueTrainerBuilder, loader},
 };
+use run::{BATCH_SIZE, BATCHES_PER_SUPERBATCH, Run};
 
 const HIDDEN_SIZE: usize = 256;
 const QA: i16 = 255;
 const QB: i16 = 64;
-const BATCH_SIZE: usize = 16_384;
-const BATCHES_PER_SUPERBATCH: usize = 6_104;
-const PASSES: u64 = 40;
-const POSITION_BYTES: u64 = 32;
-const RESULT_WEIGHT: f32 = 0.25;
 const INITIAL_LR: f32 = 0.001;
 const FINAL_LR: f32 = 0.001 * 0.3 * 0.3 * 0.3 * 0.3 * 0.3;
 const SAVE_RATE: usize = 5;
 const LOADER_THREADS: usize = 2;
 const BATCH_QUEUE: usize = 32;
-const USAGE: &str = "usage: stone-train <train.bin> <output dir> <scale> | stone-train eval <checkpoint dir> <scale> <file of FENs>";
-
-struct Run {
-    train: String,
-    output: String,
-    scale: f32,
-    superbatches: usize,
-}
-
-fn superbatches(positions: u64) -> usize {
-    let per_superbatch = (BATCH_SIZE * BATCHES_PER_SUPERBATCH) as u64;
-    (PASSES * positions).div_ceil(per_superbatch).max(1) as usize
-}
-
-fn parse(args: &[String]) -> Result<Run, String> {
-    let [_, train, output, scale] = args else {
-        return Err(USAGE.to_string());
-    };
-    let scale: f32 = scale.parse().map_err(|e| format!("scale {scale:?}: {e}"))?;
-    if !(scale.is_finite() && scale > 0.0) {
-        return Err(format!("scale {scale} is not a positive number"));
-    }
-    let bytes = fs::metadata(train).map_err(|e| format!("{train}: {e}"))?.len();
-    if bytes == 0 || bytes % POSITION_BYTES != 0 {
-        return Err(format!("{train}: {bytes} bytes is not a whole number of positions"));
-    }
-    let superbatches = superbatches(bytes / POSITION_BYTES);
-    Ok(Run { train: train.clone(), output: output.clone(), scale, superbatches })
-}
-
 macro_rules! stone_trainer {
     () => {
         ValueTrainerBuilder::default()
@@ -78,6 +46,10 @@ macro_rules! stone_trainer {
 }
 
 fn train(run: &Run) {
+    println!(
+        "stone-train: result weight {}, scale {}, {} superbatches",
+        run.result_weight, run.scale, run.superbatches
+    );
     let mut trainer = stone_trainer!();
 
     let schedule = TrainingSchedule {
@@ -89,7 +61,7 @@ fn train(run: &Run) {
             start_superbatch: 1,
             end_superbatch: run.superbatches,
         },
-        wdl_scheduler: wdl::ConstantWDL { value: RESULT_WEIGHT },
+        wdl_scheduler: wdl::ConstantWDL { value: run.result_weight },
         lr_scheduler: lr::CosineDecayLR {
             initial_lr: INITIAL_LR,
             final_lr: FINAL_LR,
@@ -131,7 +103,7 @@ fn main() {
         }
         return;
     }
-    match parse(&args) {
+    match run::parse(&args) {
         Ok(run) => train(&run),
         Err(e) => {
             eprintln!("stone-train: {e}");
