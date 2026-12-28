@@ -29,6 +29,7 @@ var (
 
 type Record struct {
 	Position *board.Position
+	Ply      int
 	Label    selfplay.Label
 	Result   selfplay.Result
 	Ending   selfplay.Ending
@@ -172,7 +173,7 @@ func (s *Selector) replay(g *selfplay.Game, keep func(*Record)) {
 	s.position = board.StartPosition()
 	for ply, m := range g.Moves {
 		if s.taken[ply+MinPlyGap] {
-			record.Label = g.Labels[ply-prefix]
+			record.Ply, record.Label = ply, g.Labels[ply-prefix]
 			s.count(&record)
 			keep(&record)
 		}

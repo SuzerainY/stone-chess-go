@@ -2,9 +2,9 @@
 // self-play run, one whose searches had a soft node limit, as selfplay
 // describes it, and encodes them in bullet's format. It is a tool package:
 // the engine never imports it. It opens no file: a Selector hands each
-// position it keeps to its caller as a Record, with the label the game's own
-// search gave it, the game's result and how the game ended, and counts what
-// it did. NewSelector refuses a run without labels.
+// position it keeps to its caller as a Record, with the ply its game reached
+// it at, the label the game's own search gave it, the game's result and how
+// the game ended, and counts what it did. NewSelector refuses a run without labels.
 //
 // A Selector reads the games of one run in order of their numbers. A game
 // that ended at the ply cap has no result and is dropped whole. In the

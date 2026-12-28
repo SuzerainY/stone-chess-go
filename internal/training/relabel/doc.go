@@ -21,4 +21,16 @@
 // The searches run on a pool of workers, each with its own searcher made
 // once, and the result is the same for any number of them. Counts records
 // the positions searched, their nodes and depths, and each verdict.
+//
+// A Prober searches a Probe, a selected position with the run's own label
+// and the game's move, again at the run's own limits, as the Relabeller
+// does. The search must give back the label's score, depth and cut flag and
+// the game's move, or Probe returns ErrNotReproduced, because the signals
+// would describe another search. Its Signals are the last two depths the
+// search completed, each with its score and best move, a zero Step standing
+// for the previous one when only depth 1 completed; the hand-written
+// evaluation's static score, from the side to move as the label is; the
+// number of legal moves; and the men on the board. Sampled draws a record of
+// a set by its index from chess.NumberedSplitMix of a seed, about one in a
+// given number, so a sample is a pure function of the seed and the set.
 package relabel

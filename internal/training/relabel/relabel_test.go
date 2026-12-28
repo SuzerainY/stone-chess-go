@@ -20,9 +20,13 @@ var (
 		Seed: 1, Nodes: 300, SoftNodes: 60, StartNodes: 60, StartMaxScore: 300,
 		RandomPlies: selfplay.PlyRange{Min: 8, Max: 8}, PlyCap: 120, HashMB: 1,
 	}
+	played = sync.OnceValue(func() []selfplay.Game {
+		r := testRecipe
+		return selfplay.PlayChunk(&r, nil, 0, 4)[:40]
+	})
 	selected = sync.OnceValues(func() ([]Item, error) {
 		r := testRecipe
-		games := selfplay.PlayChunk(&r, nil, 0, 4)[:40]
+		games := played()
 		s, err := netdata.NewSelector(&r)
 		if err != nil {
 			return nil, err

@@ -111,6 +111,26 @@
 // is read, then summary.txt: the games' header, the new limits, and for each
 // set netdata's counts and the relabelling's.
 //
+// "training depth-signals -seed <n> -one-in <n> -relabelled <relabel dir>
+// -out <new dir> [-workers n] <games dir>" selects the training positions
+// training relabel did from the same run, and joins each in order to the
+// relabel's train.bin and train-relabelled.bin: a position whose board is
+// not the next record's is one the relabel left out. It refuses a relabel
+// whose two files differ beyond the score, whose summary does not count its
+// records, or whose positions the selection does not meet in full and in
+// order. It draws the records relabel.Sampled picks and probes each as
+// internal/training/relabel describes, refusing any whose label it cannot
+// reproduce. It makes <new dir>, refusing one that exists, and writes
+// signals.tsv, under a .partial name until every chunk is read: a head line
+// with the seed, the number drawn and the records, the column names, then one
+// line a drawn position, tab-separated: its record's index, its game's number,
+// kind and fork, its ply, the men, the legal moves, the static score, the
+// last completed depth with its score and best move, the depth before it
+// likewise or "-" for each when there was none, the next ply's label and
+// whether a limit cut it or "-" for both after a game's last move, the
+// relabel's score and the outcome for the side to move. Then summary.txt: the
+// games' header and the counts.
+//
 // "training net-shuffle [-seed 1] -out <new file> <bullet file>" reads a
 // file of bullet boards that training netdata wrote, refusing it if any
 // record isn't one, and writes them to <new file> in the order Shuffle draws

@@ -34,6 +34,7 @@ var (
 
 type kept struct {
 	number uint64
+	ply    int
 	fen    string
 	key    uint64
 	label  selfplay.Label
@@ -98,6 +99,7 @@ func selectAll(s *Selector, games []selfplay.Game) []kept {
 		s.Select(&games[i], func(r *Record) {
 			out = append(out, kept{
 				number: games[i].Number,
+				ply:    r.Ply,
 				fen:    r.Position.FEN(),
 				key:    keyBySide[r.Position.Side()](r.Position),
 				label:  r.Label,
@@ -136,7 +138,7 @@ func TestASelectorRefusesARunWithoutLabels(t *testing.T) {
 	}
 }
 
-func TestEveryRecordIsAPassedPositionWithItsGamesLabelResultAndEnding(t *testing.T) {
+func TestEveryRecordIsAPassedPositionWithItsPlyAndItsGamesLabelResultAndEnding(t *testing.T) {
 	games := walkGames()
 	records := selectAll(newTestSelector(t, &testRecipe), games)
 	if len(records) == 0 {
@@ -148,6 +150,9 @@ func TestEveryRecordIsAPassedPositionWithItsGamesLabelResultAndEnding(t *testing
 		x := playedAt(g, ply)
 		if ply < OpeningPlies || verdictOf(&x) != Passed {
 			t.Fatalf("game %d: kept ply %d, which is in the opening or refused", g.Number, ply)
+		}
+		if k.ply != ply {
+			t.Fatalf("game %d: a record of ply %d says ply %d", g.Number, ply, k.ply)
 		}
 		if k.label != g.Labels[ply-g.Prefix()] || k.result != g.Result() || k.ending != g.Ending {
 			t.Fatalf("game %d ply %d: kept %+v, %v, %v", g.Number, ply, k.label, k.result, k.ending)
