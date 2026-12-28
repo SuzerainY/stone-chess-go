@@ -1,4 +1,4 @@
-# Sourced by the speed and match scripts: names the platform, pins the shell and its children to one logical CPU, describes the machine, lists the engines and the Lichess bot running, and waits for the machine to be idle.
+# Sourced by the speed and match scripts: names the platform, pins the shell and its children to one logical CPU, places a match's games one per physical core, describes the machine, lists the engines and the Lichess bot running, and waits for the machine to be idle.
 
 case $(uname -s) in
     Linux) platform=linux ;;
@@ -27,6 +27,51 @@ pin_to_core() {
         macos | other) ;;
     esac
     echo "not pinned"
+}
+
+is_positive() {
+    case $1 in '' | 0* | *[!0-9]*) return 1 ;; esac
+}
+
+physical_cores() {
+    pc_count=$(reported_cores) && is_positive "$pc_count" && echo "$pc_count"
+}
+
+reported_cores() {
+    case $platform in
+        linux) lscpu -p=CORE,SOCKET | awk '!/^#/ && !seen[$0]++ { n++ } END { if (n) print n; else exit 1 }' ;;
+        windows)
+            powershell.exe -NoProfile -Command \
+                "(Get-CimInstance Win32_Processor | Measure-Object -Property NumberOfCores -Sum).Sum" < /dev/null |
+                tr -d '\r'
+            ;;
+        macos | other) return 1 ;;
+    esac
+}
+
+place_games() {
+    placement_mode=unpinned placement_flag=
+    case $platform in
+        linux | windows) ;;
+        macos | other)
+            placement="unpinned, since fastchess can't pin on $platform"
+            return
+            ;;
+    esac
+    if [ "$2" != stopped ]; then
+        placement="unpinned, since the Lichess bot is $2; games are pinned only with the bot stopped"
+        return
+    fi
+    pg_cores=$(physical_cores) || {
+        placement="the physical cores could not be counted, so the games can't be pinned"
+        return 1
+    }
+    if [ "$1" -gt "$pg_cores" ]; then
+        placement="concurrency $1 needs a physical core per game, and there are $pg_cores"
+        return 1
+    fi
+    placement_mode=pinned placement_flag=-use-affinity
+    placement="one game per physical core (fastchess -use-affinity), $1 of $pg_cores cores"
 }
 
 cpu_name() {

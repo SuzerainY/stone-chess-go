@@ -88,6 +88,8 @@ done
     printf '{"event":"game_started","game":1,"white":"New","black":"Base","start_fen":"8/8/8/8/8/8/8/8 w - - 0 1"}\n'
     printf '{"event":"game_finished","game":1,"result":"1-0","termination":"%s","reason":"White mates"}\n' \
         "${FAKE_TERMINATION:-normal}"
+    printf '{"event":"move","game":1,"engine":"New","time_ms":100,"nodes":250000}\n'
+    printf '{"event":"move","game":1,"engine":"Base","time_ms":200,"nodes":300000}\n'
     printf '{"event":"game_started","game":2,"white":"Base","black":"New","start_fen":"8/8/8/8/8/8/8/8 w - - 0 1"}\n'
     printf '{"event":"game_finished","game":2,"result":"1/2-1/2","termination":"normal","reason":"Draw by 3-fold repetition"}\n'
     printf '{"event":"game_started","game":3,"white":"New","black":"Base","start_fen":"8/8/8/8/8/8/8/8 w - - 0 1"}\n'
@@ -116,7 +118,17 @@ cat "$FAKE_PS"
 [ -z "$FAKE_PS_LATE" ] || [ "$calls" -lt 2 ] || echo "$FAKE_PS_LATE"
 EOF
 
-chmod +x "$tmp/bin/go" "$tmp/bin/sleep" "$tmp/fastchess" "$tmp/bin/ps"
+cat > "$tmp/bin/lscpu" <<'EOF'
+#!/bin/sh
+echo "# CORE,SOCKET"
+awk -v n="${FAKE_CORES:-8}" 'BEGIN { for (i = 0; i < n; i++) printf "%d,0\n%d,0\n", i, i }'
+EOF
+cat > "$tmp/bin/powershell.exe" <<'EOF'
+#!/bin/sh
+echo "${FAKE_CORES:-8}"
+EOF
+
+chmod +x "$tmp/bin/go" "$tmp/bin/sleep" "$tmp/fastchess" "$tmp/bin/ps" "$tmp/bin/lscpu" "$tmp/bin/powershell.exe"
 echo "/bin/sh sprt.sh" > "$FAKE_PS"
 printf '[Event "book"]\n' > "$tmp/book.pgn"
 PATH="$tmp/bin:$PATH"
@@ -197,6 +209,18 @@ run 2 "no arguments print usage" "usage"
 run 2 "an unknown length prints usage" "usage" vltc gainer "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
 run 2 "an unknown kind prints usage" "usage" stc elo "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
 run 2 "a zero concurrency prints usage" "usage" $(stc) 0
+case $(uname -s) in
+    Darwin) ;;
+    *)
+        export FAKE_CORES=6
+        run 2 "more games than physical cores are refused" "concurrency 7 needs a physical core per game, and there are 6" \
+            $(stc)
+        holds "a refused placement plays no game" '! grep -Fxq -- -concurrency "$FAKE_LOG"'
+        FAKE_CORES=0
+        run 2 "a machine whose cores can't be counted is refused" "the physical cores could not be counted" $(stc)
+        unset FAKE_CORES
+        ;;
+esac
 run 2 "a missing fastchess prints usage" "usage" stc gainer "$tmp/absent" "$tmp/book.pgn" main~1 "$tmp/out"
 run 2 "a missing book prints usage" "usage" stc gainer "$tmp/fastchess" "$tmp/absent.pgn" main~1 "$tmp/out"
 run 2 "an unknown base prints its name" "nosuchref names no commit" stc gainer "$tmp/fastchess" "$tmp/book.pgn" nosuchref "$tmp/out"
@@ -244,6 +268,19 @@ option "each opening is played with both colours" -games 2
 option "an STC run is capped at the STC game cap, in pairs" -rounds $((sprt_stc_max_games / 2))
 holds "the cap is printed with the settings" 'grep -q "^STC gainer: .*, at most $sprt_stc_max_games games$" "$tmp/output"'
 option "the default concurrency is 7" -concurrency 7
+case $(uname -s) in
+    Darwin)
+        holds "on macOS the games are not pinned, since fastchess can't pin there" '! grep -Fxq -- -use-affinity "$FAKE_LOG" &&
+            grep -Fxq "placement: unpinned, since fastchess can'"'"'t pin on macos" "$tmp/output"'
+        ;;
+    *)
+        argument "each game is pinned to its own physical core" -use-affinity
+        holds "the placement is printed" \
+            'grep -Fxq "placement: one game per physical core (fastchess -use-affinity), 7 of 8 cores" "$tmp/output"'
+        ;;
+esac
+holds "both engines' speed is printed after the games" 'grep -Fxq "match NPS: Base 1.50M over 1 moves, New 2.50M over 1 moves \
+(moves of at least 20000 nodes and 50 ms)" "$tmp/output"'
 argument "the book is a PGN" "format=pgn"
 argument "book lines are picked at random" "order=random"
 argument "every game is saved" "file=$tmp/out/sprt.pgn"
@@ -335,6 +372,18 @@ run 0 "relative paths are accepted" "^sprt STC gainer: PASS$" stc gainer ../fast
 argument "a relative book path is made absolute" "file=$tmp/book.pgn"
 argument "a relative output directory is made absolute" "file=$tmp/out/sprt.pgn"
 
+echo "python3 lichess-bot.py -v" > "$FAKE_PS"
+export FAKE_CORES=6
+run 0 "with the bot running, the games are played unpinned, however many cores there are" "^sprt STC gainer: PASS$" \
+    $(stc)
+holds "games beside the bot are not pinned" '! grep -Fxq -- -use-affinity "$FAKE_LOG"'
+case $(uname -s) in
+    Darwin) ;;
+    *) holds "the placement says the games are unpinned because the bot is running" 'grep -Fxq "placement: unpinned, \
+since the Lichess bot is running; games are pinned only with the bot stopped" "$tmp/output"' ;;
+esac
+unset FAKE_CORES
+echo "/bin/sh sprt.sh" > "$FAKE_PS"
 FAKE_PS_LATE="python3 lichess-bot.py -v" run 0 "a bot started during the games still passes" "^sprt STC gainer: PASS$" $(stc)
 holds "a bot started during the games is stopped at the start" 'grep -Fxq "lichess-bot at the start: stopped" "$tmp/output"'
 holds "a bot started during the games is running at the end" 'grep -Fxq "lichess-bot at the end: running" "$tmp/output"'
