@@ -4,7 +4,7 @@ A course on how Stone chooses a move, from negamax and alpha-beta to the whole s
 
 Each lesson answers one question, needs only the lessons before it, and ends with something to run and questions to check your understanding.
 
-The lessons quote Stone's real code, not generic examples, because the details are where the engine's strength and its bugs live. Each lesson names the commit on `main` it was written at, and its code links are GitHub permalinks to that commit, by full hash. Refactors therefore never break a lesson or make a quote disagree with its link, and a code change never needs a lesson edit. Each lesson names the functions it quotes, so they can be found in today's code by name.
+The lessons quote Stone's real code, not generic examples, because the details are where the engine's strength and its bugs live. Each lesson names the commit on `main` it was written at, and its code links are GitHub permalinks to that commit, by full hash. Refactors therefore never break a lesson or make a quote disagree with its link. When a later change makes a lesson's account of behaviour false, so that a reader would draw a wrong conclusion about Stone today or get an exercise result the text contradicts, the section it affects gets a dated **Since then** note naming the PR, with any code linked at that PR's merge commit on `main`, by full hash; the lesson's own quotes stay pinned. A figure measured at the lesson's commit says so ("at <commit>"), never "today". New line numbers, refactors, an aged bench count and features a lesson doesn't mention need no note. Each lesson names the functions it quotes, so they can be found in today's code by name.
 
 ## The big picture: one move through the search
 

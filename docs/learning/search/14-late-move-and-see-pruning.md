@@ -250,7 +250,7 @@ STC: +8.22 ± 7.61 nElo, LLR 2.13 (-2.94, 2.94) [0.00, 10.00], 8000 games, 8+0.0
 
 An LLR above 0 at the cap passes a gainer under the project's rules, so it was merged, and the PR reads it as "the gain is likely but small". One reason it is small: nodes per second fell, by about 10% by the PR's estimate, and in its timed runs the 16.8% fewer nodes to depth 8 took only about 13% less time. Both rules are standard, so both are exempt from the LTC.
 
-Today, on the bench, `searchstats` reports:
+At 08949bc, on the bench, `searchstats` reports:
 
 ```
 late moves: 3663755 quiet moves skipped, 115.13% per node, by depth 1: 2712758, 2: 646986, 3: 243124, 4: 60887
