@@ -30,8 +30,8 @@ const (
 	Exchange
 	QueenVsThreeMinors
 	PieceForPawns
-	LockedCentre
-	OpenCentre
+	LockedCenter
+	OpenCenter
 	IsolatedQueenPawn
 	BackwardPawn
 	DoubledIsolated
@@ -43,7 +43,7 @@ const (
 	KingsUncastled
 	KingsOppositeWings
 	ThinShield
-	KingInCentre
+	KingInCenter
 	Outpost
 	RookEnding
 	MinorEnding

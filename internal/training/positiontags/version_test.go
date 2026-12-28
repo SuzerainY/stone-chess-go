@@ -13,7 +13,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 )
 
-const pinnedFingerprint = "238963d3ca3f48af1dd54fca43c96f92ebdae7b812f7ac368a9e69c08d4a90c2"
+const pinnedFingerprint = "245b0f32e0b96b93dc43b12bcdc697e0d049731152d5d782c1040245467e4a5b"
 
 var pinnedWalkCounts = [NumTags]int{
 	PhasePawnEnding: 6171, PhaseEndgame: 49678, PhaseLateMiddlegame: 20235, PhaseMiddlegame: 23916,
@@ -21,9 +21,9 @@ var pinnedWalkCounts = [NumTags]int{
 	MaterialLevel: 26481, MaterialEdge2: 7742, MaterialEdge3Plus: 65777, QueensOff: 53220,
 	EdgeFewPawns: 29234, ExtraPieceEnding: 33729, BishopPairEdge: 18520, OppositeBishops: 8618,
 	QueenVsTwoRooks: 98, RookVsBishopAndKnight: 827, Exchange: 3107, QueenVsThreeMinors: 246, PieceForPawns: 1316,
-	LockedCentre: 1074, OpenCentre: 3683, IsolatedQueenPawn: 6621, BackwardPawn: 7953, DoubledIsolated: 12457,
+	LockedCenter: 1074, OpenCenter: 3683, IsolatedQueenPawn: 6621, BackwardPawn: 7953, DoubledIsolated: 12457,
 	SpaceEdge: 2996, SymmetricPawnFiles: 6742, OppositeMajorities: 6515, AdvancedPasser: 12603, PawnOnSeventh: 8448,
-	KingsUncastled: 7744, KingsOppositeWings: 5030, ThinShield: 4029, KingInCentre: 10090, Outpost: 1787,
+	KingsUncastled: 7744, KingsOppositeWings: 5030, ThinShield: 4029, KingInCenter: 11119, Outpost: 1787,
 	RookEnding: 708, MinorEnding: 7221, QueenEnding: 7, RookAndMinorEnding: 2942,
 	FewMoves: 23474, SafeChecks: 6489,
 }

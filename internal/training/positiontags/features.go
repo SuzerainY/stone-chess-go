@@ -20,7 +20,7 @@ var (
 type counts [chess.NumPieceTypes]int
 
 type shapes struct {
-	lockedCentre, oppositeWings, thinShield bool
+	lockedCenter, oppositeWings, thinShield bool
 }
 
 type features struct {
