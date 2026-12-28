@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
-	"github.com/SuzerainY/stone-chess-go/internal/training/imbalance"
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/imbalance"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
 )
 
 const (

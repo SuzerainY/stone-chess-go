@@ -6,7 +6,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/SuzerainY/stone-chess-go/internal/searchstats"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/searchstats"
 )
 
 var errUsage = errors.New("usage: searchstats")

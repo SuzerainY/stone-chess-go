@@ -9,7 +9,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/gauntlet"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/gauntlet"
 )
 
 const (

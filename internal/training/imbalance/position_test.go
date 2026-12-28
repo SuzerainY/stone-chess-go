@@ -5,8 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/internal/uciclient"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/uciclient"
 )
 
 const (

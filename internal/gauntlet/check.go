@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/uciclient"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/uciclient"
 )
 
 const engineTimeout = 10 * time.Second

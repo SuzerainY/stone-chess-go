@@ -1,6 +1,6 @@
 package board
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 func (p *Position) AttackersTo(sq chess.Square, occ chess.Bitboard) chess.Bitboard {
 	return p.pawnAttackersTo(sq) |

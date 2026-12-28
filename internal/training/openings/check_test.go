@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/notation"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/notation"
 )
 
 func linesStarting(openings ...string) []Line {

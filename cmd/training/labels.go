@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/labelstats"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/labelstats"
 )
 
 var errLabelsUsage = errors.New("usage: training labels-summary <games dir>")

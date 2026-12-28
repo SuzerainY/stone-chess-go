@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 )
 
 func rangedRecipe() Recipe {

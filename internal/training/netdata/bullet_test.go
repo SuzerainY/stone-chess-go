@@ -10,8 +10,8 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
 const (

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/uciclient"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/uciclient"
 )
 
 const batchWantDir = "testdata/batch/want"

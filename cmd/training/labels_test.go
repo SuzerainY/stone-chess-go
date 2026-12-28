@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/labelstats"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/labelstats"
 )
 
 func labelsSummaryOf(t *testing.T, games string) (string, error) {

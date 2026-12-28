@@ -1,6 +1,6 @@
 package eval
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 type pawnEntry struct {
 	score  packedScore
