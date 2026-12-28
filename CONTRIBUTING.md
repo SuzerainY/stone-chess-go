@@ -100,7 +100,7 @@ Trailers go at the end of the message, one per line, in `Key: value` form.
 | `LTC:` | The LTC guard (section 4): changes to the TT, time management, the net's inference or the net file (`internal/eval/nnue/`), non-regression changes to `internal/search/`, our own ideas and tuned constants | `LTC: +2.10 ± 9.00 nElo, LLR 2.95 (-2.94, 2.94) [-10.00, 0.00], 2210 games, 40+0.4` |
 | `LTC-exempt:` | Instead of `LTC:`, for a gainer that adds one standard search feature to `internal/search/`, adds one term to the hand-written evaluation, or refits its existing weights, or for a change to `internal/search/` that alters play only once the root's result is proven (section 4) | `LTC-exempt: standard null move pruning`, `LTC-exempt: standard evaluation weight fit`, `LTC-exempt: decided at the root` |
 | `Base bench:` | `STC:` is required. `sprt.sh` prints it with its result; add it by hand for an OpenBench result, from the base build's bench count | `Base bench: 4310228` |
-| `Play unchanged:` | Instead of SPRT evidence, when the bench count is unchanged and the change touches `limits.go`, `timecontrol.go` or `searcher.go` in `internal/search/` without altering play, or when only the bench itself changed (section 4) | `Play unchanged: moves the root search into its own function` |
+| `Play unchanged:` | Instead of SPRT evidence, when the bench count is unchanged and the change touches a file the bench is blind to (`sprt_bench_blind_paths`, section 4) without altering play, or when only the bench itself changed (section 4) | `Play unchanged: moves the root search into its own function` |
 | `NPS:` | `perf` commits, copied from `scripts/nps-ab.sh` (section 4) | `NPS: 6.20M → 6.85M (+10.48% ± 0.40%), 15 paired rounds of samples of at least 2 s, 95% interval, PGO off/off, logical CPU 2 (ProcessorAffinity)` |
 | `Net:` | `net` commits | `Net: stone-3f9a1c0e2b7d.nnue` |
 | `Data:` | `net` commits | `Data: self-play v1.0.0, 100M positions at 5k nodes; generated endings, 1M` |
@@ -140,7 +140,13 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 | **Bench count changed by the bench itself** (its depth or positions) | No SPRT: a `Play unchanged:` line with the old bench's count (below). |
 | **`perf`** | Bench count unchanged, plus an `NPS:` trailer from `scripts/nps-ab.sh` (below). A claim of 10% or more, or a change to the TT or net memory layout, the GC, time checks or goroutines, also needs a **gainer SPRT at STC**. A setup-cost move (below) has its own evidence instead. |
 
-- **What the bench is blind to:** it searches to a fixed depth with no clock, so a change to time management leaves its count alone. When the count is unchanged and the change touches a file in `sprt_bench_blind_paths` (`limits.go`, `timecontrol.go` and `searcher.go`, which decides when to stop deepening), CI asks for the evidence a changed count needs.
+- **What the bench is blind to:** it searches to a fixed depth with no clock, from a fresh table, and reaches few mates and fewer draws by rule, so a change to what it never meets leaves its count alone. When the count is unchanged and the change touches a file in `sprt_bench_blind_paths`, CI asks for the evidence a changed count needs. The files, in `internal/search/`, and what the bench can't show of each:
+  - `limits.go` and `timecontrol.go`: how the clock is spent;
+  - `searcher.go`: when a timed search stops deepening;
+  - `ttrules.go`: when the table's scores are trusted: mate scores shifted by ply, no cutoff once the fifty-move clock reaches 90 plies, none from a stored mate longer than the plies left before the fifty-move limit, and none in a repeated position;
+  - `tt.go`: replacement and ageing over a game, and a full table, because the bench never fills or ages it;
+  - `score.go`: the mate scores and their bound (`MateBound`, `MateIn`);
+  - `pv.go` and `pvwalk.go`: the principal variation and its walk, which verify a proven mate.
   - A change there that can't alter play, such as a refactor, carries one line instead: `Play unchanged: <reason>`. CI refuses the line when its reason has fewer than three words, or when the bench count changed for any reason but the next one. It can't tell a true reason from a false one, so review checks the reason against the diff, and asks for the SPRT if the diff doesn't bear it out.
   - A `Base bench:` line can't show that `main` has moved on when both counts are the same, so review compares the base commit in the SPRT's `builds.txt` with `main`.
 - **A change to the bench itself,** such as its depth or its positions, alters the count without altering play. It needs no SPRT, and its PR changes nothing else.
