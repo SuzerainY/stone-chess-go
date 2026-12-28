@@ -6,9 +6,9 @@ The types describe positions. They don't choose or weight training data: doing t
 
 ## Citing a figure
 
-A figure about types names the list version and its fingerprint, the data set, and the sample, for example:
+A figure about types names the list version and its fingerprint, the data set, and the sample, in this form:
 
-`position types 0.1.0 238963d3ca3f, data engine-v1.0.0 self-play <header hash>, every 977th position`
+`position types <version> <first 12 characters of its fingerprint>, data <games> <header hash>, <sample, such as every 977th position>`
 
 Figures from different list versions, or from different data, never share a table unless they are recomputed under one version on one data set.
 
@@ -154,7 +154,7 @@ Each side has one bishop, and they move on different colours.
 
 A queen against two rooks.
 
-- **Rule:** Queens +1, rooks −2, minors 0, pawns −1..+1 (recipe, unchanged).
+- **Rule:** Queens +1, rooks −2, minors 0, pawns −1..+1 (the same pattern as netdata's recipe).
 - **Family:** imbalance (at most one).
 - **Checked:** by code alone.
 
@@ -162,7 +162,7 @@ A queen against two rooks.
 
 A rook against a bishop and a knight.
 
-- **Rule:** Rooks +1, knights −1, bishops −1, pawns −1..+1 (recipe, unchanged).
+- **Rule:** Rooks +1, knights −1, bishops −1, pawns −1..+1 (the same pattern as netdata's recipe).
 - **Family:** imbalance (at most one).
 - **Checked:** by code alone.
 
@@ -178,7 +178,7 @@ A rook against a knight or bishop, with up to two pawns for it.
 
 A queen against three knights and bishops.
 
-- **Rule:** Queens +1, minors −3, pawns −1..+1 (recipe, unchanged).
+- **Rule:** Queens +1, minors −3, pawns −1..+1 (the same pattern as netdata's recipe).
 - **Family:** imbalance (at most one).
 - **Checked:** by code alone.
 
@@ -354,7 +354,7 @@ The player to move has very few legal moves.
 
 The player to move has several checks the opponent cannot simply capture.
 
-- **Rule:** The side to move has at least 3 legal moves that give check and land on a square the opponent does not attack after the move. A new name, because labelstats' "check-rich" counts any 3 checks.
+- **Rule:** The side to move has at least 3 legal moves that give check and land on a square the opponent does not attack after the move.
 - **Family:** none.
 - **Checked:** by code alone.
 
@@ -371,7 +371,9 @@ The version is MAJOR.MINOR.PATCH, and versions before 1.0.0 are drafts that no p
 
 - **MAJOR:** an existing type's rule changes (including a phase band, a men bucket or a material threshold), a type is retired or renamed, or a type moves into or out of the context set.
 - **MINOR:** types are added, and every existing type tags exactly as before.
-- **PATCH:** wording or examples only.
+- **PATCH:** wording or examples only. Rewording a judgement type's meaning is still a PATCH, but it needs a fresh blind check, because the meaning is what the reader judged.
+
+The owner approves every MAJOR and MINOR change.
 
 A retired type keeps its name and its bit, and never fires; a retired name is never reused. Each version is tagged `position-types-vX.Y.Z` after its change merges, and a released version never changes. The fingerprint hashes every type's answers over a fixed walk of 100,000 positions, so it detects a change on that walk but doesn't prove a rule unchanged: every change to a rule is also reviewed by reading it.
 
