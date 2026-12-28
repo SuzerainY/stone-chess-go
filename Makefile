@@ -41,16 +41,16 @@ test-plain:
 	go test ./...
 
 test-race:
-	go test -race ./...
+	$(V3) go test -race ./...
 
 test-race-pr:
-	go test -race $$(awk '!/^#/ && $$3 == "all" { print "./" $$2 }' $(RACE))
+	$(V3) go test -race $$(awk '!/^#/ && $$3 == "all" { print "./" $$2 }' $(RACE))
 	awk '!/^#/ && $$3 ~ /^\^/ { print "./" $$2, $$3 }' $(RACE) | \
-		while read -r pkg run; do go test -race -run "$$run" "$$pkg" || exit 1; done
+		while read -r pkg run; do $(V3) go test -race -run "$$run" "$$pkg" || exit 1; done
 
 test-race-shard:
 	test -n "$(SHARD)"
-	go test -race $$(awk -v shard="$(SHARD)" '!/^#/ && $$1 == shard { print "./" $$2 }' $(RACE))
+	$(V3) go test -race $$(awk -v shard="$(SHARD)" '!/^#/ && $$1 == shard { print "./" $$2 }' $(RACE))
 
 test-scripts:
 	sh scripts/ci/base_test.sh
