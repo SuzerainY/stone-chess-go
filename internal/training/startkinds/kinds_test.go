@@ -1,9 +1,11 @@
 package startkinds
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
 const (
@@ -111,5 +113,56 @@ func TestEveryKindHasItsOwnName(t *testing.T) {
 	}
 	if len(names) != int(NumKinds) {
 		t.Fatalf("%d names for %d kinds", len(names), NumKinds)
+	}
+}
+
+const (
+	pinnedWalkSeed    = 1
+	pinnedWalkLength  = 50_000
+	pinnedWalkRestart = 400
+)
+
+type walkCounts struct {
+	kinds                                   [NumKinds]int
+	oppositeWings, thinShield, lockedCentre int
+}
+
+func countAlongTheWalk() walkCounts {
+	var n walkCounts
+	source := chess.SplitMix(pinnedWalkSeed)
+	p := board.StartPosition()
+	for step := range pinnedWalkLength {
+		n.kinds[KindOf(&p)]++
+		n.oppositeWings += indicator(OppositeWings(&p))
+		n.thinShield += indicator(ThinShield(&p))
+		n.lockedCentre += indicator(LockedCentre(&p))
+		var list board.MoveList
+		p.GenerateLegal(&list)
+		legal := list.Moves()
+		if len(legal) == 0 || (step+1)%pinnedWalkRestart == 0 {
+			p = board.StartPosition()
+			continue
+		}
+		slices.Sort(legal)
+		p.Make(legal[source.Below(len(legal))])
+	}
+	return n
+}
+
+func indicator(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+func TestEachKindsAndPredicatesCountOverAFixedWalkIsPinned(t *testing.T) {
+	want := walkCounts{
+		kinds:         [NumKinds]int{Ordinary: 48758, Attacking: 765, Locked: 477},
+		oppositeWings: 2306, thinShield: 1994, lockedCentre: 495,
+	}
+	if got := countAlongTheWalk(); got != want {
+		t.Errorf("counts along the walk %+v, pinned %+v: KindOf decides where self-play branches, and the "+
+			"predicates are position tags, so a change to either needs its own review", got, want)
 	}
 }
