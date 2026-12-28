@@ -22,15 +22,15 @@ const (
 )
 
 var (
-	errDraftReleased   = errors.New("a draft version has no released entry")
-	errUnreleased      = errors.New("the last released entry is not Version")
-	errCorpusEdited    = errors.New("the corpus is append-only, but a released prefix changed")
+	errDraftReleased    = errors.New("a draft version has no released entry")
+	errUnreleased       = errors.New("the last released entry is not Version")
+	errCorpusEdited     = errors.New("the corpus is append-only, but a released prefix changed")
 	errCorpusUnreleased = errors.New("the corpus has lines past the last release")
-	errBitMoved        = errors.New("a released bit no longer has its name")
-	errReleaseStale    = errors.New("the last release does not match the tags over its corpus")
-	errUncovered       = errors.New("a tag has too few members or non-members in the corpus")
-	errBump            = errors.New("the version is not the smallest bump the change needs")
-	errVersionOrder    = errors.New("released versions must rise")
+	errBitMoved         = errors.New("a released bit no longer has its name")
+	errReleaseStale     = errors.New("the last release does not match the tags over its corpus")
+	errUncovered        = errors.New("a tag has too few members or non-members in the corpus")
+	errBump             = errors.New("the version is not the smallest bump the change needs")
+	errVersionOrder     = errors.New("released versions must rise")
 )
 
 type summariser func(corpus []string) (Summary, error)

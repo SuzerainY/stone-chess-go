@@ -17,5 +17,9 @@
 // and its non-members, each in record order. A position may appear in more
 // than one draw; the corpus only detects changes, so a repeat does no harm.
 // AllMembers marks the tags the set holds fewer than PerSide members of: the
-// draw then took all of them, and the versions file says so.
+// draw then took all of them, and the versions file says so. Release appends
+// the lines to an earlier corpus and makes the versions-file entry for the
+// whole; a tag not drawn this time keeps its mark from the entry before.
+// Every released bit is a tag of the table, as positiontags' tests require,
+// so the earlier entry's bits index the marks.
 package tagcorpus

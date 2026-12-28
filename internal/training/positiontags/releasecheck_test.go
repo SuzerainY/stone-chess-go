@@ -184,7 +184,8 @@ func TestParseReleasesRefuses(t *testing.T) {
 
 func FuzzParseReleases(f *testing.F) {
 	sum := strings.Repeat("ab", 32)
-	f.Add("version 1.0.0\nsource s\ncorpus 2 " + sum + "\npositions 9\nset " + sum + "\ntag 0 a " + sum + " 3 all context\n\n")
+	f.Add("version 1.0.0\nsource s\ncorpus 2 " + sum + "\npositions 9\nset " + sum +
+		"\ntag 0 a " + sum + " 3 all context\n\n")
 	f.Add("version 0.0.0")
 	f.Fuzz(func(t *testing.T, text string) {
 		releases, err := ParseReleases(strings.NewReader(text))
@@ -256,7 +257,7 @@ func TestACorpusCutShortOrDamagedIsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	whole := packed.Bytes()
-	for n := range len(whole) {
+	for n := range whole {
 		if lines, err := ReadCorpus(bytes.NewReader(whole[:n])); err == nil {
 			t.Fatalf("the first %d of %d bytes read as %d lines", n, len(whole), len(lines))
 		}

@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 
 	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
@@ -27,7 +26,9 @@ const (
 var (
 	errTagCorpusUsage = errors.New("usage: training tag-corpus -out <new dir> -version <x.y.z> [-real 0] " +
 		"[-tags all|<tag,...>] [-corpus <corpus.txt.gz>] [-versions <versions.txt>] <games dir>")
-	errUnknownTag = errors.New("no such tag")
+	errUnknownTag  = errors.New("no such tag")
+	errNoRelease   = errors.New("the versions file has no entry")
+	errReleasedBit = errors.New("a released bit is not that tag in the table")
 )
 
 type tagCorpusOptions struct {
@@ -35,7 +36,7 @@ type tagCorpusOptions struct {
 	real              int
 	tags              positiontags.Set
 	corpus            []string
-	previous          *positiontags.Release
+	previous          []positiontags.ReleasedTag
 }
 
 func drawTagCorpus(args []string, _, stderr io.Writer) error {
@@ -121,10 +122,23 @@ func (o *tagCorpusOptions) readVersions(path string) error {
 		return err
 	}
 	releases, err := positiontags.ParseReleases(bytes.NewReader(data))
-	if err == nil && len(releases) > 0 {
-		o.previous = &releases[len(releases)-1]
+	if err != nil {
+		return fmt.Errorf("%s: %w", path, err)
 	}
-	return err
+	if len(releases) == 0 {
+		return fmt.Errorf("%s: %w", path, errNoRelease)
+	}
+	o.previous = releases[len(releases)-1].Tags
+	return checkReleasedBits(o.previous)
+}
+
+func checkReleasedBits(tags []positiontags.ReleasedTag) error {
+	for _, released := range tags {
+		if t, ok := positiontags.TagNamed(released.Name); !ok || int(t) != released.Bit {
+			return fmt.Errorf("%w: bit %d %s", errReleasedBit, released.Bit, released.Name)
+		}
+	}
+	return nil
 }
 
 func chooseFromTrain(dir string, r *selfplay.Recipe, chooser *tagcorpus.Chooser) error {
@@ -145,35 +159,11 @@ func chooseFromTrain(dir string, r *selfplay.Recipe, chooser *tagcorpus.Chooser)
 	})
 }
 
-func (o *tagCorpusOptions) allMembers(chooser *tagcorpus.Chooser) [positiontags.NumTags]bool {
-	all := chooser.AllMembers()
-	for t := range o.previousTags() {
-		all[t.Bit] = t.AllMembers || all[t.Bit]
-	}
-	return all
-}
-
-func (o *tagCorpusOptions) previousTags() func(yield func(positiontags.ReleasedTag) bool) {
-	return func(yield func(positiontags.ReleasedTag) bool) {
-		if o.previous == nil {
-			return
-		}
-		for _, t := range o.previous.Tags {
-			if !o.tags.Has(positiontags.Tag(t.Bit)) && !yield(t) {
-				return
-			}
-		}
-	}
-}
-
 func (o *tagCorpusOptions) write(chooser *tagcorpus.Chooser, source string) error {
-	corpus := slices.Concat(o.corpus, chooser.Lines())
-	summary, err := positiontags.Summarise(corpus)
+	corpus, release, err := chooser.Release(o.version, source, o.corpus, o.previous)
 	if err != nil {
 		return err
 	}
-	all := o.allMembers(chooser)
-	release := positiontags.NewRelease(o.version, source, corpus, &summary, &all)
 	var packed bytes.Buffer
 	if err := positiontags.WriteCorpus(&packed, corpus); err != nil {
 		return err

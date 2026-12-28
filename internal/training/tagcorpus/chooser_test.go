@@ -86,3 +86,50 @@ func recordsOf(b *bottom) []uint64 {
 	slices.Sort(records)
 	return records
 }
+
+func markedTags(marks ...positiontags.Tag) []positiontags.ReleasedTag {
+	tags := make([]positiontags.ReleasedTag, positiontags.NumTags)
+	for t := range positiontags.NumTags {
+		tags[t] = positiontags.ReleasedTag{Bit: int(t), Name: t.String()}
+	}
+	for _, t := range marks {
+		tags[t].AllMembers = true
+	}
+	return tags
+}
+
+func TestATagNotDrawnKeepsItsMarkAndADrawnTagTakesItsNewOne(t *testing.T) {
+	few := choose(t, 2*PerSide-2, 1<<positiontags.RookEnding)
+	got := few.marks(markedTags(positiontags.Outpost))
+	if !got[positiontags.Outpost] || !got[positiontags.RookEnding] || got[positiontags.QueenEnding] {
+		t.Errorf("outpost carried %v, rook-ending drawn short %v, queen-ending never marked %v",
+			got[positiontags.Outpost], got[positiontags.RookEnding], got[positiontags.QueenEnding])
+	}
+	many := choose(t, 400, 1<<positiontags.RookEnding)
+	if many.marks(markedTags(positiontags.RookEnding))[positiontags.RookEnding] {
+		t.Error("rook-ending, drawn again with enough members, kept its old mark")
+	}
+}
+
+func TestReleaseAppendsTheDrawsToTheCorpusAndDescribesTheWhole(t *testing.T) {
+	c := choose(t, 2*PerSide-2, 1<<positiontags.RookEnding)
+	opening := choosablePositions(t)[1]
+	before := []string{positiontags.CorpusLine(&opening)}
+	corpus, release, err := c.Release("1.1.0", "source", before, markedTags(positiontags.Outpost))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := slices.Concat(before, c.Lines()); !slices.Equal(corpus, want) {
+		t.Fatalf("the corpus is %d lines, want the %d before then the %d drawn", len(corpus), len(before),
+			len(c.Lines()))
+	}
+	summary, err := positiontags.Summarise(corpus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	marks := c.marks(markedTags(positiontags.Outpost))
+	want := positiontags.NewRelease("1.1.0", "source", corpus, &summary, &marks)
+	if release.Format() != want.Format() {
+		t.Errorf("the entry\n%s\nis not the corpus's\n%s", release.Format(), want.Format())
+	}
+}

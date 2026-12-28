@@ -236,7 +236,9 @@
 // -version over that corpus with the SHA-256 of the run's header.txt as its
 // source, and draws.txt, how many members and non-members of each tag the
 // set held. A tag not drawn now keeps the all-members mark of -versions'
-// last entry.
+// last entry, whose bits must name the table's tags. Every refusal of the
+// arguments, the -corpus and -versions files and an existing -out comes
+// before the games are read.
 //
 // -workers defaults to the number of logical CPUs.
 package main

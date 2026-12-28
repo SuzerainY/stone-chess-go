@@ -1,6 +1,8 @@
 package tagcorpus
 
 import (
+	"slices"
+
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/training/positiontags"
 )
@@ -57,4 +59,24 @@ func (c *Chooser) AllMembers() [positiontags.NumTags]bool {
 
 func (c *Chooser) Seen(t positiontags.Tag) (int, int) {
 	return c.members[t].seen, c.others[t].seen
+}
+
+func (c *Chooser) Release(
+	version, source string, before []string, previous []positiontags.ReleasedTag,
+) ([]string, positiontags.Release, error) {
+	corpus := slices.Concat(before, c.Lines())
+	summary, err := positiontags.Summarise(corpus)
+	if err != nil {
+		return nil, positiontags.Release{}, err
+	}
+	all := c.marks(previous)
+	return corpus, positiontags.NewRelease(version, source, corpus, &summary, &all), nil
+}
+
+func (c *Chooser) marks(previous []positiontags.ReleasedTag) [positiontags.NumTags]bool {
+	all := c.AllMembers()
+	for _, t := range previous {
+		all[t.Bit] = all[t.Bit] || t.AllMembers && !c.tags.Has(positiontags.Tag(t.Bit))
+	}
+	return all
 }
