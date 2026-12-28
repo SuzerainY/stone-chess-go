@@ -139,7 +139,13 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 | **Bench count changed by the bench itself** (its depth or positions) | No SPRT: a `Play unchanged:` line with the old bench's count (below). |
 | **`perf`** | Bench count unchanged, plus an `NPS:` trailer from `scripts/nps-ab.sh` (below). A claim of 10% or more, or a change to the TT or net memory layout, the GC, time checks or goroutines, also needs a **gainer SPRT at STC**. A setup-cost move (below) has its own evidence instead. |
 
-- **What the bench is blind to:** it searches to a fixed depth with no clock, so a change to time management leaves its count alone. When the count is unchanged and the change touches a file in `sprt_bench_blind_paths` (`limits.go`, `timecontrol.go` and `searcher.go`, which decides when to stop deepening), CI asks for the evidence a changed count needs.
+- **What the bench is blind to:** it searches to a fixed depth with no clock, from a fresh table, and reaches few mates and fewer draws by rule, so a change to what it never meets leaves its count alone. When the count is unchanged and the change touches a file in `sprt_bench_blind_paths`, CI asks for the evidence a changed count needs. The files, in `internal/search/`, and what the bench can't show of each:
+  - `limits.go` and `timecontrol.go`: how the clock is spent;
+  - `searcher.go`: when a timed search stops deepening;
+  - `ttrules.go`: when the table's scores are trusted: mate scores shifted by ply, no cutoff once the fifty-move clock reaches 90 plies, none from a stored mate longer than the plies left before the fifty-move limit, and none in a repeated position;
+  - `tt.go`: replacement and ageing over a game, and a full table, because the bench never fills or ages it;
+  - `score.go`: the mate scores and their bound (`MateBound`, `MateIn`);
+  - `pv.go` and `pvwalk.go`: the principal variation and its walk, which verify a proven mate.
   - A change there that can't alter play, such as a refactor, carries one line instead: `Play unchanged: <reason>`. CI refuses the line when its reason has fewer than three words, or when the bench count changed for any reason but the next one. It can't tell a true reason from a false one, so review checks the reason against the diff, and asks for the SPRT if the diff doesn't bear it out.
   - A `Base bench:` line can't show that `main` has moved on when both counts are the same, so review compares the base commit in the SPRT's `builds.txt` with `main`.
 - **A change to the bench itself,** such as its depth or its positions, alters the count without altering play. It needs no SPRT, and its PR changes nothing else.

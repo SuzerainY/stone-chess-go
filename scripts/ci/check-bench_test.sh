@@ -282,6 +282,11 @@ for path in $sprt_bench_blind_paths; do
     expect 1 "unchanged bench touching $path with an STC line alone fails" "$tmp/blind-stc" 123 123 "$tmp/blind-change"
     expect 0 "unchanged bench touching files that only resemble $path passes" "$tmp/bench" 123 123 "$tmp/blind-lookalike-change"
 done
+for file in limits.go timecontrol.go searcher.go ttrules.go tt.go score.go pv.go pvwalk.go; do
+    printf 'internal/search/%s\n' "$file" > "$tmp/blind-change"
+    expect 1 "the bench is blind to internal/search/$file, so an unchanged count needs evidence" \
+        "$tmp/bench" 123 123 "$tmp/blind-change"
+done
 printf 'internal/search/searcher.go\r\n' > "$tmp/blind-change"
 expect 1 "unchanged bench touching a blind file in a CRLF list fails" "$tmp/bench" 123 123 "$tmp/blind-change"
 expect 0 "a reason why play is unchanged passes with CRLF endings" "$tmp/play-unchanged-crlf" 123 123 "$tmp/blind-change"
