@@ -1,6 +1,6 @@
 // Package startkinds names the positions that self-play branches from and
-// that the Texel tuner's attacking games start from, by reading only the
-// board. It is a tool package: the engine never imports it.
+// that v1.0.0's attacking games started from, by reading only the board.
+// It is a tool package: the engine never imports it.
 //
 // OppositeWings: each king on its own first two ranks, one on files a to c
 // and the other on files f to h. ThinShield: a king on those files and ranks

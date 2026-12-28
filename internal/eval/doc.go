@@ -1,8 +1,11 @@
 // Package eval owns the static evaluation: a score in centipawns from the
 // side to move's view, computed from scratch for each position. The terms
 // are Phase 2's, Phase 4's passed pawns, and Phase 5's mobility, king safety
-// and pawn structure; their values are fitted to the results of self-play
-// games by training texel-fit, and later in Phase 5 NNUE replaces them.
+// and pawn structure; their values were fitted to the results of self-play
+// games by the Texel tuner, which left main when the net replaced this
+// evaluation in the search, and its hooks with it; v1.0.0 keeps both. The
+// values are frozen: a test holds selfplay's HCEFingerprint, a hash of
+// Evaluate along a fixed random walk, to the one v1.0.0 recorded.
 //
 // Evaluate runs in a fixed order, and the reference values in the tests pin
 // it:
@@ -18,9 +21,7 @@
 //     or a bishop and a knight. Pawns are not mating material. The term
 //     replaces both kings' placement, rewards driving the bare king to the
 //     edge and bringing the kings together, and with exactly a bishop and a
-//     knight also rewards driving it to a corner of the bishop's colour.
-//     MopUpApplies says whether it does, for tools that must leave such
-//     positions out;
+//     knight also rewards driving it to a corner of the bishop's colour;
 //  4. the drawish scale: the score is quartered when the side it favours
 //     has no pawns and leads by at most a minor piece's endgame value in
 //     pieces, the larger of the knight's and the bishop's;
@@ -72,14 +73,13 @@
 // units stop at 20. The units are rules. The table, one middlegame value for
 // each count from 0 to 20, scores the attacking side, which is the
 // defender's danger seen from White's view, and has no endgame half. Each
-// side reads exactly one entry, so a constant added to every entry cancels:
-// Centre keeps the entry for 0 at 0, and it is pinned. The danger table has
+// side reads exactly one entry, and the entry for 0 is 0. The danger table has
 // 32 entries indexed by the count masked to five bits, so the lookup needs
 // no bounds check. KingZone and ZoneAttackers give tools the zone and a
 // side's count of attackers, so a tool that picks positions by king safety
 // uses the term's own definition.
 //
-// CountPawnDefects counts a side's weak pawns, each side's pawns seen from
+// The weak pawns are counted for each side, each side's pawns seen from
 // its own side as the passed pawns are, with set-wise fills. A pawn is
 // isolated when no pawn of its side stands on an adjacent file. It is
 // backward when it is not isolated, no pawn of its side on an adjacent file
@@ -90,59 +90,25 @@
 // the side's pawns on it less one. Each of the five counts is scored by a
 // middlegame and an endgame weight, ten in all, with no table by file or
 // rank: placement already carries the file, and an isolated passer takes
-// both its passer bonus and its isolated weight. Tools read the counts too,
-// so their patterns follow the evaluation's definition.
-//
-// CountRookFiles counts a side's rooks on open files, with no pawn of either
-// side, and on half-open files, with no pawn of its own and at least one of
-// the enemy's, so no file is both. It reads each side's files from a fill of
-// its pawns, and each rook counts, so two rooks on one file count twice. The
-// evaluation does not score them; tools read them, as they read the weak
-// pawns.
+// both its passer bonus and its isolated weight.
 //
 // Every value the evaluation adds is one entry of the weights table, indexed
 // by a named weight, by a half, piece type and square, or by a half, piece
-// type and mobility count, or by a count of danger units, so a tuner can
-// read and rewrite them all in one place;
-// each term multiplies its weight by a feature of the position, and a product
+// type and mobility count, or by a count of danger units, so they are all
+// in one place; each term multiplies its weight by a feature of the position, and a product
 // of two values is split into two weights. The drawish margin reads the
 // minor pieces' endgame values, so it follows the material. Rules stay named
 // constants outside the table: ranks, caps, phase weights, the drawish
 // divisor, and the mop-up's values, because the mop-up fires only against a
 // bare king, where every position is a win, so a fit would only inflate them.
 // The sentinel weight noWeight is always zero and gives the king's material.
-// Each weight belongs to one half: the middlegame, the endgame, or, for the
-// tempo alone, the side to move's middlegame, which is added after the sign.
 //
-// A Trace is what the Texel tuner fits: for one position, how many times each
-// weight counts from White's view, with the phase, the side to move and
-// whether the drawish scale applies. Trace.Evaluate multiplies the counts by
-// a set of weights and runs the same taper, scale, sign and tempo, so with
-// the current weights it equals Evaluate exactly; a test holds that on every
-// position of the suites and of long random walks. The counts come from the
-// evaluation's own feature functions: TraceOf counts each piece once for its
-// material, once for its placement on its square and, for a mobile piece,
-// once for its mobility count, in each half, each side once for its danger
-// units and its weak pawns, and the passers, the bishop pair, mobility,
-// king safety, the weak pawns and the scale read the same helpers Evaluate
-// does. Trace.Weak tallies, for each defect, the sides showing it. The scale's
-// stronger side is taken at the current weights. A position where the mop-up
-// fires has no trace: its values are rules, not weights. Trace.Coefficients
-// gives the tuner each weight's coefficient in White's score before the
-// divisions truncate: the count times the phase's share of its half, over
-// the drawish divisor, and for the tempo times the side to move's sign
-// instead; times the weights it is within 3 of Evaluate from White's view.
-//
-// The weights' values are in weightvalues.go, alone, because training
-// texel-fit writes that file. The first NumNamed weights each have a named
+// The weights' values are in weightvalues.go, alone, as the Texel tuner
+// wrote them. The first numNamed weights each have a named
 // constant; the placement weights follow them, one for each half, piece type
 // and square, then the mobility weights, one for each half, mobile piece type
 // and count, then the danger weights, one for each count of units, and the
-// sentinel follows those, so the first NumTuned weights are tuned.
-// WeightIdentifier gives a named weight its constant's name, which
-// a test holds to the declarations, a placement weight a name such as nMG@f3,
-// a mobility weight one such as bEG#7, and a danger weight one such as
-// danger#12. In the file each placement table
+// sentinel follows those. In the file each placement table
 // is eight rows of eight, rank 8 first, as a board is printed; a pawn's
 // entries on ranks 1 and 8 are 0, since no pawn stands there. Each mobility
 // table lists its counts from 0, ten to a row.
@@ -160,21 +126,6 @@
 // branch on colour.
 // The kings are outside that loop, so the mop-up can leave them out; each
 // side has exactly one, so their two entries are read directly.
-//
-// Weights.PieceSquare gives a piece's material plus its placement on a
-// square, the value the tables hold, and Occupiable the squares a piece can
-// stand on, every square but a pawn's first and last ranks.
-//
-// Centre is for the tuner: it moves each placement table's mean, over the
-// squares its piece can stand on, into that piece's material, and subtracts
-// the kings' means, which have no material and cancel between the two kings.
-// It also moves each mobility table's value at its piece's reference count,
-// 4 for a knight, 6 for a bishop or rook and 12 for a queen, into that
-// piece's material, so material is the value of a piece with typical
-// mobility and the reference entry is always 0. No position's score
-// changes, since each piece counts its material, one placement entry and, if
-// it is mobile, one mobility entry. Pinned names the reference entries, which
-// a tuner must leave at 0.
 //
 // What the pawns alone decide, their score (material, placement and weak
 // pawns) and each side's passed pawns, is computed into a pawn entry before

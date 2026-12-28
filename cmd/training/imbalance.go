@@ -168,7 +168,7 @@ func parseProbeRequest(args []string, stderr io.Writer) (probeRequest, error) {
 	flags := flag.NewFlagSet("training imbalance-probe", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var r probeRequest
-	flags.Float64Var(&r.k, "k", 0, "the baseline's sigmoid scale K, from training texel-k")
+	flags.Float64Var(&r.k, "k", 0, "the baseline's sigmoid scale K, from v1.0.0's Texel fit")
 	flags.StringVar(&r.net, "net", "", "the net file")
 	flags.IntVar(&r.scale, "scale", 0, "the scale that maps the net's output to the baseline's centipawns")
 	if err := flags.Parse(args); err != nil {
