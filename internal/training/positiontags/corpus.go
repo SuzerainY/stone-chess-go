@@ -33,10 +33,14 @@ func ReadCorpus(r io.Reader) ([]string, error) {
 		return nil, fmt.Errorf("read the corpus: %w", err)
 	}
 	var lines []string
-	for scanner := bufio.NewScanner(unpacked); scanner.Scan(); {
+	scanner := bufio.NewScanner(unpacked)
+	for scanner.Scan() {
 		lines = append(lines, scanner.Text())
 	}
-	return lines, errors.Join(err, unpacked.Close())
+	if err := errors.Join(scanner.Err(), unpacked.Close()); err != nil {
+		return nil, fmt.Errorf("read the corpus: %w", err)
+	}
+	return lines, nil
 }
 
 func WriteCorpus(w io.Writer, lines []string) error {

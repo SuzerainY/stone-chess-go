@@ -25,7 +25,7 @@ var (
 	errDraftReleased   = errors.New("a draft version has no released entry")
 	errUnreleased      = errors.New("the last released entry is not Version")
 	errCorpusEdited    = errors.New("the corpus is append-only, but a released prefix changed")
-	errCorpusUnrelased = errors.New("the corpus has lines past the last release")
+	errCorpusUnreleased = errors.New("the corpus has lines past the last release")
 	errBitMoved        = errors.New("a released bit no longer has its name")
 	errReleaseStale    = errors.New("the last release does not match the tags over its corpus")
 	errUncovered       = errors.New("a tag has too few members or non-members in the corpus")
@@ -110,7 +110,7 @@ func checkCorpus(releases []Release, corpus []string) error {
 			return fmt.Errorf("%w: release %s, its first %d lines", errCorpusEdited, r.Version, r.Lines)
 		}
 	}
-	return errorIf(releases[len(releases)-1].Lines != len(corpus), errCorpusUnrelased)
+	return errorIf(releases[len(releases)-1].Lines != len(corpus), errCorpusUnreleased)
 }
 
 func checkBits(r *Release) error {
@@ -152,7 +152,8 @@ func checkCoverage(last *Release) error {
 func requiredBump(previous *Release, s *Summary) bump {
 	for _, released := range previous.Tags {
 		moved := released.Bit >= int(NumTags) || Tag(released.Bit).String() != released.Name
-		if moved || s.Tags[released.Bit].Fingerprint != released.Fingerprint {
+		if moved || s.Tags[released.Bit].Fingerprint != released.Fingerprint ||
+			contextMask.Has(Tag(released.Bit)) != released.Context {
 			return majorBump
 		}
 	}

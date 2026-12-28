@@ -11,6 +11,8 @@ import (
 	"testing"
 )
 
+const gzipTrailer = 8
+
 type summaries map[string]Summary
 
 func (m summaries) summarise(corpus []string) (Summary, error) {
@@ -75,6 +77,9 @@ func releaseCases(t *testing.T, cache summaries) []releaseCase {
 	fewerPatched, changedPatched := at("1.2.3"), at("1.2.3")
 	fewerPatched.Tags = fewerPatched.Tags[:NumTags-1]
 	changedPatched.Tags[5].Fingerprint[0] ^= 1
+	intoContext, outOfContext := at("1.0.0"), at("1.0.0")
+	intoContext.Tags[PhasePawnEnding].Context = false
+	outOfContext.Tags[RookEnding].Context = true
 	stale.Tags[7].Members++
 	return []releaseCase{
 		{"a draft with no release", nil, "0.1.0", nil, nil},
@@ -82,7 +87,7 @@ func releaseCases(t *testing.T, cache summaries) []releaseCase {
 		{"a first release", []Release{first}, "1.0.0", corpus, nil},
 		{"a version with no entry", []Release{first}, "1.0.1", corpus, errUnreleased},
 		{"an edited corpus", []Release{first}, "1.0.0", edited, errCorpusEdited},
-		{"a corpus past the release", []Release{firstOfHalf}, "1.0.0", corpus, errCorpusUnrelased},
+		{"a corpus past the release", []Release{firstOfHalf}, "1.0.0", corpus, errCorpusUnreleased},
 		{"a stale entry", []Release{stale}, "1.0.0", corpus, errReleaseStale},
 		{"a renamed bit", []Release{renamed}, "1.0.0", corpus, errBitMoved},
 		{"a patch with nothing changed", []Release{first, at("1.0.1")}, "1.0.1", corpus, nil},
@@ -98,6 +103,10 @@ func releaseCases(t *testing.T, cache summaries) []releaseCase {
 		{"a minor keeping the patch", []Release{fewerPatched, at("1.3.3")}, "1.3.3", corpus, errBump},
 		{"a major resets the rest", []Release{changedPatched, at("2.0.0")}, "2.0.0", corpus, nil},
 		{"a major keeping the rest", []Release{changedPatched, at("2.2.3")}, "2.2.3", corpus, errBump},
+		{"a major for a type moved into context", []Release{intoContext, at("2.0.0")}, "2.0.0", corpus, nil},
+		{"a patch for a type moved into context", []Release{intoContext, at("1.0.1")}, "1.0.1", corpus, errBump},
+		{"a major for a type moved out of context", []Release{outOfContext, at("2.0.0")}, "2.0.0", corpus, nil},
+		{"a minor for a type moved out of context", []Release{outOfContext, at("1.1.0")}, "1.1.0", corpus, errBump},
 		{"falling versions", []Release{at("1.1.0"), at("1.0.5")}, "1.0.5", corpus, errVersionOrder},
 	}
 }
@@ -154,11 +163,13 @@ func TestParseReleasesRefuses(t *testing.T) {
 		"a bad version":           "version 1.0\n",
 		"a short hash":            "version 1.0.0\nset abcd\n",
 		"an unknown key":          "version 1.0.0\ncolour blue\n",
-		"a bad tag draw":          head + "tag 0 phase-pawn-ending " + sum + " 3 some\n\n",
-		"a bad member count":      head + "tag 0 phase-pawn-ending " + sum + " x all\n\n",
-		"a negative member count": head + "tag 0 phase-pawn-ending " + sum + " -3 all\n\n",
+		"a bad tag draw":          head + "tag 0 phase-pawn-ending " + sum + " 3 some specific\n\n",
+		"a bad member count":      head + "tag 0 phase-pawn-ending " + sum + " x all specific\n\n",
+		"a negative member count": head + "tag 0 phase-pawn-ending " + sum + " -3 all specific\n\n",
 		"a bad corpus count":      "version 1.0.0\ncorpus x " + sum + "\n",
 		"a version alone":         "version 1.0.0\n\n",
+		"a bad tag kind":          head + "tag 0 phase-pawn-ending " + sum + " 3 all general\n\n",
+		"a tag without its kind":  head + "tag 0 phase-pawn-ending " + sum + " 3 all\n\n",
 		"a missing source":        strings.Replace(head, "source s\n", "", 1) + "\n",
 		"a repeated key":          head + "positions 9\n\n",
 		"keys out of order":       strings.Replace(head, "source s\n", "", 1) + "source s\n\n",
@@ -173,7 +184,7 @@ func TestParseReleasesRefuses(t *testing.T) {
 
 func FuzzParseReleases(f *testing.F) {
 	sum := strings.Repeat("ab", 32)
-	f.Add("version 1.0.0\nsource s\ncorpus 2 " + sum + "\npositions 9\nset " + sum + "\ntag 0 a " + sum + " 3 all\n\n")
+	f.Add("version 1.0.0\nsource s\ncorpus 2 " + sum + "\npositions 9\nset " + sum + "\ntag 0 a " + sum + " 3 all context\n\n")
 	f.Add("version 0.0.0")
 	f.Fuzz(func(t *testing.T, text string) {
 		releases, err := ParseReleases(strings.NewReader(text))
@@ -236,5 +247,25 @@ func TestTheCorpusHashIsTheSHA256OfTheUnzippedFile(t *testing.T) {
 	}
 	if CorpusHash(corpus) != sha256.Sum256(text) {
 		t.Error("the corpus hash is not what sha256sum says of the unzipped file")
+	}
+}
+
+func TestACorpusCutShortOrDamagedIsRefused(t *testing.T) {
+	var packed bytes.Buffer
+	if err := WriteCorpus(&packed, madeUpCorpus(t)); err != nil {
+		t.Fatal(err)
+	}
+	whole := packed.Bytes()
+	for n := range len(whole) {
+		if lines, err := ReadCorpus(bytes.NewReader(whole[:n])); err == nil {
+			t.Fatalf("the first %d of %d bytes read as %d lines", n, len(whole), len(lines))
+		}
+	}
+	for _, at := range []int{len(whole) / 2, len(whole) - gzipTrailer} {
+		damaged := bytes.Clone(whole)
+		damaged[at] ^= 0xff
+		if lines, err := ReadCorpus(bytes.NewReader(damaged)); err == nil {
+			t.Errorf("a damaged byte %d of %d read as %d lines", at, len(whole), len(lines))
+		}
 	}
 }

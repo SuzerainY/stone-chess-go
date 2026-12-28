@@ -19,7 +19,9 @@ const (
 	keyTag       = "tag"
 	allMembers   = "all"
 	drawnMembers = "drawn"
-	tagFields    = 6
+	contextTag   = "context"
+	specificTag  = "specific"
+	tagFields    = 7
 	pairFields   = 2
 	corpusCells  = 3
 )
@@ -32,6 +34,7 @@ type ReleasedTag struct {
 	Fingerprint [sha256.Size]byte
 	Members     int
 	AllMembers  bool
+	Context     bool
 }
 
 type Release struct {
@@ -58,7 +61,9 @@ func NewRelease(version, source string, corpus []string, s *Summary, all *[NumTa
 		Positions: s.Positions, Set: s.Set,
 	}
 	for t := range NumTags {
-		r.Tags = append(r.Tags, ReleasedTag{int(t), t.String(), s.Tags[t].Fingerprint, s.Tags[t].Members, all[t]})
+		r.Tags = append(r.Tags, ReleasedTag{
+			int(t), t.String(), s.Tags[t].Fingerprint, s.Tags[t].Members, all[t], contextMask.Has(t),
+		})
 	}
 	return r
 }
@@ -69,7 +74,8 @@ func (r *Release) Format() string {
 		keyCorpus, r.Lines, r.Corpus, keyPositions, r.Positions, keySet, r.Set)
 	for _, t := range r.Tags {
 		draw := [2]string{drawnMembers, allMembers}[indicator(t.AllMembers)]
-		fmt.Fprintf(&b, "%s %d %s %x %d %s\n", keyTag, t.Bit, t.Name, t.Fingerprint, t.Members, draw)
+		kind := [2]string{specificTag, contextTag}[indicator(t.Context)]
+		fmt.Fprintf(&b, "%s %d %s %x %d %s %s\n", keyTag, t.Bit, t.Name, t.Fingerprint, t.Members, draw, kind)
 	}
 	b.WriteString("\n")
 	return b.String()
@@ -157,13 +163,10 @@ func (r *Release) parsePair(key, value string) error {
 }
 
 func (r *Release) parseTag(fields []string) error {
-	t := ReleasedTag{Name: fields[2], AllMembers: fields[5] == allMembers}
+	t := ReleasedTag{Name: fields[2], AllMembers: fields[5] == allMembers, Context: fields[6] == contextTag}
 	bit, errBit := parseCount(fields[1])
 	members, errMembers := parseCount(fields[4])
 	t.Bit, t.Members = bit, members
-	if fields[5] != allMembers && fields[5] != drawnMembers {
-		return fmt.Errorf("a tag's draw is %q or %q", allMembers, drawnMembers)
-	}
 	r.Tags = append(r.Tags, t)
 	return errors.Join(errBit, errMembers, parseHash(fields[3], &r.Tags[len(r.Tags)-1].Fingerprint))
 }

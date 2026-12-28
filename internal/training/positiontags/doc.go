@@ -52,10 +52,12 @@
 // From 1.0.0, testdata/versions.txt holds an entry for each released
 // version: the corpus length, the SHA-256 of those lines as the unzipped
 // file holds them, the games they were drawn from, and each tag's bit, name,
-// fingerprint and member count over the walk and those lines. Its tests
-// require the last entry to be Version and to match the table and the corpus
-// now, the corpus to hold no line past it, every released bit to keep its
-// name, Version to be exactly the bump the change demands, and every tag to
-// have at least 50 members, or all the training set held, and 50
-// non-members.
+// fingerprint and member count over the walk and those lines, and whether it
+// is context. Its tests require the last entry to be Version and to match the
+// table and the corpus now, the corpus to hold no line past it, every
+// released bit to keep its name, Version to be exactly the bump the change
+// demands, and every tag to have at least 50 members, or all the training
+// set held, and 50 non-members. A tag moving into or out of the context set
+// is MAJOR, because it changes what an untagged position is, though no
+// fingerprint moves.
 package positiontags
