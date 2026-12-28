@@ -36,7 +36,7 @@ trailer_values() {
 
 sprt_results() {
     awk -v alpha="$sprt_alpha" -v beta="$sprt_beta" -v gainer="$sprt_gainer_bounds" -v nonreg="$sprt_nonreg_bounds" \
-        -v stc_tc="$sprt_stc_tc" -v ltc_tc="$sprt_ltc_tc" -v stc_cap="$sprt_stc_max_games" -v ltc_cap="$sprt_ltc_max_games" '
+        -v at_cap="$sprt_passes_at_cap" -v stc_tc="$sprt_stc_tc" -v ltc_tc="$sprt_ltc_tc" -v stc_cap="$sprt_stc_max_games" -v ltc_cap="$sprt_ltc_max_games" '
         BEGIN {
             llr_bound = sprintf("%.2f", log((1 - beta) / alpha)) + 0
             tc["STC"] = stc_tc
@@ -53,13 +53,15 @@ sprt_results() {
             for (i = 1; i <= n; i++) if (fields[i] == token) return 1
             return 0
         }
-        function gainer_at_cap() { return bounds == gainer && games == cap[label] && llr > 0 }
+        function kind() { return bounds == gainer ? "gainer" : "nonreg" }
+        function may_pass_at_cap() { return index(" " at_cap " ", " " label ":" kind() " ") > 0 }
+        function passed_at_cap() { return may_pass_at_cap() && games == cap[label] && llr > 0 }
         function check_pass() {
-            if (llr >= upper || gainer_at_cap()) return
-            if (bounds == gainer)
-                refuse("LLR " llr_text " is below the upper bound " upper_text ", and a gainer passes at the cap only with exactly " cap[label] " games and an LLR above 0, so the SPRT did not pass.")
+            if (llr >= upper || passed_at_cap()) return
+            if (may_pass_at_cap())
+                refuse("LLR " llr_text " is below the upper bound " upper_text ", and this SPRT passes at the cap only with exactly " cap[label] " games and an LLR above 0, so it did not pass.")
             else
-                refuse("LLR " llr_text " is below the upper bound " upper_text ", so the SPRT did not pass. A non-regression SPRT never passes at the cap.")
+                refuse("LLR " llr_text " is below the upper bound " upper_text ", so the SPRT did not pass. An STC non-regression SPRT never passes at the cap.")
         }
         /^(STC|LTC): / {
             label = substr($0, 1, 3)
@@ -121,18 +123,31 @@ stc_bounds() {
     }'
 }
 
+check_standard_exemption() {
+    echo "$1" | grep -Eqx "$exemption_form" && [ "${#1}" -le "$exemption_width" ] ||
+        refuse "'$1' is not in the form 'LTC-exempt: standard <feature>': the feature's name in words of letters, digits and hyphens, with no engine names or references, and the whole line at most $exemption_width characters; or exactly '$sprt_decided_exemption' (CONTRIBUTING.md section 4)."
+    ! stc_bounds | grep -qx -- "$sprt_nonreg_bounds" ||
+        refuse "A non-regression change can't claim a standard exemption, so it needs the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."
+}
+
+check_decided_exemption() {
+    [ "$base_nodes" = "$head_nodes" ] ||
+        refuse "'$sprt_decided_exemption' covers a change that alters play only once the root's result is proven, so it leaves the bench count unchanged, but the count changed ($base_nodes -> $head_nodes). Add the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."
+}
+
 check_exemption() {
     count=$(message | grep -c '^LTC-exempt:')
     [ "$count" -gt 0 ] || return 0
     line=$(message | grep '^LTC-exempt:' | head -n 1)
     [ "$count" -eq 1 ] ||
-        refuse "The message has $count 'LTC-exempt:' lines. An exemption covers one standard search feature, one evaluation term or one refit of the evaluation's weights, and a PR carries only one (CONTRIBUTING.md section 4)."
-    echo "$line" | grep -Eqx "$exemption_form" && [ "${#line}" -le "$exemption_width" ] ||
-        refuse "'$line' is not in the form 'LTC-exempt: standard <feature>': the feature's name in words of letters, digits and hyphens, with no engine names or references, and the whole line at most $exemption_width characters (CONTRIBUTING.md section 4)."
+        refuse "The message has $count 'LTC-exempt:' lines. An exemption covers one standard search feature, one evaluation term, one refit of the evaluation's weights or one change decided at the root, and a PR carries only one (CONTRIBUTING.md section 4)."
+    if [ "$line" = "$sprt_decided_exemption" ]; then
+        check_decided_exemption
+    else
+        check_standard_exemption "$line"
+    fi
     ! has_line LTC ||
         refuse "The message has both an 'LTC:' line and an 'LTC-exempt:' line. Keep the 'LTC:' line, the guard's result, and remove the exemption."
-    ! stc_bounds | grep -qx -- "$sprt_nonreg_bounds" ||
-        refuse "A non-regression change can't claim the LTC exemption, so it needs the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."
 }
 
 check_sprt_lines() {
@@ -226,7 +241,7 @@ elif guarded=$(files_under "$sprt_ltc_paths") && [ -n "$guarded" ]; then
         refuse "$why, and the change touches $(echo "$guarded" | head -n 1), so it needs the LTC guard whatever an 'LTC-exempt:' line says. Add the 'LTC:' line (CONTRIBUTING.md section 4)."
 elif exemptible=$(files_under "$sprt_exemptible_paths") && [ -n "$exemptible" ]; then
     has_line LTC || has_line LTC-exempt ||
-        refuse "$why, and the change touches $(echo "$exemptible" | head -n 1), so it needs the LTC guard's 'LTC:' line, or 'LTC-exempt: standard <feature>' for a standard search feature (CONTRIBUTING.md section 4)."
+        refuse "$why, and the change touches $(echo "$exemptible" | head -n 1), so it needs the LTC guard's 'LTC:' line, or 'LTC-exempt: standard <feature>' for a standard search feature, or '$sprt_decided_exemption' for a change that alters play only once the root's result is proven (CONTRIBUTING.md section 4)."
 elif batched=$(files_under "$sprt_batched_paths") && [ -n "$batched" ] && stc_bounds | grep -qx -- "$sprt_gainer_bounds"; then
     has_line LTC || has_line LTC-exempt ||
         refuse "$why, and the change is a gainer that touches $(echo "$batched" | head -n 1), so it needs 'LTC-exempt: standard <term>', or 'LTC-exempt: standard evaluation weight fit' for a refit, which counts it towards the batch guard, or the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."

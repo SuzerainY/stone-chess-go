@@ -300,12 +300,21 @@ FAKE_LLR=0.00 run 1 "a gainer at the cap with an LLR of 0 is rejected" \
     "^FAIL not passed by the cap of $sprt_stc_max_games games, so rejected$" $(stc)
 FAKE_LLR=-0.40 run 1 "a gainer at the cap with a negative LLR is rejected" \
     "^FAIL not passed by the cap of $sprt_stc_max_games games, so rejected$" $(stc)
-FAKE_NELO=-1.20 run 1 "a non-regression SPRT at the cap is rejected whatever its LLR" \
+FAKE_NELO=-1.20 run 1 "an STC non-regression SPRT at the cap is rejected whatever its LLR" \
     "^FAIL not passed by the cap of $sprt_stc_max_games games, so rejected$" \
     stc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
-FAKE_GAMES=$sprt_ltc_max_games run 1 "an LTC guard at its cap is rejected" \
+FAKE_GAMES=$sprt_ltc_max_games run 0 "an LTC guard at its cap with an LLR above 0 passes" \
+    "^PASS at the cap of $sprt_ltc_max_games games, with LLR 0.85 above 0$" \
+    ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+holds "an LTC guard that passed at the cap says so in its verdict" 'grep -qx "sprt LTC nonreg: PASS" "$tmp/output"'
+FAKE_GAMES=$sprt_ltc_max_games FAKE_LLR=0.00 run 1 "an LTC guard at its cap with an LLR of 0 is rejected" \
     "^FAIL not passed by the cap of $sprt_ltc_max_games games, so rejected$" \
     ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+FAKE_GAMES=$sprt_ltc_max_games FAKE_LLR=-0.40 run 1 "an LTC guard at its cap with a negative LLR is rejected" \
+    "^FAIL not passed by the cap of $sprt_ltc_max_games games, so rejected$" \
+    ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
+FAKE_GAMES=$((sprt_ltc_max_games - 2)) run 1 "an LTC guard stopped short of its cap reached no decision" \
+    "^FAIL the SPRT reached no decision$" ltc nonreg "$tmp/fastchess" "$tmp/book.pgn" main~1 "$tmp/out"
 FAKE_GAMES=$((sprt_stc_max_games - 2)) run 1 "a gainer stopped short of the cap reached no decision" \
     "^FAIL the SPRT reached no decision$" $(stc)
 run 1 "a release SPRT has no cap to pass at" "^FAIL the SPRT reached no decision$" \
