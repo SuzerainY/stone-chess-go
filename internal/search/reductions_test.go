@@ -224,7 +224,7 @@ func TestAReducedScoutThatBeatsAlphaIsSearchedAgainEvenAtBeta(t *testing.T) {
 func TestAZeroWindowSearchVerifiesItsReductionsWithoutWideningTheWindow(t *testing.T) {
 	const depth = 6
 	p := positionAfter(t, suiteFENs[0], "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.limits = Limits{Depth: depth, Nodes: NoNodeLimit}
 	s.assess(&p, 0)
 	s.moves(&p, depth, 0, Draw, Draw+1, false, noMove)

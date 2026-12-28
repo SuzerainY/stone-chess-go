@@ -2,9 +2,6 @@ package search
 
 import (
 	"testing"
-	"time"
-
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 const checkedRootFEN = "4k3/8/8/8/7b/8/3P4/3QK3 w - - 0 1"
@@ -13,7 +10,7 @@ func TestAMainSearchNodeKeepsWhetherItIsInCheckInItsFrame(t *testing.T) {
 	const ply = 3
 	for _, fen := range []string{middlegameFEN, checkedRootFEN} {
 		p := positionAfter(t, fen, "")
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&p)
 		s.negamax(&p, 1, ply, -Infinity, Infinity, false)
 		if got := s.frameAt(ply).inCheck; got != p.InCheck() {
 			t.Errorf("%q: the frame holds check %v, want %v", fen, got, p.InCheck())
@@ -25,10 +22,10 @@ func TestAMainSearchNodeKeepsItsStaticEvaluationInItsFrameAndNoneInCheck(t *test
 	const ply, stale = 3, 12345
 	for _, fen := range []string{middlegameFEN, checkedRootFEN} {
 		p := positionAfter(t, fen, "")
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&p)
 		s.frameAt(ply).eval = stale
 		s.negamax(&p, 1, ply, -Infinity, Infinity, false)
-		want := eval.Evaluate(&p)
+		want := staticEval(&p)
 		if p.InCheck() {
 			want = noEval
 		}
@@ -40,9 +37,9 @@ func TestAMainSearchNodeKeepsItsStaticEvaluationInItsFrameAndNoneInCheck(t *test
 
 func TestTheRootKeepsItsStaticEvaluationInTheFirstFrame(t *testing.T) {
 	p := positionAfter(t, middlegameFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.Search(&p, &Limits{Depth: 1, Nodes: NoNodeLimit})
-	if got, want := s.frameAt(0).eval, eval.Evaluate(&p); got != want {
+	if got, want := s.frameAt(0).eval, staticEval(&p); got != want {
 		t.Fatalf("the root's frame holds the evaluation %d, want %d", got, want)
 	}
 }
@@ -57,7 +54,7 @@ func TestNoEvaluationIsBelowEveryBeta(t *testing.T) {
 
 func TestTheRootKeepsWhetherItIsInCheckInTheFirstFrame(t *testing.T) {
 	p := positionAfter(t, checkedRootFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.Search(&p, &Limits{Depth: 1, Nodes: NoNodeLimit})
 	if !s.frameAt(0).inCheck {
 		t.Fatal("the root's frame says it is not in check")
@@ -67,9 +64,9 @@ func TestTheRootKeepsWhetherItIsInCheckInTheFirstFrame(t *testing.T) {
 func TestTheNullMoveNeedsTheStaticEvaluationAtLeastBeta(t *testing.T) {
 	const ply = 2
 	p := positionAfter(t, middlegameFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.assess(&p, ply)
-	beta := eval.Evaluate(&p)
+	beta := staticEval(&p)
 	if !s.nullAllowed(&p, nullMinDepth, ply, beta-1, beta) {
 		t.Fatal("the null move is not tried with the evaluation at beta")
 	}
@@ -81,7 +78,7 @@ func TestTheNullMoveNeedsTheStaticEvaluationAtLeastBeta(t *testing.T) {
 func TestANodeImprovesOnlyWhenItsEvaluationIsAboveTheReferenceTwoPliesUp(t *testing.T) {
 	const ply = 4
 	p := positionAfter(t, middlegameFEN, "")
-	evaluation := eval.Evaluate(&p)
+	evaluation := staticEval(&p)
 	cases := []struct {
 		name      string
 		fen       string
@@ -97,7 +94,7 @@ func TestANodeImprovesOnlyWhenItsEvaluationIsAboveTheReferenceTwoPliesUp(t *test
 	}
 	for _, c := range cases {
 		q := positionAfter(t, c.fen, "")
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&q)
 		s.frameAt(ply - ancestors).reference = c.reference
 		s.assess(&q, ply)
 		if got := s.frameAt(ply).improvement; got != c.want {
@@ -110,10 +107,10 @@ func TestANodeHandsItsGrandchildrenItsEvaluationOrInCheckItsGrandparents(t *test
 	const ply, grandparents = 4, 54321
 	for _, fen := range []string{middlegameFEN, checkedRootFEN} {
 		p := positionAfter(t, fen, "")
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&p)
 		s.frameAt(ply - ancestors).eval = grandparents
 		s.assess(&p, ply)
-		want := eval.Evaluate(&p)
+		want := staticEval(&p)
 		if p.InCheck() {
 			want = grandparents
 		}
@@ -135,15 +132,17 @@ func TestBelowANodeInCheckANodeComparesWithFourPliesUp(t *testing.T) {
 		{"four plies up was in check too", checkedRootFEN, improving, nil},
 	}
 	for _, c := range cases {
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
 		node := positionAfter(t, middlegameFEN, "")
-		evaluation := eval.Evaluate(&node)
+		evaluation := staticEval(&node)
 		fourUp, checked := positionAfter(t, c.fourUp, ""), positionAfter(t, checkedRootFEN, "")
+		s := searcherAt(&fourUp)
 		s.assess(&fourUp, 0)
 		if c.reference != nil {
 			s.frameAt(0).eval = c.reference(evaluation)
 		}
+		s.stack.Reset(&checked)
 		s.assess(&checked, 2)
+		s.stack.Reset(&node)
 		s.assess(&node, 4)
 		if got := s.frameAt(4).improvement; got != c.want {
 			t.Errorf("%s: improvement %d, want %d", c.name, got, c.want)
@@ -153,7 +152,7 @@ func TestBelowANodeInCheckANodeComparesWithFourPliesUp(t *testing.T) {
 
 func TestTheFirstTwoPliesHaveNoReferenceSoTheyImprove(t *testing.T) {
 	p := positionAfter(t, middlegameFEN, "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.Search(&p, &Limits{Depth: 4, Nodes: NoNodeLimit})
 	for ply := range ancestors {
 		s.assess(&p, ply)
@@ -173,7 +172,7 @@ func TestTheHalfmoveClockLeavesImprovementAsItIs(t *testing.T) {
 		var got [2]improvement
 		for i, fen := range []string{"4k3/8/8/8/8/8/4P3/3RK3 w - - 0 80", "4k3/8/8/8/8/8/4P3/3RK3 w - - 80 80"} {
 			p := positionAfter(t, fen, "")
-			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+			s := searcherAt(&p)
 			s.frameAt(ply - ancestors).reference = reference
 			s.assess(&p, ply)
 			got[i] = s.frameAt(ply).improvement

@@ -93,15 +93,17 @@
 // FormatChunk writes for the games it read.
 //
 // A Header records the Recipe with the engine's version, its bench count and
-// EvaluationFingerprint, so the data names the code that made it. A run with
+// EvaluationFingerprint, the SHA-256 of the net the search evaluates with, so
+// the data names the code that made it. A run with
 // a soft node limit adds a soft-nodes line, then a run with a book a line
 // naming it, then a run with branches a line of its rates, then a run with
 // starts a last line naming them; a header without one of them reads as a run
 // without it, so headers written before soft limits existed still read. Its
 // random-plies line is a count, such as 8, or a range, such as 6-9, and a
 // range of one count is written as the count, so headers written before
-// ranges existed still read, and read the same. The
-// fingerprint is the SHA-256 of Evaluate's values over fingerprintPositions
+// ranges existed still read, and read the same. HCEFingerprint names the
+// hand-written evaluation, which the probes keep as their baseline: the
+// SHA-256 of Evaluate's values over fingerprintPositions
 // positions of a fixed random walk from the standard position, restarted
 // every fingerprintWalk plies, with each move drawn from the sorted legal
 // moves, so it changes when the evaluation does and not when move generation

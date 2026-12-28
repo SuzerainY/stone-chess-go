@@ -107,7 +107,7 @@ func labelImbalances(args []string, _, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if err := l.Label(context.Background(), &f, selfplay.EvaluationFingerprint(), eval.Evaluate); err != nil {
+	if err := l.Label(context.Background(), &f, selfplay.HCEFingerprint(), eval.Evaluate); err != nil {
 		return fmt.Errorf("label: %w", err)
 	}
 	return writeNewFile(*out, f.Format())

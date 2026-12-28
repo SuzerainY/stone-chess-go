@@ -6,14 +6,22 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/internal/eval/nnue"
 )
 
-func TestTheFingerprintIsASHA256ThatComesOutTheSameEveryTime(t *testing.T) {
-	first := EvaluationFingerprint()
+func TestTheEvaluationFingerprintIsTheEmbeddedNetsSHA256(t *testing.T) {
+	sum := nnue.EmbeddedSHA256()
+	if got, want := EvaluationFingerprint(), hex.EncodeToString(sum[:]); got != want {
+		t.Fatalf("the evaluation fingerprint is %s, want the embedded net's SHA-256 %s", got, want)
+	}
+}
+
+func TestTheHCEFingerprintIsASHA256ThatComesOutTheSameEveryTime(t *testing.T) {
+	first := HCEFingerprint()
 	if bytes, err := hex.DecodeString(first); err != nil || len(bytes) != 32 {
 		t.Fatalf("fingerprint %q is not a SHA-256 in hex", first)
 	}
-	if second := EvaluationFingerprint(); second != first {
+	if second := HCEFingerprint(); second != first {
 		t.Fatalf("two fingerprints: %s and %s", first, second)
 	}
 }

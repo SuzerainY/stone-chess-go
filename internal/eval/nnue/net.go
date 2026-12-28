@@ -49,6 +49,14 @@ func Parse(data []byte, scale int32) (*Net, error) {
 	if !bulletPadding(data[dataBytes:]) {
 		return nil, fmt.Errorf("parse net: %w", ErrPadding)
 	}
+	n := decode(data, scale)
+	if err := n.checkBounds(); err != nil {
+		return nil, fmt.Errorf("parse net: %w", err)
+	}
+	return n, nil
+}
+
+func decode(data []byte, scale int32) *Net {
 	n := &Net{scale: scale}
 	r := reader{data: data}
 	for i := range n.featureWeights {
@@ -58,10 +66,7 @@ func Parse(data []byte, scale int32) (*Net, error) {
 	r.read(n.outputWeights[0][:])
 	r.read(n.outputWeights[1][:])
 	n.outputBias = r.next()
-	if err := n.checkBounds(); err != nil {
-		return nil, fmt.Errorf("parse net: %w", err)
-	}
-	return n, nil
+	return n
 }
 
 func bulletPadding(padding []byte) bool {

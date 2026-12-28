@@ -1,11 +1,14 @@
 // Package search owns the search: iterative-deepening negamax alpha-beta,
 // as a principal variation search (PVS), with a quiescence search, over a
-// board.Position, scored by eval.Evaluate through the Searcher's own
-// eval.PawnCache, which gives the same scores.
+// board.Position, scored by the embedded net, nnue.Embedded, through the
+// Searcher's own nnue.Stack, which every make and unmake below the root goes
+// through. The net's score is clamped to ±netScoreLimit, far below
+// MateBound, so no evaluation reads as a mate and the scores between are
+// left for tablebase wins.
 //
 // A Searcher is built once and reused. It holds one move list to generate
 // into, the root's own move list, a frame for every ply, the history table, the
-// principal-variation tables, the transposition table and the pawn cache, so a
+// principal-variation tables, the transposition table and the net's stack, so a
 // search allocates nothing. Search makes and unmakes moves in the caller's
 // position and leaves it exactly as it was. It reports each completed depth
 // through the function given to NewSearcher; Info.PV is a view into the
@@ -193,7 +196,7 @@
 // pruning each hold a row for each value: a node that is not improving
 // reduces more and skips quiet moves sooner, and one that is improving fails
 // high on a smaller margin. The null move does not read it. The comparison
-// uses the evaluation as Evaluate gives it: a scale of the score by the
+// uses the evaluation as the net gives it, clamped: a scale of the score by the
 // halfmove clock must not feed it, or a long ending would read as never
 // improving.
 //

@@ -101,6 +101,9 @@ jobs:
       - name: Vet, lint and test the AVX2 kernels' build
         run: make simd
 
+      - name: Bench with the net's accumulator refreshed at every node
+        run: make nnue-refresh
+
   scripts:
     needs: changes
     if: needs.changes.outputs.lane == 'full'

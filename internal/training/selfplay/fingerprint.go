@@ -8,6 +8,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/internal/eval/nnue"
 )
 
 const (
@@ -17,6 +18,11 @@ const (
 )
 
 func EvaluationFingerprint() string {
+	sum := nnue.EmbeddedSHA256()
+	return hex.EncodeToString(sum[:])
+}
+
+func HCEFingerprint() string {
 	h := sha256.New()
 	source := chess.SplitMix(fingerprintSeed)
 	p := board.StartPosition()

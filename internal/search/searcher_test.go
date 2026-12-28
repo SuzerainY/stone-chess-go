@@ -119,7 +119,7 @@ func TestDepthOneCompletesWhateverTheNodeLimit(t *testing.T) {
 func TestNodeLimitIsExactFromDepthTwo(t *testing.T) {
 	const limit = 5000
 	p := positionAfter(t, suiteFENs[1], "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	if got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: limit}); got.Nodes != limit {
 		t.Fatalf("searched %d nodes, want exactly %d", got.Nodes, limit)
 	}
@@ -129,7 +129,7 @@ func TestEveryNodeLimitFromDepthTwoIsExact(t *testing.T) {
 	const widest = 2500
 	depthOne := nodesPerDepth(t, suiteFENs[1], 1)[0]
 	p := positionAfter(t, suiteFENs[1], "")
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	for limit := depthOne + 1; limit <= widest; limit++ {
 		s.NewGame()
 		if got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: limit}); got.Nodes != limit {
@@ -271,13 +271,13 @@ func TestRepeatingAPositionOnceIsNotADraw(t *testing.T) {
 }
 
 func TestWinningSideAvoidsTheThreefoldRepetition(t *testing.T) {
-	const fen = "4k3/8/8/3Q4/8/8/8/4K3 b - - 0 1"
-	if got := searchTo(t, fen, "e8f8 d5d2 f8e8", 1); got.Best.String() != "d2d5" {
-		t.Fatalf("before any repetition the best move is %v, want d2d5", got.Best)
+	const fen = "4k3/8/3Q4/8/8/8/8/4K3 b - - 0 1"
+	if got := searchTo(t, fen, "e8f7 d6d2 f7e8", 1); got.Best.String() != "d2d6" {
+		t.Fatalf("before any repetition the best move is %v, want d2d6", got.Best)
 	}
-	got := searchTo(t, fen, "e8f8 d5d2 f8e8 d2d5 e8f8 d5d2 f8e8", 1)
-	if got.Best.String() == "d2d5" || got.Score <= Draw {
-		t.Fatalf("best %v scoring %d, want a winning move other than the threefold d2d5", got.Best, got.Score)
+	got := searchTo(t, fen, "e8f7 d6d2 f7e8 d2d6 e8f7 d6d2 f7e8", 1)
+	if got.Best.String() == "d2d6" || got.Score <= Draw {
+		t.Fatalf("best %v scoring %d, want a winning move other than the threefold d2d6", got.Best, got.Score)
 	}
 }
 
@@ -543,7 +543,7 @@ func TestTheRootEntryIsTheLastCompletedDepthsWhereverTheSearchIsInterrupted(t *t
 	const firstLimit, lastLimit, step = 2_000, 400_000, 3
 	for _, fen := range suiteFENs[:4] {
 		p := positionAfter(t, fen, "")
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&p)
 		for limit := uint64(firstLimit); limit <= lastLimit; limit *= step {
 			s.NewGame()
 			got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: limit})

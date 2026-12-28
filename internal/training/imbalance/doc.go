@@ -44,7 +44,8 @@
 // The baseline is frozen in the file because the evaluation it stands for,
 // `v1.0.0`'s hand-written one, leaves the engine once the net replaces it,
 // and every later net is still gated against it. A Labeller refuses to label
-// unless the build's evaluation fingerprint is BaselineEvaluation, and Score
+// unless the fingerprint it is given, the build's hand-written evaluation's
+// from selfplay.HCEFingerprint, is BaselineEvaluation, and Score
 // refuses a file labelled under any other. A Labeller searches each
 // position with its own engine search: "ucinewgame", then "go nodes" from
 // the position alone, on one thread with UCI_ShowWDL on, with one engine per

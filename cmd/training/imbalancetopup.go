@@ -91,7 +91,7 @@ func (r *topUpRequest) topUp(t *imbalance.TopUp) error {
 		}
 	}
 	for batch := t.Next(r.batchSize()); len(batch.Positions) > 0; batch = t.Next(r.batchSize()) {
-		err := r.labeller.Label(context.Background(), &batch, selfplay.EvaluationFingerprint(), eval.Evaluate)
+		err := r.labeller.Label(context.Background(), &batch, selfplay.HCEFingerprint(), eval.Evaluate)
 		if err != nil {
 			return fmt.Errorf("label: %w", err)
 		}

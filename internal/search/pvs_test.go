@@ -26,9 +26,10 @@ func withoutPruning(s *Searcher) {
 
 func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, iteration, alpha, beta int) int {
 	if depth == 0 {
+		leaves.stack.Reset(p)
 		return leaves.quiesce(p, ply, alpha, beta)
 	}
-	if score, done := terminal(p, ply); done && ply > 0 {
+	if score, done := oracleTerminal(p, ply); done && ply > 0 {
 		return score
 	}
 	moves := legalMoves(p)
@@ -105,7 +106,7 @@ func TestTheRootSearchesOnlyTheMovesItIsGiven(t *testing.T) {
 		want := searchWith(withoutPruning, &p, depth).result
 		best := -Infinity
 		for _, m := range legalMoves(&p) {
-			s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+			s := searcherAt(&p)
 			withoutPruning(s)
 			score := s.root(&p, []chess.Move{m}, depth, -Infinity, Infinity)
 			if line := s.pv.line(); len(line) == 0 || line[0] != m {
@@ -124,12 +125,13 @@ func leafValue(t *testing.T, leaves *Searcher, p *board.Position, depth int, pv 
 	left := depthLeftAfter(t, p, depth, pv)
 	sign := 1 - 2*(len(pv)%2)
 	ply := len(pv)
-	if score, done := terminal(p, ply); done {
+	if score, done := oracleTerminal(p, ply); done {
 		return sign * score, true
 	}
 	if moves := legalMoves(p); len(moves) == 0 {
 		return sign * noMoveScore(p, ply), true
 	}
+	leaves.stack.Reset(p)
 	return sign * leaves.quiesce(p, ply, -Infinity, Infinity), left == 0
 }
 
@@ -198,7 +200,7 @@ func howTheLineEnds(t *testing.T, s *Searcher, p *board.Position, depth int, pv 
 	if left == 0 {
 		return endsAtTheDepth
 	}
-	if _, done := terminal(p, len(pv)); done || len(legalMoves(p)) == 0 {
+	if _, done := oracleTerminal(p, len(pv)); done || len(legalMoves(p)) == 0 {
 		return endsAtATerminalNode
 	}
 	if s.tt.probe(p.Key()).depth() >= left {
@@ -265,7 +267,7 @@ func TestOnlyALaterMoveInsideAWideWindowIsSearchedAgain(t *testing.T) {
 		{"a zero window", best, best + 1},
 	}
 	for _, w := range windows {
-		s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+		s := searcherAt(&p)
 		withoutLateMoves(s)
 		s.moves(&p, 1, 0, w.alpha, w.beta, false, noMove)
 		nodes, again := pvsNodes(scores, w.alpha, w.beta)
@@ -284,7 +286,7 @@ func TestAnInterruptedZeroWindowSearchIsNotSearchedAgain(t *testing.T) {
 	if first := depthOneScore(t, &p, legalMoves(&p)[0].String()); first >= Draw {
 		t.Fatalf("the first move scores %d: the test needs the abort's draw to land inside the window", first)
 	}
-	s := NewSearcher(ignoreInfo, time.Now, testHashMB)
+	s := searcherAt(&p)
 	s.limits, s.polling = Limits{Depth: 1, Nodes: 2}, true
 	if score := s.moves(&p, 1, 0, -Infinity, Infinity, false, noMove); score != Draw || s.nodes != 2 {
 		t.Fatalf("a search stopped at the second move scores %d after %d nodes, want a draw after exactly 2",

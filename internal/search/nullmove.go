@@ -15,12 +15,12 @@ func (s *Searcher) nullMove(p *board.Position, depth, ply, alpha, beta int) (int
 	if !s.nullAllowed(p, depth, ply, alpha, beta) {
 		return 0, false
 	}
-	u := p.MakeNull()
+	u := s.stack.MakeNull(p)
 	child := s.frameAt(ply + 1)
 	child.afterNull = true
 	score := -s.negamax(p, nullDepth(depth), ply+1, -beta, 1-beta, false)
 	child.afterNull = false
-	p.UnmakeNull(u)
+	s.stack.UnmakeNull(p, u)
 	if s.aborted {
 		return Draw, true
 	}

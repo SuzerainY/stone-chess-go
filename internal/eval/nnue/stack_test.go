@@ -211,7 +211,7 @@ func TestStackMovesAndNullMovesAllocateNothing(t *testing.T) {
 	allocs := testing.AllocsPerRun(10, func() {
 		for _, m := range moves {
 			u := s.Make(&p, m)
-			s.Evaluate(p.Side())
+			s.Evaluate(&p)
 			s.Unmake(&p, m, u)
 		}
 		u := s.MakeNull(&p)
