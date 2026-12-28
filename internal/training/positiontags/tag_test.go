@@ -125,3 +125,36 @@ func BenchmarkOf(b *testing.B) {
 		tagger.Of(&positions[i%len(positions)])
 	}
 }
+
+func TestExcludesHoldsForTwoTagsOfOneClosedFamilyOnly(t *testing.T) {
+	cases := []struct {
+		a, b Tag
+		want bool
+	}{
+		{PhaseEndgame, PhaseMiddlegame, true},
+		{Men2To5, Men8Plus, true},
+		{QueenVsTwoRooks, Exchange, true},
+		{RookEnding, MinorEnding, true},
+		{PhaseEndgame, PhaseEndgame, false},
+		{PhaseEndgame, Men2To5, false},
+		{OpenCentre, Outpost, false},
+		{QueensOff, RookEnding, false},
+	}
+	for _, c := range cases {
+		if got := Excludes(c.a, c.b); got != c.want {
+			t.Errorf("Excludes(%s, %s) = %v, want %v", c.a, c.b, got, c.want)
+		}
+	}
+}
+
+func TestNoWalkPositionHoldsTwoTagsThatExcludeEachOther(t *testing.T) {
+	for _, s := range walkSets() {
+		for a := range NumTags {
+			for b := range NumTags {
+				if s.Has(a) && s.Has(b) && Excludes(a, b) {
+					t.Fatalf("%q holds %s and %s", s, a, b)
+				}
+			}
+		}
+	}
+}
