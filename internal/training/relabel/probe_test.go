@@ -104,15 +104,14 @@ func anotherMove(t *testing.T, p *Probe) chess.Move {
 	return p.Move
 }
 
-func everyDepth(p *Probe) []search.Info {
+func everyDepth(p *Probe) ([]search.Info, search.Result) {
 	var infos []search.Info
 	searcher := search.NewSearcher(func(info search.Info) {
 		infos = append(infos, search.Info{Depth: info.Depth, Score: info.Score, PV: slices.Clone(info.PV)})
 	}, time.Now, testRecipe.HashMB)
 	position := p.Position
 	limits := search.Limits{Depth: search.MaxPly, Nodes: testRecipe.Nodes, SoftNodes: testRecipe.SoftNodes}
-	searcher.Search(&position, &limits)
-	return infos
+	return infos, searcher.Search(&position, &limits)
 }
 
 func TestThePreviousStepIsTheDepthCompletedBeforeTheLast(t *testing.T) {
@@ -123,7 +122,7 @@ func TestThePreviousStepIsTheDepthCompletedBeforeTheLast(t *testing.T) {
 	}
 	changed := 0
 	for i := range probes {
-		infos := everyDepth(&probes[i])
+		infos, _ := everyDepth(&probes[i])
 		want := Step{}
 		if n := len(infos); n > 1 {
 			want = Step{Depth: infos[n-2].Depth, Score: infos[n-2].Score, Best: infos[n-2].PV[0]}
@@ -135,6 +134,25 @@ func TestThePreviousStepIsTheDepthCompletedBeforeTheLast(t *testing.T) {
 	}
 	if changed == 0 {
 		t.Fatal("no probe's last two depths differ, so the test cannot tell them apart")
+	}
+}
+
+func TestTheSignalsCountTheNodesTheRunsOwnSearchUsed(t *testing.T) {
+	probes := probesOf(t)
+	signals, err := signalsOfProbes(t, probes, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	counts := map[uint64]bool{}
+	for i := range probes {
+		_, result := everyDepth(&probes[i])
+		if signals[i].Nodes != result.Nodes || result.Nodes == 0 {
+			t.Fatalf("probe %d: %d nodes, a search at the run's limits used %d", i, signals[i].Nodes, result.Nodes)
+		}
+		counts[result.Nodes] = true
+	}
+	if len(counts) < 2 {
+		t.Fatalf("every probe used the same number of nodes, %v, so the count cannot be told from a limit", counts)
 	}
 }
 
@@ -166,7 +184,7 @@ func TestTheSignalsDescribeTheBoard(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := signalsOf(&p, &depthLog{})
+		s := signalsOf(&p, &depthLog{}, 0)
 		if s.LegalMoves != c.legal || s.Men != c.men || s.Static != eval.Evaluate(&p) {
 			t.Fatalf("%s: %+v, want %d legal moves, %d men and static %d", c.fen, s, c.legal, c.men, eval.Evaluate(&p))
 		}

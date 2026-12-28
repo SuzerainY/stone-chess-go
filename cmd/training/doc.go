@@ -125,8 +125,8 @@
 // with the seed, the number drawn and the records, the column names, then one
 // line a drawn position, tab-separated: its record's index, its game's number,
 // kind and fork, its ply, the men, the legal moves, the static score, the
-// last completed depth with its score and best move, the depth before it
-// likewise or "-" for each when there was none, the next ply's label and
+// last completed depth with its score and best move, the nodes the search
+// used, the depth before it likewise or "-" for each when there was none, the next ply's label and
 // whether a limit cut it or "-" for both after a game's last move, the
 // relabel's score and the outcome for the side to move. Then summary.txt: the
 // games' header and the counts.

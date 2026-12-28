@@ -28,7 +28,7 @@ var (
 	errNotTheRelabels = errors.New("the run's training positions are not the relabel's, in its order")
 
 	depthSignalsColumns = []string{
-		"index", "game", "kind", "fork", "ply", "men", "legal", "static", "depth", "score", "best",
+		"index", "game", "kind", "fork", "ply", "men", "legal", "static", "depth", "score", "best", "nodes",
 		"previous-depth", "previous-score", "previous-best", "next-score", "next-cut", "deep-score", "outcome",
 	}
 )
@@ -238,7 +238,7 @@ func (r *depthSignalsRun) line(s *depthSample, sig *relabel.Signals) string {
 		strconv.Itoa(s.index), strconv.FormatUint(s.number, 10), s.kind.String(), strconv.Itoa(s.fork),
 		strconv.Itoa(s.ply), strconv.Itoa(sig.Men), strconv.Itoa(sig.LegalMoves),
 		strconv.Itoa(sig.Static), strconv.Itoa(sig.Last.Depth), strconv.Itoa(sig.Last.Score), sig.Last.Best.String(),
-		previous[0], previous[1], previous[2], next[0], next[1],
+		strconv.FormatUint(sig.Nodes, 10), previous[0], previous[1], previous[2], next[0], next[1],
 		strconv.Itoa(int(s.deep.Score)), strconv.Itoa(int(s.deep.Outcome)),
 	}
 	return strings.Join(fields, "\t")

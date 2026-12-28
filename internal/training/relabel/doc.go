@@ -28,7 +28,8 @@
 // the game's move, or Probe returns ErrNotReproduced, because the signals
 // would describe another search. Its Signals are the last two depths the
 // search completed, each with its score and best move, a zero Step standing
-// for the previous one when only depth 1 completed; the hand-written
+// for the previous one when only depth 1 completed; the nodes the search
+// used, the labelling's cost of that position; the hand-written
 // evaluation's static score, from the side to move as the label is; the
 // number of legal moves; and the men on the board. Sampled draws a record of
 // a set by its index from chess.NumberedSplitMix of a seed, about one in a

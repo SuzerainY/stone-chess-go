@@ -115,6 +115,7 @@ func TestDepthSignalsJoinEveryTrainingPositionToTheRelabel(t *testing.T) {
 func rowMatches(t *testing.T, row []string, index int, original, deep *netdata.BulletBoard) bool {
 	t.Helper()
 	return column(t, row, "index") == index && column(t, row, "score") == int(original.Score) &&
+		column(t, row, "nodes") > 0 &&
 		column(t, row, "deep-score") == int(deep.Score) && column(t, row, "outcome") == int(original.Outcome)
 }
 

@@ -31,6 +31,7 @@ type Step struct {
 type Signals struct {
 	Last       Step
 	Previous   Step
+	Nodes      uint64
 	Static     int
 	LegalMoves int
 	Men        int
@@ -110,7 +111,7 @@ func (w *probeWorker) probe(p *Probe, limits *search.Limits) (Signals, error) {
 		return Signals{}, fmt.Errorf("%w: %s: searched %v at depth %d, score %d, cut %v; the run played %v, %+v",
 			ErrNotReproduced, p.Position.FEN(), got.Best, got.Depth, got.Score, got.Interrupted, p.Move, p.Label)
 	}
-	return signalsOf(&p.Position, &w.depths), nil
+	return signalsOf(&p.Position, &w.depths, got.Nodes), nil
 }
 
 func reproduces(got *search.Result, last *Step, p *Probe) bool {
@@ -118,7 +119,7 @@ func reproduces(got *search.Result, last *Step, p *Probe) bool {
 		got.Best == p.Move && *last == Step{Depth: got.Depth, Score: got.Score, Best: got.Best}
 }
 
-func signalsOf(p *board.Position, d *depthLog) Signals {
+func signalsOf(p *board.Position, d *depthLog, nodes uint64) Signals {
 	var legal board.MoveList
 	p.GenerateLegal(&legal)
 	men := 0
@@ -126,7 +127,7 @@ func signalsOf(p *board.Position, d *depthLog) Signals {
 		men += p.Pieces(pc).Count()
 	}
 	return Signals{
-		Last: d.last, Previous: d.previous, Static: eval.Evaluate(p),
+		Last: d.last, Previous: d.previous, Nodes: nodes, Static: eval.Evaluate(p),
 		LegalMoves: legal.Len(), Men: men,
 	}
 }
