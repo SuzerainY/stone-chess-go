@@ -137,15 +137,25 @@
 // their identifiers, so a check that fails at a pull can be read against the
 // weights that failed it.
 //
-// "training imbalance-positions -out <new file> [-pgn <dir>]... <games dir>"
-// collects the imbalance probe's candidates as internal/training/imbalance
-// describes: first from the held-out games of a labelled run, then from the
-// .pgn files under each -pgn directory, in the order given and each
-// directory's files in lexical order of their paths, its subdirectories
-// included, each position's source the directory's name, for the
-// imbalances still short of their minimum. It writes the probe file to
-// <new file>, refusing one that exists, and to stdout each imbalance's
-// candidates and minimum.
+// "training imbalance-positions -out <new file> <games dir>" collects the
+// imbalance probe's candidates from the held-out games of a labelled run, as
+// internal/training/imbalance describes. It writes the probe file to <new
+// file>, refusing one that exists, and to stdout each imbalance's candidates
+// and minimum.
+//
+// "training imbalance-topup -engine <path> -games <games dir> -out <new file>
+// [-nodes 1000000] [-jobs 1] -pgn <dir>... <labelled probe file>" tops up each
+// imbalance that the labelled probe keeps fewer positions of than its minimum,
+// as internal/training/imbalance describes. It reads the run in <games dir> as
+// training netdata does, to know its training set, then the .pgn files under
+// each -pgn directory, in the order given and each directory's files in lexical
+// order of their paths, its subdirectories included, each position's source the
+// directory's name. It labels the candidates as imbalance-label does, a few for
+// each job at a time, and writes the probe with the positions it took to <new
+// file>, refusing one that exists, and to stdout each imbalance's kept
+// positions before and after, its minimum and whether it reached it, and each
+// source's candidates, labelled, added and kept positions. A probe with no
+// imbalance short of its minimum is written as it is, without reading the run.
 //
 // "training imbalance-label -engine <path> -out <new file> [-nodes 1000000]
 // [-jobs 1] <probe file>" refuses to run unless this build's evaluation is

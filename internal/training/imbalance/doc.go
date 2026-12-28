@@ -12,18 +12,24 @@
 // passes the selection rules. A game gives at most one position per
 // imbalance, and a position whose key was taken before is not taken again.
 //
-// A Collector takes candidates from two kinds of source, in the order they
-// are given. First the held-out games of a labelled self-play run, those a
-// netdata.Selector puts in its Validation set, with netdata's own selection
-// rules, until an imbalance has CandidatesPerClass. Then each directory of
-// PGN games named on the command line, in order: our gauntlet games first,
-// then SPRT and LTC games. An imbalance with fewer candidates than its entry
-// in Minimums when a directory is begun takes every candidate in that
-// directory, and one at its minimum takes none; PGNLimits gives the limits
-// for the next directory. PGN games carry no labels, so their positions
-// pass netdata.PositionVerdict, the rules that read only the position and
-// the move. Candidates are kept by imbalance, self-play first, in the order
-// they were met.
+// A Collector takes candidates from the held-out games of a labelled self-play
+// run, those a netdata.Selector puts in its Validation set, with netdata's own
+// selection rules, until an imbalance has CandidatesPerClass, and keeps them by
+// imbalance in the order they were met. Once the probe is labelled, a TopUp
+// fills each imbalance that keeps fewer positions than its entry in Minimums,
+// kept as Score keeps them: the reference engine's filter and the cap. Its
+// candidates come from directories of PGN games, in order: our gauntlet games
+// first, then SPRT and LTC games, never anyone else's. A PGN game gives at most
+// one position for each such imbalance, where it reaches it, by the rules that
+// read only the position and the move, since PGN games carry no labels; a
+// position whose key the probe holds or took before is refused, and so is one
+// the run's training set kept, which netdata.Selector.Kept tells for the
+// position and its colour flip alike. The candidates are labelled in the order
+// they were met, a batch at a time, and each is added to the probe until its
+// imbalance keeps its minimum, so the result does not depend on the batch; when
+// the games run out first, the imbalance stays short and the gate reports it.
+// TopUp.Text gives each imbalance's kept positions before and after, and each
+// source's candidates, labelled, added and kept positions.
 //
 // The probe file holds one position a line, in tab-separated cells: the
 // imbalance's name, the source, self-play or the PGN directory's name, and
