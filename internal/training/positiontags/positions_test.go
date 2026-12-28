@@ -101,15 +101,6 @@ func swapCase(s string) string {
 	}, s)
 }
 
-func tagNamed(name string) (Tag, bool) {
-	for t := range NumTags {
-		if t.String() == name {
-			return t, true
-		}
-	}
-	return NumTags, false
-}
-
 func TestColourFlippedSwapsTheColoursAndTheSideToMove(t *testing.T) {
 	got := colourFlipped("4k3/8/8/8/8/8/4P3/R3K3 w Q - 0 1")
 	if want := "r3k3/4p3/8/8/8/8/8/4K3 b - - 0 1"; got != want {

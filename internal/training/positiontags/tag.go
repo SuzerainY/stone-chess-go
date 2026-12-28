@@ -130,3 +130,12 @@ func Excludes(a, b Tag) bool {
 	family := definitions[a].family
 	return a != b && family == definitions[b].family && familyKinds[family] != open
 }
+
+func TagNamed(name string) (Tag, bool) {
+	for t := range NumTags {
+		if definitions[t].name == name {
+			return t, true
+		}
+	}
+	return NumTags, false
+}

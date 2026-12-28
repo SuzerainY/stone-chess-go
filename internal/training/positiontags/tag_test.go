@@ -79,7 +79,7 @@ func TestEachWingTagHasAnExampleThatAMirrorAcrossTheFilesChanges(t *testing.T) {
 	var tagger Tagger
 	var changed Set
 	for _, e := range allExamples(t) {
-		tag, ok := tagNamed(e.tag)
+		tag, ok := TagNamed(e.tag)
 		if ok && slices.Contains(wingTags, tag) {
 			mirrored := tagsOfFEN(t, &tagger, fileMirrored(e.fen)).Has(tag)
 			changed |= Set(indicator(mirrored != e.member)) << tag
@@ -156,5 +156,16 @@ func TestNoWalkPositionHoldsTwoTagsThatExcludeEachOther(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+func TestTagNamedFindsEveryTagByItsNameAndNothingElse(t *testing.T) {
+	for tag := range NumTags {
+		if got, ok := TagNamed(tag.String()); !ok || got != tag {
+			t.Errorf("TagNamed(%q) = %d %v", tag, got, ok)
+		}
+	}
+	if _, ok := TagNamed("trapped-piece"); ok {
+		t.Error("TagNamed found a later type")
 	}
 }

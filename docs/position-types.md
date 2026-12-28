@@ -375,7 +375,12 @@ The version is MAJOR.MINOR.PATCH, and versions before 1.0.0 are drafts that no p
 
 The owner approves every MAJOR and MINOR change.
 
-A retired type keeps its name and its bit, and never fires; a retired name is never reused. Each version is tagged `position-types-vX.Y.Z` after its change merges, and a released version never changes. The fingerprint hashes every type's answers over a fixed walk of 100,000 positions, so it detects a change on that walk but doesn't prove a rule unchanged: every change to a rule is also reviewed by reading it.
+A retired type keeps its name and its bit, and never fires; a retired name is never reused. Each version is tagged `position-types-vX.Y.Z` after its change merges, and a released version never changes. The fingerprint hashes every type's answers over a fixed corpus, so it detects a change on those positions but doesn't prove a rule unchanged: every change to a rule is also reviewed by reading it. The corpus has two parts:
+
+- **A walk of 100,000 positions** from the start, each move drawn from the sorted legal moves, so a change to move generation's order changes nothing.
+- **Positions from our own self-play training set,** in `corpus.txt.gz` beside the tagger, which is only ever appended to: a real sample of the set, then for each type 50 members and 50 non-members drawn under a seed that names the type. Where the set holds fewer than 50 members of a type, the corpus takes them all. `training tag-corpus` draws them.
+
+From 1.0.0, the tagger's `testdata/versions.txt` holds each released version's entry: the corpus length and hash it was hashed over, the games it was drawn from, and each type's bit, name, fingerprint and member count. Tests require each new version to be exactly the bump its change demands: MAJOR when a released type's fingerprint changes over its own release's lines or a released bit loses its name, MINOR when types are only added, and PATCH otherwise. They also require every type to have at least 50 members, or all the set held, and 50 non-members in the corpus, because a type that never fires has a fingerprint no change can move.
 
 | Version | Date | Fingerprint | Change |
 |---|---|---|---|

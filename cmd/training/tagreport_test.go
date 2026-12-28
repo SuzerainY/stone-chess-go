@@ -110,8 +110,12 @@ func TestTagReportHeadNamesTheTagsTheSourceTheSetAndTheSample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	fingerprint, err := positiontags.Fingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
 	head := fmt.Sprintf("tags %s %s, source %x, set train, sample 1-in-3 seed 7\n", positiontags.Version,
-		positiontags.Fingerprint()[:shortFingerprint], sha256.Sum256(header))
+		fingerprint[:shortFingerprint], sha256.Sum256(header))
 	if !strings.HasPrefix(report, head) {
 		t.Errorf("report starts %q, want %q", report[:min(len(report), len(head))], head)
 	}

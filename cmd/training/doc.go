@@ -225,5 +225,18 @@
 // train set, values for the other set or a value past the set's last record
 // are refused.
 //
+// "training tag-corpus -out <new dir> -version <x.y.z> [-real 0] [-tags
+// all|<tag,...>] [-corpus <corpus.txt.gz>] [-versions <versions.txt>] <games
+// dir>" replays a labelled run's training set, as training netdata selects
+// it, and draws positiontags' corpus lines from it with
+// internal/training/tagcorpus: -real records from the whole set, then for
+// each tag in -tags its members and non-members. It reads the boards only.
+// Into the new directory it writes corpus.txt.gz, which is the -corpus file
+// with the new lines appended, release.txt, the versions-file entry for
+// -version over that corpus with the SHA-256 of the run's header.txt as its
+// source, and draws.txt, how many members and non-members of each tag the
+// set held. A tag not drawn now keeps the all-members mark of -versions'
+// last entry.
+//
 // -workers defaults to the number of logical CPUs.
 package main

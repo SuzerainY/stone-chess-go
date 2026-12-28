@@ -18,14 +18,55 @@ const (
 	walkRestart   = 400
 )
 
-func Fingerprint() string {
+type TagSummary struct {
+	Fingerprint [sha256.Size]byte
+	Members     int
+}
+
+type Summary struct {
+	Positions int
+	Set       [sha256.Size]byte
+	Tags      [NumTags]TagSummary
+}
+
+func Fingerprint() (string, error) {
+	corpus, err := EmbeddedCorpus()
+	if err != nil {
+		return "", err
+	}
+	s, err := Summarise(corpus)
+	if err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(s.Set[:]), nil
+}
+
+func Summarise(corpus []string) (Summary, error) {
 	sets := walkSets()
+	var tagger Tagger
+	for _, line := range corpus {
+		p, err := corpusPosition(line)
+		if err != nil {
+			return Summary{}, err
+		}
+		sets = append(sets, tagger.Of(&p))
+	}
+	s := Summary{Positions: len(sets)}
 	set := sha256.New()
 	for t := range NumTags {
-		sum := tagFingerprint(t, sets)
-		set.Write(sum[:])
+		s.Tags[t] = TagSummary{tagFingerprint(t, sets), membersOf(t, sets)}
+		set.Write(s.Tags[t].Fingerprint[:])
 	}
-	return hex.EncodeToString(set.Sum(nil))
+	s.Set = [sha256.Size]byte(set.Sum(nil))
+	return s, nil
+}
+
+func membersOf(t Tag, sets []Set) int {
+	n := 0
+	for _, s := range sets {
+		n += indicator(s.Has(t))
+	}
+	return n
 }
 
 func tagFingerprint(t Tag, sets []Set) [sha256.Size]byte {
