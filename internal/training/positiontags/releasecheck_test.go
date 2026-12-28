@@ -148,14 +148,22 @@ func TestAReleaseReadsBackAsWritten(t *testing.T) {
 
 func TestParseReleasesRefuses(t *testing.T) {
 	sum := strings.Repeat("ab", 32)
+	head := "version 1.0.0\nsource s\ncorpus 2 " + sum + "\npositions 9\nset " + sum + "\n"
 	for name, text := range map[string]string{
 		"a line before a version": "source x\n",
 		"a bad version":           "version 1.0\n",
 		"a short hash":            "version 1.0.0\nset abcd\n",
 		"an unknown key":          "version 1.0.0\ncolour blue\n",
-		"a bad tag draw":          "version 1.0.0\ntag 0 phase-pawn-ending " + sum + " 3 some\n",
-		"a bad member count":      "version 1.0.0\ntag 0 phase-pawn-ending " + sum + " x all\n",
+		"a bad tag draw":          head + "tag 0 phase-pawn-ending " + sum + " 3 some\n\n",
+		"a bad member count":      head + "tag 0 phase-pawn-ending " + sum + " x all\n\n",
+		"a negative member count": head + "tag 0 phase-pawn-ending " + sum + " -3 all\n\n",
 		"a bad corpus count":      "version 1.0.0\ncorpus x " + sum + "\n",
+		"a version alone":         "version 1.0.0\n\n",
+		"a missing source":        strings.Replace(head, "source s\n", "", 1) + "\n",
+		"a repeated key":          head + "positions 9\n\n",
+		"keys out of order":       strings.Replace(head, "source s\n", "", 1) + "source s\n\n",
+		"a count with a sign":     strings.Replace(head, "positions 9", "positions +9", 1) + "\n",
+		"no blank line after":     head,
 	} {
 		if _, err := ParseReleases(strings.NewReader(text)); !errors.Is(err, ErrReleases) {
 			t.Errorf("%s: %v, want %v", name, err, ErrReleases)
@@ -166,18 +174,11 @@ func TestParseReleasesRefuses(t *testing.T) {
 func FuzzParseReleases(f *testing.F) {
 	sum := strings.Repeat("ab", 32)
 	f.Add("version 1.0.0\nsource s\ncorpus 2 " + sum + "\npositions 9\nset " + sum + "\ntag 0 a " + sum + " 3 all\n\n")
+	f.Add("version 0.0.0")
 	f.Fuzz(func(t *testing.T, text string) {
 		releases, err := ParseReleases(strings.NewReader(text))
-		if err != nil {
-			return
-		}
-		var formatted strings.Builder
-		for i := range releases {
-			formatted.WriteString(releases[i].Format())
-		}
-		again, err := ParseReleases(strings.NewReader(formatted.String()))
-		if err != nil || len(again) != len(releases) {
-			t.Fatalf("%q read back as %d releases: %v", formatted.String(), len(again), err)
+		if err == nil && formatReleases(releases) != text {
+			t.Fatalf("%q was accepted but formats as %q", text, formatReleases(releases))
 		}
 	})
 }

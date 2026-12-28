@@ -1,7 +1,6 @@
 package positiontags
 
 import (
-	"bufio"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -77,14 +76,36 @@ func (r *Release) Format() string {
 }
 
 func ParseReleases(r io.Reader) ([]Release, error) {
+	text, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
 	var releases []Release
-	lines := bufio.NewScanner(r)
-	for n := 1; lines.Scan(); n++ {
-		if err := parseReleaseLine(&releases, lines.Text()); err != nil {
-			return nil, fmt.Errorf("%w: line %d: %w", ErrReleases, n, err)
+	for n, line := range strings.Split(string(text), "\n") {
+		if err := parseReleaseLine(&releases, line); err != nil {
+			return nil, fmt.Errorf("%w: line %d: %w", ErrReleases, n+1, err)
 		}
 	}
-	return releases, lines.Err()
+	if formatReleases(releases) != string(text) {
+		return nil, fmt.Errorf("%w: not as Format writes it", ErrReleases)
+	}
+	return releases, nil
+}
+
+func formatReleases(releases []Release) string {
+	var b strings.Builder
+	for i := range releases {
+		b.WriteString(releases[i].Format())
+	}
+	return b.String()
+}
+
+func parseCount(s string) (int, error) {
+	n, err := strconv.Atoi(s)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("%q is not a count", s)
+	}
+	return n, nil
 }
 
 func parseReleaseLine(releases *[]Release, line string) error {
@@ -107,7 +128,7 @@ func (r *Release) parseField(fields []string) error {
 	case fields[0] == keyTag && len(fields) == tagFields:
 		err = r.parseTag(fields)
 	case fields[0] == keyCorpus && len(fields) == corpusCells:
-		r.Lines, err = strconv.Atoi(fields[1])
+		r.Lines, err = parseCount(fields[1])
 		err = errors.Join(err, parseHash(fields[2], &r.Corpus))
 	case len(fields) != pairFields:
 		err = fmt.Errorf("unexpected %q", strings.Join(fields, " "))
@@ -126,7 +147,7 @@ func (r *Release) parsePair(key, value string) error {
 	case keySource:
 		r.Source = value
 	case keyPositions:
-		r.Positions, err = strconv.Atoi(value)
+		r.Positions, err = parseCount(value)
 	case keySet:
 		err = parseHash(value, &r.Set)
 	default:
@@ -137,8 +158,8 @@ func (r *Release) parsePair(key, value string) error {
 
 func (r *Release) parseTag(fields []string) error {
 	t := ReleasedTag{Name: fields[2], AllMembers: fields[5] == allMembers}
-	bit, errBit := strconv.Atoi(fields[1])
-	members, errMembers := strconv.Atoi(fields[4])
+	bit, errBit := parseCount(fields[1])
+	members, errMembers := parseCount(fields[4])
 	t.Bit, t.Members = bit, members
 	if fields[5] != allMembers && fields[5] != drawnMembers {
 		return fmt.Errorf("a tag's draw is %q or %q", allMembers, drawnMembers)
