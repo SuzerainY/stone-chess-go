@@ -6,6 +6,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 )
@@ -105,7 +107,7 @@ func TestDeeperLabelsChangeOnlyTheScoresOfTheSamePositionsInOrder(t *testing.T) 
 func TestAPositionWhoseNewLabelFailsIsLeftOutOfBothAndCounted(t *testing.T) {
 	items := itemsOf(t)
 	pairs, counts := relabelled(t, testRecipe.SoftNodes+1, testRecipe.SoftNodes, 2)
-	refused := counts.Verdicts[netdata.Cut] + counts.Verdicts[netdata.MateScore] +
+	refused := counts.Verdicts[netdata.Noisy] + counts.Verdicts[netdata.Cut] + counts.Verdicts[netdata.MateScore] +
 		counts.Verdicts[netdata.BeyondScoreLimit]
 	if counts.Verdicts[netdata.Cut] == 0 {
 		t.Fatal("a hard limit one node above the soft one cut no search")
@@ -113,6 +115,34 @@ func TestAPositionWhoseNewLabelFailsIsLeftOutOfBothAndCounted(t *testing.T) {
 	if counts.Searched != len(items) || len(pairs) != counts.Verdicts[netdata.Passed] ||
 		len(pairs)+refused != len(items) {
 		t.Fatalf("of %d positions kept %d and refused %d (%+v)", len(items), len(pairs), refused, counts.Verdicts)
+	}
+}
+
+func TestANewBestMoveThatCapturesIsLeftOutThoughItsScorePassesTheLabelRules(t *testing.T) {
+	hanging, err := board.ParseFEN("4k3/r7/8/3n4/8/8/R7/3QK3 w - - 0 1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := testRecipe
+	rl, err := New(&r, deeperNodes, deeperSoftNodes, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept := 0
+	rl.Relabel([]Item{{Position: hanging}}, func(_, _ *netdata.BulletBoard) { kept++ })
+	got := rl.results[0]
+	if !hanging.IsCapture(got.Best) {
+		t.Fatalf("the search's best move %v takes nothing; the test needs one that takes the knight", got.Best)
+	}
+	quiet := got
+	quiet.Best = chess.NewMove(chess.E1, chess.F1, chess.Normal)
+	if netdata.SearchVerdict(&hanging, &quiet) != netdata.Passed {
+		t.Fatalf("score %d, cut %v fails the label rules, which kept such a position before", got.Score,
+			got.Interrupted)
+	}
+	if kept != 0 || rl.Counts.Verdicts[netdata.Noisy] != 1 {
+		t.Errorf("kept %d, counted %d as %v; want it left out and counted", kept,
+			rl.Counts.Verdicts[netdata.Noisy], netdata.Noisy)
 	}
 }
 
@@ -143,4 +173,23 @@ func indicator(b bool) int {
 		return 1
 	}
 	return 0
+}
+
+func TestTheSummaryCountsThePositionsEachRuleLeftOut(t *testing.T) {
+	var c Counts
+	c.Searched, c.Nodes, c.Depths = 14, 1400, 28
+	c.Verdicts[netdata.Passed] = 4
+	c.Verdicts[netdata.Noisy] = 1
+	c.Verdicts[netdata.MateScore] = 2
+	c.Verdicts[netdata.BeyondScoreLimit] = 3
+	c.Verdicts[netdata.Cut] = 4
+	want := "searched 14, kept 4\n" +
+		"left out from both, capture-or-promotion: 1\n" +
+		"left out from both, mate-score: 2\n" +
+		"left out from both, beyond-score-limit: 3\n" +
+		"left out from both, cut: 4\n" +
+		"mean nodes 100, mean depth 2.00\n"
+	if got := c.Text(); got != want {
+		t.Errorf("summary\n%s\nwant\n%s", got, want)
+	}
 }

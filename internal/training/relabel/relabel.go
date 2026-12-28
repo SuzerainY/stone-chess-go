@@ -55,7 +55,7 @@ func (rl *Relabeller) Relabel(items []Item, keep func(original, relabelled *netd
 	for i := range items {
 		got := &rl.results[i]
 		rl.Counts.add(got)
-		verdict := netdata.LabelVerdict(got.Score, got.Interrupted)
+		verdict := netdata.SearchVerdict(&items[i].Position, got)
 		rl.Counts.Verdicts[verdict]++
 		if verdict != netdata.Passed {
 			continue

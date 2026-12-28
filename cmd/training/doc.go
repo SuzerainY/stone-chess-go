@@ -86,8 +86,9 @@
 // <games dir>" selects the positions training netdata would, from a labelled
 // run whose header names this engine's bench count and evaluation, and
 // searches each again at the new limits, as internal/training/relabel
-// describes. A position whose new label is a mate, beyond the score limit or
-// cut by the hard limit is left out of both. It makes <new dir>, refusing one
+// describes. A position whose new search's best move captures or promotes,
+// or whose new label is a mate, beyond the score limit or cut by the hard
+// limit, is left out of both, and the summary counts each. It makes <new dir>, refusing one
 // that exists, and writes for each set <set>.bin, the kept positions under
 // the run's labels, and <set>-relabelled.bin, the same positions in the same
 // order under the new labels, each under a .partial name until every chunk

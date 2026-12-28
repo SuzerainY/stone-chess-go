@@ -24,7 +24,7 @@ func (c *Counts) add(r *search.Result) {
 func (c *Counts) Text() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "searched %d, kept %d\n", c.Searched, c.Verdicts[netdata.Passed])
-	for _, v := range []netdata.Verdict{netdata.Cut, netdata.MateScore, netdata.BeyondScoreLimit} {
+	for _, v := range []netdata.Verdict{netdata.Noisy, netdata.MateScore, netdata.BeyondScoreLimit, netdata.Cut} {
 		fmt.Fprintf(&b, "left out from both, %v: %d\n", v, c.Verdicts[v])
 	}
 	if c.Searched > 0 {
