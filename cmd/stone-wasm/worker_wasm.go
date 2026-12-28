@@ -5,7 +5,7 @@ package main
 import (
 	"syscall/js"
 
-	"github.com/SuzerainY/stone-chess-go/internal/uci"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/uci"
 )
 
 func run() error {

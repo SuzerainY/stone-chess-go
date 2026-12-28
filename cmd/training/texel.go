@@ -10,9 +10,9 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
-	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
-	"github.com/SuzerainY/stone-chess-go/internal/training/texel"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positions"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/texel"
 )
 
 const (

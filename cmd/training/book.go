@@ -11,7 +11,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/openings"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/openings"
 )
 
 const (

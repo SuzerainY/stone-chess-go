@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/notation"
-	"github.com/SuzerainY/stone-chess-go/internal/search"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
-	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/notation"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 )
 
 const (

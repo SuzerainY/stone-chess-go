@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
 )
 
 const committedWeights = "../../eval/weightvalues.go"

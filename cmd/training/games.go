@@ -14,13 +14,13 @@ import (
 	"runtime"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/bench"
-	"github.com/SuzerainY/stone-chess-go/internal/search"
-	"github.com/SuzerainY/stone-chess-go/internal/training/openings"
-	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
-	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
-	"github.com/SuzerainY/stone-chess-go/internal/version"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/bench"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/openings"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positions"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/version"
 )
 
 const (

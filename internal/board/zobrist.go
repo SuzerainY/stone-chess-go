@@ -1,6 +1,6 @@
 package board
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 const (
 	zobristSeed          = 0x2b0b5e7a11c0ffee

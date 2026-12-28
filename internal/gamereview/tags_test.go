@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 )
 
 func colourOf(n int) chess.Color {

@@ -1,6 +1,6 @@
 package board
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 func (p *Position) InCheck() bool {
 	return p.checkers(p.side) != 0

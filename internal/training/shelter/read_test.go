@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positions"
 )
 
 const sheltered = "r1bq1rk1/pp2b2p/2n1p3/2ppn1p1/4P3/2PP1N1P/PB1NBPP1/R2Q1RK1 w - - 1 15"

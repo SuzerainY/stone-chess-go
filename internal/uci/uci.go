@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/search"
-	"github.com/SuzerainY/stone-chess-go/internal/version"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/version"
 )
 
 const maxLineBytes = 1 << 20

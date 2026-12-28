@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/bench"
-	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/bench"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
 )
 
 var errBench = errors.New("want bench [<hash MB>]")

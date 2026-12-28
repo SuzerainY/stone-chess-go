@@ -7,8 +7,8 @@ import (
 	"io"
 	"runtime"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/labelreplay"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/labelreplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
 const (

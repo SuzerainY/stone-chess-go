@@ -13,8 +13,8 @@ const (
 	sampleTypeField   = 1
 	mappingField      = 3
 	timeNanosField    = 9
-	trimmedSourceFile = "github.com/SuzerainY/stone-chess-go/internal/eval/eval.go"
-	functionName      = "github.com/SuzerainY/stone-chess-go/internal/eval.Evaluate"
+	trimmedSourceFile = "github.com/SuzerainY/stone-chess-go/v2/internal/eval/eval.go"
+	functionName      = "github.com/SuzerainY/stone-chess-go/v2/internal/eval.Evaluate"
 )
 
 func key(number, wire uint64) []byte {

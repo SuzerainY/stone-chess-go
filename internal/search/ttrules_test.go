@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
 )
 
 const lateRookMate = "8/8/8/8/8/8/R3K3/7k w - - %d 80"

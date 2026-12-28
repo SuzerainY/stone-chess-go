@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positions"
 )
 
 const BlockLines = 100

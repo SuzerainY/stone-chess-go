@@ -1,6 +1,6 @@
 package texel
 
-import "github.com/SuzerainY/stone-chess-go/internal/eval"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/eval"
 
 var monotoneTables = newMonotoneTables()
 

@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/uci"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/uci"
 )
 
 func scanLines(t *testing.T, r io.Reader, n int) []string {

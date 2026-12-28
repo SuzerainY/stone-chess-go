@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 )
 
 const perpetualAgainstAnExtraQueenFEN = "Q7/Qp5k/1p4p1/4q3/8/7P/6P1/7K b - - 0 1"

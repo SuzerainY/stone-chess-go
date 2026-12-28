@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
 )
 
 func TestTheExactLossScoresEachPositionAsEvaluateDoes(t *testing.T) {

@@ -3,7 +3,7 @@ package texel
 import (
 	"math"
 
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
 )
 
 const (

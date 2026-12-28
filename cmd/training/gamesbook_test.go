@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
 var testBookLines = []string{"e2e4 e7e5 g1f3 b8c6", "d2d4 d7d5 c2c4"}

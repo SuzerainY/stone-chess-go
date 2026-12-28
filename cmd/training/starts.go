@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positions"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
 const (

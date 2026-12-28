@@ -14,7 +14,7 @@ import (
 	"testing"
 )
 
-const module = "github.com/SuzerainY/stone-chess-go"
+const module = "github.com/SuzerainY/stone-chess-go/v2"
 
 var layers = map[string][]string{
 	"cmd/stone":         {"internal/uci"},

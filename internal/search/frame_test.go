@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
 )
 
 const checkedRootFEN = "4k3/8/8/8/7b/8/3P4/3QK3 w - - 0 1"

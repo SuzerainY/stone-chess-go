@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"go/format"
 
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
 )
 
 const (
-	sourceHeader = "package eval\n\nimport \"github.com/SuzerainY/stone-chess-go/internal/chess\"\n\n" +
+	sourceHeader = "package eval\n\nimport \"github.com/SuzerainY/stone-chess-go/v2/internal/chess\"\n\n" +
 		"var weights = newWeights(\n&namedWeights{\n"
 	rankEightFirst chess.Square = 56
 	valuesPerRow                = 10
