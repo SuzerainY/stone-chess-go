@@ -17,7 +17,7 @@ func TestTheExactLossScoresEachPositionAsEvaluateDoes(t *testing.T) {
 			t.Fatal(err)
 		}
 		miss := sigmoid(trueK, float64(eval.Evaluate(&p))*whiteSigns[p.Side()]) - []float64{1, 0, 0.5}[i]
-		total += miss * miss
+		total += float64(miss * miss)
 	}
 	want := total / float64(len(fens))
 	w := eval.CurrentWeights()
