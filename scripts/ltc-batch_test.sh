@@ -79,9 +79,11 @@ holds "a change without the line at the start of a line is not listed" '! grep -
 run 0 "a ref limits the batch" "^2 of $sprt_ltc_batch_size exempt changes" "$repo" "$third"
 
 exempt "$repo" "late move pruning"
-exempt "$repo" "futility pruning"
+commit "$repo" "fix(search): stop on a mate later\n\nSTC: result\n$sprt_decided_exemption\nBase bench: 2\nBench: 2\n"
 due=$(git -C "$repo" rev-parse --short=12 HEAD)
 run 0 "the fifth exempt change makes the batch guard due" "^5 of $sprt_ltc_batch_size exempt changes since the checkpoint $start: the batch guard is due" "$repo"
+holds "a change decided at the root counts towards the batch" \
+    'grep -q "fix(search): stop on a mate later (decided at the root)$" "$tmp/output"'
 holds "a due batch prints the guard against the checkpoint" \
     'grep -Fxq "sh scripts/sprt.sh ltc nonreg <fastchess> <book.pgn> $start <out-dir>" "$tmp/output"'
 

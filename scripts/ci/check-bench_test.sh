@@ -99,6 +99,11 @@ message gainer-passed-at-cap "$(stc_line 2.95 '0.00, 10.00' "$stc_cap")" "$base"
 message nonreg-at-cap "$(stc_line 1.50 '-10.00, 0.00' "$stc_cap")" "$base"
 message wrapped-at-cap "STC: +4.10 ± 7.60 nElo, LLR 0.85 (-2.94, 2.94) [0.00, 10.00], $stc_cap" 'games, 8+0.08' "$base"
 message guard-at-cap "$stc_gainer" "$(ltc_line 1.20 '-10.00, 0.00' "$ltc_cap")" "$base"
+message guard-at-cap-zero "$stc_gainer" "$(ltc_line 0.00 '-10.00, 0.00' "$ltc_cap")" "$base"
+message guard-at-cap-negative "$stc_gainer" "$(ltc_line -0.40 '-10.00, 0.00' "$ltc_cap")" "$base"
+message guard-below-cap "$stc_gainer" "$(ltc_line 1.20 '-10.00, 0.00' $((ltc_cap - 2)))" "$base"
+message wrapped-guard-at-cap "$stc_gainer" "LTC: +1.10 ± 12.40 nElo, LLR 1.20 (-2.94, 2.94) [-10.00, 0.00], $ltc_cap" \
+    'games, 40+0.4' "$base"
 message guard-passed-at-cap "$stc_gainer" "$(ltc_line 2.95 '-10.00, 0.00' "$ltc_cap")" "$base"
 message guard-above-cap "$stc_gainer" "$(ltc_line 2.95 '-10.00, 0.00' $((ltc_cap + 2)))" "$base"
 message ltc-gainer-at-cap "$stc_gainer" "$(ltc_line 0.85 '0.00, 10.00' "$ltc_cap")" "$base"
@@ -141,6 +146,16 @@ message exempt-term "$stc_gainer" 'LTC-exempt: standard mobility' "$base"
 message exempt-refit "$stc_gainer" 'LTC-exempt: standard evaluation weight fit' "$base"
 message exempt-nonreg-term "$stc_nonreg" 'LTC-exempt: standard mobility' "$base"
 message nonreg-ltc "$stc_nonreg" "$ltc_guard" "$base"
+message nonreg-guard-at-cap "$stc_nonreg" "$(ltc_line 1.20 '-10.00, 0.00' "$ltc_cap")" "$base"
+decided="$sprt_decided_exemption"
+message decided-nonreg "$stc_nonreg" "$decided" 'Base bench: 123'
+message decided-gainer "$stc_gainer" "$decided" 'Base bench: 123'
+message decided-changed-bench "$stc_nonreg" "$decided" "$base"
+message decided-and-ltc "$stc_nonreg" "$ltc_guard" "$decided" 'Base bench: 123'
+message decided-and-standard "$stc_nonreg" "$decided" "$exemption" 'Base bench: 123'
+message decided-no-stc "$decided" 'Base bench: 123'
+message decided-near-miss "$stc_nonreg" 'LTC-exempt: decided at root' 'Base bench: 123'
+message decided-with-reason "$stc_nonreg" "$decided by the PV's checkmate" 'Base bench: 123'
 message search-ltc "$stc_gainer" "$ltc_guard" "$base"
 
 printf 'internal/board/movegen.go\n' > "$tmp/plain-change"
@@ -209,7 +224,13 @@ expect 1 "a gainer that passed above the STC cap fails" "$tmp/gainer-above-cap" 
 expect 0 "a gainer that reached the upper bound in its last game passes" "$tmp/gainer-passed-at-cap" 123 100 "$tmp/plain-change"
 expect 1 "a non-regression SPRT at the STC cap with an LLR above 0 fails" "$tmp/nonreg-at-cap" 123 100 "$tmp/plain-change"
 expect 0 "a gainer at the cap whose line a merge wrapped passes" "$tmp/wrapped-at-cap" 123 100 "$tmp/plain-change"
-expect 1 "an LTC guard at its cap with an LLR above 0 fails" "$tmp/guard-at-cap" 123 100 "$tmp/plain-change"
+expect 0 "an LTC guard at exactly its cap with an LLR above 0 passes" "$tmp/guard-at-cap" 123 100 "$tmp/plain-change"
+expect 1 "an LTC guard at its cap with an LLR of 0 fails" "$tmp/guard-at-cap-zero" 123 100 "$tmp/plain-change"
+expect 1 "an LTC guard at its cap with a negative LLR fails" "$tmp/guard-at-cap-negative" 123 100 "$tmp/plain-change"
+expect 1 "an LTC guard stopped below its cap with an LLR above 0 fails" "$tmp/guard-below-cap" 123 100 "$tmp/plain-change"
+expect 0 "an LTC guard at its cap whose line a merge wrapped passes" "$tmp/wrapped-guard-at-cap" 123 100 "$tmp/plain-change"
+expect 0 "a non-regression change to internal/search/ whose guard passed at its cap passes" \
+    "$tmp/nonreg-guard-at-cap" 123 100 "$tmp/search-change"
 expect 0 "an LTC guard that reached the upper bound at its cap passes" "$tmp/guard-passed-at-cap" 123 100 "$tmp/plain-change"
 expect 1 "an LTC guard that passed above its cap fails" "$tmp/guard-above-cap" 123 100 "$tmp/plain-change"
 expect 1 "an LTC gainer at its cap with an LLR above 0 fails" "$tmp/ltc-gainer-at-cap" 123 100 "$tmp/plain-change"
@@ -286,6 +307,28 @@ for file in limits.go timecontrol.go searcher.go ttrules.go tt.go score.go pv.go
     printf 'internal/search/%s\n' "$file" > "$tmp/blind-change"
     expect 1 "the bench is blind to internal/search/$file, so an unchanged count needs evidence" \
         "$tmp/bench" 123 123 "$tmp/blind-change"
+done
+printf 'internal/search/searcher.go\ninternal/search/mate_test.go\ninternal/search/testdata/timed-decisions.txt\n' \
+    > "$tmp/decided-change"
+expect 0 "a non-regression change to searcher.go decided at the root passes with its STC alone" \
+    "$tmp/decided-nonreg" 123 123 "$tmp/decided-change"
+expect 0 "a gainer to searcher.go decided at the root passes with its STC alone" \
+    "$tmp/decided-gainer" 123 123 "$tmp/decided-change"
+expect 1 "a change decided at the root that changes the bench count fails" \
+    "$tmp/decided-changed-bench" 123 100 "$tmp/decided-change"
+expect 1 "a change decided at the root that also carries an LTC line fails" \
+    "$tmp/decided-and-ltc" 123 123 "$tmp/decided-change"
+expect 1 "a change decided at the root that also claims a standard feature fails" \
+    "$tmp/decided-and-standard" 123 123 "$tmp/decided-change"
+expect 1 "a change decided at the root without its STC fails" "$tmp/decided-no-stc" 123 123 "$tmp/decided-change"
+expect 1 "an exemption that only resembles the decided-at-the-root line fails" \
+    "$tmp/decided-near-miss" 123 123 "$tmp/decided-change"
+expect 1 "the decided-at-the-root line with words added fails" "$tmp/decided-with-reason" 123 123 "$tmp/decided-change"
+for guarded in $sprt_ltc_paths; do
+    case $guarded in */) guarded=${guarded}x.go ;; esac
+    printf 'internal/search/searcher.go\n%s\n' "$guarded" > "$tmp/decided-guarded-change"
+    expect 1 "a change decided at the root that also touches $guarded still needs the LTC guard" \
+        "$tmp/decided-nonreg" 123 123 "$tmp/decided-guarded-change"
 done
 printf 'internal/search/searcher.go\r\n' > "$tmp/blind-change"
 expect 1 "unchanged bench touching a blind file in a CRLF list fails" "$tmp/bench" 123 123 "$tmp/blind-change"
