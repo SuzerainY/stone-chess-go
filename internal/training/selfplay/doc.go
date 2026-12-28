@@ -40,6 +40,14 @@
 // for an attacking one, so a game's scores line up with its moves without the
 // starts.
 //
+// ParseStarts reads a starts file as the Texel tuner's start drawer wrote
+// it, as untrusted input: a head of four lines, naming the games run by its
+// header's SHA-256, the node count of the search that scored the starts, the
+// draw's seed and its count per pool, exactly as written, then one start a
+// line: its pool, O or S, its game, its count of plies, its score, and that
+// many UCI moves, legal in turn from the standard position. It gives the
+// starts' moves in the file's order.
+//
 // A run without starts may branch: Recipe.BranchRates gives, for attacking
 // and locked positions as startkinds.KindOf tells them, the branches per
 // RateScale games. After an ordinary game is played, QualifyingPlies lists the

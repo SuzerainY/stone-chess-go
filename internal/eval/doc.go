@@ -1,8 +1,9 @@
 // Package eval owns the static evaluation: a score in centipawns from the
 // side to move's view, computed from scratch for each position. The terms
 // are Phase 2's, Phase 4's passed pawns, and Phase 5's mobility, king safety
-// and pawn structure; their values are fitted to the results of self-play
-// games by training texel-fit, and later in Phase 5 NNUE replaces them.
+// and pawn structure; their values were fitted to the results of self-play
+// games by the Texel tuner, which left main when the net replaced this
+// evaluation in the search.
 //
 // Evaluate runs in a fixed order, and the reference values in the tests pin
 // it:
@@ -133,8 +134,8 @@
 // the drawish divisor, and for the tempo times the side to move's sign
 // instead; times the weights it is within 3 of Evaluate from White's view.
 //
-// The weights' values are in weightvalues.go, alone, because training
-// texel-fit writes that file. The first NumNamed weights each have a named
+// The weights' values are in weightvalues.go, alone, as the Texel tuner
+// wrote them. The first NumNamed weights each have a named
 // constant; the placement weights follow them, one for each half, piece type
 // and square, then the mobility weights, one for each half, mobile piece type
 // and count, then the danger weights, one for each count of units, and the
