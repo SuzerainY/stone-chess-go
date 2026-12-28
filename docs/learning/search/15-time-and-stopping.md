@@ -228,6 +228,12 @@ Being mated never ends a search early: a longer search may find a longer defence
 
 An untimed search ignores both: `go depth 5` searches five depths even with one legal move, because whoever asked for depth 5 wants depth 5.
 
+**Since then (2026-12-27, [#289](https://github.com/SuzerainY/stone-chess-go/pull/289)):** a proven mate no longer always ends a timed search at once. A mate in 1 still does, since nothing is shorter. A proven mate in N ends the search only once depth 2N + 7 has completed: 2N + L + 1, the mate contract of lesson 11, with L = 6 ([`settled`, `noShorterMateHides` and `mateExactDepth`, searcher.go:163-174](https://github.com/SuzerainY/stone-chess-go/blob/e500d02c457b1775745c243c81950d3148619b0c/internal/search/searcher.go#L163-L174)). Before that depth, the clock rules of section 4 decide as in any other position, so a short clock can still end the search sooner, and Stone then plays the mate it has.
+
+The reason is that pruning can hide a short mate for a depth while a longer one is already proven. In the mate suite, with the network evaluation then being built on a branch, a king-and-queen ending proved a mate in 5 at depth 8 and found the mate in 3 only at depth 9; a king-and-rook ending proved a mate in 4 at depth 6 and found the mate in 3 at depth 7. The old rule stopped at the first proof and played the longer mate. With main's own evaluation no row changed its move or score, only its stop depth.
+
+A longer mate still wins, so why does it matter? Every move starts a new search. If pruning hides the shortest mate again and Stone picks another long one, the distance to mate need not fall, and Stone can stay "winning" without getting closer until the fifty-move rule or a repetition draws the game. Playing the shortest mate makes the distance fall by at least one every move, and near the fifty-move limit a longer mate can land past it while the shortest lands in time. Waiting costs little: in #289's tests, the mate in 2 of Try it item 3 below stops at depth 11 within 60,000 nodes, and a test checks that waiting never costs a mate that lands exactly on the fifty-move limit.
+
 ## 6. What the clock rules cost and won
 
 The numbers in `timecontrol.go` were measured, in Phase 4 of the roadmap:
@@ -311,6 +317,8 @@ bestmove h1c1
 ```
 
 The timed search plays 1.Rc1 as soon as depth 3 shows the mate; the untimed one searches all five depths.
+
+**Since then (2026-12-27, [#289](https://github.com/SuzerainY/stone-chess-go/pull/289)):** on today's code the timed search doesn't stop at depth 3. It keeps the mate and searches on to depth 11 (2 × 2 + 7) before playing 1.Rc1. `TestTimedSearchesMoveAtOnceWhenTheMoveIsDecided` checks that depth for this position under a one-hour move time. At this clock Stone starts no depth after 549 ms, far more than depth 11 needs, so here the timed search goes deeper than `go depth 5`. The output above is from 08949bc.
 
 4. Run the time tests:
 

@@ -201,7 +201,7 @@ RFP was merged in [#141](https://github.com/SuzerainY/stone-chess-go/pull/141). 
 
 The saving grows with depth. Nodes per second fell by about 4.7%: evaluating every node costs time too. Then it played games. The STC SPRT passed: "+73.51 ± 29.30 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 540 games, 8+0.08". So did the LTC guard, at 40+0.4. Both stopped early, which the PR notes makes the estimates read high. Lesson 16 explains how to read these lines; for now, "passed" means the games showed, to the test's confidence, that the change is stronger.
 
-Today, on the bench, `searchstats` reports how often it fires:
+At 08949bc, on the bench, `searchstats` reports how often it fires:
 
 ```
 reverse futility: 328276 nodes pruned, 10.32% of nodes, by depth 1: 248129, 2: 62697, 3: 14177, 4: 2588, 5: 547, 6: 138
