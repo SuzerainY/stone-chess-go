@@ -40,7 +40,7 @@ func readRelease(t *testing.T, path string) positiontags.Release {
 
 func trainMembers(t *testing.T, games string) ([positiontags.NumTags]int, int) {
 	t.Helper()
-	sets := selectedTags(t, games, netdata.Train)
+	sets := labelledTags(t, netdata.Train)
 	var members [positiontags.NumTags]int
 	for _, s := range sets {
 		for tag := range positiontags.NumTags {

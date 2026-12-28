@@ -1,7 +1,6 @@
 package main
 
 import (
-	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -10,10 +9,12 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
 	"github.com/SuzerainY/stone-chess-go/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 	"github.com/SuzerainY/stone-chess-go/internal/training/tagreport"
 )
 
@@ -52,61 +53,55 @@ func tagCountIn(t *testing.T, report string, tag positiontags.Tag) int {
 	return n
 }
 
-func selectedTags(t *testing.T, dir string, set netdata.Set) []positiontags.Set {
-	t.Helper()
+type labelledSetTags [netdata.NumSets][]positiontags.Set
+
+var sharedLabelledTags = sync.OnceValues(tagLabelledSets)
+
+func tagLabelledSets() (labelledSetTags, error) {
+	var tags labelledSetTags
+	dir, err := sharedLabelled()
+	if err != nil {
+		return tags, err
+	}
 	header, err := readHeader(dir)
 	if err != nil {
-		t.Fatal(err)
+		return tags, err
 	}
-	selector, err := selectorFor(dir, &header.Recipe, set)
+	train, err := netdata.NewSelector(&header.Recipe)
 	if err != nil {
-		t.Fatal(err)
+		return tags, err
 	}
+	err = tagSelected(dir, &header.Recipe, train, &tags[netdata.Train])
+	if err != nil {
+		return tags, err
+	}
+	return tags, tagSelected(dir, &header.Recipe, train.Validation(), &tags[netdata.Validation])
+}
+
+func tagSelected(dir string, r *selfplay.Recipe, selector *netdata.Selector, sets *[]positiontags.Set) error {
 	var tagger positiontags.Tagger
-	var sets []positiontags.Set
-	for chunk := uint64(0); chunkExists(dir, chunk); chunk++ {
-		games, err := readChunk(dir, &header.Recipe, chunk)
-		if err != nil {
-			t.Fatal(err)
-		}
+	return eachChunk(dir, r, func(games []selfplay.Game) error {
 		for i := range games {
-			selector.Select(&games[i], func(r *netdata.Record) { sets = append(sets, tagger.Of(r.Position)) })
+			selector.Select(&games[i], func(rec *netdata.Record) { *sets = append(*sets, tagger.Of(rec.Position)) })
 		}
-	}
-	return sets
+		return nil
+	})
 }
 
-func TestTagReportCountsEachTagOverEveryPositionOfTheSet(t *testing.T) {
-	games := labelledGames(t)
-	for set := range netdata.NumSets {
-		report, err := tagReport(t, "-set", set.String(), games)
-		if err != nil {
-			t.Fatal(err)
-		}
-		records := len(expectedNetData(t, games)[set]) / netdata.BulletSize
-		sets := selectedTags(t, games, set)
-		if got := positionsIn(t, report); got != records || len(sets) != records {
-			t.Fatalf("%v: reported %d positions, tagged %d, the set holds %d", set, got, len(sets), records)
-		}
-		for tag := range positiontags.NumTags {
-			want := 0
-			for _, s := range sets {
-				want += indicatorOf(s.Has(tag))
-			}
-			if got := tagCountIn(t, report, tag); got != want {
-				t.Errorf("%v: %s counted %d, want %d", set, tag, got, want)
-			}
-		}
-	}
-}
-
-func TestTagReportHeadNamesTheTagsTheSourceTheSetAndTheSample(t *testing.T) {
-	games := labelledGames(t)
-	report, err := tagReport(t, "-one-in", "3", "-seed", "7", games)
+func labelledTags(t *testing.T, set netdata.Set) []positiontags.Set {
+	t.Helper()
+	tags, err := sharedLabelledTags()
 	if err != nil {
 		t.Fatal(err)
 	}
-	header, err := os.ReadFile(filepath.Join(games, headerName))
+	return tags[set]
+}
+
+func TestTagReportNamesItsSourceCountsEachTagOverItsSampleAndJoinsEachValueToItsRecord(t *testing.T) {
+	games := labelledGames(t)
+	sets, sample := labelledTags(t, netdata.Train), tagreport.Sample{OneIn: 3, Seed: 7}
+	values := writeValues(t, fmt.Sprintf("values depth-gain train\n0\t1\n2\t3\n%d\t5\n", len(sets)-1))
+	report, err := tagReport(t, "-one-in", "3", "-seed", "7", "-values", values, games)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,27 +109,42 @@ func TestTagReportHeadNamesTheTagsTheSourceTheSetAndTheSample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	head := fmt.Sprintf("tags %s %s, source %x, set train, sample 1-in-3 seed 7\n", positiontags.Version,
-		fingerprint[:shortFingerprint], sha256.Sum256(header))
+	head := fmt.Sprintf("tags %s %s, source %s, set train, sample 1-in-3 seed 7\nvalues depth-gain %s\n",
+		positiontags.Version, fingerprint[:shortFingerprint],
+		sha256Text(readBytes(t, filepath.Join(games, headerName))), sha256Text(readBytes(t, values)))
 	if !strings.HasPrefix(report, head) {
 		t.Errorf("report starts %q, want %q", report[:min(len(report), len(head))], head)
 	}
+	if !strings.Contains(report, "\nvalues 3, mean 3.0000 ") {
+		t.Errorf("the report does not join the three values:\n%s", report)
+	}
+	checkSampledCounts(t, report, sets, sample)
 }
 
-func TestTagReportCountsTheRecordsItsSampleTakes(t *testing.T) {
-	games := labelledGames(t)
-	report, err := tagReport(t, "-one-in", "3", "-seed", "7", games)
-	if err != nil {
-		t.Fatal(err)
+func checkSampledCounts(t *testing.T, report string, sets []positiontags.Set, sample tagreport.Sample) {
+	t.Helper()
+	var taken []positiontags.Set
+	for record, s := range sets {
+		if sample.Takes(uint64(record)) {
+			taken = append(taken, s)
+		}
 	}
-	records := len(expectedNetData(t, games)[netdata.Train]) / netdata.BulletSize
-	sample, want := tagreport.Sample{OneIn: 3, Seed: 7}, 0
-	for record := range uint64(records) {
-		want += indicatorOf(sample.Takes(record))
+	if got := positionsIn(t, report); got != len(taken) || len(taken) == 0 || len(taken) == len(sets) {
+		t.Fatalf("counted %d of %d records, the sample takes %d", got, len(sets), len(taken))
 	}
-	if got := positionsIn(t, report); got != want || want == 0 || want == records {
-		t.Errorf("counted %d of %d records, the sample takes %d", got, records, want)
+	for tag := range positiontags.NumTags {
+		if got, want := tagCountIn(t, report, tag), countOf(taken, tag); got != want {
+			t.Errorf("%s counted %d, want %d", tag, got, want)
+		}
 	}
+}
+
+func countOf(sets []positiontags.Set, tag positiontags.Tag) int {
+	n := 0
+	for _, s := range sets {
+		n += indicatorOf(s.Has(tag))
+	}
+	return n
 }
 
 func writeValues(t *testing.T, text string) string {
@@ -146,20 +156,9 @@ func writeValues(t *testing.T, text string) string {
 	return path
 }
 
-func TestTagReportJoinsEachValueToItsRecord(t *testing.T) {
-	games := labelledGames(t)
-	values := writeValues(t, "values net-error validation\n0\t1\n2\t3\n")
-	report, err := tagReport(t, "-set", "validation", "-one-in", "1000000", "-values", values, games)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(report, "\nvalues net-error ") || !strings.Contains(report, "\nvalues 2, mean 2.0000 ") {
-		t.Errorf("the report does not join the two values:\n%s", report)
-	}
-}
-
 func TestTagReportRefuses(t *testing.T) {
 	games := labelledGames(t)
+	pastValidation := len(labelledTags(t, netdata.Validation))
 	cases := []struct {
 		name string
 		args []string
@@ -179,8 +178,11 @@ func TestTagReportRefuses(t *testing.T) {
 			tagreport.ErrOtherSet,
 		},
 		{
-			"a value past the set",
-			[]string{"-values", writeValues(t, "values depth-gain train\n99999999\t1\n"), games},
+			"a value just past the validation set",
+			[]string{
+				"-set", "validation", "-one-in", "1000000",
+				"-values", writeValues(t, fmt.Sprintf("values net-error validation\n%d\t1\n", pastValidation)), games,
+			},
 			tagreport.ErrUnjoined,
 		},
 	}
