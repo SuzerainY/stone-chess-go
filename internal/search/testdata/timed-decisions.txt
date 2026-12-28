@@ -110,11 +110,11 @@ one legal move, 3+0 on Lichess with 10 s left: g3f1 scoring -59, ended after dep
 one legal move, 40 moves in 15 minutes: g3f1 scoring -59, ended after depth 1 at 2 nodes
 mate in two, depth 5: h1c1 scoring 31997, ended after depth 5 at 1365 nodes
 mate in two, nodes 30000: h1c1 scoring 31997, ended inside depth 10 at 30000 nodes
-mate in two, movetime 150 ms: h1c1 scoring 31997, ended after depth 3 at 373 nodes
-mate in two, 8+0.08: h1c1 scoring 31997, ended after depth 3 at 373 nodes
-mate in two, 8+0.08 with 1 s left: h1c1 scoring 31997, ended after depth 3 at 373 nodes
-mate in two, 40+0.4: h1c1 scoring 31997, ended after depth 3 at 373 nodes
-mate in two, 3+2 on Lichess: h1c1 scoring 31997, ended after depth 3 at 373 nodes
-mate in two, 10+0 with 5 s left: h1c1 scoring 31997, ended after depth 3 at 373 nodes
-mate in two, 3+0 on Lichess with 10 s left: h1c1 scoring 31997, ended after depth 3 at 373 nodes
-mate in two, 40 moves in 15 minutes: h1c1 scoring 31997, ended after depth 3 at 373 nodes
+mate in two, movetime 150 ms: h1c1 scoring 31997, ended after depth 9 at 18845 nodes
+mate in two, 8+0.08: h1c1 scoring 31997, ended after depth 11 at 57379 nodes
+mate in two, 8+0.08 with 1 s left: h1c1 scoring 31997, ended after depth 6 at 2661 nodes
+mate in two, 40+0.4: h1c1 scoring 31997, ended after depth 9 at 18845 nodes
+mate in two, 3+2 on Lichess: h1c1 scoring 31997, ended after depth 11 at 57379 nodes
+mate in two, 10+0 with 5 s left: h1c1 scoring 31997, ended after depth 9 at 18845 nodes
+mate in two, 3+0 on Lichess with 10 s left: h1c1 scoring 31997, ended after depth 7 at 5412 nodes
+mate in two, 40 moves in 15 minutes: h1c1 scoring 31997, ended after depth 9 at 18845 nodes

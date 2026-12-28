@@ -147,10 +147,17 @@ result() {
 games=$(result Games)
 llr=$(result LLR)
 
+passes_at_cap() {
+    case " $sprt_passes_at_cap " in
+        *" $label:$kind "*) return 0 ;;
+    esac
+    return 1
+}
+
 undecided() {
     if [ -z "$max_games" ] || [ "$games" != "$max_games" ]; then
         echo "FAIL the SPRT reached no decision"
-    elif [ "$kind" = gainer ] && awk -v llr="$llr" 'BEGIN { exit !(llr > 0) }'; then
+    elif passes_at_cap && awk -v llr="$llr" 'BEGIN { exit !(llr > 0) }'; then
         echo "PASS at the cap of $max_games games, with LLR $llr above 0"
         verdict=PASS
     else

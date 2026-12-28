@@ -475,9 +475,10 @@ func TestTimedSearchesMoveAtOnceWhenTheMoveIsDecided(t *testing.T) {
 		decided   int
 	}{
 		{"one legal move", "7k/8/8/8/8/6N1/5PPP/r5K1 w - - 0 1", 1},
-		{"a proven mate", "3k4/8/4K3/8/8/8/8/7R w - - 0 1", 3},
+		{"a mate in one, which nothing can be shorter than", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", 1},
+		{"a mate in two, once no shorter mate can hide", "3k4/8/4K3/8/8/8/8/7R w - - 0 1", mateExactDepth(2)},
 	}
-	const untimedDepth = 5
+	untimedDepth := mateExactDepth(2) + 1
 	for _, tt := range tests {
 		timed := searchOnNodeClock(t, tt.fen, moveTimeLimits(time.Hour, clockBase))
 		untimed := searchTo(t, tt.fen, "", untimedDepth)

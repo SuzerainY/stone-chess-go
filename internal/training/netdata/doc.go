@@ -63,6 +63,8 @@
 // games, refusing any position whose key the training set kept and counting
 // it as InTraining, so no position, nor its colour flip, is in both sets, the
 // training set keeps its copy and a held-out game keeps its other positions.
+// Selector.Kept tells whether a Selector kept a position or its colour flip,
+// so a probe can refuse positions the training set holds.
 //
 // A few material imbalances are too rare in the held-out games for the
 // imbalance probe to measure, so a training game that reaches one of them is

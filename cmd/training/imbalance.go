@@ -7,7 +7,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -23,15 +22,15 @@ import (
 )
 
 const (
-	pgnSuffix   = ".pgn"
 	probeNodes  = 1_000_000
 	defaultJobs = 1
 	maxNetScale = math.MaxInt32
 )
 
 var (
-	errImbalancePositionsUsage = errors.New(
-		"usage: training imbalance-positions -out <new file> [-pgn <dir>]... <games dir>")
+	errImbalancePositionsUsage = errors.New("usage: training imbalance-positions -out <new file> <games dir>")
+	errImbalanceTopUpUsage     = errors.New("usage: training imbalance-topup -engine <path> -games <games dir> " +
+		"-out <new file> [-nodes 1000000] [-jobs 1] -pgn <dir>... <labelled probe file>")
 	errImbalanceLabelUsage = errors.New(
 		"usage: training imbalance-label -engine <path> -out <new file> [-nodes 1000000] [-jobs 1] <probe file>")
 	errImbalanceProbeUsage = errors.New(
@@ -43,11 +42,6 @@ func collectImbalances(args []string, stdout, stderr io.Writer) error {
 	flags := flag.NewFlagSet("training imbalance-positions", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	out := flags.String("out", "", "new file for the probe's positions")
-	var pgnDirs []string
-	flags.Func("pgn", "a directory of PGN games that tops up short imbalances, in order", func(dir string) error {
-		pgnDirs = append(pgnDirs, dir)
-		return nil
-	})
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("parse flags: %w", err)
 	}
@@ -57,11 +51,6 @@ func collectImbalances(args []string, stdout, stderr io.Writer) error {
 	c := imbalance.NewCollector()
 	if err := eachRunGame(flags.Arg(0), c.AddSelfPlay); err != nil {
 		return err
-	}
-	for _, dir := range pgnDirs {
-		if err := collectPGN(dir, c); err != nil {
-			return err
-		}
 	}
 	file := c.File()
 	if err := writeNewFile(*out, file.Format()); err != nil {
@@ -98,24 +87,6 @@ func eachRunGame(dir string, add func(*netdata.Selector, *selfplay.Game)) error 
 		}
 	}
 	return nil
-}
-
-func collectPGN(dir string, c *imbalance.Collector) error {
-	source := filepath.Base(dir)
-	limits := c.PGNLimits()
-	return filepath.WalkDir(dir, func(path string, e fs.DirEntry, err error) error {
-		if err != nil || e.IsDir() || !strings.HasSuffix(path, pgnSuffix) {
-			return err
-		}
-		text, err := os.ReadFile(path)
-		if err != nil {
-			return fmt.Errorf("read %s: %w", path, err)
-		}
-		if err := c.AddPGN(source, string(text), &limits); err != nil {
-			return fmt.Errorf("%s: %w", path, err)
-		}
-		return nil
-	})
 }
 
 func labelImbalances(args []string, _, stderr io.Writer) error {

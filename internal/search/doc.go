@@ -507,7 +507,10 @@
 // ends in checkmate at exactly that distance. Table cutoffs make mate scores
 // inexact, so only a mate the variation shows is trusted, and a score of being
 // mated never ends the search early: a longer search may find a longer
-// defence.
+// defence. A proven mate in N moves ends it only from depth 2N+L+1, the depth
+// by which the mate suite finds every mate exactly: forward pruning can hide a
+// shorter mate while a longer one is proven, so stopping sooner would play the
+// longer mate. A mate in 1 ends it at once, since nothing is shorter.
 //
 // Each Searcher owns a transposition table, sized in MB by NewSearcher and
 // ResizeHash: 16384 buckets of 64 bytes, one cache line, per MB, in one

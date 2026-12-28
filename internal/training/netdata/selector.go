@@ -77,6 +77,10 @@ func (s *Selector) Select(g *selfplay.Game, keep func(*Record)) {
 	s.replay(g, keep)
 }
 
+func (s *Selector) Kept(p *board.Position) bool {
+	return s.kept.has(keyBySide[p.Side()](p))
+}
+
 func (s *Selector) HeldOut(g *selfplay.Game) bool {
 	set, _ := s.setOf(g)
 	return set == Validation
