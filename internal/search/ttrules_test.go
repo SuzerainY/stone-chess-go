@@ -219,3 +219,18 @@ func TestPerpetualThroughGameHistoryScoresADrawWithAPoisonedTable(t *testing.T) 
 		}
 	}
 }
+
+func TestATimedSearchPlaysAMateThatLandsOnTheFiftyMoveLimitAndNoneThatLandsBeyondIt(t *testing.T) {
+	limits := moveTimeLimits(time.Hour, clockBase)
+	onTheLimit := searchOnNodeClock(t, fmt.Sprintf(lateRookMate, 95), limits)
+	if onTheLimit.Best.String() != "e2f2" || onTheLimit.Score != Mate-5 || onTheLimit.Depth != mateExactDepth(3) {
+		t.Fatalf("at clock 95: depth %d, best %v scoring %d, want e2f2 scoring %d at depth %d",
+			onTheLimit.Depth, onTheLimit.Best, onTheLimit.Score, Mate-5, mateExactDepth(3))
+	}
+	limits.Depth = mateExactDepth(3)
+	beyond := searchOnNodeClock(t, fmt.Sprintf(lateRookMate, 96), limits)
+	if _, mate := MateIn(beyond.Score); mate || beyond.Depth != limits.Depth {
+		t.Fatalf("at clock 96: depth %d scoring %d, want no mate score through depth %d",
+			beyond.Depth, beyond.Score, limits.Depth)
+	}
+}

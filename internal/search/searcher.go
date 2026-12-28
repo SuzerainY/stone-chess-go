@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	pollMask       = 1024 - 1
-	firstPolledPly = 2
+	pollMask              = 1024 - 1
+	firstPolledPly        = 2
+	deepestForwardPruning = max(reverseFutilityMaxDepth, lateMoveMaxDepth, losingCaptureMaxDepth)
 )
 
 type Info struct {
@@ -107,7 +108,7 @@ func (s *Searcher) Search(p *board.Position, limits *Limits) Result {
 			break
 		}
 		result = s.complete(p, depth, score)
-		if s.settled(p, score) || s.overdue(s.budget.soft/2) || s.nodes >= s.limits.softNodes() {
+		if s.settled(p, depth, score) || s.overdue(s.budget.soft/2) || s.nodes >= s.limits.softNodes() {
 			break
 		}
 	}
@@ -159,8 +160,17 @@ func (s *Searcher) overdue(limit time.Duration) bool {
 	return s.budget.timed && s.now().Sub(s.limits.Time.Start) >= limit
 }
 
-func (s *Searcher) settled(p *board.Position, score int) bool {
-	return s.budget.timed && (s.rootMoves.Len() <= 1 || s.provenMate(p, score))
+func (s *Searcher) settled(p *board.Position, depth, score int) bool {
+	return s.budget.timed && (s.rootMoves.Len() <= 1 || noShorterMateHides(score, depth) && s.provenMate(p, score))
+}
+
+func noShorterMateHides(score, depth int) bool {
+	moves := (Mate - score + 1) / 2
+	return moves == 1 || depth >= mateExactDepth(moves)
+}
+
+func mateExactDepth(moves int) int {
+	return 2*moves + deepestForwardPruning + 1
 }
 
 func (s *Searcher) provenMate(p *board.Position, score int) bool {

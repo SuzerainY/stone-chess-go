@@ -66,10 +66,8 @@ func newReportingSearcher(reports *[]depthReport) *Searcher {
 	}, time.Now, testHashMB)
 }
 
-const deepestForwardPruning = max(reverseFutilityMaxDepth, lateMoveMaxDepth, losingCaptureMaxDepth)
-
 func mateDepths(moves int) (int, int) {
-	return 2*moves - 1, 2*moves + deepestForwardPruning + 1
+	return 2*moves - 1, mateExactDepth(moves)
 }
 
 func firstExactDepth(reports []depthReport, want int, first []string) int {
@@ -114,16 +112,42 @@ func firstProvenMateDepth(t *testing.T, fen string, depth int) int {
 	return proven
 }
 
-func TestTimedSearchesMoveAtOnceOnEveryProvenMateOfTheSuite(t *testing.T) {
+func timedMateStop(moves, proven int) int {
+	if moves == 1 {
+		return proven
+	}
+	return max(proven, mateExactDepth(moves))
+}
+
+func TestTimedSearchesStopOnEveryMateOfTheSuiteOnceNoShorterMateCanHide(t *testing.T) {
 	for _, row := range mateSuite {
 		found, latest := mateDepths(row.moves)
 		proven := firstProvenMateDepth(t, row.fen, latest)
 		got := searchOnNodeClock(t, row.fen, moveTimeLimits(time.Hour, clockBase))
 		exact := got.Score == Mate-found && slices.Contains(row.first, got.Best.String())
-		if proven == 0 || got.Depth != proven || !exact {
-			t.Errorf("%s: a timed search stops at depth %d, %v scoring %d; want the first proven mate at depth %d, "+
-				"one of %v, mate in %d, by depth %d", row.id, got.Depth, got.Best, got.Score, proven, row.first,
-				row.moves, latest)
+		if want := timedMateStop(row.moves, proven); proven == 0 || got.Depth != want || !exact {
+			t.Errorf("%s: a timed search stops at depth %d, %v scoring %d; want depth %d, the first proven mate "+
+				"at depth %d or depth %d if later, one of %v, mate in %d", row.id, got.Depth, got.Best, got.Score,
+				want, proven, latest, row.first, row.moves)
+		}
+	}
+}
+
+func TestOnlyAMateInOneOrAMateAtItsExactDepthIsTrustedToBeTheShortest(t *testing.T) {
+	for _, c := range []struct {
+		score, depth int
+		want         bool
+	}{
+		{Mate - 1, 1, true},
+		{Mate - 3, mateExactDepth(2) - 1, false},
+		{Mate - 3, mateExactDepth(2), true},
+		{Mate - 9, 8, false},
+		{Mate - 9, mateExactDepth(5), true},
+		{MateBound - 1, MaxPly, false},
+		{-Mate + 2, MaxPly, false},
+	} {
+		if got := noShorterMateHides(c.score, c.depth); got != c.want {
+			t.Errorf("score %d at depth %d: no shorter mate hides %v, want %v", c.score, c.depth, got, c.want)
 		}
 	}
 }
