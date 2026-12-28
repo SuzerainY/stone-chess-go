@@ -50,7 +50,7 @@ func (t *Tally) Write(w io.Writer, head string) error {
 
 func (t *Tally) writeCounts(b *strings.Builder) {
 	estimates := make([]float64, positiontags.NumTags)
-	t.shares(unitWeights(), estimates)
+	t.shares(UnitWeights(), estimates)
 	intervals := bootstrap(int(positiontags.NumTags), t.shares)
 	totals := tagTotals(&t.tags)
 	fmt.Fprintf(b, "\ncounts\n%-30s %9s %8s %8s %8s\n", "tag", "count", "share%", "low%", "high%")
@@ -119,8 +119,8 @@ func (t *Tally) writeValues(b *strings.Builder) {
 	}
 	size := int(positiontags.NumTags) + 1
 	means, differences := make([]float64, size), make([]float64, size)
-	v.means(unitWeights(), means)
-	v.differences(unitWeights(), differences)
+	v.means(UnitWeights(), means)
+	v.differences(UnitWeights(), differences)
 	meanIntervals, differenceIntervals := bootstrap(size, v.means), bootstrap(size, v.differences)
 	overall := meanIntervals[overallEstimate]
 	fmt.Fprintf(b, "\nvalues %d, mean %.4f [%.4f, %.4f]\n%-30s %9s %9s %9s %9s %9s %9s %9s\n", n,

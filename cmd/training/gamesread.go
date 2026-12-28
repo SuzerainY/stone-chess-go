@@ -111,6 +111,10 @@ func readChunk(dir string, r *selfplay.Recipe, chunk uint64) ([]selfplay.Game, e
 	if err != nil {
 		return nil, fmt.Errorf("read chunk %d: %w", chunk, err)
 	}
+	return unpackChunk(packed, r, chunk)
+}
+
+func unpackChunk(packed []byte, r *selfplay.Recipe, chunk uint64) ([]selfplay.Game, error) {
 	unpacked, err := gzip.NewReader(bytes.NewReader(packed))
 	if err != nil {
 		return nil, fmt.Errorf("unpack chunk %d: %w", chunk, err)
