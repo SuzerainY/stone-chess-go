@@ -1,5 +1,5 @@
-// Package selfplay plays the self-play games the Texel tuner's positions come
-// from, and reads and writes them. It is a tool package: the engine never
+// Package selfplay plays the self-play games the net's training positions
+// come from, and reads and writes them. It is a tool package: the engine never
 // imports it.
 //
 // Game n of a run starts from the standard position and OrdinaryPlies(n)
@@ -39,6 +39,14 @@
 // searched move: OrdinaryPlies(n) for an ordinary game, its start's length
 // for an attacking one, so a game's scores line up with its moves without the
 // starts.
+//
+// ParseStarts reads a starts file as v1.0.0's attack-starts command wrote
+// it, as untrusted input: a head of four lines, naming the games run by its
+// header's SHA-256, the node count of the search that scored the starts, the
+// draw's seed and its count per pool, exactly as written, then one start a
+// line: its pool, O or S, its game, its count of plies, its score, and that
+// many UCI moves, legal in turn from the standard position. It gives the
+// starts' moves in the file's order.
 //
 // A run without starts may branch: Recipe.BranchRates gives, for attacking
 // and locked positions as startkinds.KindOf tells them, the branches per
@@ -107,7 +115,8 @@
 // positions of a fixed random walk from the standard position, restarted
 // every fingerprintWalk plies, with each move drawn from the sorted legal
 // moves, so it changes when the evaluation does and not when move generation
-// changes its order.
+// changes its order. That evaluation is frozen at v1.0.0's, and a test holds
+// the fingerprint to the one v1.0.0's games recorded.
 //
 // Summary counts what the pilot and the long run report: results, endings,
 // the share of starts rejected, overall and for each kind of start, where a

@@ -93,27 +93,6 @@ func TestNoDangerScoresZero(t *testing.T) {
 	}
 }
 
-func TestTheTraceTalliesBothSidesDanger(t *testing.T) {
-	for _, p := range tracedPositions(t) {
-		tr, ok := TraceOf(&p)
-		if !ok {
-			continue
-		}
-		n := 0
-		for _, seen := range tr.Danger {
-			n += seen
-		}
-		if n != chess.NumColors {
-			t.Fatalf("%s: the trace tallies %d sides' danger", p.FEN(), n)
-		}
-		for c := range chess.Color(chess.NumColors) {
-			if tr.Danger[dangerOf(&p, c)] == 0 {
-				t.Fatalf("%s: %v's danger is not tallied", p.FEN(), c)
-			}
-		}
-	}
-}
-
 func TestZoneAttackersCountTheTermsAttackersAndNeedAQueen(t *testing.T) {
 	for _, tt := range []struct {
 		fen  string

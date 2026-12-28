@@ -1,48 +1,31 @@
 package eval
 
-import (
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-)
+import "github.com/SuzerainY/stone-chess-go/internal/chess"
 
-type PawnDefect uint8
+type pawnDefect uint8
 
 const (
-	IsolatedOpposed PawnDefect = iota
-	IsolatedUnopposed
-	BackwardOpposed
-	BackwardUnopposed
-	Doubled
-	NumPawnDefects
+	isolatedOpposed pawnDefect = iota
+	isolatedUnopposed
+	backwardOpposed
+	backwardUnopposed
+	doubled
+	numPawnDefects
 )
 
-type PawnDefects [NumPawnDefects]int
-
 var (
-	pawnDefectWeights = [numPlacedHalves][NumPawnDefects]weight{
+	pawnDefectWeights = [numHalves][numPawnDefects]weight{
 		middlegame: {
-			IsolatedOpposed: isolatedOpposedMG, IsolatedUnopposed: isolatedUnopposedMG,
-			BackwardOpposed: backwardOpposedMG, BackwardUnopposed: backwardUnopposedMG, Doubled: doubledMG,
+			isolatedOpposed: isolatedOpposedMG, isolatedUnopposed: isolatedUnopposedMG,
+			backwardOpposed: backwardOpposedMG, backwardUnopposed: backwardUnopposedMG, doubled: doubledMG,
 		},
 		endgame: {
-			IsolatedOpposed: isolatedOpposedEG, IsolatedUnopposed: isolatedUnopposedEG,
-			BackwardOpposed: backwardOpposedEG, BackwardUnopposed: backwardUnopposedEG, Doubled: doubledEG,
+			isolatedOpposed: isolatedOpposedEG, isolatedUnopposed: isolatedUnopposedEG,
+			backwardOpposed: backwardOpposedEG, backwardUnopposed: backwardUnopposedEG, doubled: doubledEG,
 		},
 	}
 	pawnDefectValues = newPawnDefectValues(&weights)
 )
-
-var pawnDefectNames = [NumPawnDefects]string{
-	IsolatedOpposed:   "isolated opposed",
-	IsolatedUnopposed: "isolated unopposed",
-	BackwardOpposed:   "backward opposed",
-	BackwardUnopposed: "backward unopposed",
-	Doubled:           "doubled",
-}
-
-func (d PawnDefect) String() string {
-	return pawnDefectNames[d]
-}
 
 func northFill(b chess.Bitboard) chess.Bitboard {
 	b |= b << rankShift
@@ -76,32 +59,22 @@ func weakPawnsOf(own, enemy chess.Bitboard) weakPawns {
 	}
 }
 
-func (w weakPawns) counts() PawnDefects {
-	return PawnDefects{
-		IsolatedOpposed:   (w.isolated & w.opposed).Count(),
-		IsolatedUnopposed: (w.isolated &^ w.opposed).Count(),
-		BackwardOpposed:   (w.backward & w.opposed).Count(),
-		BackwardUnopposed: (w.backward &^ w.opposed).Count(),
-		Doubled:           w.doubled.Count(),
-	}
-}
-
 func countDifference(own, other chess.Bitboard) packedScore {
 	return packedScore(own.Count() - other.Count())
 }
 
 func (w weakPawns) scoreAgainst(o weakPawns) packedScore {
 	v := &pawnDefectValues
-	isolated := countDifference(w.isolated&w.opposed, o.isolated&o.opposed)*v[IsolatedOpposed] +
-		countDifference(w.isolated&^w.opposed, o.isolated&^o.opposed)*v[IsolatedUnopposed]
-	backward := countDifference(w.backward&w.opposed, o.backward&o.opposed)*v[BackwardOpposed] +
-		countDifference(w.backward&^w.opposed, o.backward&^o.opposed)*v[BackwardUnopposed]
-	return isolated + backward + countDifference(w.doubled, o.doubled)*v[Doubled]
+	isolated := countDifference(w.isolated&w.opposed, o.isolated&o.opposed)*v[isolatedOpposed] +
+		countDifference(w.isolated&^w.opposed, o.isolated&^o.opposed)*v[isolatedUnopposed]
+	backward := countDifference(w.backward&w.opposed, o.backward&o.opposed)*v[backwardOpposed] +
+		countDifference(w.backward&^w.opposed, o.backward&^o.opposed)*v[backwardUnopposed]
+	return isolated + backward + countDifference(w.doubled, o.doubled)*v[doubled]
 }
 
-func newPawnDefectValues(w *Weights) [NumPawnDefects]packedScore {
-	var v [NumPawnDefects]packedScore
-	for d := range NumPawnDefects {
+func newPawnDefectValues(w *weightTable) [numPawnDefects]packedScore {
+	var v [numPawnDefects]packedScore
+	for d := range numPawnDefects {
 		v[d] = pack(w[pawnDefectWeights[middlegame][d]], w[pawnDefectWeights[endgame][d]])
 	}
 	return v
@@ -110,10 +83,4 @@ func newPawnDefectValues(w *Weights) [NumPawnDefects]packedScore {
 func pawnStructure(white, black chess.Bitboard) packedScore {
 	blackWeak := weakPawnsOf(whiteViewOf(black, chess.Black), whiteViewOf(white, chess.Black))
 	return weakPawnsOf(white, black).scoreAgainst(blackWeak)
-}
-
-func CountPawnDefects(p *board.Position, c chess.Color) PawnDefects {
-	own := whiteViewOf(p.Pieces(chess.NewPiece(c, chess.Pawn)), c)
-	enemy := whiteViewOf(p.Pieces(chess.NewPiece(c.Other(), chess.Pawn)), c)
-	return weakPawnsOf(own, enemy).counts()
 }
