@@ -22,6 +22,7 @@ const FINAL_LR: f32 = 0.001 * 0.3 * 0.3 * 0.3 * 0.3 * 0.3;
 const SAVE_RATE: usize = 5;
 const LOADER_THREADS: usize = 2;
 const BATCH_QUEUE: usize = 32;
+
 macro_rules! stone_trainer {
     () => {
         ValueTrainerBuilder::default()
