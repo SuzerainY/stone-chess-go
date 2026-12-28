@@ -6,18 +6,18 @@
 // plies, each drawn evenly from the legal moves in their sorted order. That
 // count is drawn evenly from Recipe.RandomPlies, a PlyRange, by a source of
 // its own seeded from the seed and n, so a range of one count leaves the
-// game's draws as they were before ranges existed. A start
-// is drawn again if the game is over there, or a search of Recipe.StartNodes
-// nodes scores it beyond Recipe.StartMaxScore either way; Game.Starts counts
-// the draws. From there every move is the best move of a search of at most
-// Recipe.Nodes nodes, which starts no new depth after Recipe.SoftNodes nodes
-// when that soft limit is set, and its score, from the mover's view, is kept.
-// Games
-// end only by the rules: checkmate, stalemate, threefold repetition, the
-// fifty-move rule, or material with which no mate is possible, as board
-// defines them. Nothing adjudicates a game by its score. A game that reaches
-// Recipe.PlyCap plies, the random ones included, ends with the ending PlyCap
-// and no result, and it is written like the others so its count is known.
+// game's draws as they were before ranges existed. A start is drawn again if
+// the game is over there or at any ply before, or a search of
+// Recipe.StartNodes nodes scores it beyond Recipe.StartMaxScore either way;
+// Game.Starts counts the draws. From there every move is the best move of a
+// search of at most Recipe.Nodes nodes, which starts no new depth after
+// Recipe.SoftNodes nodes when that soft limit is set, and its score, from the
+// mover's view, is kept. Games end only by the rules: checkmate, stalemate,
+// threefold repetition, the fifty-move rule, or material with which no mate is
+// possible, as board defines them. Nothing adjudicates a game by its score. A
+// game that reaches Recipe.PlyCap plies, the random ones included, ends with
+// the ending PlyCap and no result, and it is written like the others so its
+// count is known.
 //
 // A run may instead have a book, Recipe.Book naming its UCI file by its
 // SHA-256 and its count of lines, never with starts too. Recipe.BookStart

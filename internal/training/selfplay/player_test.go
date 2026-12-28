@@ -190,3 +190,26 @@ func movesFrom(t *testing.T, from *board.Position, line string) []chess.Move {
 	}
 	return moves
 }
+
+func TestRandomPliesThatPassThroughARepetitionAreDrawnAgain(t *testing.T) {
+	lead := testMoves(t, "a2a3 d7d5 b2b3 e7e5 g2g4 g8f6 g4g5 f6g4 h2h3 g4f2 e1f2 f8c5 e2e3 e5e4 "+
+		"d2d4 d8g5 b1c3 g5h4 f2g2 h4g5 g2f2 g5h4 f2g2 h4g5")
+	p := board.StartPosition()
+	for _, m := range lead {
+		p.Make(m)
+	}
+	repeat := movesFrom(t, &p, "g2f2")[0]
+	legal := sortedLegal(&p)
+	for n := range uint64(1000) {
+		source := chess.NumberedSplitMix(1, n)
+		draw := source
+		if legal[draw.Below(len(legal))] != repeat {
+			continue
+		}
+		if moves, _, ok := randomPlies(lead, BranchPlies, &source); ok {
+			t.Fatalf("random plies %v after a threefold repetition accepted", moves[len(lead):])
+		}
+		return
+	}
+	t.Fatal("no source draws the repeating move")
+}
