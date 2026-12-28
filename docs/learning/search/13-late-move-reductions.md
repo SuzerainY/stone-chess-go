@@ -147,7 +147,7 @@ STC: +190.15 ± 43.42 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 246 games, 8+0
 
 It ran no LTC: its rules and constants are the standard ones, which the project's rules exempt from the long test (`LTC-exempt: standard late move reductions`). Like the others, the SPRT stopped early, so the figure overstates the gain.
 
-Today, on the bench, `searchstats` reports:
+At 08949bc, on the bench, `searchstats` reports:
 
 ```
 reductions: 352809 moves reduced, 4262 verified at full depth, 1425 failing high, 0.40% of those reduced

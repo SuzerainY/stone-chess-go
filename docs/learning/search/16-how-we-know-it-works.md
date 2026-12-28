@@ -65,13 +65,13 @@ func mateDepths(moves int) (int, int) {
 }
 ```
 
-Today L is 6, reverse futility pruning's deepest depth, so a mate in 2 must appear by depth 11. The mate suite holds 35 mates in 1 to 3. A new pruning rule that acts deeper raises L, and so loosens the contract; that change is visible in the code and in review, never silent.
+At 08949bc, L is 6, reverse futility pruning's deepest depth, so a mate in 2 must appear by depth 11. The mate suite holds 35 mates in 1 to 3. A new pruning rule that acts deeper raises L, and so loosens the contract; that change is visible in the code and in review, never silent.
 
 Perft for move generation and the make/unmake property tests of the board package are tests of the same exact kind, below the search.
 
 ## 3. The bench count: did anything change?
 
-The **bench** searches 48 fixed positions to depth 9, on one thread, with no clock, and adds up the nodes. With no clock, the count is the same on every run and every machine: today **3,182,378**. `enter` counts each node with `s.nodes++` ([negamax.go:31-38](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/search/negamax.go#L31-L38)), and a test pins the total, [bench_test.go:63-82](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/bench/bench_test.go#L63-L82):
+The **bench** searches 48 fixed positions to depth 9, on one thread, with no clock, and adds up the nodes. With no clock, the count is the same on every run and every machine: at 08949bc, **3,182,378**. `enter` counts each node with `s.nodes++` ([negamax.go:31-38](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/search/negamax.go#L31-L38)), and a test pins the total, [bench_test.go:63-82](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/bench/bench_test.go#L63-L82):
 
 ```go
 func TestBenchCountIsTheFingerprint(t *testing.T) {
@@ -105,6 +105,8 @@ The count is a **fingerprint**: it says nothing about strength, only whether the
 
 The bench has one large blind spot, and it is the subject of lesson 15. With no clock, a change to time management leaves the count alone. So CI treats `limits.go`, `timecontrol.go` and `searcher.go` as **bench-blind**: a change there needs the same SPRT as a changed count, or a `Play unchanged:` line with a reason that review checks against the diff.
 
+**Since then (2026-12-27, [#290](https://github.com/SuzerainY/stone-chess-go/pull/290)):** CI treats eight files in `internal/search/` as bench-blind, not three. The bench searches to a fixed depth, with no clock, from a fresh table, and reaches few mates and fewer draws by rule. So it can't see how the clock is spent, how the table fills and ages over a game, when its scores may be trusted near the fifty-move limit or in a repeated position, or how mate scores are kept and checked. CONTRIBUTING.md section 4 lists each file and what the bench misses in it. The clock is no longer the only blind spot. [#289](https://github.com/SuzerainY/stone-chess-go/pull/289) is an example: it changed when a timed search stops on a mate (lesson 15), left the bench count unchanged, and still needed an SPRT.
+
 ## 4. `searchstats`: where the rules act
 
 The bench also sums counters that the search keeps as it goes: beta cutoffs by the position and kind of the move that cut, second searches, reductions, prunings by depth, and window widenings. For example, `Cutoffs`, [cutoffs.go:16-20](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/search/cutoffs.go#L16-L20):
@@ -117,7 +119,7 @@ func (c *Cutoffs) count(p *board.Position, order *moveOrder, cut int) {
 }
 ```
 
-and each pruned node, `s.prunings.ReverseFutility[depth]++` in `negamax` ([negamax.go:21-24](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/search/negamax.go#L21-L24)). They are as deterministic as the node count, so one run of each build is enough to compare two builds. `go run ./cmd/searchstats` prints them; part of today's report:
+and each pruned node, `s.prunings.ReverseFutility[depth]++` in `negamax` ([negamax.go:21-24](https://github.com/SuzerainY/stone-chess-go/blob/08949bc16b2e7420b505bc2f6b6edf7044fbb32f/internal/search/negamax.go#L21-L24)). They are as deterministic as the node count, so one run of each build is enough to compare two builds. `go run ./cmd/searchstats` prints them; part of the report at 08949bc:
 
 ```
 bench: 3182378 nodes, 399347 beta cutoffs in the main search
@@ -136,7 +138,7 @@ These numbers answer questions no game can. Does a rule fire at every depth it s
 A **suite** is a list of positions with a known right answer. Stone has two:
 
 - **The mate suite**, inside the tests: 35 mates in 1 to 3, held to the mate contract of section 2. It is a gate: breaking it blocks a merge.
-- **The regression suite**, `internal/regression/testdata/suite.epd`: 38 positions from Stone's own games where it made a real mistake, each with the move to find or the move to avoid. The `regression` tool runs each at 5,000,000 nodes after `ucinewgame`. Today it solves 29 of 38.
+- **The regression suite**, `internal/regression/testdata/suite.epd`: 38 positions from Stone's own games where it made a real mistake, each with the move to find or the move to avoid. The `regression` tool runs each at 5,000,000 nodes after `ucinewgame`. At 08949bc it solves 29 of 38.
 
 The regression suite is **information only**: never a gate, and nothing is tuned against it. Its rate moves both ways for good changes. Measured at 5M nodes in each PR: 22/38 before LMP, 27/38 with it, 25/38 after SEE pruning, and 29/38 after aspiration windows. SEE pruning cost two solutions and still passed its SPRT. A change that helps in 38 positions and loses in thousands of games is a bad change, so the suite is read for what it explains, not for its score.
 
