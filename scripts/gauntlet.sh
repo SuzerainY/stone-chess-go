@@ -164,7 +164,8 @@ identity() {
         "$stone_commit" "$bench" "$(sha256_of "$stone")" "$(sha256_of "$stone_profile")" "$profile_seconds"
     printf 'engines-sha256 %s\nbook-sha256 %s\nfastchess-sha256 %s\n' \
         "$(sha256_of "$engines")" "$(sha256_of "$book")" "$(sha256_of "$fastchess")"
-    printf 'size %s, %s pairs per anchor\ntc %s\nconcurrency %s\nseed %s\n' "$size" "$pairs" "$tc" "$concurrency" "$seed"
+    printf 'size %s, %s pairs per anchor\ntc %s\nconcurrency %s\nplacement %s\nseed %s\n' \
+        "$size" "$pairs" "$tc" "$concurrency" "$placement_mode" "$seed"
 }
 
 check_identities() {
@@ -213,6 +214,7 @@ play() {
     mkdir -p "$dir" && cp "$run/build/identity.txt" "$dir/identity.txt" || return 1
     anchor_path=$(command_path "$run/args/anchor-$block.args")
     printf 'start %s\nat start: %s\n' "$(now)" "$(observe check "$anchor_path")" > "$dir/block.txt"
+    echo "placement: $placement" > "$dir/speed.txt"
     rm -f "$stop"
     sample_machine "$dir/block.txt" "$anchor_path" &
     sampler=$!
@@ -224,7 +226,7 @@ play() {
     done
     {
         "$fastchess" "$@" -each proto=uci tc="$tc" -openings file="$book" format=pgn order=random -srand "$seed" \
-            -games 2 -rounds "$pairs" -concurrency "$concurrency" -recover \
+            -games 2 -rounds "$pairs" -concurrency "$concurrency" $placement_flag -recover \
             -pgnout file="$dir/games.pgn" append=false -events file="$dir/events.ndjson" \
             -config outname="$dir/config.json" -log file="$dir/fastchess.log" level=warn append=false
         echo $? > "$dir/fastchess-status"
@@ -232,6 +234,19 @@ play() {
     stop_sampling "$sampler"
     printf 'end %s\nat end: %s\nfastchess exit %s\n' "$(now)" "$(observe check "$anchor_path")" \
         "$(cat "$dir/fastchess-status")" >> "$dir/block.txt"
+    sh "$scripts/match-nps.sh" "$dir/events.ndjson" >> "$dir/speed.txt"
+    cat "$dir/speed.txt"
+}
+
+placed_as_run() {
+    if ! place_games "$concurrency" "$(bot_state)"; then
+        echo "gauntlet: $placement; block $1 and the rest were not started"
+        return 1
+    fi
+    [ "$placement_mode" = "$run_placement" ] && return
+    echo "gauntlet: block $1 would be played $placement_mode ($placement), but this run's blocks are played" \
+        "$run_placement; block $1 and the rest were not started"
+    return 1
 }
 
 play_selected() {
@@ -245,6 +260,7 @@ play_selected() {
             not_idle "$seen" "$slug"
             return
         fi
+        placed_as_run "$slug" || return
         echo "gauntlet: playing block $slug, $pairs pairs at $tc"
         play "$slug" || refuse "could not set up block $slug"
         [ -z "$interrupted" ] || return
@@ -310,6 +326,8 @@ esac
 stone_path=$(command_path "$run/args/stone.args")
 stop="$run/build/sampler.stop"
 check_selection
+place_games "$concurrency" "$(bot_state)" || refuse "$placement; no game was played"
+run_placement=$placement_mode
 identity > "$run/build/identity.txt"
 check_identities
 "$tool" blocks "$engines" "$run" > "$run/build/blocks.txt" || refuse "gauntlet blocks failed"

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sources machine.sh with a fake CPU time file, sleep, top and ps, and checks how it measures busy cores, waits for an idle machine and finds running engines and the Lichess bot. Usage: machine_test.sh
+# Sources machine.sh with a fake CPU time file, sleep, top, ps, lscpu and powershell, and checks how it measures busy cores, counts physical cores, places a match's games, waits for an idle machine and finds running engines and the Lichess bot. Usage: machine_test.sh
 
 helpers="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/machine.sh"
 tmp=$(mktemp -d)
@@ -147,6 +147,66 @@ listing "/usr/bin/bash" "/usr/bin/vim stone.go"
 check "a quiet machine names nothing" "$(. "$helpers" && running_engines && echo listed)" listed
 check "a listing that fails names nothing and fails" \
     "$(export FAKE_PS_FAIL=1 && . "$helpers" && running_engines || echo failed)" failed
+
+FAKE_TOPOLOGY="$tmp/topology"
+export FAKE_TOPOLOGY
+cat > "$tmp/bin/lscpu" <<'EOF'
+#!/bin/sh
+[ "$1" = -p=CORE,SOCKET ] && [ -s "$FAKE_TOPOLOGY" ] || exit 1
+echo "# The following is the parsable format"
+cat "$FAKE_TOPOLOGY"
+EOF
+cat > "$tmp/bin/powershell.exe" <<'EOF'
+#!/bin/sh
+case $* in *Win32_Processor*) printf '%s\r\n' "$FAKE_CORES" ;; esac
+EOF
+chmod +x "$tmp/bin/lscpu" "$tmp/bin/powershell.exe"
+
+topology() {
+    printf '%s\n' "$@" > "$FAKE_TOPOLOGY"
+}
+
+topology 0,0 1,0 2,0 3,0 0,0 1,0 2,0 3,0
+check "Linux counts a physical core once for both its logical CPUs" \
+    "$(. "$helpers" && platform=linux && physical_cores)" 4
+topology 0,0 1,0 0,1 1,1
+check "Linux counts cores with the same number on two sockets apart" \
+    "$(. "$helpers" && platform=linux && physical_cores)" 4
+: > "$FAKE_TOPOLOGY"
+check "Linux without lscpu can't count its cores" \
+    "$(. "$helpers" && platform=linux && physical_cores || echo failed)" failed
+
+export FAKE_CORES=8
+check "Windows counts the physical cores of every processor" \
+    "$(. "$helpers" && platform=windows && physical_cores)" 8
+check "Windows can't count cores it isn't told" \
+    "$(export FAKE_CORES= && . "$helpers" && platform=windows && physical_cores || echo failed)" failed
+check "a count of no cores is no count" \
+    "$(export FAKE_CORES=0 && . "$helpers" && platform=windows && physical_cores || echo failed)" failed
+check "macOS doesn't count its cores, since its games aren't pinned" \
+    "$(. "$helpers" && platform=macos && physical_cores || echo failed)" failed
+
+placed() {
+    . "$helpers" && platform=$1 && place_games "$2" "$3"
+    echo "$? $placement_mode $placement_flag: $placement"
+}
+
+check "games with the bot stopped are pinned, and may fill every core" "$(placed windows 8 stopped)" \
+    "0 pinned -use-affinity: one game per physical core (fastchess -use-affinity), 8 of 8 cores"
+check "more games than physical cores are refused" "$(placed windows 9 stopped)" \
+    "1 unpinned : concurrency 9 needs a physical core per game, and there are 8"
+check "games beside a running bot are not pinned" "$(placed windows 6 running)" \
+    "0 unpinned : unpinned, since the Lichess bot is running; games are pinned only with the bot stopped"
+check "games beside a bot in an unknown state are not pinned" "$(placed windows 6 unknown)" \
+    "0 unpinned : unpinned, since the Lichess bot is unknown; games are pinned only with the bot stopped"
+check "games beside a running bot are not limited by the cores" "$(placed windows 9 running | cut -c1-10)" "0 unpinned"
+check "macOS plays unpinned, since fastchess can't pin there" "$(placed macos 7 stopped)" \
+    "0 unpinned : unpinned, since fastchess can't pin on macos"
+check "pinning is refused when the cores can't be counted" "$(export FAKE_CORES= && placed windows 1 stopped)" \
+    "1 unpinned : the physical cores could not be counted, so the games can't be pinned"
+topology 0,0 1,0 0,0 1,0
+check "Linux games with the bot stopped are pinned" "$(placed linux 2 stopped)" \
+    "0 pinned -use-affinity: one game per physical core (fastchess -use-affinity), 2 of 2 cores"
 
 if [ "$failures" -ne 0 ]; then
     echo "$failures case(s) failed"

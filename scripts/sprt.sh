@@ -108,14 +108,17 @@ build() {
 cat "$out/builds.txt"
 seed=$(date +%s)
 echo "$label $kind: tc $tc, hash $hash MB, $bounds, $errors model=normalized, pentanomial, seed $seed, concurrency $concurrency, $cap"
-echo "lichess-bot at the start: $(bot_state)"
+bot_at_start=$(bot_state)
+echo "lichess-bot at the start: $bot_at_start"
+place_games "$concurrency" "$bot_at_start" || refuse "$placement"
+echo "placement: $placement"
 
 trap ':' INT
 {
     "$fastchess" -engine cmd="$out/stone-new$exe" name=New -engine cmd="$out/stone-base$exe" name=Base \
         -each proto=uci tc="$tc" option.Hash="$hash" -openings file="$book" format=pgn order=random -srand "$seed" \
         -games 2 -rounds "$rounds" -sprt $bounds $errors model=normalized -report penta=true \
-        -concurrency "$concurrency" -pgnout file="$out/sprt.pgn" append=false -events file="$out/sprt.ndjson" \
+        -concurrency "$concurrency" $placement_flag -pgnout file="$out/sprt.pgn" append=false -events file="$out/sprt.ndjson" \
         -config outname="$out/sprt-config.json" -log file="$out/sprt.log" level=warn append=false
     echo $? > "$out/fastchess-status"
 } 2>&1 | tee "$out/sprt.txt"
@@ -139,6 +142,7 @@ trailer=$(tr -d '\r' < "$out/sprt.txt" | awk -v label="$label" -v tc="$tc" '
 base_nodes=$(awk '$1 == "base" { print $4 }' "$out/builds.txt")
 [ -n "$trailer" ] && echo "$trailer" && echo "Base bench: $base_nodes"
 echo "lichess-bot at the end: $(bot_state)"
+sh "$scripts/match-nps.sh" "$out/sprt.ndjson"
 
 result() {
     tr -d '\r' < "$out/sprt.txt" | awk -v key="$1:" '$1 == key { value = $2; sub(/,$/, "", value) } END { print value }'
