@@ -30,7 +30,7 @@ The answers hold for one size of net. A wider net can usually learn from more da
 - **The label-depth trial:** the roadmap's trial of 2026-12-28, on 2 million of those positions.
 - **Swing:** the gap in win chance between a position's score and the score of the next search in its game, both from the same side's view.
 - **Cell:** one phase band × one men bucket × one material level, as position-types.md defines them. Positions in one cell share the same general context.
-- **Fixed-node screen:** 1,000 pairs of games at 50,000 nodes a move, with the roadmap's settings.
+- **Fixed-node screen:** 1,000 pairs of games a match at 50,000 nodes a move, one thread and 16 MB of hash.
 
 Stages A, B and C here are steps of this plan. They are not the stages of the net in the roadmap's P4.
 
@@ -67,10 +67,10 @@ Steps 4 and 5 keep their rules in the roadmap. Stages A to C use games made by t
 - **Matches,** in the fixed-node screen: each size against the next one up at the same depth, and **100 million at 5,000 against 49 million at 20,000.** Those two cost about the same to make, so that match says whether the next day is better spent on more positions or on deeper labels.
 - **Seeds:** looks at 12, 24 and 36 seeds for the middle steps, and at 12, 24 and 48 for the last step at each depth and for the match across depths.
 - **Reading a step:**
-  - **It pays** if its mean gain is at least +5 nElo and is above 0 by a one-sided t-test.
-  - **It doesn't pay** if the upper end of its interval is below +5.
+  - **It pays** if its mean gain is at least +5 nElo and is above 0 by a one-sided t-test, at the level below.
+  - **It doesn't pay** if the upper end of its 95% interval is below +5.
   - **It isn't settled** otherwise, and seeds are added up to the limit.
-  - Every look tests at 2.2%, not 5%. In a simulation, at a spread of 12.89 nElo between seeds or of 18, this keeps the chance of a false "pays" at 5% over all the looks. A true +10 is found at least 96% of the time, and a true +5 about half to two thirds of the time.
+  - The test for "pays" is a 95% test over all the looks together, so each look uses 2.2% and not 5%. A simulation, at a spread of 12.89 nElo between seeds or of 18, confirms that this keeps the chance of a false "pays" at 5%. A true +10 is found at least 96% of the time, and a true +5 about half to two thirds of the time.
 - **Action:** if the last doubling pays, the next net's data doubles again and the test follows it up. If it doesn't, we stop there and put the time into depth and mix. If it isn't settled at the limit, the size stays as it is.
 - **Limit:** the HCE made these labels, and the net's hidden layer is 256 wide. The last step is repeated on the first net's own data, and the whole curve when the net grows.
 
@@ -119,7 +119,7 @@ Steps 4 and 5 keep their rules in the roadmap. Stages A to C use games made by t
 - **Three sides,** each with 20,000-node labels on the same share of positions, the chosen set's share, and 5,000-node labels on the rest. In every cell, R and S deepen exactly as many positions as T:
   - **T:** the chosen types;
   - **R:** random positions of the whole cell, T's included;
-  - **S:** the positions with the largest swing in the cell.
+  - **S:** the positions with the largest swing in the cell, measured from the 5,000-node score.
 - **If the chosen set covers less than 5% of all positions, or is empty,** T isn't trained and the claim about types isn't tested in strength. S and R are then compared alone, on 25% of positions, with the same count in every cell, and on the 96 seeds.
 - **Before any training,** the overlaps of T with R and with S are reported, overall and for each cell.
 - **T against R** is the main test, played directly on **96 seeds** in the fixed-node screen. At the node-limit test's spread of 12.89 nElo between seeds, a true gap of +4 passes about 91% of the time on 96 seeds, 79% on 64 and 27% on 12.
@@ -145,7 +145,7 @@ Steps 4 and 5 keep their rules in the roadmap. Stages A to C use games made by t
 - **Yardsticks:**
   - a reference search by Stone at 2 to 10 million nodes, which ranks the types. It flatters any deeper label, because deeper searches share more of their path with it, and it repeats errors that Stone makes at every depth;
   - playouts of about 5,000 positions from the top and bottom types, 10 to 20 games each at about 80,000 nodes, which catch those errors, such as fortresses.
-- **Selection rule:** the first proof's, unchanged. Below 5% of positions, stage B's arms M and R aren't trained. The confirming half reports the set's share of the gain and chooses nothing.
+- **Selection rule:** the first proof's, with the margin at 20% of this sample's own mean gain, from 20,000 to 160,000 nodes. If that mean gain isn't clearly above zero, no type is chosen, as in the first proof. Below 5% of positions, stage B's arms M and R aren't trained. The confirming half reports the set's share of the gain and chooses nothing.
 - **Proved for types** if, on the confirming half, the lower 95% bound of the set's share of the gain is above the upper bound of a random share of the same size, with the same count in every cell.
 - The 25% of positions with the largest swing are reported beside it by the same measure.
 - The label-depth trial's repeat with the first net's labels, 5,000 against 20,000, comes from side A of the second net's data test.
@@ -181,7 +181,7 @@ Every arm has the same positions, and only the labels differ. The deeper limit i
 ## 8. Stage C: which positions should we train on?
 
 - Every arm has the same number of positions and the same label recipe.
-- **C:** the natural mix with 2 to 4 rare types doubled, chosen on the finding half by their gap to the reference search. The reweighted share is at most 20%.
+- **C:** the natural mix with 2 to 4 rare types doubled, chosen on the finding half by the gap between their 20,000-node labels and stage A's reference search. The reweighted share is at most 20%.
 - **Controls:** the natural mix, and random types doubled by the same amount.
 - Whole types are reweighted. No single position is chosen by its error.
 - The danger is a mix unlike the positions the search meets, so phase and material are reported for each arm.
@@ -190,13 +190,14 @@ Every arm has the same positions, and only the labels differ. The deeper limit i
 ## 9. The whole recipe
 
 - Settings found one at a time may not add up. So one net trained with every adopted setting plays one trained with today's settings, by the net's normal STC and LTC tests ([CONTRIBUTING.md](../../CONTRIBUTING.md), section 4).
-- Beside it, in the fixed-node screen on 12 seeds, the new recipe plays itself with one adopted setting removed at a time. A setting is dropped only if the upper end of the interval on what it adds is below +5 nElo. Otherwise it stays, and the results say whether its value is shown or not settled.
+- The first net trained with an adopted recipe also plays its twin trained without it, by the same two tests.
+- Beside them, in the fixed-node screen on 12 seeds, the new recipe plays itself with one adopted setting removed at a time. A setting is dropped only if the upper end of the interval on what it adds is below +5 nElo. Otherwise it stays, and the results say whether its value is shown or not settled.
 - A rating gain between releases is context only, because a release changes more than its net's data.
 
 ## 10. Rules for every match test
 
 - Starting weights are shared inside a group of arms and differ between groups. The number of groups comes from a power simulation written before the run. The one exception is the first proof, which is compared with the node-limit test's nets, whose trainer gives every seed the same starting weights.
 - All arms of a test use one pinned `training` binary and one pinned trainer binary.
-- No arm is given fewer nodes or positions to match another arm's total cost.
+- No arm is given fewer nodes or positions to match another arm's total cost. The one match of that kind is the size curve's, 100 million positions at 5,000 nodes against 49 million at 20,000.
 - Tablebases and other engines judge nothing here.
 - The result is published whichever way it goes.
