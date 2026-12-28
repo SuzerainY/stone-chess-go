@@ -5,8 +5,6 @@ import (
 	"slices"
 	"testing"
 	"time"
-
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
 )
 
 const lateRookMate = "8/8/8/8/8/8/R3K3/7k w - - %d 80"
@@ -139,17 +137,7 @@ func TestPerpetualCheckScoresADrawAtEveryDepthWithOneTable(t *testing.T) {
 	}
 }
 
-func pawnValueEG(t *testing.T) int {
-	t.Helper()
-	w := eval.CurrentWeights()
-	for k := range eval.NumNamed {
-		if eval.WeightIdentifier(k) == "pawnValueEG" {
-			return w[k]
-		}
-	}
-	t.Fatal("no weight is named pawnValueEG")
-	return 0
-}
+const v1EndgamePawn = 118
 
 func TestFine70IsWonWithinItsNodeBudget(t *testing.T) {
 	const budget, stableDepths, winningMove = 2_500_000, 3, "a1b1"
@@ -158,7 +146,7 @@ func TestFine70IsWonWithinItsNodeBudget(t *testing.T) {
 		reports = append(reports, depthReport{info.Score, info.PV[0].String()})
 	}, time.Now, DefaultHashMB)
 	p := positionAfter(t, "8/k7/3p4/p2P1p2/P2P1P2/8/8/K7 w - - 0 1", "")
-	winning := staticEval(&p) + pawnValueEG(t)
+	winning := staticEval(&p) + v1EndgamePawn
 	got := s.Search(&p, &Limits{Depth: MaxPly, Nodes: budget})
 	last := reports[max(len(reports)-stableDepths, 0):]
 	stable := len(last) == stableDepths && !slices.ContainsFunc(last, func(r depthReport) bool {

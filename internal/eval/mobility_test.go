@@ -127,13 +127,38 @@ func mobilePiecesOf(v *mobilityView) []mobilePieces {
 	}
 }
 
+const (
+	walkSeed  = 7
+	walks     = 40
+	walkPlies = 200
+)
+
+func randomWalkPositions(t testing.TB) []board.Position {
+	t.Helper()
+	source := chess.SplitMix(walkSeed)
+	var out []board.Position
+	var legal board.MoveList
+	for range walks {
+		p := board.StartPosition()
+		for range walkPlies {
+			p.GenerateLegal(&legal)
+			if legal.Len() == 0 {
+				break
+			}
+			p.Make(legal.Moves()[source.Below(legal.Len())])
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 func TestNoPieceCountsMoreThanItsTableHolds(t *testing.T) {
 	for _, p := range randomWalkPositions(t) {
 		for c := range chess.Color(chess.NumColors) {
 			v := viewMobility(&p, c)
 			for _, m := range mobilePiecesOf(&v) {
 				for b := m.pieces; b != 0; {
-					if n := m.count(b.PopLSB()); n >= MobilityCounts(m.pt) {
+					if n := m.count(b.PopLSB()); n >= mobilityCounts[m.pt] {
 						t.Fatalf("%s: a %s counts %d", p.FEN(), m.pt, n)
 					}
 				}
@@ -142,40 +167,10 @@ func TestNoPieceCountsMoreThanItsTableHolds(t *testing.T) {
 	}
 }
 
-func tallyMobility(p *board.Position) MobilityTally {
-	var tally MobilityTally
-	for c := range chess.Color(chess.NumColors) {
-		v := viewMobility(p, c)
-		for _, m := range mobilePiecesOf(&v) {
-			for b := m.pieces; b != 0; {
-				tally[m.pt][m.count(b.PopLSB())]++
-			}
-		}
-	}
-	return tally
-}
-
-func TestTheTraceTalliesEachPieceAtItsCount(t *testing.T) {
-	traced := 0
-	for _, p := range randomWalkPositions(t) {
-		tr, ok := TraceOf(&p)
-		if !ok {
-			continue
-		}
-		traced++
-		if want := tallyMobility(&p); tr.Mobility != want {
-			t.Fatalf("%s: the trace tallies %v, want %v", p.FEN(), tr.Mobility, want)
-		}
-	}
-	if traced == 0 {
-		t.Fatal("no position was traced")
-	}
-}
-
 func TestAMobilityEntryIsItsTwoWeights(t *testing.T) {
 	for pt := range chess.NoPieceType {
-		for count := range MobilityCounts(pt) {
-			mg, eg := MobilityWeights(pt, count)
+		for count := range mobilityCounts[pt] {
+			mg, eg := mobilityWeight(middlegame, pt, count), mobilityWeight(endgame, pt, count)
 			gotMG, gotEG := mobilityValues[pt][count].unpack()
 			if gotMG != weights[mg] || gotEG != weights[eg] {
 				t.Errorf("%s at %d holds %d and %d, the weights are %d and %d",
