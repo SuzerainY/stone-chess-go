@@ -13,8 +13,9 @@
 //
 // Families make the rules testable. Phase, men and material are exhaustive:
 // exactly one tag of each holds. The imbalances and the ending types are
-// exclusive: at most one of each holds. Phase, men, material and queens-off
-// are context, and Set.Specific drops them.
+// exclusive: at most one of each holds, and Excludes tells whether two tags
+// are of one such family and so never hold together. Phase, men, material
+// and queens-off are context, and Set.Specific drops them.
 //
 // Every tag is color-blind: a position and its color flip, with the side to
 // move flipped too, have the same Set. No tag reads castling rights, the en

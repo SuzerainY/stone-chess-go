@@ -125,3 +125,8 @@ func indicator(b bool) int {
 	}
 	return 0
 }
+
+func Excludes(a, b Tag) bool {
+	family := definitions[a].family
+	return a != b && family == definitions[b].family && familyKinds[family] != open
+}
