@@ -21,6 +21,8 @@ Figures from different list versions, or from different data, never share a tabl
 - **Colour:** every rule checks both colours. Only the last two types depend on the side to move, and a colour flip flips that too.
 - **Hidden state:** no rule reads castling rights, the en passant square, the clocks or the history. The legal moves that few-moves and safe-checks count are those of the board with castling rights and the en passant square cleared.
 - **In check:** a position is tagged only when the side to move is not in check.
+- **Middlegame:** in a meaning, "middlegame" covers the stages phase-late-middlegame and phase-middlegame.
+- **Pieces:** queens, rooks, bishops and knights, valued as in Material.
 
 ## Families
 
@@ -200,7 +202,7 @@ The central pawns are jammed head to head, so the centre is closed.
 
 ### 21. open-centre
 
-No pawns on the d- and e-files while pieces are still on.
+No pawns on the d- and e-files in a middlegame.
 
 - **Rule:** No pawn of either side on the d- or e-file, and phase 9 or more.
 - **Family:** none.
@@ -224,7 +226,7 @@ A pawn left behind its neighbours that cannot safely advance, on a file the oppo
 
 ### 24. doubled-isolated
 
-Two pawns stacked on one file with no friendly pawn beside them.
+Two pawns of one side stacked on one file, with no pawn of that side on either neighbouring file.
 
 - **Rule:** A side has two or more pawns on one file and none on either adjacent file.
 - **Family:** none.
@@ -232,7 +234,7 @@ Two pawns stacked on one file with no friendly pawn beside them.
 
 ### 25. space-edge
 
-One side's central pawns stand deep in enemy territory, and the other side's do not.
+In a middlegame, one side's central pawns stand deep in enemy territory, and the other side's do not.
 
 - **Rule:** Phase 9 or more; one side has at least two pawns on files c-f on its relative 5th rank or beyond, and the other has none there.
 - **Family:** none.
@@ -296,7 +298,7 @@ A castled king with almost no pawns in front of it, facing a queen and another a
 
 ### 33. king-in-centre
 
-A king stuck in the centre while the queens are on.
+A king stuck in the centre while the opponent's queen and more than half of the pieces, by value, are still on.
 
 - **Rule:** Phase 15 or more, the other side has a queen, the king is on the d- or e-file of its first two ranks, and it is not on its start square with an own rook still in a corner.
 - **Family:** none.
