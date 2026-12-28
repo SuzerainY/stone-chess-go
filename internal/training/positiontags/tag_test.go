@@ -137,7 +137,7 @@ func TestExcludesHoldsForTwoTagsOfOneClosedFamilyOnly(t *testing.T) {
 		{RookEnding, MinorEnding, true},
 		{PhaseEndgame, PhaseEndgame, false},
 		{PhaseEndgame, Men2To5, false},
-		{OpenCentre, Outpost, false},
+		{OpenCenter, Outpost, false},
 		{QueensOff, RookEnding, false},
 	}
 	for _, c := range cases {
