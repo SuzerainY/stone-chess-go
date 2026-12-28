@@ -10,7 +10,7 @@ import (
 
 const checkedWalk = 20_000
 
-var wingTags = []Tag{IsolatedQueenPawn, KingsUncastled, KingInCentre}
+var wingTags = []Tag{IsolatedQueenPawn, KingsUncastled, KingInCenter}
 
 func familyRuleBroken(s Set) (family, bool) {
 	for f := range numFamilies {
@@ -47,12 +47,12 @@ func tagsOfFEN(t *testing.T, tagger *Tagger, fen string) Set {
 	return tagger.Of(&p)
 }
 
-func TestTheWalkIsTaggedTheSameAfterAColourFlipAndWithItsHiddenStateCleared(t *testing.T) {
+func TestTheWalkIsTaggedTheSameAfterAColorFlipAndWithItsHiddenStateCleared(t *testing.T) {
 	var tagger Tagger
 	walk(checkedWalk, func(p *board.Position) {
 		fen := p.FEN()
 		want := tagger.Of(p)
-		for _, other := range []string{colourFlipped(fen), hiddenStateCleared(fen)} {
+		for _, other := range []string{colorFlipped(fen), hiddenStateCleared(fen)} {
 			if got := tagsOfFEN(t, &tagger, other); got != want {
 				t.Fatalf("%q: %q, but %q: %q", fen, want, other, got)
 			}
