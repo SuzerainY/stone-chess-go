@@ -18,7 +18,7 @@ var errUsage = errors.New(
 	"usage: training book|book-check|games|games-summary|games-pgn|label-replay|labels-summary|attack-starts|" +
 		"positions|netdata|net-shuffle|relabel|texel-k|texel-fit|shelter-residuals|residuals|" +
 		"imbalance-positions|imbalance-label|imbalance-topup|imbalance-probe|" +
-		"drawn-positions|drawn-label|drawn-probe [arguments]")
+		"drawn-positions|drawn-label|drawn-probe|tag-report [arguments]")
 
 var commands = []command{
 	{"book", makeBook},
@@ -44,6 +44,7 @@ var commands = []command{
 	{"drawn-positions", collectDrawnEndings},
 	{"drawn-label", labelDrawnEndings},
 	{"drawn-probe", probeDrawnEndings},
+	{"tag-report", reportTags},
 }
 
 func main() {

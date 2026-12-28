@@ -212,5 +212,18 @@
 // report from before the fit on the same file and patterns, it also applies
 // the after-fit gate; a report on another file or other patterns is refused.
 //
+// "training tag-report [-set train|validation] [-one-in 1] [-seed 1] [-values
+// <file>] <games dir>" replays a labelled run through the netdata selector,
+// as training netdata does, so the n-th position kept is record n of that
+// set's file, and tags each one with internal/training/positiontags. A
+// validation report replays the run twice, the first time for the training
+// set's keys. It writes the report internal/training/tagreport describes,
+// headed by the tags' version and fingerprint, the SHA-256 of the run's
+// header.txt, the set and the sample. -one-in and -seed take each record into
+// the counts or not by its index alone. -values names a value file keyed by
+// record index; its kind and SHA-256 go in the head, and a net's error on the
+// train set, values for the other set or a value past the set's last record
+// are refused.
+//
 // -workers defaults to the number of logical CPUs.
 package main
