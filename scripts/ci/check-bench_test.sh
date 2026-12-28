@@ -330,6 +330,15 @@ for guarded in $sprt_ltc_paths; do
     expect 1 "a change decided at the root that also touches $guarded still needs the LTC guard" \
         "$tmp/decided-nonreg" 123 123 "$tmp/decided-guarded-change"
 done
+for file in pv.go pvwalk.go score.go; do
+    printf 'internal/search/searcher.go\ninternal/search/%s\n' "$file" > "$tmp/decided-proof-change"
+    expect 1 "a change decided at the root that also touches internal/search/$file, the proof's code, needs the LTC guard" \
+        "$tmp/decided-nonreg" 123 123 "$tmp/decided-proof-change"
+    expect 0 "a change to internal/search/$file passes with its STC and the LTC guard" \
+        "$tmp/blind-ltc" 123 123 "$tmp/decided-proof-change"
+done
+printf 'internal/search/searcher.go\ninternal/search/pv_test.go\ninternal/search/testdata/pv.go\n' > "$tmp/decided-proof-lookalike"
+expect 0 "a change decided at the root may change the proof's tests" "$tmp/decided-nonreg" 123 123 "$tmp/decided-proof-lookalike"
 printf 'internal/search/searcher.go\r\n' > "$tmp/blind-change"
 expect 1 "unchanged bench touching a blind file in a CRLF list fails" "$tmp/bench" 123 123 "$tmp/blind-change"
 expect 0 "a reason why play is unchanged passes with CRLF endings" "$tmp/play-unchanged-crlf" 123 123 "$tmp/blind-change"

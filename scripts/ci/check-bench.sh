@@ -133,6 +133,9 @@ check_standard_exemption() {
 check_decided_exemption() {
     [ "$base_nodes" = "$head_nodes" ] ||
         refuse "'$sprt_decided_exemption' covers a change that alters play only once the root's result is proven, so it leaves the bench count unchanged, but the count changed ($base_nodes -> $head_nodes). Add the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."
+    proof=$([ ! -f "$changed_files" ] || files_under "$sprt_proof_paths" | head -n 1)
+    [ -z "$proof" ] ||
+        refuse "'$sprt_decided_exemption' never covers the code that verifies the proof, and the change touches $proof. Add the LTC guard's 'LTC:' line (CONTRIBUTING.md section 4)."
 }
 
 check_exemption() {
