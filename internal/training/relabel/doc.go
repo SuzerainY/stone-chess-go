@@ -16,7 +16,9 @@
 // The run's own labels passed those rules when netdata selected them, so
 // searching again at the run's own limits gives back every label. Otherwise
 // Relabel hands each kept pair to its caller as the original board and the
-// same board with the new score, in the order of the Items.
+// same board with the new score, in the order of the Items. Results runs
+// the same searches and returns every result, in the order of the Items, for
+// a caller that needs its depth, nodes and best move as well as its score.
 //
 // The searches run on a pool of workers, each with its own searcher made
 // once, and the result is the same for any number of them. Counts records

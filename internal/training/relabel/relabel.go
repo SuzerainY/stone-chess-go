@@ -66,6 +66,11 @@ func (rl *Relabeller) Relabel(items []Item, keep func(original, relabelled *netd
 	}
 }
 
+func (rl *Relabeller) Results(items []Item) []search.Result {
+	rl.search(items)
+	return rl.results
+}
+
 func (rl *Relabeller) search(items []Item) {
 	rl.results = slices.Grow(rl.results[:0], len(items))[:len(items)]
 	next := make(chan int)

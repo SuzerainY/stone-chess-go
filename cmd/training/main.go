@@ -16,8 +16,9 @@ type command struct {
 
 var errUsage = errors.New(
 	"usage: training book|book-check|games|games-summary|games-pgn|label-replay|labels-summary|attack-starts|" +
-		"positions|netdata|net-shuffle|relabel|depth-signals|texel-k|texel-fit|shelter-residuals|residuals|" +
-		"imbalance-positions|imbalance-label|imbalance-probe|drawn-positions|drawn-label|drawn-probe [arguments]")
+		"positions|netdata|net-shuffle|relabel|depth-signals|label-check|texel-k|texel-fit|shelter-residuals|" +
+		"residuals|imbalance-positions|imbalance-label|imbalance-probe|drawn-positions|drawn-label|drawn-probe " +
+		"[arguments]")
 
 var commands = []command{
 	{"book", makeBook},
@@ -33,6 +34,7 @@ var commands = []command{
 	{"net-shuffle", shuffleNetData},
 	{"relabel", relabelNetData},
 	{"depth-signals", writeDepthSignals},
+	{"label-check", checkLabels},
 	{"texel-k", fitK},
 	{"texel-fit", fitWeights},
 	{"shelter-residuals", checkShelter},

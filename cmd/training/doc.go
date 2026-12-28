@@ -131,6 +131,23 @@
 // relabel's score and the outcome for the side to move. Then summary.txt: the
 // games' header and the counts.
 //
+// "training label-check -relabelled <relabel dir> (-indices <tsv> | -seed
+// <n> -one-in <n>) -out <new dir> [-workers n] <games dir>" checks that a
+// relabel can be made again. It takes the relabel's limits from its summary,
+// refusing a summary that does not start with these games' header, and joins
+// the training positions to the relabel as depth-signals does, with the same
+// refusals. It checks the records whose indices the index column of the TSV
+// lists, lines starting "#" skipped, or else those relabel.Sampled draws, and
+// refuses to finish without every one. Each is probed as depth-signals
+// probes it and searched again as the relabel searched it, and a search that
+// does not give the relabel's score stops the check. It makes <new dir>,
+// refusing one that exists, and writes checks.tsv, under a .partial name
+// until every chunk is read: a head line with the limits, the column names,
+// then one line a record, tab-separated: its index, its game's number, kind
+// and fork, its ply, its FEN, the side to move, the game's result from
+// White's side, the probe's depth, score, nodes and best move, and the new
+// search's likewise. Then summary.txt: the games' header and the counts.
+//
 // "training net-shuffle [-seed 1] -out <new file> <bullet file>" reads a
 // file of bullet boards that training netdata wrote, refusing it if any
 // record isn't one, and writes them to <new file> in the order Shuffle draws

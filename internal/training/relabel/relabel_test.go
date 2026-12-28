@@ -128,6 +128,31 @@ func TestRelabelGivesTheSamePairsForAnyNumberOfWorkers(t *testing.T) {
 	}
 }
 
+func TestResultsAreTheSearchesWhosePassingScoresRelabelKeeps(t *testing.T) {
+	items := itemsOf(t)
+	pairs, _ := relabelled(t, deeperNodes, deeperSoftNodes, 3)
+	r := testRecipe
+	rl, err := New(&r, deeperNodes, deeperSoftNodes, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	results := rl.Results(items)
+	if len(results) != len(items) {
+		t.Fatalf("%d results for %d items", len(results), len(items))
+	}
+	var passing []pair
+	for i := range results {
+		if netdata.LabelVerdict(results[i].Score, results[i].Interrupted) == netdata.Passed && results[i].Nodes > 0 {
+			relabelled := items[i].Board
+			relabelled.Score = int16(results[i].Score)
+			passing = append(passing, pair{items[i].Board, relabelled})
+		}
+	}
+	if len(passing) == 0 || !slices.Equal(passing, pairs) {
+		t.Fatalf("%d passing results are not the %d pairs Relabel kept", len(passing), len(pairs))
+	}
+}
+
 func TestNewRefusesAnUnlabelledRunAndLimitsThatCannotLabel(t *testing.T) {
 	unlabelled := testRecipe
 	unlabelled.SoftNodes = 0

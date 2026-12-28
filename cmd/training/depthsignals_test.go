@@ -15,7 +15,10 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 )
 
-const signalsSeed = "5"
+const (
+	signalsSeed      = "5"
+	relabelSoftNodes = "50"
+)
 
 type signalsOutput struct {
 	head    string
@@ -30,10 +33,10 @@ func depthSignalsOf(games, relabelled, out, oneIn string) error {
 	}, io.Discard, io.Discard)
 }
 
-func relabelledRun(t *testing.T, nodes, softNodes string) string {
+func relabelledRun(t *testing.T, nodes string) string {
 	t.Helper()
 	out := filepath.Join(t.TempDir(), "relabelled")
-	if err := relabelOf(labelledGames(t), out, nodes, softNodes); err != nil {
+	if err := relabelOf(labelledGames(t), out, nodes, relabelSoftNodes); err != nil {
 		t.Fatal(err)
 	}
 	return out
@@ -86,7 +89,7 @@ func trainBoards(t *testing.T, dir, name string) []netdata.BulletBoard {
 }
 
 func TestDepthSignalsJoinEveryTrainingPositionToTheRelabel(t *testing.T) {
-	relabelled := relabelledRun(t, "51", "50")
+	relabelled := relabelledRun(t, "51")
 	out := filepath.Join(t.TempDir(), "signals")
 	if err := depthSignalsOf(labelledGames(t), relabelled, out, "1"); err != nil {
 		t.Fatal(err)
@@ -120,7 +123,7 @@ func rowMatches(t *testing.T, row []string, index int, original, deep *netdata.B
 }
 
 func TestDepthSignalsDrawTheSampleTheirHeadCounts(t *testing.T) {
-	relabelled := relabelledRun(t, "200", "50")
+	relabelled := relabelledRun(t, "200")
 	out := filepath.Join(t.TempDir(), "signals")
 	if err := depthSignalsOf(labelledGames(t), relabelled, out, "3"); err != nil {
 		t.Fatal(err)
@@ -156,7 +159,7 @@ func TestDepthSignalsRefuseARelabelOfOtherPositions(t *testing.T) {
 		"a result changed":    {changeADeepResult, errNotAPair},
 	}
 	for name, c := range cases {
-		relabelled := relabelledRun(t, "200", "50")
+		relabelled := relabelledRun(t, "200")
 		c.change(t, relabelled)
 		err := depthSignalsOf(games, relabelled, filepath.Join(t.TempDir(), "signals"), "1")
 		if !errors.Is(err, c.want) {
