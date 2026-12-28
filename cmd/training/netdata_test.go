@@ -27,6 +27,11 @@ func readBytes(t *testing.T, path string) []byte {
 	return data
 }
 
+func readText(t *testing.T, path string) string {
+	t.Helper()
+	return string(readBytes(t, path))
+}
+
 func expectedNetData(t *testing.T, dir string) [netdata.NumSets][]byte {
 	t.Helper()
 	header, err := readHeader(dir)

@@ -33,25 +33,6 @@ func TestEveryWeightIsReadOutsideTheTable(t *testing.T) {
 	}
 }
 
-func TestEachWeightsHalfIsTheOneItsNameGives(t *testing.T) {
-	for i, name := range weightNames(packageSources(t)) {
-		if want := halfNamed(name); weightHalves[i] != want {
-			t.Errorf("%s is in half %d, its name says %d", name, weightHalves[i], want)
-		}
-	}
-}
-
-func halfNamed(name string) half {
-	switch {
-	case name == "tempoMG":
-		return sideToMove
-	case strings.Contains(name, "EG"):
-		return endgame
-	default:
-		return middlegame
-	}
-}
-
 func packageSources(t *testing.T) []*ast.File {
 	t.Helper()
 	paths, err := filepath.Glob("*.go")
@@ -128,26 +109,9 @@ func weightReadCounter(reads map[string]int) func(ast.Node) bool {
 	return visit
 }
 
-func TestEachWeightsIdentifierIsItsConstantsName(t *testing.T) {
-	names := weightNames(packageSources(t))
-	if !slices.Equal(names, weightIdentifiers[:numNamed]) {
-		t.Errorf("identifiers %q, constants %q", weightIdentifiers, names)
-	}
-	if WeightIdentifier(NumTuned) != "noWeight" {
-		t.Errorf("weight %d is %s, want the sentinel", NumTuned, WeightIdentifier(NumTuned))
-	}
-}
-
-func TestAPlacementWeightsIdentifierNamesItsPieceHalfAndSquare(t *testing.T) {
-	mg, eg := PlacementWeights(chess.Knight, chess.F3)
-	if WeightIdentifier(mg) != "nMG@f3" || WeightIdentifier(eg) != "nEG@f3" {
-		t.Errorf("a knight on f3 is %s and %s", WeightIdentifier(mg), WeightIdentifier(eg))
-	}
-}
-
 func TestPlacementWeightsFillTheRangeBetweenTheNamedWeightsAndMobility(t *testing.T) {
 	seen := map[weight]bool{}
-	for h := range numPlacedHalves {
+	for h := range numHalves {
 		for pt := range chess.NoPieceType {
 			for sq := range chess.NoSquare {
 				seen[placementWeight(half(h), pt, sq)] = true
@@ -159,9 +123,9 @@ func TestPlacementWeightsFillTheRangeBetweenTheNamedWeightsAndMobility(t *testin
 
 func TestMobilityWeightsFillTheRangeBetweenPlacementAndDanger(t *testing.T) {
 	seen := map[weight]bool{}
-	for h := range numPlacedHalves {
+	for h := range numHalves {
 		for pt := range chess.NoPieceType {
-			for count := range MobilityCounts(pt) {
+			for count := range mobilityCounts[pt] {
 				seen[mobilityWeight(half(h), pt, count)] = true
 			}
 		}
@@ -181,7 +145,7 @@ func assertFills(t *testing.T, seen map[weight]bool, first, end weight) {
 	t.Helper()
 	for k := first; k < end; k++ {
 		if !seen[k] {
-			t.Fatalf("weight %d (%s) is in the range but nothing gives it", k, WeightIdentifier(int(k)))
+			t.Fatalf("weight %d is in the range but nothing gives it", k)
 		}
 	}
 	if len(seen) != int(end-first) {
@@ -189,18 +153,11 @@ func assertFills(t *testing.T, seen map[weight]bool, first, end weight) {
 	}
 }
 
-func TestAMobilityWeightsIdentifierNamesItsPieceHalfAndCount(t *testing.T) {
-	mg, eg := MobilityWeights(chess.Bishop, 7)
-	if WeightIdentifier(mg) != "bMG#7" || WeightIdentifier(eg) != "bEG#7" {
-		t.Errorf("a bishop seeing 7 squares is %s and %s", WeightIdentifier(mg), WeightIdentifier(eg))
-	}
-}
-
 func TestOnlyKnightsBishopsRooksAndQueensHaveMobility(t *testing.T) {
 	want := [chess.NumPieceTypes]int{chess.Knight: 9, chess.Bishop: 14, chess.Rook: 15, chess.Queen: 28}
 	for pt := range chess.NoPieceType {
-		if MobilityCounts(pt) != want[pt] {
-			t.Errorf("%s has %d mobility counts, want %d", pt, MobilityCounts(pt), want[pt])
+		if mobilityCounts[pt] != want[pt] {
+			t.Errorf("%s has %d mobility counts, want %d", pt, mobilityCounts[pt], want[pt])
 		}
 	}
 }

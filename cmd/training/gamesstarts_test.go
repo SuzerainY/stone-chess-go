@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 )
 
@@ -21,17 +20,16 @@ const longStart = "g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1 f6g8 g1f3 g8f6"
 var testStartLines = []string{"e2e4 e7e5 g1f3 b8c6", "d2d4 d7d5 c2c4"}
 
 func startsText(count int, lines ...string) (string, error) {
-	starts := make([]positions.Start, count)
-	for i := range starts {
+	var b strings.Builder
+	fmt.Fprintf(&b, "games-header-sha256 test\nscore the run's recorded 1-node search\ndraw-seed 1\nper-pool %d\n",
+		count)
+	for i := range count {
 		line := lines[i%len(lines)]
-		s, err := positions.ParseStart(fmt.Sprintf("O %d %d 0 %s", i, len(strings.Fields(line)), line))
-		if err != nil {
-			return "", err
-		}
-		starts[i] = s
+		fmt.Fprintf(&b, "O %d %d 0 %s\n", i, len(strings.Fields(line)), line)
 	}
-	head := positions.StartsHead{Games: "test", Nodes: 1, Seed: 1, PerPool: count}
-	return positions.FormatStarts(&head, starts), nil
+	text := b.String()
+	_, err := selfplay.ParseStarts(text)
+	return text, err
 }
 
 func writeStarts(t *testing.T, count int, lines ...string) string {

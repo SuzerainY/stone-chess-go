@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/internal/board"
 	"github.com/SuzerainY/stone-chess-go/internal/chess"
 )
 
@@ -36,8 +37,23 @@ func adjacent(a, b int) bool {
 	return a-b == 1 || b-a == 1
 }
 
-func referencePawnDefects(own, enemy []pawnOnBoard) PawnDefects {
-	var d PawnDefects
+type pawnDefects [numPawnDefects]int
+
+func countPawnDefects(p *board.Position, c chess.Color) pawnDefects {
+	own := whiteViewOf(p.Pieces(chess.NewPiece(c, chess.Pawn)), c)
+	enemy := whiteViewOf(p.Pieces(chess.NewPiece(c.Other(), chess.Pawn)), c)
+	w := weakPawnsOf(own, enemy)
+	return pawnDefects{
+		isolatedOpposed:   (w.isolated & w.opposed).Count(),
+		isolatedUnopposed: (w.isolated &^ w.opposed).Count(),
+		backwardOpposed:   (w.backward & w.opposed).Count(),
+		backwardUnopposed: (w.backward &^ w.opposed).Count(),
+		doubled:           w.doubled.Count(),
+	}
+}
+
+func referencePawnDefects(own, enemy []pawnOnBoard) pawnDefects {
+	var d pawnDefects
 	var perFile [chess.NumFiles]int
 	for _, p := range own {
 		perFile[p.file]++
@@ -52,11 +68,11 @@ func referencePawnDefects(own, enemy []pawnOnBoard) PawnDefects {
 			return q.file == p.file && 7-q.relativeRank > p.relativeRank
 		})
 		backward := !isolated && !supported && stopAttacked
-		d[[2]PawnDefect{IsolatedUnopposed, IsolatedOpposed}[indicator(opposed)]] += indicator(isolated)
-		d[[2]PawnDefect{BackwardUnopposed, BackwardOpposed}[indicator(opposed)]] += indicator(backward)
+		d[[2]pawnDefect{isolatedUnopposed, isolatedOpposed}[indicator(opposed)]] += indicator(isolated)
+		d[[2]pawnDefect{backwardUnopposed, backwardOpposed}[indicator(opposed)]] += indicator(backward)
 	}
 	for _, n := range perFile {
-		d[Doubled] += max(n-1, 0)
+		d[doubled] += max(n-1, 0)
 	}
 	return d
 }
@@ -99,17 +115,25 @@ func randomPawns(source *chess.SplitMix, allowed chess.Bitboard) chess.Bitboard 
 	return b
 }
 
-func TestPawnDefectsMatchAPawnByPawnCount(t *testing.T) {
+func randomPawnBoards(seed uint64) [][2]chess.Bitboard {
 	inner := ^(chess.Rank1.Bitboard() | chess.Rank8.Bitboard() | kingCheckSquares)
-	source := chess.SplitMix(1)
-	for range randomPawnPositions {
+	source := chess.SplitMix(seed)
+	boards := make([][2]chess.Bitboard, randomPawnPositions)
+	for i := range boards {
 		white := randomPawns(&source, inner)
-		black := randomPawns(&source, inner&^white)
+		boards[i] = [2]chess.Bitboard{white, randomPawns(&source, inner&^white)}
+	}
+	return boards
+}
+
+func TestPawnDefectsMatchAPawnByPawnCount(t *testing.T) {
+	for _, pawns := range randomPawnBoards(1) {
+		white, black := pawns[chess.White], pawns[chess.Black]
 		p := mustParse(t, pawnFEN(white, black))
 		for c := range chess.Color(chess.NumColors) {
 			own, enemy := [2]chess.Bitboard{white, black}[c], [2]chess.Bitboard{black, white}[c]
 			want := referencePawnDefects(pawnsOf(own, c), pawnsOf(enemy, c.Other()))
-			if got := CountPawnDefects(&p, c); got != want {
+			if got := countPawnDefects(&p, c); got != want {
 				t.Fatalf("%s, %v: defects %v, want %v", pawnFEN(white, black), c, got, want)
 			}
 		}
@@ -120,62 +144,62 @@ var namedPawnStructures = []struct {
 	name string
 	fen  string
 	c    chess.Color
-	want PawnDefects
+	want pawnDefects
 }{
 	{
 		"an isolated pawn facing an enemy pawn", "4k3/4p3/8/8/4P3/8/8/4K3 w - - 0 1", chess.White,
-		PawnDefects{IsolatedOpposed: 1},
+		pawnDefects{isolatedOpposed: 1},
 	},
 	{
 		"an isolated pawn on a half-open file", "4k3/8/8/8/4P3/8/8/4K3 w - - 0 1", chess.White,
-		PawnDefects{IsolatedUnopposed: 1},
+		pawnDefects{isolatedUnopposed: 1},
 	},
 	{
 		"an enemy pawn behind does not oppose", "4k3/8/8/8/4P3/4p3/8/4K3 w - - 0 1", chess.White,
-		PawnDefects{IsolatedUnopposed: 1},
+		pawnDefects{isolatedUnopposed: 1},
 	},
 	{
 		"doubled isolated pawns", "4k3/8/8/4P3/4P3/8/8/4K3 w - - 0 1", chess.White,
-		PawnDefects{IsolatedUnopposed: 2, Doubled: 1},
+		pawnDefects{isolatedUnopposed: 2, doubled: 1},
 	},
 	{
 		"tripled pawns", "4k3/8/4P3/4P3/4P3/8/3P4/4K3 w - - 0 1", chess.White,
-		PawnDefects{Doubled: 2},
+		pawnDefects{doubled: 2},
 	},
 	{
 		"backward d6 with its stop attacked", "3r2k1/pp3ppp/2np4/4p3/2P1P3/2N5/PP3PPP/3R2K1 w - - 0 25",
 		chess.Black,
-		PawnDefects{BackwardUnopposed: 1},
+		pawnDefects{backwardUnopposed: 1},
 	},
 	{
 		"d6 beside e6 is not backward", "3r2k1/pp3ppp/2npp3/8/2P1P3/2N5/PP3PPP/3R2K1 w - - 0 25",
 		chess.Black,
-		PawnDefects{},
+		pawnDefects{},
 	},
 	{
 		"backward e6 behind d5", "1k2r3/ppp3pp/4pn2/3p4/3P1P2/5N2/PPP3PP/1K2R3 w - - 0 25", chess.Black,
-		PawnDefects{BackwardUnopposed: 1},
+		pawnDefects{backwardUnopposed: 1},
 	},
 	{
 		"e6 beside d6 is not backward", "1k2r3/ppp3pp/3ppn2/8/3P1P2/5N2/PPP3PP/1K2R3 w - - 0 25", chess.Black,
-		PawnDefects{},
+		pawnDefects{},
 	},
 	{
 		"backward pawns with and without an enemy pawn ahead", "4k3/8/3p4/2p5/2P5/1P1P4/8/4K3 w - - 0 1",
 		chess.White,
-		PawnDefects{BackwardOpposed: 1, BackwardUnopposed: 1},
+		pawnDefects{backwardOpposed: 1, backwardUnopposed: 1},
 	},
 	{
 		"a supporter on the same rank", "4k3/8/8/4p3/8/2PP4/8/4K3 w - - 0 1", chess.White,
-		PawnDefects{},
+		pawnDefects{},
 	},
 	{
 		"two isolated pawns after b2-c2", "3rk3/pp3ppp/8/8/8/8/P1P2PPP/3RK3 w - - 0 30", chess.White,
-		PawnDefects{IsolatedOpposed: 1, IsolatedUnopposed: 1},
+		pawnDefects{isolatedOpposed: 1, isolatedUnopposed: 1},
 	},
 	{
 		"the a-file does not wrap to the h-file", "4k3/8/8/8/8/8/P6P/4K3 w - - 0 1", chess.White,
-		PawnDefects{IsolatedUnopposed: 2},
+		pawnDefects{isolatedUnopposed: 2},
 	},
 }
 
@@ -183,7 +207,7 @@ func TestPawnDefectsOfNamedStructures(t *testing.T) {
 	for _, tt := range namedPawnStructures {
 		t.Run(tt.name, func(t *testing.T) {
 			p := mustParse(t, tt.fen)
-			if got := CountPawnDefects(&p, tt.c); got != tt.want {
+			if got := countPawnDefects(&p, tt.c); got != tt.want {
 				t.Fatalf("defects %v, want %v", got, tt.want)
 			}
 		})
@@ -198,17 +222,24 @@ func TestPawnDefectsOfTheMirroredPositionSwapColours(t *testing.T) {
 	} {
 		p, m := mustParse(t, fen), mustParse(t, mirroredFEN(fen))
 		for c := range chess.Color(chess.NumColors) {
-			if a, b := CountPawnDefects(&p, c), CountPawnDefects(&m, c.Other()); a != b {
+			if a, b := countPawnDefects(&p, c), countPawnDefects(&m, c.Other()); a != b {
 				t.Errorf("%s, %v: defects %v, mirrored %v", fen, c, a, b)
 			}
 		}
 	}
 }
 
-func TestPawnDefectsHaveNames(t *testing.T) {
-	for d := range NumPawnDefects {
-		if d.String() == "" {
-			t.Errorf("pawn defect %d has no name", d)
+func TestPawnStructureScoresEachDefectsCountDifferenceTimesItsValues(t *testing.T) {
+	for _, pawns := range randomPawnBoards(2) {
+		white, black := pawns[chess.White], pawns[chess.Black]
+		p := mustParse(t, pawnFEN(white, black))
+		whiteDefects, blackDefects := countPawnDefects(&p, chess.White), countPawnDefects(&p, chess.Black)
+		var want packedScore
+		for d, n := range whiteDefects {
+			want += packedScore(n-blackDefects[d]) * pawnDefectValues[d]
+		}
+		if got := pawnStructure(white, black); got != want {
+			t.Fatalf("%s: pawn structure %v, want %v", pawnFEN(white, black), got, want)
 		}
 	}
 }
@@ -218,23 +249,5 @@ func TestABlackBackwardPawnScoresItsWeightsForWhite(t *testing.T) {
 	mg, eg := pawnStructure(p.Pieces(chess.WhitePawn), p.Pieces(chess.BlackPawn)).unpack()
 	if wantMG, wantEG := -weights[backwardUnopposedMG], -weights[backwardUnopposedEG]; mg != wantMG || eg != wantEG {
 		t.Errorf("pawn structure %d/%d, want %d/%d", mg, eg, wantMG, wantEG)
-	}
-}
-
-func TestTheTraceTalliesTheSidesShowingEachPawnDefect(t *testing.T) {
-	for _, p := range tracedPositions(t) {
-		tr, ok := TraceOf(&p)
-		if !ok {
-			continue
-		}
-		var want PawnDefects
-		for c := range chess.Color(chess.NumColors) {
-			for d, n := range CountPawnDefects(&p, c) {
-				want[d] += indicator(n > 0)
-			}
-		}
-		if tr.Weak != want {
-			t.Fatalf("%s: the trace tallies %v, want %v", p.FEN(), tr.Weak, want)
-		}
 	}
 }

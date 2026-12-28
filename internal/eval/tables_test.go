@@ -48,8 +48,22 @@ func TestTableSumOverAPieceRangeCountsOnlyThosePieces(t *testing.T) {
 	}
 }
 
+const (
+	weightSeed = 7
+	weightCap  = 1000
+)
+
+func randomWeights() weightTable {
+	source := chess.SplitMix(weightSeed)
+	var w weightTable
+	for k := range noWeight {
+		w[k] = source.Below(2*weightCap) - weightCap
+	}
+	return w
+}
+
 func TestATablesEntryIsMaterialPlusPlacement(t *testing.T) {
-	w := randomWeights(walkSeed)
+	w := randomWeights()
 	value := valuesOf(&w)
 	for pt := range chess.NoPieceType {
 		for sq := range chess.NoSquare {
@@ -63,7 +77,7 @@ func TestATablesEntryIsMaterialPlusPlacement(t *testing.T) {
 }
 
 func TestPawnsHaveNoPlacementOnTheFirstOrLastRank(t *testing.T) {
-	for h := range numPlacedHalves {
+	for h := range numHalves {
 		for b := chess.Rank1.Bitboard() | chess.Rank8.Bitboard(); b != 0; {
 			sq := b.PopLSB()
 			if v := weights[placementWeight(half(h), chess.Pawn, sq)]; v != 0 {
