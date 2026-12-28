@@ -19,6 +19,7 @@ var (
 	errSummaryUsage = errors.New("usage: training games-summary <dir>")
 	errPGNUsage     = errors.New("usage: training games-pgn [-first n] [-count n] <dir>")
 	errPGNRange     = errors.New("want -count of at least 1 and games that have been played")
+	errNoGames      = errors.New("no chunk of games to read")
 )
 
 func summariseGames(args []string, stdout, _ io.Writer) error {

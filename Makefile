@@ -2,7 +2,7 @@
 
 EXE     ?= stone
 GOAMD64 ?= v3
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+VERSION ?= $(shell git describe --tags --match 'v[0-9]*' --always --dirty 2>/dev/null || echo dev)
 LINT    := go tool -modfile=tools/go.mod golangci-lint
 LINTBIN := go tool -modfile=tools/go.mod -n golangci-lint
 WASM    := GOOS=js GOARCH=wasm

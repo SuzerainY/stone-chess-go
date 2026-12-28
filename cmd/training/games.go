@@ -17,7 +17,6 @@ import (
 	"github.com/SuzerainY/stone-chess-go/internal/bench"
 	"github.com/SuzerainY/stone-chess-go/internal/search"
 	"github.com/SuzerainY/stone-chess-go/internal/training/openings"
-	"github.com/SuzerainY/stone-chess-go/internal/training/positions"
 	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
 	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
 	"github.com/SuzerainY/stone-chess-go/internal/version"
@@ -88,7 +87,7 @@ func parseGamesRequest(args []string, stderr io.Writer) (gamesRequest, error) {
 	flags := flag.NewFlagSet("training games", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	flags.StringVar(&r.dir, "out", "", "directory for the games")
-	flags.StringVar(&r.starts, "starts", "", "file of attacking starts, from training attack-starts")
+	flags.StringVar(&r.starts, "starts", "", "file of attacking starts, as selfplay.ParseStarts reads it")
 	flags.StringVar(&r.book, "book", "", "a book's UCI file, from training book")
 	flags.IntVar(&r.games, "games", defaultGames, "number of games")
 	flags.Uint64Var(&r.recipe.Seed, "seed", defaultSeed, "seed for the starts")
@@ -141,16 +140,12 @@ func (r *gamesRequest) loadStarts() ([]selfplay.Start, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read the starts: %w", err)
 	}
-	_, starts, err := positions.ParseStarts(string(text))
+	starts, err := selfplay.ParseStarts(string(text))
 	if err != nil {
 		return nil, fmt.Errorf("read the starts: %w", err)
 	}
 	r.recipe.Starts = selfplay.StartSet{SHA256: sha256Text(text), Count: len(starts)}
-	moves := make([]selfplay.Start, len(starts))
-	for i := range starts {
-		moves[i] = starts[i].Moves
-	}
-	return moves, r.checkStarts(moves)
+	return starts, r.checkStarts(starts)
 }
 
 func (r *gamesRequest) checkStarts(moves []selfplay.Start) error {
