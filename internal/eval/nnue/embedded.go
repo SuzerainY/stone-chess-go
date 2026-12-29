@@ -7,10 +7,10 @@ import (
 
 const (
 	EmbeddedScale = 145
-	embeddedName  = "stone-6bd8ed81.nnue"
+	embeddedName  = "stone-6bd8ed819c4c.nnue"
 )
 
-//go:embed stone-6bd8ed81.nnue
+//go:embed stone-6bd8ed819c4c.nnue
 var embeddedFile []byte
 
 var embedded = decode(embeddedFile, EmbeddedScale)
