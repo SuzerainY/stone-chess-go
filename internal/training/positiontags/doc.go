@@ -25,14 +25,14 @@
 // A position is tagged only when its side to move is not in check.
 //
 // One tag is exactly a startkinds predicate: kings-opposite-wings is
-// OppositeWings. locked-center and thin-shield have rules of their own and
-// are not LockedCentre and ThinShield, which mark the Locked and Attacking
-// starts and keep older rules. Neither locked rule holds wherever the other
-// does, and ThinShield holds wherever thin-shield does. The imbalance tags
-// share their patterns with netdata's recipes where both define one, and a
-// netdata test pins that they agree; imb-exchange is wider than netdata's
-// exchange-for-a-pawn and imb-piece-for-pawns is new. Neither startkinds nor
-// netdata changes for this package.
+// OppositeWings. locked-center and thin-shield have rules of their own and are
+// not LockedCentre and ThinShield, which mark the Locked and Attacking starts
+// and keep older rules. Neither locked rule contains the other, and ThinShield
+// holds wherever thin-shield does. The imbalance tags share their patterns
+// with netdata's recipes where both define one, and a netdata test pins that
+// they agree; imb-exchange is wider than netdata's exchange-for-a-pawn and
+// imb-piece-for-pawns is new. Neither startkinds nor netdata changes for this
+// package.
 //
 // Version names the list, as MAJOR.MINOR.PATCH, and Fingerprint hashes what
 // the tags say over a fixed corpus: 100,000 positions, not in check, of a
