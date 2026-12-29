@@ -95,7 +95,7 @@ func standardErrors(h *halfTally, tags []positiontags.Tag) []float64 {
 	draws := make([][]float64, len(tags))
 	for range tagreport.Resamples {
 		tagreport.DrawWeights(&source, &w)
-		h.weigh(&w, &x)
+		h.weigh(&w, tags, &x)
 		for i, t := range tags {
 			if beyond := x.estimate(t).beyond; !math.IsNaN(beyond) {
 				draws[i] = append(draws[i], beyond)

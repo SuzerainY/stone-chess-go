@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
@@ -59,7 +60,7 @@ func labelsWithLoss(step int) Labels {
 
 func findingEstimate(t *Tally, tag positiontags.Tag) estimate {
 	var x weighted
-	t.halves[Finding].weigh(tagreport.UnitWeights(), &x)
+	t.halves[Finding].weigh(tagreport.UnitWeights(), []positiontags.Tag{tag}, &x)
 	return x.estimate(tag)
 }
 
@@ -108,6 +109,28 @@ func TestATypeAloneInEveryCellHasNoEstimate(t *testing.T) {
 	addPositions(tally, g, Finding, 10, pawnEndingCell.with(positiontags.AdvancedPasser), 2)
 	if e := findingEstimate(tally, positiontags.AdvancedPasser); !math.IsNaN(e.beyond) {
 		t.Fatalf("beyond its context %v, want NaN", e.beyond)
+	}
+}
+
+func TestWeighingOnlyTheTestedTypesGivesTheirEstimatesExactlyAsWeighingEveryType(t *testing.T) {
+	h := &reportTally().halves[Confirming]
+	every := make([]positiontags.Tag, positiontags.NumTags)
+	for tag := range positiontags.NumTags {
+		every[tag] = tag
+	}
+	tested := []positiontags.Tag{positiontags.Outpost, positiontags.ThinShield}
+	source := chess.SplitMix(tagreport.ResampleSeed)
+	var w tagreport.Weights
+	var all, some weighted
+	for range 3 {
+		tagreport.DrawWeights(&source, &w)
+		h.weigh(&w, every, &all)
+		h.weigh(&w, tested, &some)
+		for _, tag := range tested {
+			if got, want := some.estimate(tag), all.estimate(tag); got != want {
+				t.Fatalf("%v: %+v weighing the tested types, %+v weighing every type", tag, got, want)
+			}
+		}
 	}
 }
 
