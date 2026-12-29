@@ -15,7 +15,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
-const pinnedFingerprint = "c16ead92220ae063b9da5ea1f87191c399c0ece65f590f2d31db78d1a1188d1f"
+const pinnedFingerprint = "c0b347b06a539bd1f60fb1c9c9df4c7edcab966dd04f6a8e8f3a4ae9a55d9bfd"
 
 var pinnedWalkCounts = [NumTags]int{
 	PhasePawnEnding: 6171, PhaseEndgame: 49678, PhaseLateMiddlegame: 20235, PhaseMiddlegame: 23916,

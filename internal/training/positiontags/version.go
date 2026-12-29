@@ -11,7 +11,7 @@ import (
 )
 
 const (
-	Version = "0.4.0"
+	Version = "1.0.0"
 
 	walkSeed      = 1
 	walkPositions = 100_000
