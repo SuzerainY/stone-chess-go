@@ -457,7 +457,36 @@ holds "a Stone fault prints the estimate's report" 'grep -q "^FAIL block alpha$"
 fresh 0 "an exit gauntlet passes" "^PASS$" --size exit "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 \
     "$run_dir"
 option "an exit block is 200 pairs" -rounds 200
+option "an exit block draws its openings with the gauntlet's seed" -srand 2700
 holds "identity.txt names the exit size" 'grep -Fxq "size exit, 200 pairs per anchor" "$run_dir/alpha/identity.txt"'
+
+locate() {
+    echo "--size locate $tmp/fastchess $tmp/book.pgn $tmp/engines.tsv main~1 $run_dir"
+}
+
+located="locating match: it places the next gauntlet's window and counts towards no estimate"
+fresh 0 "a locating match plays every block and passes" "^PASS$" $(locate)
+option "a locating block is 30 pairs" -rounds 30
+option "a locating match draws its openings with a seed of its own" -srand 2701
+holds "identity.txt names the locate size and its seed" \
+    'grep -Fxq "size locate, 30 pairs per anchor" "$run_dir/alpha/identity.txt" &&
+    grep -Fxq "seed 2701" "$run_dir/alpha/identity.txt"'
+holds "a locating match says it counts towards no estimate" 'grep -Fxq "$located" "$tmp/output"'
+holds "a locating match saves its result as locate.txt, never as estimate.txt" \
+    '[ "$(head -n 1 "$run_dir/locate.txt")" = "$located" ] && grep -Fxq PASS "$run_dir/locate.txt" &&
+    [ ! -e "$run_dir/estimate.txt" ]'
+run 0 "a locating match resumes as a locating match" "^gauntlet: block alpha is valid; skipped$" $(locate)
+run 2 "a locating match resumed as a routine gauntlet is refused" \
+    "block alpha was played with a different identity" $(routine)
+run 2 "a locating match resumed as an exit gauntlet is refused" "block alpha was played with a different identity" \
+    --size exit "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 "$run_dir"
+holds "a refused locating match plays no game and writes no estimate" \
+    '[ "$(played)" -eq 0 ] && [ ! -e "$run_dir/estimate.txt" ]'
+fresh 0 "a routine gauntlet for the change of size" "^PASS$" $(routine)
+run 2 "a routine gauntlet resumed as a locating match is refused" \
+    "block alpha was played with a different identity" $(locate)
+holds "a gauntlet resumed as a locating match keeps its estimate and writes no locate.txt" \
+    'grep -Fxq PASS "$run_dir/estimate.txt" && [ ! -e "$run_dir/locate.txt" ] && [ "$(played)" -eq 0 ]'
 
 PGO_SECONDS=5 fresh 0 "PGO_SECONDS sets the profile's bench time" "^PASS$" $(routine)
 holds "the profile is recorded for PGO_SECONDS of bench runs" '[ "$(grep -c -- "-test.benchtime 5s" "$FAKE_LOG")" -eq 1 ]'
@@ -516,6 +545,10 @@ fresh 2 "a release gauntlet refuses a commit without a committed profile" \
     "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" ancient "$run_dir"
 holds "a commit without a committed profile is never built and plays no game" \
     '! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ] && grep -q "no game was played" "$tmp/output"'
+fresh 0 "a release locating match plays the shipped build" "^PASS$" --release $(locate)
+argument "a release locating match builds Stone from the committed profile" "$release_build"
+holds "a release locating match records no profile and names the committed one" \
+    '! grep -q -- -test.cpuprofile "$FAKE_LOG" && grep -Fxq "profile-seconds committed" "$run_dir/alpha/identity.txt"'
 
 own_stone="$run_dir/build/stone-$stone_short"
 own_stone_left="the run's own Stone is still running \(stone: stone-$stone_short\): did Stone not exit on quit\?"
