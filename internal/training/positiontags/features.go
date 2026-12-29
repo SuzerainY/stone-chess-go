@@ -56,6 +56,14 @@ func (f *features) pawns(c chess.Color) chess.Bitboard {
 	return f.boards[c][chess.Pawn]
 }
 
+func (f *features) pieceValue() int {
+	value := 0
+	for _, c := range colors {
+		value += f.pieces[c] + f.counts[c][chess.Queen]*materialUnits[chess.Queen]
+	}
+	return value
+}
+
 func (f *features) queens() int {
 	return f.counts[chess.White][chess.Queen] + f.counts[chess.Black][chess.Queen]
 }
