@@ -3,10 +3,10 @@ package positiontags
 import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 const (
-	openingPhase     = 17
-	queensOnPhase    = 15
-	maxShieldPawns   = 1
-	minZoneAttackers = 2
+	openingPhase           = 17
+	halfStartingPieceValue = 31
+	maxShieldPawns         = 1
+	minZoneAttackers       = 2
 )
 
 type pieceAttacks struct {
@@ -94,5 +94,5 @@ func kingInCenterOf(f *features, c chess.Color) bool {
 }
 
 func kingInCenter(f *features) bool {
-	return f.phase >= queensOnPhase && eitherSide(f, kingInCenterOf)
+	return f.pieceValue() > halfStartingPieceValue && eitherSide(f, kingInCenterOf)
 }
