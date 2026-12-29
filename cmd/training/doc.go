@@ -86,8 +86,9 @@
 // <games dir>" selects the positions training netdata would, from a labelled
 // run whose header names this engine's bench count and evaluation, and
 // searches each again at the new limits, as internal/training/relabel
-// describes. A position whose new label is a mate, beyond the score limit or
-// cut by the hard limit is left out of both. It makes <new dir>, refusing one
+// describes. A position whose new search's best move captures or promotes,
+// or whose new label is a mate, beyond the score limit or cut by the hard
+// limit, is left out of both, and the summary counts each. It makes <new dir>, refusing one
 // that exists, and writes for each set <set>.bin, the kept positions under
 // the run's labels, and <set>-relabelled.bin, the same positions in the same
 // order under the new labels, each under a .partial name until every chunk
@@ -182,6 +183,21 @@
 // SHA-256 of each label file, and how many positions were paired and how
 // many the relabel left out. An existing -chosen file, games that differ from
 // their sums, and label files that do not pair are refused.
+//
+// "training tag-corpus -out <new dir> -version <x.y.z> [-real 0] [-tags
+// all|<tag,...>] [-corpus <corpus.txt.gz>] [-versions <versions.txt>] <games
+// dir>" replays a labelled run's training set, as training netdata selects
+// it, and draws positiontags' corpus lines from it with
+// internal/training/tagcorpus: -real records from the whole set, then for
+// each tag in -tags its members and non-members. It reads the boards only.
+// Into the new directory it writes corpus.txt.gz, which is the -corpus file
+// with the new lines appended, release.txt, the versions-file entry for
+// -version over that corpus with the SHA-256 of the run's header.txt as its
+// source, and draws.txt, how many members and non-members of each tag the
+// set held. A tag not drawn now keeps the all-members mark of -versions'
+// last entry, whose bits must name the table's tags. Every refusal of the
+// arguments, the -corpus and -versions files and an existing -out comes
+// before the games are read.
 //
 // -workers defaults to the number of logical CPUs.
 package main

@@ -1,6 +1,7 @@
 package netdata
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -180,7 +181,12 @@ func TestOnlyACutLabelGetsTheCutVerdictAndOnlyWhereItWouldPass(t *testing.T) {
 	}
 }
 
-func TestALabelIsJudgedByTheRulesThatReadOnlyTheLabel(t *testing.T) {
+func TestASearchIsJudgedByEveryRuleWithItsBestMoveAsTheMovePlayed(t *testing.T) {
+	quiet := positionOf(t, "4k3/8/8/8/8/8/4P3/R3K3 w - - 0 1")
+	rookToA2, err := notation.ParseUCI(&quiet, "a1a2")
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, c := range []struct {
 		score int
 		cut   bool
@@ -195,24 +201,31 @@ func TestALabelIsJudgedByTheRulesThatReadOnlyTheLabel(t *testing.T) {
 		{ScoreLimit + 1, true, BeyondScoreLimit},
 		{quietScore, true, Cut},
 	} {
-		if got := LabelVerdict(c.score, c.cut); got != c.want {
+		r := search.Result{Best: rookToA2, Score: c.score, Interrupted: c.cut}
+		if got := SearchVerdict(&quiet, &r); got != c.want {
 			t.Errorf("score %d, cut %v: got %v, want %v", c.score, c.cut, got, c.want)
 		}
 	}
+	capturing := positionOf(t, "4k3/8/8/8/8/8/r7/R3K3 w - - 0 1")
+	r := search.Result{Best: rookToA2, Score: search.MateBound, Interrupted: true}
+	if got := SearchVerdict(&capturing, &r); got != Noisy {
+		t.Errorf("a best move that captures: got %v, want %v before the score and the cut", got, Noisy)
+	}
 }
 
-func TestThePositionRulesAndTheLabelRulesSplitTheRules(t *testing.T) {
-	seen := map[Verdict]int{}
-	for _, r := range append(positionRules[:], labelRules[:]...) {
-		seen[r.verdict]++
-	}
+func TestThePositionRulesAreTheRulesThatReadNoScore(t *testing.T) {
+	var want []Verdict
 	for _, r := range rules {
-		if seen[r.verdict] != 1 {
-			t.Errorf("%v is in %d of the position and label rules, want 1", r.verdict, seen[r.verdict])
+		if r.verdict != MateScore && r.verdict != BeyondScoreLimit && r.verdict != Cut {
+			want = append(want, r.verdict)
 		}
 	}
-	if len(seen) != len(rules) {
-		t.Errorf("the position and label rules name %d verdicts, the rules %d", len(seen), len(rules))
+	var got []Verdict
+	for _, r := range positionRules {
+		got = append(got, r.verdict)
+	}
+	if !slices.Equal(got, want) {
+		t.Errorf("the position rules are %v, want %v", got, want)
 	}
 }
 

@@ -105,8 +105,12 @@ func TestTagReportNamesItsSourceCountsEachTagOverItsSampleAndJoinsEachValueToIts
 	if err != nil {
 		t.Fatal(err)
 	}
+	fingerprint, err := positiontags.Fingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
 	head := fmt.Sprintf("tags %s %s, source %s, set train, sample 1-in-3 seed 7\nvalues depth-gain %s\n",
-		positiontags.Version, positiontags.Fingerprint()[:shortFingerprint],
+		positiontags.Version, fingerprint[:shortFingerprint],
 		sha256Text(readBytes(t, filepath.Join(games, headerName))), sha256Text(readBytes(t, values)))
 	if !strings.HasPrefix(report, head) {
 		t.Errorf("report starts %q, want %q", report[:min(len(report), len(head))], head)

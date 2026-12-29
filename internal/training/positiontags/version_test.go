@@ -2,6 +2,8 @@ package positiontags
 
 import (
 	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -13,7 +15,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
-const pinnedFingerprint = "c16ead92220ae063b9da5ea1f87191c399c0ece65f590f2d31db78d1a1188d1f"
+const pinnedFingerprint = "c0b347b06a539bd1f60fb1c9c9df4c7edcab966dd04f6a8e8f3a4ae9a55d9bfd"
 
 var pinnedWalkCounts = [NumTags]int{
 	PhasePawnEnding: 6171, PhaseEndgame: 49678, PhaseLateMiddlegame: 20235, PhaseMiddlegame: 23916,
@@ -35,7 +37,11 @@ func TestVersionIsSemver(t *testing.T) {
 }
 
 func TestTheFingerprintIsPinned(t *testing.T) {
-	if got := Fingerprint(); got != pinnedFingerprint {
+	got, err := Fingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != pinnedFingerprint {
 		t.Errorf("Fingerprint() = %s, pinned %s: a tag's answers changed, so Version and the pin move together",
 			got, pinnedFingerprint)
 	}
@@ -117,7 +123,47 @@ func TestTheDocumentsLastVersionIsVersionWithItsFingerprint(t *testing.T) {
 		t.Fatal("the document has no versions table")
 	}
 	last := rows[len(rows)-1]
-	if last[1] != Version || last[2] != Fingerprint() {
-		t.Errorf("the last version row is %s %s, want %s %s", last[1], last[2], Version, Fingerprint())
+	fingerprint, err := Fingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last[1] != Version || last[2] != fingerprint {
+		t.Errorf("the last version row is %s %s, want %s %s", last[1], last[2], Version, fingerprint)
+	}
+}
+
+func checkDocumentRows(rows [][]string, releases []Release) error {
+	documented := map[string]string{}
+	for _, row := range rows {
+		documented[row[1]] = row[2]
+	}
+	for i := range releases {
+		r := &releases[i]
+		if got, ok := documented[r.Version]; !ok || got != hex.EncodeToString(r.Set[:]) {
+			return fmt.Errorf("release %s: the document gives fingerprint %q, the versions file %x", r.Version, got,
+				r.Set)
+		}
+	}
+	return nil
+}
+
+func TestEveryReleaseHasItsFingerprintInTheDocument(t *testing.T) {
+	rows := documentVersion.FindAllStringSubmatch(readDocument(t), -1)
+	if err := checkDocumentRows(rows, readReleases(t)); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestCheckDocumentRowsFindsAMissingOrWrongRow(t *testing.T) {
+	r := Release{Version: "1.0.0", Set: [32]byte{1}}
+	right := hex.EncodeToString(r.Set[:])
+	if err := checkDocumentRows([][]string{{"", "1.0.0", right}}, []Release{r}); err != nil {
+		t.Errorf("a matching row: %v", err)
+	}
+	if err := checkDocumentRows([][]string{{"", "0.1.0", right}}, []Release{r}); err == nil {
+		t.Error("a release with no row passed")
+	}
+	if err := checkDocumentRows([][]string{{"", "1.0.0", strings.Repeat("0", 64)}}, []Release{r}); err == nil {
+		t.Error("a row with another fingerprint passed")
 	}
 }
