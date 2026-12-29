@@ -9,8 +9,8 @@ import (
 )
 
 const (
-	resamples       = 1000
-	resampleSeed    = 1
+	Resamples       = 1000
+	ResampleSeed    = 1
 	tailPerMille    = 25
 	perMille        = 1000
 	overallEstimate = positiontags.NumTags
@@ -20,19 +20,19 @@ type interval struct {
 	low, high float64
 }
 
-type weights [Buckets]float64
+type Weights [Buckets]float64
 
-type estimator func(w *weights, out []float64)
+type estimator func(w *Weights, out []float64)
 
-func drawWeights(source *chess.SplitMix, w *weights) {
-	*w = weights{}
+func DrawWeights(source *chess.SplitMix, w *Weights) {
+	*w = Weights{}
 	for range Buckets {
 		w[source.Below(Buckets)]++
 	}
 }
 
-func unitWeights() *weights {
-	var w weights
+func UnitWeights() *Weights {
+	var w Weights
 	for b := range w {
 		w[b] = 1
 	}
@@ -40,12 +40,12 @@ func unitWeights() *weights {
 }
 
 func bootstrap(n int, estimate estimator) []interval {
-	source := chess.SplitMix(resampleSeed)
+	source := chess.SplitMix(ResampleSeed)
 	draws := make([][]float64, n)
 	out := make([]float64, n)
-	var w weights
-	for range resamples {
-		drawWeights(&source, &w)
+	var w Weights
+	for range Resamples {
+		DrawWeights(&source, &w)
 		estimate(&w, out)
 		for i, x := range out {
 			draws[i] = append(draws[i], x)
@@ -70,7 +70,7 @@ func percentiles(xs []float64) interval {
 	return interval{xs[low], xs[len(xs)-1-low]}
 }
 
-func weightedCounts(w *weights, counts *[Buckets]tagCounts, out []float64) {
+func weightedCounts(w *Weights, counts *[Buckets]tagCounts, out []float64) {
 	clear(out)
 	for b := range counts {
 		for t, n := range counts[b] {
@@ -79,7 +79,7 @@ func weightedCounts(w *weights, counts *[Buckets]tagCounts, out []float64) {
 	}
 }
 
-func weightedSum(w *weights, xs *[Buckets]int) float64 {
+func weightedSum(w *Weights, xs *[Buckets]int) float64 {
 	sum := 0.0
 	for b, x := range xs {
 		sum += w[b] * float64(x)
@@ -87,7 +87,7 @@ func weightedSum(w *weights, xs *[Buckets]int) float64 {
 	return sum
 }
 
-func (t *Tally) shares(w *weights, out []float64) {
+func (t *Tally) shares(w *Weights, out []float64) {
 	weightedCounts(w, &t.tags, out)
 	total := weightedSum(w, &t.positions)
 	for i := range out {
@@ -95,7 +95,7 @@ func (t *Tally) shares(w *weights, out []float64) {
 	}
 }
 
-func (v *valueSums) means(w *weights, out []float64) {
+func (v *valueSums) means(w *Weights, out []float64) {
 	var counts [positiontags.NumTags]float64
 	weightedCounts(w, &v.tags, counts[:])
 	clear(out)
@@ -114,7 +114,7 @@ func (v *valueSums) means(w *weights, out []float64) {
 	out[overallEstimate] = overall / weightedSum(w, &v.positions)
 }
 
-func (v *valueSums) differences(w *weights, out []float64) {
+func (v *valueSums) differences(w *Weights, out []float64) {
 	v.means(w, out)
 	for t := range positiontags.NumTags {
 		out[t] -= out[overallEstimate]

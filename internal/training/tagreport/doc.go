@@ -9,6 +9,8 @@
 // number, fall in one bucket. A Tally keeps its counts and value sums by
 // bucket, and the 95% intervals come from 1,000 resamples of the buckets with
 // replacement, from a fixed seed, so the same tally writes the same report.
+// Weights, DrawWeights, UnitWeights, Resamples and ResampleSeed are exported
+// so internal/training/depthgain resamples games the same way.
 // A resample costs one pass over the buckets whatever the number of
 // positions, and because buckets are clusters of whole games, the interval
 // respects the correlation between positions of one game. A tag's difference
