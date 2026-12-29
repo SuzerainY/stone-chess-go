@@ -11,10 +11,13 @@ const (
 	passerRank     = chess.Rank6
 	seventhRank    = chess.Rank7
 	backRank       = chess.Rank8
+	lockedFiles    = 2
+	maxEmptyFiles  = 1
 )
 
 var (
 	centralFiles = chess.FileD.Bitboard() | chess.FileE.Bitboard()
+	centralFirst = centralFiles & chess.Rank1.Bitboard()
 	spaceFiles   = files(chess.FileC, chess.FileF)
 	queenside    = files(chess.FileA, chess.FileD)
 	kingside     = files(chess.FileE, chess.FileH)
@@ -32,8 +35,14 @@ var (
 	}
 )
 
+func jammedFiles(f *features) chess.Bitboard {
+	return filesOf(f.pawns(chess.White) & f.pawns(chess.Black).Shift(chess.South) & spaceFiles)
+}
+
 func lockedCenter(f *features) bool {
-	return f.shapes.lockedCenter
+	jammed, pawnFiles := jammedFiles(f), filesOf(f.allPawns())
+	return jammed.Count() >= lockedFiles && jammed&centralFirst != 0 &&
+		pawnFiles&centralFirst == centralFirst && chess.NumFiles-pawnFiles.Count() <= maxEmptyFiles
 }
 
 func openCenter(f *features) bool {
