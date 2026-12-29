@@ -195,7 +195,7 @@ A knight or bishop against two or three pawns.
 
 ### 20. locked-center
 
-At least two pairs of pawns are jammed head to head on the c-, d-, e- and f-files, at least one pair on the d- or e-file. Neither the d- nor the e-file is empty, and at most one file on the board has no pawns.
+On at least two of the c-, d-, e- and f-files, one of them the d- or e-file, a white and a black pawn are jammed head to head. Neither the d- nor the e-file is empty, and at most one file on the board has no pawns.
 
 - **Rule:** A ram is a white pawn with a black pawn directly in front of it. Rams stand on at least two of the files c-f, at least one of them on d or e; the d-file and the e-file each hold at least one pawn; and at most one file has no pawns. Rams are counted by file, so two on one file count once.
 - **Not the Locked start:** the training starts' Locked branch kind keeps its own rule, rams on two adjacent files within c-f and at most one file with no pawns. Neither holds wherever the other does: a stonewall's rams on d and f are only this type, and rams on c and d beside an empty e-file are only the start.
