@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 )
 
 const percent = 100

@@ -1,6 +1,6 @@
 package board
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 var (
 	forward  = [chess.NumColors]chess.Direction{chess.White: chess.North, chess.Black: chess.South}

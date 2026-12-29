@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
 const pinnedFingerprint = "c16ead92220ae063b9da5ea1f87191c399c0ece65f590f2d31db78d1a1188d1f"

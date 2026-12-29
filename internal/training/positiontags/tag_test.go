@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
 const checkedWalk = 20_000

@@ -13,11 +13,11 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/depthgain"
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/internal/training/positiontags"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
-	"github.com/SuzerainY/stone-chess-go/internal/version"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/depthgain"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/version"
 )
 
 const labelBuffer = 1 << 20

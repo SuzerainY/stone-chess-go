@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/gamereview"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/gamereview"
 )
 
 const (

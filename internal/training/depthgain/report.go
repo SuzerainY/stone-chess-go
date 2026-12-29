@@ -3,9 +3,9 @@ package depthgain
 import (
 	"slices"
 
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/training/positiontags"
-	"github.com/SuzerainY/stone-chess-go/internal/training/tagreport"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
 
 const (

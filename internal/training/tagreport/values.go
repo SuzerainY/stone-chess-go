@@ -9,7 +9,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
 )
 
 type ValueKind uint8

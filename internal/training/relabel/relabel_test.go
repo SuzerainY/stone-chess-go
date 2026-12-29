@@ -6,8 +6,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
 const (

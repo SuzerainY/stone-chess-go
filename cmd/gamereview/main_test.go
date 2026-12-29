@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/gamereview"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/gamereview"
 )
 
 const games = "../../internal/gamereview/testdata/scan"

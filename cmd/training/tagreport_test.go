@@ -12,10 +12,10 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/internal/training/positiontags"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
-	"github.com/SuzerainY/stone-chess-go/internal/training/tagreport"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
 
 var reportedPositions = regexp.MustCompile(`(?m)^positions (\d+)$`)

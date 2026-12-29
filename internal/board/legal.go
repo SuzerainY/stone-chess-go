@@ -1,6 +1,6 @@
 package board
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 var pawnsOnly = [chess.NoPieceType + 1]chess.Bitboard{chess.Pawn: ^chess.Bitboard(0)}
 

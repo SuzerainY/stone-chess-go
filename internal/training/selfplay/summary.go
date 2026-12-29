@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 )
 
 const (

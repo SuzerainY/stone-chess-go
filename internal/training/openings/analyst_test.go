@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
 const foolsMate = "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3"

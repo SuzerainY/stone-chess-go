@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/notation"
-	"github.com/SuzerainY/stone-chess-go/internal/uciclient"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/notation"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/uciclient"
 )
 
 func FuzzCommentCommands(f *testing.F) {

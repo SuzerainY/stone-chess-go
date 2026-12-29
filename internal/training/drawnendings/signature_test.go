@@ -3,7 +3,7 @@ package drawnendings
 import (
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
 func mustParse(t testing.TB, fen string) board.Position {
