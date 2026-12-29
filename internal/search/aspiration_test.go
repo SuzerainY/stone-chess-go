@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 )
 
 type bounds struct{ alpha, beta int }
@@ -120,7 +120,7 @@ func TestScoresWithWindowsMatchPlainAlphaBetaWithoutPruning(t *testing.T) {
 		withTinyWindowsAndNoPruning(s)
 		s.Search(&p, &Limits{Depth: c.deepest, Nodes: NoNodeLimit})
 		for i, got := range scores {
-			if want := plainAlphaBeta(leaves, &p, i+1, 0, i+1, -Infinity, Infinity); got != want {
+			if want := plainAlphaBetaScore(leaves, &p, i+1); got != want {
 				t.Fatalf("%q depth %d: windows score %d, plain alpha-beta %d", p.FEN(), i+1, got, want)
 			}
 		}

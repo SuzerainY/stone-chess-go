@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
 )
 
 func TestSetOptionParsesEachOptionWithinItsRange(t *testing.T) {

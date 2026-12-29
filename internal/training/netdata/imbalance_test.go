@@ -1,11 +1,14 @@
 package netdata
 
 import (
+	"strconv"
+	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
 const (
@@ -188,6 +191,104 @@ func TestAnUnlabelledGameReachesAnImbalanceAtTheFirstHeldPlyThatPassesThePositio
 			if reached[i] != want {
 				t.Fatalf("game %d reaches %v at ply %d, want %d", g.Number, i, reached[i], want)
 			}
+		}
+	}
+}
+
+type army struct {
+	pawns, knights, bishops, rooks, queens int
+}
+
+var (
+	armyBackRank  = [...]byte{'R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'}
+	armySquares   = map[byte][]int{'R': {0, 7}, 'N': {1, 6}, 'B': {2, 5}, 'Q': {3}}
+	sharedPattern = map[Imbalance]positiontags.Tag{
+		QueenVsTwoRooks:       positiontags.QueenVsTwoRooks,
+		RookVsBishopAndKnight: positiontags.RookVsBishopAndKnight,
+		QueenVsThreeMinors:    positiontags.QueenVsThreeMinors,
+	}
+)
+
+func armies() []army {
+	var all []army
+	for pawns := range 5 {
+		for knights := range 3 {
+			for bishops := range 3 {
+				for rooks := range 3 {
+					for queens := range 2 {
+						all = append(all, army{pawns, knights, bishops, rooks, queens})
+					}
+				}
+			}
+		}
+	}
+	return all
+}
+
+func (a army) ranks() (string, string) {
+	row := []byte("....K...")
+	for piece, n := range map[byte]int{'R': a.rooks, 'N': a.knights, 'B': a.bishops, 'Q': a.queens} {
+		for _, file := range armySquares[piece][:n] {
+			row[file] = armyBackRank[file]
+		}
+	}
+	return compressRank(row), compressRank([]byte(strings.Repeat("P", a.pawns) + strings.Repeat(".", 8-a.pawns)))
+}
+
+func compressRank(row []byte) string {
+	var b strings.Builder
+	empty := 0
+	for _, c := range append(row, '/') {
+		if c == '.' {
+			empty++
+			continue
+		}
+		if empty > 0 {
+			b.WriteString(strconv.Itoa(empty))
+			empty = 0
+		}
+		b.WriteByte(c)
+	}
+	return strings.TrimSuffix(b.String(), "/")
+}
+
+func armiesFEN(white, black army) string {
+	whiteBack, whitePawns := white.ranks()
+	blackBack, blackPawns := black.ranks()
+	return strings.ToLower(blackBack) + "/" + strings.ToLower(blackPawns) + "/8/8/8/8/" + whitePawns + "/" +
+		whiteBack + " w - - 0 1"
+}
+
+func checkSharedPatterns(t *testing.T, tagger *positiontags.Tagger, fen string) Imbalance {
+	t.Helper()
+	p, err := board.ParseFEN(fen)
+	if err != nil {
+		t.Fatal(err)
+	}
+	class, tags := ImbalanceOf(&p), tagger.Of(&p)
+	for i, tag := range sharedPattern {
+		if (class == i) != tags.Has(tag) {
+			t.Errorf("%s: ImbalanceOf %s, tags %q", fen, class, tags)
+		}
+	}
+	if class == ExchangeForAPawn && !tags.Has(positiontags.Exchange) {
+		t.Errorf("%s: exchange-for-a-pawn without imb-exchange (tags %q)", fen, tags)
+	}
+	return class
+}
+
+func TestThePositionTagsAgreeWithEveryImbalancePatternTheyShare(t *testing.T) {
+	var tagger positiontags.Tagger
+	var seen [NumImbalances + 1]int
+	all := armies()
+	for _, white := range all {
+		for _, black := range all {
+			seen[checkSharedPatterns(t, &tagger, armiesFEN(white, black))]++
+		}
+	}
+	for i := range NumImbalances {
+		if seen[i] == 0 {
+			t.Errorf("no position of %s", i)
 		}
 	}
 }

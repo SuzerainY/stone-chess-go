@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
-	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 )
 
 func TestABranchRunNamesItsRatesAndWritesEachBranchAfterItsParent(t *testing.T) {

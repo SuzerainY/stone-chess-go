@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 )
 
 func withoutTableOrNullMove(s *Searcher) {
@@ -24,9 +24,13 @@ func withoutPruning(s *Searcher) {
 	withoutLosingCapturesSkipped(s)
 }
 
+func plainAlphaBetaScore(leaves *Searcher, p *board.Position, depth int) int {
+	leaves.stack.Reset(p)
+	return plainAlphaBeta(leaves, p, depth, 0, depth, -Infinity, Infinity)
+}
+
 func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, iteration, alpha, beta int) int {
 	if depth == 0 {
-		leaves.stack.Reset(p)
 		return leaves.quiesce(p, ply, alpha, beta)
 	}
 	if score, done := oracleTerminal(p, ply); done && ply > 0 {
@@ -39,9 +43,9 @@ func plainAlphaBeta(leaves *Searcher, p *board.Position, depth, ply, iteration, 
 	full := depth - 1 + extensionOf(p, ply, iteration)
 	best := -Infinity
 	for _, m := range moves {
-		u := p.Make(m)
+		u := leaves.stack.Make(p, m)
 		score := -plainAlphaBeta(leaves, p, full, ply+1, iteration, -beta, -alpha)
-		p.Unmake(m, u)
+		leaves.stack.Unmake(p, m, u)
 		best, alpha = max(best, score), max(alpha, score)
 		if alpha >= beta {
 			break
@@ -92,7 +96,7 @@ func TestPVSScoresMatchPlainAlphaBetaWithoutPruning(t *testing.T) {
 		for depth := 1; depth <= c.deepest; depth++ {
 			p := c.position
 			got := searchWith(withoutPruning, &p, depth).result.Score
-			if want := plainAlphaBeta(leaves, &p, depth, 0, depth, -Infinity, Infinity); got != want {
+			if want := plainAlphaBetaScore(leaves, &p, depth); got != want {
 				t.Fatalf("%q depth %d: PVS scores %d, plain alpha-beta %d", p.FEN(), depth, got, want)
 			}
 		}

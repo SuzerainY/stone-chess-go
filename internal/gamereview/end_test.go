@@ -3,7 +3,7 @@ package gamereview
 import (
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
 func TestFinalPositionsEndByTheirRule(t *testing.T) {

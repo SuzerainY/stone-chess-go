@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/bench"
-	"github.com/SuzerainY/stone-chess-go/internal/search"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/bench"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
 )
 
 func TestWriteGivesTheSecondSearchesTheReductionsThePruningsTheWindowsTheExtensionsAndEachMovesCutoffs(t *testing.T) {

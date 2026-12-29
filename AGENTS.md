@@ -40,7 +40,7 @@ internal/
   training/        what cmd/training runs, one package a job: openings/ makes and checks our opening book
   version/         engine name and the version Go stamps from git
   conventions/     tests that enforce this file
-docs/              roadmap and long-form documents
+docs/              roadmap and long-form documents; experiments/ holds the rules of our experiments
 scripts/           shell scripts for CI and testing
 tools/             a separate Go module that pins development tools
 .claude/           Claude Code team agents (agents/), project settings, agent memory (agent-memory/)

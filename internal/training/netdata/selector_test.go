@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/search"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
-	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 )
 
 const (
@@ -36,6 +36,7 @@ var (
 type kept struct {
 	number uint64
 	fen    string
+	ply    int
 	key    uint64
 	label  selfplay.Label
 	result selfplay.Result
@@ -100,6 +101,7 @@ func selectAll(s *Selector, games []selfplay.Game) []kept {
 			out = append(out, kept{
 				number: games[i].Number,
 				fen:    r.Position.FEN(),
+				ply:    r.Ply,
 				key:    keyBySide[r.Position.Side()](r.Position),
 				label:  r.Label,
 				result: r.Result,
@@ -137,7 +139,7 @@ func TestASelectorRefusesARunWithoutLabels(t *testing.T) {
 	}
 }
 
-func TestEveryRecordIsAPassedPositionWithItsGamesLabelResultAndEnding(t *testing.T) {
+func TestEveryRecordIsAPassedPositionWithItsPlyAndItsGamesLabelResultAndEnding(t *testing.T) {
 	games := walkGames()
 	records := selectAll(newTestSelector(t, &testRecipe), games)
 	if len(records) == 0 {
@@ -147,6 +149,9 @@ func TestEveryRecordIsAPassedPositionWithItsGamesLabelResultAndEnding(t *testing
 		g := &games[k.number]
 		ply := plyOf(t, g, k.fen)
 		x := playedAt(g, ply)
+		if k.ply != ply {
+			t.Fatalf("game %d: the record says ply %d, but its position is at ply %d", g.Number, k.ply, ply)
+		}
 		if ply < OpeningPlies || verdictOf(&x) != Passed {
 			t.Fatalf("game %d: kept ply %d, which is in the opening or refused", g.Number, ply)
 		}

@@ -4,10 +4,10 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/eval"
-	"github.com/SuzerainY/stone-chess-go/internal/training/selfplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
 const (
@@ -29,6 +29,7 @@ var (
 
 type Record struct {
 	Position *board.Position
+	Ply      int
 	Label    selfplay.Label
 	Result   selfplay.Result
 	Ending   selfplay.Ending
@@ -176,6 +177,7 @@ func (s *Selector) replay(g *selfplay.Game, keep func(*Record)) {
 	s.position = board.StartPosition()
 	for ply, m := range g.Moves {
 		if s.taken[ply+MinPlyGap] {
+			record.Ply = ply
 			record.Label = g.Labels[ply-prefix]
 			s.count(&record)
 			keep(&record)

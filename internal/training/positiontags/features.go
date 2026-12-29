@@ -1,0 +1,89 @@
+package positiontags
+
+import (
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
+)
+
+const maxPhase = 24
+
+var (
+	phaseUnits    = [chess.NumPieceTypes]int{chess.Knight: 1, chess.Bishop: 1, chess.Rook: 2, chess.Queen: 4}
+	materialUnits = [chess.NumPieceTypes]int{
+		chess.Pawn: 1, chess.Knight: 3, chess.Bishop: 3, chess.Rook: 5, chess.Queen: 9,
+	}
+	pieceUnits = [chess.NumPieceTypes]int{chess.Knight: 3, chess.Bishop: 3, chess.Rook: 5}
+	colors     = [chess.NumColors]chess.Color{chess.White, chess.Black}
+)
+
+type counts [chess.NumPieceTypes]int
+
+type features struct {
+	boards   [chess.NumColors][chess.NumPieceTypes]chess.Bitboard
+	occupied chess.Bitboard
+	counts   [chess.NumColors]counts
+	kings    [chess.NumColors]chess.Square
+	material [chess.NumColors]int
+	pieces   [chess.NumColors]int
+	phase    int
+	men      int
+	moves    moveCounts
+	wings    bool
+}
+
+func (f *features) read(p *board.Position) {
+	*f = features{}
+	for _, c := range colors {
+		f.kings[c] = p.Pieces(chess.NewPiece(c, chess.King)).LSB()
+		for t := range chess.PieceType(chess.NumPieceTypes) {
+			f.boards[c][t] = p.Pieces(chess.NewPiece(c, t))
+			f.occupied |= f.boards[c][t]
+			n := f.boards[c][t].Count()
+			f.counts[c][t] = n
+			f.material[c] += n * materialUnits[t]
+			f.pieces[c] += n * pieceUnits[t]
+			f.phase += n * phaseUnits[t]
+			f.men += n
+		}
+	}
+	f.phase = min(f.phase, maxPhase)
+	f.moves = countMoves(p)
+	f.wings = startkinds.OppositeWings(p)
+}
+
+func (f *features) pawns(c chess.Color) chess.Bitboard {
+	return f.boards[c][chess.Pawn]
+}
+
+func (f *features) pieceValue() int {
+	value := 0
+	for _, c := range colors {
+		value += f.pieces[c] + f.counts[c][chess.Queen]*materialUnits[chess.Queen]
+	}
+	return value
+}
+
+func (f *features) queens() int {
+	return f.counts[chess.White][chess.Queen] + f.counts[chess.Black][chess.Queen]
+}
+
+func (f *features) materialEdge() int {
+	return abs(f.material[chess.White] - f.material[chess.Black])
+}
+
+func (f *features) stronger() chess.Color {
+	return chess.Color(indicator(f.material[chess.Black] > f.material[chess.White]))
+}
+
+func (f *features) allPawns() chess.Bitboard {
+	return f.pawns(chess.White) | f.pawns(chess.Black)
+}
+
+func eitherSide(f *features, holds func(*features, chess.Color) bool) bool {
+	return holds(f, chess.White) || holds(f, chess.Black)
+}
+
+func abs(x int) int {
+	return max(x, -x)
+}
