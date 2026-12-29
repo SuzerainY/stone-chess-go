@@ -3,8 +3,15 @@ package main
 import (
 	"errors"
 	"io"
+	"sync"
 	"testing"
 )
+
+var testBench = benchNodes(sync.OnceValues(engineBench))
+
+func run(args []string, stdout, stderr io.Writer) error {
+	return runWith(testBench, args, stdout, stderr)
+}
 
 func TestUnknownOrMissingCommandsAreRefused(t *testing.T) {
 	for _, args := range [][]string{nil, {"books"}, {"-out", "x"}} {
