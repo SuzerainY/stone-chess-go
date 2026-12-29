@@ -41,3 +41,25 @@ func TestScaleReviewsSayWhenTheFitCouldNotBeChecked(t *testing.T) {
 		t.Errorf("reviews %q, want %q", got, want)
 	}
 }
+
+func TestBandLineCountsThePlayedAnchorsFrom100To350OnEachSideAndNamesTheShortSide(t *testing.T) {
+	cases := []struct {
+		ratings []float64
+		want    string
+	}{
+		{[]float64{2100, 2350, 1900, 1650}, "2 above, 2 below; neither side is short of 2"},
+		{[]float64{2099, 2351, 1901, 1649}, "0 above, 0 below; both sides are short of 2"},
+		{[]float64{2100, 2350, 1900, 2000}, "2 above, 1 below; the side below is short of 2"},
+		{[]float64{2100, 1900, 1650, 2400}, "1 above, 2 below; the side above is short of 2"},
+	}
+	for _, c := range cases {
+		samples := make([]sample, len(c.ratings))
+		for i, r := range c.ratings {
+			samples[i] = sample{rating: r}
+		}
+		want := "played anchors rated 100 to 350 from the estimate: " + c.want
+		if got := bandLine(samples, 2000); got != want {
+			t.Errorf("ratings %v around 2000: %q, want %q", c.ratings, got, want)
+		}
+	}
+}

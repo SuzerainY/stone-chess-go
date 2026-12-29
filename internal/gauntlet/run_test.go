@@ -59,6 +59,7 @@ func TestEstimateReadsEveryBlockAndPrintsMurphysWorkedVector(t *testing.T) {
 	report, out := estimated(t, murphyBlocks())
 	want := "CCRL Blitz estimate: 1854.0 ± 18.7 (95%, games and anchors), ± 16.1 (95%, games only)," +
 		" 1600 games against 4 anchors\n" +
+		"played anchors rated 100 to 350 from the estimate: 1 above, 1 below; both sides are short of 2\n" +
 		"scale fit (diagnostic): s = 0.751, R = 1842.6; R minus the estimate, -11.4, is part of the systematic" +
 		" error, not a correction"
 	if !report.Valid() || report.Estimate != want || len(report.Reviews) != 0 ||

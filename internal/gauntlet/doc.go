@@ -47,7 +47,12 @@
 //
 // The run. Each anchor's block lives in <run-dir>/<slug>/ and holds
 // identity.txt (what was played, written by scripts/gauntlet.sh before the
-// block starts), block.txt (the script's watch of the machine),
+// block starts: Stone's build, profile and row of the engine list, the book,
+// fastchess and the conditions, the same in every block), anchor.txt (the
+// anchor's own row of the list, also the script's, which refuses a run where
+// a played anchor's row has changed or left the list, so anchors can be
+// added to a run without touching its blocks), block.txt (the script's watch
+// of the machine),
 // events.ndjson (fastchess -events, schema 1), fastchess.log, speed.txt (the
 // placement and both engines' speed, for people; this package does not read
 // it), and faults.tsv when someone has recorded the cause of a fault.
@@ -160,10 +165,17 @@
 // a draw rate outside 5% to 50% asks for the games to be read before the
 // result is published; none of them fails the run.
 //
-// The report prints the table, the estimate and the scale fit, the anchor
-// faults and the log lines, then REVIEW and FAIL lines, and PASS or FAIL
-// last. While any block is missing or invalid, it prints no table, estimate
-// or scale fit, only the faults, the log lines and the FAIL lines: blocks
-// may be played on separate evenings, and a partial number must never be
-// what decides to stop, replay or extend a run.
+// The band line (CONTRIBUTING.md section 4, anchors are added) counts the
+// played anchors rated from 100 to 350 above the estimate and from 100 to
+// 350 below it, both ends included, and names each side with fewer than two,
+// so the test for adding anchors is read off the report, not worked out.
+// Choosing the anchors to add is not this package's.
+//
+// The report prints the table, the estimate, the band line and the scale
+// fit, the anchor faults and the log lines, then REVIEW and FAIL lines, and
+// PASS or FAIL last. While any block is missing or invalid, it prints no
+// table, estimate, band line or scale fit, only the faults, the log lines and
+// the FAIL lines: blocks may be played on separate evenings, and a partial
+// number must never be what decides to stop a run, replay a block or add an
+// anchor.
 package gauntlet
