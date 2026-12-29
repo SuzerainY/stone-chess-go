@@ -27,7 +27,7 @@ type replayOptions struct {
 	dir                  string
 }
 
-func replayLabels(args []string, stdout, stderr io.Writer) error {
+func (nodes benchNodes) replayLabels(args []string, stdout, stderr io.Writer) error {
 	o, err := parseReplayOptions(args, stderr)
 	if err != nil {
 		return err
@@ -41,7 +41,7 @@ func replayLabels(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", o.dir, err)
 	}
-	if err := checkEngine(&header); err != nil {
+	if err := nodes.checkEngine(&header); err != nil {
 		return err
 	}
 	if err := eachChunk(o.dir, &header.Recipe, func(games []selfplay.Game) error {
@@ -81,8 +81,8 @@ func parseReplayOptions(args []string, stderr io.Writer) (replayOptions, error) 
 	return o, nil
 }
 
-func checkEngine(h *selfplay.Header) error {
-	own, err := runHeader(&h.Recipe)
+func (nodes benchNodes) checkEngine(h *selfplay.Header) error {
+	own, err := nodes.runHeader(&h.Recipe)
 	if err != nil {
 		return err
 	}

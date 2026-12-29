@@ -30,7 +30,7 @@ type relabelWriters struct {
 	original, relabelled *bufio.Writer
 }
 
-func relabelNetData(args []string, _, stderr io.Writer) error {
+func (nodes benchNodes) relabelNetData(args []string, _, stderr io.Writer) error {
 	o, err := parseRelabelOptions(args, stderr)
 	if err != nil {
 		return err
@@ -43,7 +43,7 @@ func relabelNetData(args []string, _, stderr io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", o.dir, err)
 	}
-	if err := checkEngine(&header); err != nil {
+	if err := nodes.checkEngine(&header); err != nil {
 		return err
 	}
 	if !chunkExists(o.dir, 0) {

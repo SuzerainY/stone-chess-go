@@ -27,6 +27,23 @@ func TestGamesDefaultsAreTheTunersRecipe(t *testing.T) {
 	}
 }
 
+func TestARunsHeaderNamesTheBenchCountItIsGiven(t *testing.T) {
+	nodes := benchNodes(func() (uint64, error) { return 1234567, nil })
+	r := selfplay.Recipe{Seed: 7}
+	h, err := nodes.runHeader(&r)
+	if err != nil || h.Bench != 1234567 || h.Recipe != r {
+		t.Fatalf("runHeader = %+v, %v; want bench 1234567 and the recipe", h, err)
+	}
+}
+
+func TestARunRefusesToStartWhenTheBenchFails(t *testing.T) {
+	failed := errors.New("no bench")
+	nodes := benchNodes(func() (uint64, error) { return 0, failed })
+	if err := runWith(nodes, []string{"games", "-out", t.TempDir()}, io.Discard, io.Discard); !errors.Is(err, failed) {
+		t.Fatalf("games gives %v, want %v", err, failed)
+	}
+}
+
 func TestSoftNodesSetsTheRecipesSoftNodeLimit(t *testing.T) {
 	got, err := parseGamesRequest(strings.Fields("-out dir -nodes 20000 -soft-nodes 5000"), io.Discard)
 	if err != nil || got.recipe.SoftNodes != 5000 || got.recipe.Nodes != 20000 {

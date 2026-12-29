@@ -54,7 +54,7 @@ type gamesRequest struct {
 	recipe  selfplay.Recipe
 }
 
-func playGames(args []string, _, stderr io.Writer) error {
+func (nodes benchNodes) playGames(args []string, _, stderr io.Writer) error {
 	r, err := parseGamesRequest(args, stderr)
 	if err != nil {
 		return err
@@ -63,7 +63,7 @@ func playGames(args []string, _, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	header, err := runHeader(&r.recipe)
+	header, err := nodes.runHeader(&r.recipe)
 	if err != nil {
 		return err
 	}
@@ -185,13 +185,21 @@ func sha256Text(content []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-func runHeader(r *selfplay.Recipe) (selfplay.Header, error) {
+func engineBench() (uint64, error) {
 	result, err := bench.Run(search.DefaultHashMB)
 	if err != nil {
-		return selfplay.Header{}, fmt.Errorf("run the bench: %w", err)
+		return 0, fmt.Errorf("run the bench: %w", err)
+	}
+	return result.Nodes, nil
+}
+
+func (nodes benchNodes) runHeader(r *selfplay.Recipe) (selfplay.Header, error) {
+	n, err := nodes()
+	if err != nil {
+		return selfplay.Header{}, err
 	}
 	return selfplay.Header{
-		Recipe: *r, Engine: version.String(), Bench: result.Nodes, Evaluation: selfplay.EvaluationFingerprint(),
+		Recipe: *r, Engine: version.String(), Bench: n, Evaluation: selfplay.EvaluationFingerprint(),
 	}, nil
 }
 

@@ -200,4 +200,10 @@
 // before the games are read.
 //
 // -workers defaults to the number of logical CPUs.
+//
+// The commands that need this engine's bench count, games, label-replay and
+// relabel, ask a function given to runWith for it. main gives one that runs
+// the bench, once a command, so a header can carry no other count. The tests
+// share one run of it, since each bench takes about a second, and many times
+// that under the race detector.
 package main
