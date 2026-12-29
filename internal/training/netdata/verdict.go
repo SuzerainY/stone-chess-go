@@ -68,18 +68,12 @@ var positionRules = [...]rule{
 	{DeadRookPawn, deadRookPawn},
 }
 
-var labelRules = [...]rule{
-	{MateScore, mateScore},
-	{BeyondScoreLimit, beyondScoreLimit},
-	{Cut, cutByCap},
-}
-
 func verdictOf(x *played) Verdict {
 	return firstRefusal(rules[:], x)
 }
 
-func LabelVerdict(score int, cut bool) Verdict {
-	return firstRefusal(labelRules[:], &played{score: score, cut: cut})
+func SearchVerdict(p *board.Position, r *search.Result) Verdict {
+	return verdictOf(&played{position: p, move: r.Best, score: r.Score, cut: r.Interrupted})
 }
 
 func PositionVerdict(p *board.Position, m chess.Move) Verdict {
