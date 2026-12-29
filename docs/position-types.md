@@ -305,9 +305,9 @@ A king on files a-c or f-h, on its first two ranks, with at most one of its own 
 
 ### 33. king-in-center
 
-A king on the d- or e-file that can't just castle away: it has left its starting square, or neither of its rooks is still in a corner. The opponent still has a queen and more than half of the pieces, by value. A king at home with a rook still in a corner does not count.
+A king on the d- or e-file that can't just castle away: it has left its starting square, or neither of its rooks is still in a corner. The opponent has a queen, and both sides' pieces together are still worth more than half of what they started with: more than 31 of 62 points (queen 9, rook 5, bishop or knight 3). A king at home with a rook still in a corner does not count.
 
-- **Rule:** Phase 15 or more, the other side has a queen, the king is on the d- or e-file, and it is not on its start square with an own rook still in a corner.
+- **Rule:** The other side has a queen; the knights, bishops, rooks and queens of both sides together are worth more than 31, at 3, 3, 5 and 9; the king is on the d- or e-file; and it is not on its start square with an own rook still in a corner.
 - **Not covered:** a king that walks out on the c- or f-file beyond its second rank is in no king type.
 - **Family:** none.
 - **Checked:** by code, and blind-checked as a judgment type.
@@ -392,3 +392,4 @@ A retired type keeps its name and its bit, and never fires; a retired name is ne
 | 0.1.0 | 2026-12-28 | 238963d3ca3f48af1dd54fca43c96f92ebdae7b812f7ac368a9e69c08d4a90c2 | The first tagger: 41 types from taxonomy draft 3, without trapped-piece and hanging-piece. |
 | 0.2.0 | 2026-12-28 | 245b0f32e0b96b93dc43b12bcdc697e0d049731152d5d782c1040245467e4a5b | king-in-center drops its rank clause: the king may be anywhere on the d- or e-file. Three names take American spelling: locked-centre, open-centre and king-in-centre become locked-center, open-center and king-in-center. |
 | 0.3.0 | 2026-12-28 | 1526311b9c49e607b151515d8874cbfc6e5ccbf3274e04d2516d5b65842ba1d2 | locked-center takes its own rule and is no longer the Locked start's: its rams need not be on adjacent files, one must be on the d- or e-file, and the d- and e-files each need a pawn. thin-shield takes its own rule and is no longer the Attacking start's, eval's king-safety trigger: two pieces must attack squares next to the king, with no x-rays. New meanings for locked-center, open-center, backward-pawn, space-edge, thin-shield, king-in-center and outpost; the five others keep their rules. |
+| 0.4.0 | 2026-12-29 | c16ead92220ae063b9da5ea1f87191c399c0ece65f590f2d31db78d1a1188d1f | king-in-center's material clause counts value, as its meaning says: both sides' knights, bishops, rooks and queens must be worth more than 31 of their starting 62, at 3, 3, 5 and 9, in place of phase 15 or more. Its meaning names the points. Every other type tags as before. |
