@@ -33,6 +33,13 @@ func TestTheLabelReplayIsTheHeaderTheCountsThenTheReport(t *testing.T) {
 	}
 }
 
+func TestTheToolChecksAHeaderAgainstABenchItRuns(t *testing.T) {
+	args := []string{"label-replay", "-labels", "50", "-cut", "10", "-workers", "2", labelledGames(t)}
+	if err := runTool(args, io.Discard, io.Discard); err != nil {
+		t.Fatalf("the tool's own run of label-replay refuses a run of this engine: %v", err)
+	}
+}
+
 func TestTheLabelReplayRefusesARunWithoutLabels(t *testing.T) {
 	if _, err := replayOfRun(t, playedGames(t)); !errors.Is(err, labelreplay.ErrUnlabelled) {
 		t.Errorf("err = %v, want %v", err, labelreplay.ErrUnlabelled)
