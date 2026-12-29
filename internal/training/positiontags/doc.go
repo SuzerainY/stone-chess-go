@@ -24,11 +24,12 @@
 // captures: they are the moves of the same board with that state cleared.
 // A position is tagged only when its side to move is not in check.
 //
-// Three tags are exactly startkinds' predicates: locked-center is
-// LockedCenter, kings-opposite-wings is OppositeWings and thin-shield is
-// ThinShield. The imbalance tags share their patterns with netdata's
-// recipes where both define one, and a netdata test pins that they agree;
-// imb-exchange is wider than netdata's exchange-for-a-pawn and
+// Two tags are exactly startkinds' predicates: kings-opposite-wings is
+// OppositeWings and thin-shield is ThinShield. locked-center has its own rule
+// and is not LockedCentre, the Locked start, which keeps an older one: neither
+// holds wherever the other does. The imbalance tags share their patterns
+// with netdata's recipes where both define one, and a netdata test pins that
+// they agree; imb-exchange is wider than netdata's exchange-for-a-pawn and
 // imb-piece-for-pawns is new. Neither startkinds nor netdata changes for
 // this package.
 //

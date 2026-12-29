@@ -195,15 +195,16 @@ A knight or bishop against two or three pawns.
 
 ### 20. locked-center
 
-The central pawns are jammed head to head and at most one file has no pawns, so the position is closed.
+At least two pairs of pawns are jammed head to head on the c-, d-, e- and f-files, at least one pair on the d- or e-file. Neither the d- nor the e-file is empty, and at most one file on the board has no pawns.
 
-- **Rule:** The startkinds predicate: at least two rams on adjacent files within c-f, and at most one file with no pawns.
+- **Rule:** A ram is a white pawn with a black pawn directly in front of it. Rams stand on at least two of the files c-f, at least one of them on d or e; the d-file and the e-file each hold at least one pawn; and at most one file has no pawns. Rams are counted by file, so two on one file count once.
+- **Not the Locked start:** the training starts' Locked branch kind keeps its own rule, rams on two adjacent files within c-f and at most one file with no pawns. Neither holds wherever the other does: a stonewall's rams on d and f are only this type, and rams on c and d beside an empty e-file are only the start.
 - **Family:** none.
 - **Checked:** by code, and blind-checked as a judgment type.
 
 ### 21. open-center
 
-No pawns on the d- and e-files in a middlegame.
+In a middlegame, there is no pawn of either side on the d- or e-file.
 
 - **Rule:** No pawn of either side on the d- or e-file, and phase 9 or more.
 - **Family:** none.
@@ -219,7 +220,7 @@ A lone d-pawn with no friendly pawn beside it.
 
 ### 23. backward-pawn
 
-A pawn left behind its neighbors, with an enemy pawn covering the square in front of it, on a file the opponent can attack down.
+A pawn on any rank with a friendly pawn on a file beside it, every such pawn having advanced past it; an enemy pawn covers the square in front of it, and no enemy pawn is on its file.
 
 - **Rule:** A pawn that has an own pawn on an adjacent file, but every such pawn is ahead of it; an enemy pawn attacks its stop square; and no enemy pawn stands on its file. An isolated pawn is not backward, as in our eval.
 - **Family:** none.
@@ -235,7 +236,7 @@ Two pawns of one side stacked on one file, with no pawn of that side on either n
 
 ### 25. space-edge
 
-In a middlegame, one side has at least two pawns on the c- to f-files in the opponent's half of the board, and the other side has none there.
+In a middlegame, one side has at least two pawns on the c- to f-files that have crossed into the opponent's half, and the other side has none on those files that have crossed.
 
 - **Rule:** Phase 9 or more; one side has at least two pawns on files c-f on its relative 5th rank or beyond, and the other has none there.
 - **Family:** none.
@@ -299,7 +300,7 @@ A king on a wing, still on its first two ranks, with at most one pawn left in fr
 
 ### 33. king-in-center
 
-A king stuck on the d- or e-file, at home or driven out, while the opponent's queen and more than half of the pieces, by value, are still on.
+A king on the d- or e-file that can't just castle away: it has left its starting square, or neither of its rooks is still in a corner. The opponent still has a queen and more than half of the pieces, by value. A king at home with a rook still in a corner does not count.
 
 - **Rule:** Phase 15 or more, the other side has a queen, the king is on the d- or e-file, and it is not on its start square with an own rook still in a corner.
 - **Not covered:** a king that walks out on the c- or f-file beyond its second rank is in no king type.
@@ -308,7 +309,7 @@ A king stuck on the d- or e-file, at home or driven out, while the opponent's qu
 
 ### 34. outpost
 
-A knight on the c- to f-files, from its side's fourth rank to its sixth, defended by a pawn, where no enemy pawn can ever chase it away.
+A knight on the c- to f-files, from its side's fourth rank to its sixth, defended by one of its own pawns, with no enemy pawn ahead of it on the files beside it.
 
 - **Rule:** A knight on files c-f and its relative rank 4-6, defended by an own pawn, with no enemy pawn on an adjacent file ahead of it.
 - **Family:** none.
@@ -385,3 +386,4 @@ A retired type keeps its name and its bit, and never fires; a retired name is ne
 |---|---|---|---|
 | 0.1.0 | 2026-12-28 | 238963d3ca3f48af1dd54fca43c96f92ebdae7b812f7ac368a9e69c08d4a90c2 | The first tagger: 41 types from taxonomy draft 3, without trapped-piece and hanging-piece. |
 | 0.2.0 | 2026-12-28 | 245b0f32e0b96b93dc43b12bcdc697e0d049731152d5d782c1040245467e4a5b | king-in-center drops its rank clause: the king may be anywhere on the d- or e-file. Three names take American spelling: locked-centre, open-centre and king-in-centre become locked-center, open-center and king-in-center. |
+| 0.3.0 | 2026-12-28 | 0d70d78b38dd4e26f666bd8d536e9854f9a90c5b802e7c5afd34a097770a4681 | locked-center takes its own rule and is no longer the Locked start's: its rams need not be on adjacent files, one must be on the d- or e-file, and the d- and e-files each need a pawn. New meanings for locked-center, open-center, backward-pawn, space-edge, king-in-center and outpost; the last five keep their rules. |

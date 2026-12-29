@@ -20,7 +20,7 @@ var (
 type counts [chess.NumPieceTypes]int
 
 type shapes struct {
-	lockedCenter, oppositeWings, thinShield bool
+	oppositeWings, thinShield bool
 }
 
 type features struct {
@@ -51,7 +51,7 @@ func (f *features) read(p *board.Position) {
 	}
 	f.phase = min(f.phase, maxPhase)
 	f.moves = countMoves(p)
-	f.shapes = shapes{startkinds.LockedCentre(p), startkinds.OppositeWings(p), startkinds.ThinShield(p)}
+	f.shapes = shapes{startkinds.OppositeWings(p), startkinds.ThinShield(p)}
 }
 
 func (f *features) pawns(c chess.Color) chess.Bitboard {
