@@ -48,5 +48,10 @@
 // command, which go test puts on PATH. It builds with -pgo=off: PGO raises the
 // inline budget of functions its profile marks hot, so a function that fits
 // only under PGO would pass, yet not inline in tests, tools or a build without
-// the profile.
+// the profile. It builds for amd64 at x86-64-v3 with GOEXPERIMENT=simd, on any
+// host, because that is the build the releases ship and the bench profile is
+// recorded from: the net's SIMD kernels exist only there, and their scalar
+// fallbacks, which other builds use, are not what the profile measures. A
+// function is named by its package's path below internal/, as eval/nnue.row,
+// so packages that share a last element stay apart.
 package conventions

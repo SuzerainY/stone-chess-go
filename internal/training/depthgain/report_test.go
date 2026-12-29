@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
 
 const (
@@ -85,6 +86,27 @@ func TestTheReportChoosesOnTheFindingHalfAndTestsOnTheConfirmingHalf(t *testing.
 	}
 	if !near(r.Coverage[allHalves], 0.1) || !r.Trained {
 		t.Fatalf("coverage %v, trained %v; want 0.1 and trained", r.Coverage[allHalves], r.Trained)
+	}
+}
+
+func TestTheMeanIsResampledFromEachBucketsPositionsInBothHalves(t *testing.T) {
+	tally, g := NewTally(), &games{}
+	finding, confirming := g.in(Finding), g.in(Confirming)
+	if tagreport.BucketOf(finding) == tagreport.BucketOf(confirming) {
+		t.Fatalf("games %d and %d share a bucket; take two that do not", finding, confirming)
+	}
+	tally.Add(&Position{Game: finding, Tags: endgameCell.with(positiontags.Outpost), Labels: labelsWithGain(1)})
+	tally.Add(&Position{Game: confirming, Tags: middlegameCell.with(), Labels: labelsWithGain(2)})
+	tally.Add(&Position{Game: confirming, Tags: endgameCell.with(), Labels: labelsWithGain(3)})
+	totals := tally.bucketTotals()
+	if got := totals.weightedTotal(tagreport.UnitWeights()); got.n != 3 ||
+		!near(got.gain, gainOf(1)+gainOf(2)+gainOf(3)) {
+		t.Fatalf("every bucket once: %+v, want the 3 positions", got)
+	}
+	var w tagreport.Weights
+	w[tagreport.BucketOf(finding)], w[tagreport.BucketOf(confirming)] = 1, 2
+	if got := totals.weightedTotal(&w); got.n != 5 || !near(got.gain, gainOf(1)+2*(gainOf(2)+gainOf(3))) {
+		t.Fatalf("the confirming game's bucket twice: %+v, want 5 positions", got)
 	}
 }
 

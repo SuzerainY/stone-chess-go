@@ -8,7 +8,7 @@ import (
 func TestEveryExampleIsTaggedAsStatedAndSoAreItsFlipAndItsClearedBoard(t *testing.T) {
 	var tagger Tagger
 	for _, e := range allExamples(t) {
-		tag, ok := tagNamed(e.tag)
+		tag, ok := TagNamed(e.tag)
 		if !ok {
 			continue
 		}
@@ -26,7 +26,7 @@ func TestEveryExampleIsTaggedAsStatedAndSoAreItsFlipAndItsClearedBoard(t *testin
 
 func TestTheExamplesNameOnlyTagsOfTheTableAndTheLaterOnes(t *testing.T) {
 	for _, e := range allExamples(t) {
-		if _, ok := tagNamed(e.tag); !ok && !slices.Contains(laterTags, e.tag) {
+		if _, ok := TagNamed(e.tag); !ok && !slices.Contains(laterTags, e.tag) {
 			t.Errorf("%q names no tag", e.tag)
 		}
 	}
@@ -35,7 +35,7 @@ func TestTheExamplesNameOnlyTagsOfTheTableAndTheLaterOnes(t *testing.T) {
 func TestEveryTagHasAMemberAndANearMiss(t *testing.T) {
 	var members, misses [NumTags]int
 	for _, e := range allExamples(t) {
-		tag, ok := tagNamed(e.tag)
+		tag, ok := TagNamed(e.tag)
 		if !ok {
 			continue
 		}
@@ -61,7 +61,7 @@ func TestTagNamesAreUnique(t *testing.T) {
 
 func TestTheLaterTagsAreNotInTheTableYet(t *testing.T) {
 	for _, name := range laterTags {
-		if _, ok := tagNamed(name); ok {
+		if _, ok := TagNamed(name); ok {
 			t.Errorf("%s is in the table: remove it from laterTags", name)
 		}
 	}
