@@ -21,7 +21,7 @@ func FuzzOf(f *testing.F) {
 			t.Fatalf("%q: family %d broken by %q", fen, fam, s)
 		}
 		canonical := p.FEN()
-		for _, other := range []string{colourFlipped(canonical), hiddenStateCleared(canonical)} {
+		for _, other := range []string{colorFlipped(canonical), hiddenStateCleared(canonical)} {
 			if got := tagsOfFEN(t, &tagger, other); got != s {
 				t.Fatalf("%q: %q, but %q: %q", fen, s, other, got)
 			}
