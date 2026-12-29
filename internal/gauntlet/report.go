@@ -24,6 +24,9 @@ const (
 	withheldEstimate  = "no estimate: it is withheld until every block is valid"
 	passLine          = "PASS"
 	failLine          = "FAIL"
+	bandNear          = 100
+	bandFar           = 350
+	anchorsPerSide    = 2
 )
 
 type Report struct {
@@ -87,7 +90,7 @@ func (r *run) report() Report {
 	}
 	sf, scaleErr := fitScale(samples)
 	rep.Table = table(fitted, samples, f, scaleZColumn(sf, len(samples)))
-	rep.Estimate = estimateLine(samples, f) + "\n" + scaleLine(f, sf, scaleErr)
+	rep.Estimate = estimateLine(samples, f) + "\n" + bandLine(samples, f.rating) + "\n" + scaleLine(f, sf, scaleErr)
 	rep.Reviews = append(rep.Reviews, scaleReviews(fitted, sf, scaleErr)...)
 	rep.Reviews = append(rep.Reviews, drawReviews(fitted)...)
 	return rep
@@ -148,6 +151,37 @@ func estimateLine(samples []sample, f fit) string {
 	}
 	return fmt.Sprintf("CCRL Blitz estimate: %.1f ± %.1f (95%%, games and anchors), ± %.1f (95%%, games only),"+
 		" %.0f games against %d anchors", f.rating, f.total95(), f.games95(), games, len(samples))
+}
+
+func bandLine(samples []sample, rating float64) string {
+	above, below := 0, 0
+	for _, s := range samples {
+		if inBand(s.rating - rating) {
+			above++
+		}
+		if inBand(rating - s.rating) {
+			below++
+		}
+	}
+	return fmt.Sprintf("played anchors rated %d to %d from the estimate: %d above, %d below; %s", bandNear, bandFar,
+		above, below, shortSides(above, below))
+}
+
+func inBand(distance float64) bool {
+	return distance >= bandNear && distance <= bandFar
+}
+
+func shortSides(above, below int) string {
+	switch {
+	case above < anchorsPerSide && below < anchorsPerSide:
+		return fmt.Sprintf("both sides are short of %d", anchorsPerSide)
+	case above < anchorsPerSide:
+		return fmt.Sprintf("the side above is short of %d", anchorsPerSide)
+	case below < anchorsPerSide:
+		return fmt.Sprintf("the side below is short of %d", anchorsPerSide)
+	default:
+		return fmt.Sprintf("neither side is short of %d", anchorsPerSide)
+	}
 }
 
 func scaleLine(f fit, sf scaleFit, err error) string {

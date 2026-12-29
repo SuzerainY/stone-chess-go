@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs gauntlet.sh in a throwaway repository against a fake go, bench test, CPU times, core count, gauntlet tool, fastchess and ps, and checks its fresh and release profiles, blocks, arguments, identity, placement, speed and refusals. Usage: gauntlet_test.sh
+# Runs gauntlet.sh in a throwaway repository against a fake go, bench test, CPU times, core count, gauntlet tool, fastchess and ps, and checks its fresh and release profiles, blocks, arguments, identity, anchors added to a run, placement, speed and refusals. Usage: gauntlet_test.sh
 
 script="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/gauntlet.sh"
 tmp=$(mktemp -d)
@@ -91,28 +91,36 @@ state() {
         echo invalid
     fi
 }
+slugs() {
+    tr -d '\r' < "$1" | awk -F '\t' 'NR > 2 { s = tolower($1); gsub(/[^a-z0-9]+/, "-", s); print s }'
+}
 case $1 in
     prepare)
         [ "${FAKE_PREPARE_STATUS:-0}" -eq 0 ] || exit "$FAKE_PREPARE_STATUS"
         mkdir -p "$4"
         printf -- '-engine\ncmd=%s\nname=Stone\n' "$3" > "$4/stone.args"
-        printf -- '-engine\ncmd=%s/alpha.exe\nname=Alpha\noption.Hash=128\n' "${FAKE_ENGINES:-/engines}" \
-            > "$4/anchor-alpha.args"
-        printf -- '-engine\ncmd=%s/Beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
-            "${FAKE_BETA_DIR:-${FAKE_ENGINES:-/engines}}" > "$4/anchor-beta-one.args"
-        printf 'alpha\nbeta-one\n'
+        for slug in $(slugs "$2"); do
+            case $slug in
+                alpha) printf -- '-engine\ncmd=%s/alpha.exe\nname=Alpha\noption.Hash=128\n' "${FAKE_ENGINES:-/engines}" ;;
+                beta-one) printf -- '-engine\ncmd=%s/Beta.exe\nname=Beta One\noption.Hash=128\noption.Threads=1\n' \
+                    "${FAKE_BETA_DIR:-${FAKE_ENGINES:-/engines}}" ;;
+                *) printf -- '-engine\ncmd=%s/%s.exe\nname=%s\noption.Hash=128\n' "${FAKE_ENGINES:-/engines}" "$slug" \
+                    "$slug" ;;
+            esac > "$4/anchor-$slug.args"
+        done
+        slugs "$2"
         ;;
     blocks)
         [ -z "$FAKE_BOT_STARTS" ] || echo "$FAKE_BOT_STARTS" >> "$FAKE_PS"
-        for slug in alpha beta-one; do
+        for slug in $(slugs "$2"); do
             echo "$slug $(state "$3/$slug") reason"
         done
         ;;
     estimate)
-        for slug in alpha beta-one; do
+        for slug in $(slugs "$2"); do
             [ "$(state "$3/$slug")" = valid ] || { echo "FAIL block $slug"; echo FAIL; exit 1; }
         done
-        printf 'CCRL Blitz estimate: 1850.0\nPASS\n'
+        printf 'CCRL Blitz estimate: 1850.0 over %s\nPASS\n' "$(slugs "$2" | tr '\n' ' ' | sed 's/ $//')"
         ;;
 esac
 EOF
@@ -222,7 +230,12 @@ EOF
 chmod +x "$tmp/bin/go" "$tmp/bin/ps" "$tmp/bin/sleep" "$tmp/bin/cygpath" "$FAKE_TOOL" "$tmp/fastchess" \
     "$tmp/bin/lscpu" "$tmp/bin/powershell.exe"
 printf '[Event "book"]\n' > "$tmp/book.pgn"
-printf 'name\tccrl\n' > "$tmp/engines.tsv"
+header='name\tccrl\terror\tsha256\tpath\toptions\n'
+stone_row='Stone\t\t\t\t\tHash=128\n'
+alpha_row="Alpha\t2000\t10\t$(printf '%064d' 1)\t/engines/alpha.exe\tHash=128\n"
+beta_row="Beta One\t2100\t12\t$(printf '%064d' 2)\t/engines/Beta.exe\tHash=128\tThreads=1\n"
+gamma_row="Gamma\t2300\t9\t$(printf '%064d' 3)\t/engines/gamma.exe\tHash=128\n"
+printf "$header$stone_row$alpha_row$beta_row" > "$tmp/engines.tsv"
 : > "$FAKE_PS"
 PATH="$tmp/bin:$PATH"
 
@@ -396,8 +409,12 @@ holds "speed.txt records the placement and the engines' speed" \
     '[ "$(cat "$run_dir/alpha/speed.txt")" = "$placed
 $speed" ]'
 holds "each block's speed is printed" '[ "$(grep -Fxc "$speed" "$tmp/output")" -eq 2 ]'
-holds "identity.txt names the files by SHA-256" \
-    '[ "$(grep -Ec "^(stone|profile|engines|book|fastchess)-sha256 [0-9a-f]{64}$" "$run_dir/alpha/identity.txt")" -eq 5 ]'
+holds "identity.txt names the files and Stone's row by SHA-256" \
+    '[ "$(grep -Ec "^(stone|profile|stone-row|book|fastchess)-sha256 [0-9a-f]{64}$" "$run_dir/alpha/identity.txt")" -eq 5 ]'
+holds "identity.txt holds no anchor's row" '! grep -q "^engines-sha256" "$run_dir/alpha/identity.txt"'
+holds "each block keeps its own anchor's row" \
+    '[ "$(cat "$run_dir/alpha/anchor.txt")" = "$(printf "$alpha_row")" ] &&
+    [ "$(cat "$run_dir/beta-one/anchor.txt")" = "$(printf "$beta_row")" ]'
 holds "identity.txt names the kept profile by its SHA-256 and its bench time" \
     'grep -Fxq "profile-sha256 $(digest "$profile")" "$run_dir/alpha/identity.txt" &&
     grep -Fxq "profile-seconds 20" "$run_dir/alpha/identity.txt"'
@@ -410,6 +427,9 @@ holds "block.txt samples the machine during the block" \
 holds "block.txt records fastchess's status last" '[ "$(tail -n 1 "$run_dir/alpha/block.txt")" = "fastchess exit 0" ]'
 holds "no sample follows the block's end" '! sed -n "/^end /,\$p" "$run_dir/alpha/block.txt" | grep -q "^sample "'
 holds "the estimate is saved" 'grep -Fxq PASS "$run_dir/estimate.txt"'
+list=$(digest "$tmp/engines.tsv" | cut -c 1-12)
+holds "the estimate is also kept under the engine list's SHA-256, with a copy of the list" \
+    'cmp -s "$run_dir/estimate.txt" "$run_dir/estimates/$list.txt" && cmp -s "$tmp/engines.tsv" "$run_dir/estimates/$list.tsv"'
 
 run 0 "a rerun skips valid blocks" "^gauntlet: block alpha is valid; skipped$" $(routine)
 holds "a rerun plays no game" '[ "$(played)" -eq 0 ]'
@@ -460,33 +480,44 @@ option "an exit block is 200 pairs" -rounds 200
 option "an exit block draws its openings with the gauntlet's seed" -srand 2700
 holds "identity.txt names the exit size" 'grep -Fxq "size exit, 200 pairs per anchor" "$run_dir/alpha/identity.txt"'
 
-locate() {
-    echo "--size locate $tmp/fastchess $tmp/book.pgn $tmp/engines.tsv main~1 $run_dir"
+start_list="$tmp/engines.tsv"
+added_list="$tmp/added.tsv"
+printf "$header$stone_row$alpha_row$beta_row$gamma_row" > "$added_list"
+start=$(digest "$start_list" | cut -c 1-12)
+added=$(digest "$added_list" | cut -c 1-12)
+with_list() {
+    echo "--size routine $tmp/fastchess $tmp/book.pgn $1 main~1 $run_dir"
 }
-
-located="locating match: it places the next gauntlet's window and counts towards no estimate"
-fresh 0 "a locating match plays every block and passes" "^PASS$" $(locate)
-option "a locating block is 30 pairs" -rounds 30
-option "a locating match draws its openings with a seed of its own" -srand 2701
-holds "identity.txt names the locate size and its seed" \
-    'grep -Fxq "size locate, 30 pairs per anchor" "$run_dir/alpha/identity.txt" &&
-    grep -Fxq "seed 2701" "$run_dir/alpha/identity.txt"'
-holds "a locating match says it counts towards no estimate" 'grep -Fxq "$located" "$tmp/output"'
-holds "a locating match saves its result as locate.txt, never as estimate.txt" \
-    '[ "$(head -n 1 "$run_dir/locate.txt")" = "$located" ] && grep -Fxq PASS "$run_dir/locate.txt" &&
-    [ ! -e "$run_dir/estimate.txt" ]'
-run 0 "a locating match resumes as a locating match" "^gauntlet: block alpha is valid; skipped$" $(locate)
-run 2 "a locating match resumed as a routine gauntlet is refused" \
-    "block alpha was played with a different identity" $(routine)
-run 2 "a locating match resumed as an exit gauntlet is refused" "block alpha was played with a different identity" \
-    --size exit "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" main~1 "$run_dir"
-holds "a refused locating match plays no game and writes no estimate" \
-    '[ "$(played)" -eq 0 ] && [ ! -e "$run_dir/estimate.txt" ]'
-fresh 0 "a routine gauntlet for the change of size" "^PASS$" $(routine)
-run 2 "a routine gauntlet resumed as a locating match is refused" \
-    "block alpha was played with a different identity" $(locate)
-holds "a gauntlet resumed as a locating match keeps its estimate and writes no locate.txt" \
-    'grep -Fxq PASS "$run_dir/estimate.txt" && [ ! -e "$run_dir/locate.txt" ] && [ "$(played)" -eq 0 ]'
+fresh 0 "a run for adding an anchor" "^PASS$" $(routine)
+run 0 "an anchor added to the list plays only its own block" "^PASS$" $(with_list "$added_list")
+holds "the added anchor's block is the only one played" '[ "$(played)" -eq 1 ] && grep -Fxq "name=gamma" "$FAKE_LOG"'
+holds "the earlier blocks are kept" 'grep -Fxq "gauntlet: block alpha is valid; skipped" "$tmp/output" &&
+    grep -Fxq "gauntlet: block beta-one is valid; skipped" "$tmp/output"'
+holds "the added anchor's block shares the run's identity and keeps its own row" \
+    'cmp -s "$run_dir/alpha/identity.txt" "$run_dir/gamma/identity.txt" &&
+    [ "$(cat "$run_dir/gamma/anchor.txt")" = "$(printf "$gamma_row")" ]'
+holds "the estimate covers every block" 'grep -Fxq "CCRL Blitz estimate: 1850.0 over alpha beta-one gamma" "$run_dir/estimate.txt"'
+holds "the starting list's estimate is kept beside the new one" \
+    'grep -Fxq "CCRL Blitz estimate: 1850.0 over alpha beta-one" "$run_dir/estimates/$start.txt" &&
+    cmp -s "$run_dir/estimate.txt" "$run_dir/estimates/$added.txt" && cmp -s "$added_list" "$run_dir/estimates/$added.tsv"'
+printf "$header$stone_row$gamma_row$beta_row$alpha_row" > "$tmp/reordered.tsv"
+run 0 "the anchors listed in another order keep their blocks" "^PASS$" $(with_list "$tmp/reordered.tsv")
+holds "a list in another order plays no game" '[ "$(played)" -eq 0 ]'
+printf "$header$stone_row$(printf "%s" "$alpha_row" | sed 's/2000/2001/')$beta_row$gamma_row" > "$tmp/rerated.tsv"
+run 2 "a played anchor's changed row is refused" "block alpha was played with another row for its anchor" \
+    $(with_list "$tmp/rerated.tsv")
+holds "a changed row is shown and plays no game" 'grep -q "^> Alpha.2001" "$tmp/output" && [ "$(played)" -eq 0 ]'
+printf "$header$stone_row$alpha_row$gamma_row" > "$tmp/dropped.tsv"
+run 2 "a played anchor left out of the list is refused" \
+    "block beta-one was played, but its anchor is not in the engine list" $(with_list "$tmp/dropped.tsv")
+holds "a dropped anchor plays no game" '[ "$(played)" -eq 0 ]'
+printf "$header$(printf "%s" "$stone_row" | sed 's/Hash=128/Hash=64/')$alpha_row$beta_row$gamma_row" > "$tmp/stone-row.tsv"
+run 2 "a changed Stone row is refused" "block alpha was played with a different identity" \
+    $(with_list "$tmp/stone-row.tsv")
+holds "a changed Stone row is named in the refusal" 'grep -q "^[<>] stone-row-sha256 " "$tmp/output"'
+rm "$run_dir/gamma/anchor.txt"
+run 2 "a block without its anchor's row is refused" "block gamma was played with another row for its anchor" \
+    $(with_list "$added_list")
 
 PGO_SECONDS=5 fresh 0 "PGO_SECONDS sets the profile's bench time" "^PASS$" $(routine)
 holds "the profile is recorded for PGO_SECONDS of bench runs" '[ "$(grep -c -- "-test.benchtime 5s" "$FAKE_LOG")" -eq 1 ]'
@@ -545,10 +576,6 @@ fresh 2 "a release gauntlet refuses a commit without a committed profile" \
     "$tmp/fastchess" "$tmp/book.pgn" "$tmp/engines.tsv" ancient "$run_dir"
 holds "a commit without a committed profile is never built and plays no game" \
     '! grep -q "./cmd/stone" "$FAKE_LOG" && [ "$(played)" -eq 0 ] && grep -q "no game was played" "$tmp/output"'
-fresh 0 "a release locating match plays the shipped build" "^PASS$" --release $(locate)
-argument "a release locating match builds Stone from the committed profile" "$release_build"
-holds "a release locating match records no profile and names the committed one" \
-    '! grep -q -- -test.cpuprofile "$FAKE_LOG" && grep -Fxq "profile-seconds committed" "$run_dir/alpha/identity.txt"'
 
 own_stone="$run_dir/build/stone-$stone_short"
 own_stone_left="the run's own Stone is still running \(stone: stone-$stone_short\): did Stone not exit on quit\?"

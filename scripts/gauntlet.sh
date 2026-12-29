@@ -1,16 +1,13 @@
 #!/bin/sh
-# Plays the reference-engine gauntlet with fastchess, one block per anchor, and prints the CCRL Blitz estimate (CONTRIBUTING.md section 4). Usage: gauntlet.sh [--release] --size routine|exit|locate [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>
+# Plays the reference-engine gauntlet with fastchess, one block per anchor, keeping the valid blocks of anchors already played, and prints the CCRL Blitz estimate (CONTRIBUTING.md section 4). Usage: gauntlet.sh [--release] --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>
 
 set -f
 
 routine_pairs=125
 exit_pairs=200
-locate_pairs=30
 tc=75+0.6
 concurrency=7
-gauntlet_seed=2700
-locate_seed=2701
-locate_note="locating match: it places the next gauntlet's window and counts towards no estimate"
+seed=2700
 sample_seconds=60
 tool_names='^(python[0-9.]*|go|golangci-lint|compile|link|.*\.test)$'
 normalise='function norm(p) {
@@ -24,7 +21,7 @@ scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$scripts/machine.sh"
 
 usage() {
-    echo "usage: gauntlet.sh [--release] --size routine|exit|locate [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>" >&2
+    echo "usage: gauntlet.sh [--release] --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>" >&2
     exit 2
 }
 
@@ -165,17 +162,38 @@ record_stone_profile() {
 identity() {
     printf 'stone %s\nbench %s\nstone-sha256 %s\nprofile-sha256 %s\nprofile-seconds %s\n' \
         "$stone_commit" "$bench" "$(sha256_of "$stone")" "$(sha256_of "$stone_profile")" "$profile_seconds"
-    printf 'engines-sha256 %s\nbook-sha256 %s\nfastchess-sha256 %s\n' \
-        "$(sha256_of "$engines")" "$(sha256_of "$book")" "$(sha256_of "$fastchess")"
+    printf 'stone-row-sha256 %s\nbook-sha256 %s\nfastchess-sha256 %s\n' \
+        "$(row 2 | sha256_of -)" "$(sha256_of "$book")" "$(sha256_of "$fastchess")"
     printf 'size %s, %s pairs per anchor\ntc %s\nconcurrency %s\nplacement %s\nseed %s\n' \
         "$size" "$pairs" "$tc" "$concurrency" "$placement_mode" "$seed"
 }
 
+row() {
+    sed -n "${1}p" "$engines" | tr -d '\r'
+}
+
+anchor_row() {
+    row "$(($(grep -nFx "$1" "$run/slugs.txt" | cut -d : -f 1) + 2))"
+}
+
+played_slugs() {
+    find "$run" -mindepth 2 -maxdepth 2 -name identity.txt ! -path "$run/build/*" | sed 's#/identity.txt$##; s#.*/##' |
+        sort
+}
+
 check_identities() {
-    for slug in $(cat "$run/slugs.txt"); do
-        if [ -f "$run/$slug/identity.txt" ] && ! cmp -s "$run/$slug/identity.txt" "$run/build/identity.txt"; then
+    for slug in $(played_slugs); do
+        if ! cmp -s "$run/$slug/identity.txt" "$run/build/identity.txt"; then
             echo "gauntlet: block $slug was played with a different identity; a run cannot change after it starts:" >&2
             diff "$run/$slug/identity.txt" "$run/build/identity.txt" >&2
+            exit 2
+        fi
+        grep -Fxq "$slug" "$run/slugs.txt" ||
+            refuse "block $slug was played, but its anchor is not in the engine list; a played anchor stays in the list"
+        if ! anchor_row "$slug" | cmp -s "$run/$slug/anchor.txt" -; then
+            echo "gauntlet: block $slug was played with another row for its anchor; a played anchor's row cannot" \
+                "change:" >&2
+            anchor_row "$slug" | diff "$run/$slug/anchor.txt" - >&2
             exit 2
         fi
     done
@@ -214,7 +232,8 @@ play() {
     if [ -e "$dir" ]; then
         mkdir -p "$run/replaced" && mv "$dir" "$run/replaced/$block-$(date -u +%Y%m%dT%H%M%SZ)" || return 1
     fi
-    mkdir -p "$dir" && cp "$run/build/identity.txt" "$dir/identity.txt" || return 1
+    mkdir -p "$dir" && cp "$run/build/identity.txt" "$dir/identity.txt" && anchor_row "$block" > "$dir/anchor.txt" ||
+        return 1
     anchor_path=$(command_path "$run/args/anchor-$block.args")
     printf 'start %s\nat start: %s\n' "$(now)" "$(observe check "$anchor_path")" > "$dir/block.txt"
     echo "placement: $placement" > "$dir/speed.txt"
@@ -285,9 +304,8 @@ while [ $# -gt 0 ]; do
 done
 [ $# -eq 5 ] || usage
 case $size in
-    routine) pairs=$routine_pairs seed=$gauntlet_seed report=estimate ;;
-    exit) pairs=$exit_pairs seed=$gauntlet_seed report=estimate ;;
-    locate) pairs=$locate_pairs seed=$locate_seed report=locate ;;
+    routine) pairs=$routine_pairs ;;
+    exit) pairs=$exit_pairs ;;
     *) usage ;;
 esac
 fastchess=$1
@@ -342,8 +360,8 @@ trap 'interrupted=1' INT
 play_selected
 trap - INT
 
-{
-    [ "$report" = estimate ] || echo "$locate_note"
-    "$tool" estimate "$engines" "$run"
-} | tee "$run/$report.txt"
-grep -qx PASS "$run/$report.txt"
+list=$(sha256_of "$engines" | cut -c 1-12)
+mkdir -p "$run/estimates" && cp "$engines" "$run/estimates/$list.tsv" || refuse "could not keep a copy of the engine list"
+"$tool" estimate "$engines" "$run" | tee "$run/estimates/$list.txt"
+cp "$run/estimates/$list.txt" "$run/estimate.txt"
+grep -qx PASS "$run/estimate.txt"
