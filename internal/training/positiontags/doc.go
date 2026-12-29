@@ -17,20 +17,22 @@
 // are of one such family and so never hold together. Phase, men, material
 // and queens-off are context, and Set.Specific drops them.
 //
-// Every tag is colour-blind: a position and its colour flip, with the side to
+// Every tag is color-blind: a position and its color flip, with the side to
 // move flipped too, have the same Set. No tag reads castling rights, the en
 // passant square, the clocks or the history, so the legal moves that
 // few-moves and safe-checks count leave out castling and en passant
 // captures: they are the moves of the same board with that state cleared.
 // A position is tagged only when its side to move is not in check.
 //
-// Three tags are exactly startkinds' predicates: locked-centre is
-// LockedCentre, kings-opposite-wings is OppositeWings and thin-shield is
-// ThinShield. The imbalance tags share their patterns with netdata's
-// recipes where both define one, and a netdata test pins that they agree;
-// imb-exchange is wider than netdata's exchange-for-a-pawn and
-// imb-piece-for-pawns is new. Neither startkinds nor netdata changes for
-// this package.
+// One tag is exactly a startkinds predicate: kings-opposite-wings is
+// OppositeWings. locked-center and thin-shield have rules of their own and are
+// not LockedCentre and ThinShield, which mark the Locked and Attacking starts
+// and keep older rules. Neither locked rule contains the other, and ThinShield
+// holds wherever thin-shield does. The imbalance tags share their patterns
+// with netdata's recipes where both define one, and a netdata test pins that
+// they agree; imb-exchange is wider than netdata's exchange-for-a-pawn and
+// imb-piece-for-pawns is new. Neither startkinds nor netdata changes for this
+// package.
 //
 // Version names the list, as MAJOR.MINOR.PATCH, and Fingerprint hashes what
 // the tags say over a fixed corpus in two parts. The first is 100,000

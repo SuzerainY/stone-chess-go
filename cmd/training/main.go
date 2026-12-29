@@ -15,10 +15,10 @@ type command struct {
 }
 
 var errUsage = errors.New(
-	"usage: training book|book-check|games|games-summary|games-pgn|label-replay|labels-summary|attack-starts|" +
-		"positions|netdata|net-shuffle|relabel|texel-k|texel-fit|shelter-residuals|residuals|" +
+	"usage: training book|book-check|games|games-summary|games-pgn|label-replay|labels-summary|" +
+		"netdata|net-shuffle|relabel|" +
 		"imbalance-positions|imbalance-label|imbalance-topup|imbalance-probe|" +
-		"drawn-positions|drawn-label|drawn-probe|tag-report|tag-corpus [arguments]")
+		"drawn-positions|drawn-label|drawn-probe|tag-report|depth-gain|tag-corpus [arguments]")
 
 var commands = []command{
 	{"book", makeBook},
@@ -28,15 +28,9 @@ var commands = []command{
 	{"games-pgn", writeGamesPGN},
 	{"label-replay", replayLabels},
 	{"labels-summary", summariseLabels},
-	{"attack-starts", drawAttackStarts},
-	{"positions", samplePositions},
 	{"netdata", writeNetData},
 	{"net-shuffle", shuffleNetData},
 	{"relabel", relabelNetData},
-	{"texel-k", fitK},
-	{"texel-fit", fitWeights},
-	{"shelter-residuals", checkShelter},
-	{"residuals", checkResiduals},
 	{"imbalance-positions", collectImbalances},
 	{"imbalance-label", labelImbalances},
 	{"imbalance-topup", topUpImbalances},
@@ -45,6 +39,7 @@ var commands = []command{
 	{"drawn-label", labelDrawnEndings},
 	{"drawn-probe", probeDrawnEndings},
 	{"tag-report", reportTags},
+	{"depth-gain", measureDepthGain},
 	{"tag-corpus", drawTagCorpus},
 }
 

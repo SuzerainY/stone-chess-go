@@ -30,6 +30,13 @@ func files(from, to chess.File) chess.Bitboard {
 	return b
 }
 
+func filesOf(b chess.Bitboard) chess.Bitboard {
+	b |= b >> 32
+	b |= b >> 16
+	b |= b >> 8
+	return b & chess.Rank1.Bitboard()
+}
+
 func newForward() [chess.NumColors][chess.NumSquares]chess.Bitboard {
 	var spans [chess.NumColors][chess.NumSquares]chess.Bitboard
 	for _, c := range colors {

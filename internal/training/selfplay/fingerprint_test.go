@@ -16,13 +16,10 @@ func TestTheEvaluationFingerprintIsTheEmbeddedNetsSHA256(t *testing.T) {
 	}
 }
 
-func TestTheHCEFingerprintIsASHA256ThatComesOutTheSameEveryTime(t *testing.T) {
-	first := HCEFingerprint()
-	if bytes, err := hex.DecodeString(first); err != nil || len(bytes) != 32 {
-		t.Fatalf("fingerprint %q is not a SHA-256 in hex", first)
-	}
-	if second := HCEFingerprint(); second != first {
-		t.Fatalf("two fingerprints: %s and %s", first, second)
+func TestTheHCEFingerprintIsV1sEvaluation(t *testing.T) {
+	const v1 = "18bc51bf4003708818dd63e19cdcd42dd532349416b470bc4643009c77533e03"
+	if got := HCEFingerprint(); got != v1 {
+		t.Fatalf("the hand-written evaluation's fingerprint is %s, want v1.0.0's %s", got, v1)
 	}
 }
 

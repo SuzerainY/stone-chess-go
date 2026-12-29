@@ -67,15 +67,15 @@ func TestOverlapsAreListedFromTheHighestLiftDown(t *testing.T) {
 	var tally Tally
 	context := setOf(positiontags.PhaseEndgame, positiontags.Men8Plus, positiontags.MaterialLevel)
 	for b := range Buckets {
-		tally.Add(b, context|setOf(positiontags.Outpost, positiontags.OpenCentre))
+		tally.Add(b, context|setOf(positiontags.Outpost, positiontags.OpenCenter))
 		tally.Add(b, context|setOf(positiontags.Outpost))
 		tally.Add(b, context|setOf(positiontags.SpaceEdge))
 	}
 	text := reportOf(t, &tally)
-	high := regexp.MustCompile(`open-centre +outpost +1000 +666\.7 +1\.500\n`).FindStringIndex(text)
+	high := regexp.MustCompile(`open-center +outpost +1000 +666\.7 +1\.500\n`).FindStringIndex(text)
 	low := regexp.MustCompile(`space-edge +outpost +0 +666\.7 +0\.000\n`).FindStringIndex(text)
 	if high == nil || low == nil || high[0] > low[0] {
-		t.Errorf("open-centre with outpost, lift 1.5, should come before space-edge with outpost, lift 0, in\n%s", text)
+		t.Errorf("open-center with outpost, lift 1.5, should come before space-edge with outpost, lift 0, in\n%s", text)
 	}
 }
 

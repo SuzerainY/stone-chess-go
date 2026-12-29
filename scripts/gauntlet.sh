@@ -1,13 +1,16 @@
 #!/bin/sh
-# Plays the reference-engine gauntlet with fastchess, one block per anchor, and prints the CCRL Blitz estimate (CONTRIBUTING.md section 4). Usage: gauntlet.sh [--release] --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>
+# Plays the reference-engine gauntlet with fastchess, one block per anchor, and prints the CCRL Blitz estimate (CONTRIBUTING.md section 4). Usage: gauntlet.sh [--release] --size routine|exit|locate [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>
 
 set -f
 
 routine_pairs=125
 exit_pairs=200
+locate_pairs=30
 tc=75+0.6
 concurrency=7
-seed=2700
+gauntlet_seed=2700
+locate_seed=2701
+locate_note="locating match: it places the next gauntlet's window and counts towards no estimate"
 sample_seconds=60
 tool_names='^(python[0-9.]*|go|golangci-lint|compile|link|.*\.test)$'
 normalise='function norm(p) {
@@ -21,7 +24,7 @@ scripts=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$scripts/machine.sh"
 
 usage() {
-    echo "usage: gauntlet.sh [--release] --size routine|exit [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>" >&2
+    echo "usage: gauntlet.sh [--release] --size routine|exit|locate [--only <slug>[,<slug>...]] <fastchess> <book.pgn> <engines.tsv> <stone-ref> <run-dir>" >&2
     exit 2
 }
 
@@ -282,8 +285,9 @@ while [ $# -gt 0 ]; do
 done
 [ $# -eq 5 ] || usage
 case $size in
-    routine) pairs=$routine_pairs ;;
-    exit) pairs=$exit_pairs ;;
+    routine) pairs=$routine_pairs seed=$gauntlet_seed report=estimate ;;
+    exit) pairs=$exit_pairs seed=$gauntlet_seed report=estimate ;;
+    locate) pairs=$locate_pairs seed=$locate_seed report=locate ;;
     *) usage ;;
 esac
 fastchess=$1
@@ -338,5 +342,8 @@ trap 'interrupted=1' INT
 play_selected
 trap - INT
 
-"$tool" estimate "$engines" "$run" | tee "$run/estimate.txt"
-grep -qx PASS "$run/estimate.txt"
+{
+    [ "$report" = estimate ] || echo "$locate_note"
+    "$tool" estimate "$engines" "$run"
+} | tee "$run/$report.txt"
+grep -qx PASS "$run/$report.txt"

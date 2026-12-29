@@ -18,11 +18,12 @@ Figures from different list versions, or from different data, never share a tabl
 - **Material:** pawn 1, knight 3, bishop 3, rook 5, queen 9. The material difference is the absolute difference of the two sides' totals.
 - **Men:** every unit on the board, kings and pawns included.
 - **Relative rank:** counted from the side's own back rank.
-- **Colour:** every rule checks both colours. Only the last two types depend on the side to move, and a colour flip flips that too.
+- **Color:** every rule checks both colors. Only the last two types depend on the side to move, and a color flip flips that too.
 - **Hidden state:** no rule reads castling rights, the en passant square, the clocks or the history. The legal moves that few-moves and safe-checks count are those of the board with castling rights and the en passant square cleared.
 - **In check:** a position is tagged only when the side to move is not in check.
 - **Middlegame:** in a meaning, "middlegame" covers the stages phase-late-middlegame and phase-middlegame.
 - **Pieces:** queens, rooks, bishops and knights, valued as in Material.
+- **Blind check:** a pass shows that a careful reader of a type's sentence and the tagger agree on positions. It does not show that the rule captures the chess idea behind the name; that rests on the rule's stated reasoning and stays open to challenge.
 
 ## Families
 
@@ -146,9 +147,9 @@ Only one side still has both bishops.
 
 ### 14. opposite-bishops
 
-Each side has one bishop, and they move on different colours.
+Each side has one bishop, and they move on different colors.
 
-- **Rule:** Exactly one bishop a side, on opposite square colours; other pieces may be present.
+- **Rule:** Exactly one bishop per side, on opposite square colors; other pieces may be present.
 - **Family:** none.
 - **Checked:** by code alone.
 
@@ -192,21 +193,22 @@ A knight or bishop against two or three pawns.
 - **Family:** imbalance (at most one).
 - **Checked:** by code alone.
 
-### 20. locked-centre
+### 20. locked-center
 
-The central pawns are jammed head to head, so the centre is closed.
+On at least two of the c-, d-, e- and f-files, one of them the d- or e-file, a white and a black pawn are jammed head to head. Neither the d- nor the e-file is empty, and at most one file on the board has no pawns.
 
-- **Rule:** The startkinds predicate: at least two rams on adjacent files within c-f, and at most one file with no pawns.
+- **Rule:** A ram is a white pawn with a black pawn directly in front of it. Rams stand on at least two of the files c-f, at least one of them on d or e; the d-file and the e-file each hold at least one pawn; and at most one file has no pawns. Rams are counted by file, so two on one file count once.
+- **Not the Locked start:** the training starts' Locked branch kind keeps its own rule, rams on two adjacent files within c-f and at most one file with no pawns. Neither contains the other: a stonewall's rams on d and f are only this type, and rams on c and d beside an empty e-file are only the start.
 - **Family:** none.
-- **Checked:** by code, and blind-checked as a judgement type.
+- **Checked:** by code, and blind-checked as a judgment type.
 
-### 21. open-centre
+### 21. open-center
 
-No pawns on the d- and e-files in a middlegame.
+In a middlegame, there is no pawn of either side on the d- or e-file.
 
 - **Rule:** No pawn of either side on the d- or e-file, and phase 9 or more.
 - **Family:** none.
-- **Checked:** by code, and blind-checked as a judgement type.
+- **Checked:** by code, and blind-checked as a judgment type.
 
 ### 22. isolated-queen-pawn
 
@@ -218,15 +220,15 @@ A lone d-pawn with no friendly pawn beside it.
 
 ### 23. backward-pawn
 
-A pawn left behind its neighbours that cannot safely advance, on a file the opponent can attack down.
+A pawn on any rank with a friendly pawn on a file beside it, every such pawn having advanced past it; an enemy pawn covers the square in front of it, and no enemy pawn is on its file.
 
 - **Rule:** A pawn that has an own pawn on an adjacent file, but every such pawn is ahead of it; an enemy pawn attacks its stop square; and no enemy pawn stands on its file. An isolated pawn is not backward, as in our eval.
 - **Family:** none.
-- **Checked:** by code, and blind-checked as a judgement type.
+- **Checked:** by code, and blind-checked as a judgment type.
 
 ### 24. doubled-isolated
 
-Two pawns of one side stacked on one file, with no pawn of that side on either neighbouring file.
+Two pawns of one side stacked on one file, with no pawn of that side on either neighboring file.
 
 - **Rule:** A side has two or more pawns on one file and none on either adjacent file.
 - **Family:** none.
@@ -234,11 +236,11 @@ Two pawns of one side stacked on one file, with no pawn of that side on either n
 
 ### 25. space-edge
 
-In a middlegame, one side's central pawns stand deep in enemy territory, and the other side's do not.
+In a middlegame, one side has at least two pawns on the c- to f-files that have crossed into the opponent's half, and the other side has none on those files that have crossed.
 
 - **Rule:** Phase 9 or more; one side has at least two pawns on files c-f on its relative 5th rank or beyond, and the other has none there.
 - **Family:** none.
-- **Checked:** by code, and blind-checked as a judgement type.
+- **Checked:** by code, and blind-checked as a judgment type.
 
 ### 26. symmetric-pawn-files
 
@@ -290,33 +292,39 @@ The kings have castled on opposite sides.
 
 ### 32. thin-shield
 
-A castled king with almost no pawns in front of it, facing a queen and another attacker.
+A king on files a-c or f-h, on its first two ranks, with at most one of its own pawns on its 2nd or 3rd rank in the three nearest files. The opponent has a queen, and at least two of its pieces attack squares next to the king, empty or not.
 
-- **Rule:** The startkinds predicate exactly, as eval counts it: for either side, the king is on its own first two ranks, on files a-c or f-h; its zone is eval's KingZone, the 3×3 box centred on the king's square moved inward to files b-g and ranks 2-7, so it is always nine squares (a king on g1 or h1 gets the box f1-h3); at most one own pawn stands on its relative 2nd or 3rd rank on the zone's three files; and the other side has a queen and at least two of its knights, bishops, rooks and queens whose attacks touch the zone, counted as eval's king safety counts them: a bishop sees through its own queens, and a rook sees through its own rooks and queens on its own file.
+- **Rule:** For either side:
+  - the king is on files a-c or f-h, on its own first two ranks;
+  - at most one own pawn stands on its relative 2nd or 3rd rank on the three files nearest the king: a-c for a king on a or b, f-h for one on g or h, and the king's file with both neighbors for one on c or f;
+  - the other side has a queen;
+  - at least two of the other side's knights, bishops, rooks and queens each attack a square next to the king, empty or held by either side. Attacks are ordinary moves: any piece in the way blocks, and there are no x-rays.
+- **Not the Attacking start:** the training starts' Attacking kind keeps startkinds' ThinShield, which is eval's king-safety trigger: pieces that reach eval's 3×3 king zone, with eval's x-rays. Every position this type tags, that predicate tags too, but not the other way round.
 - **Family:** none.
-- **Checked:** by code, and blind-checked as a judgement type.
+- **Checked:** by code, and blind-checked as a judgment type.
 
-### 33. king-in-centre
+### 33. king-in-center
 
-A king stuck in the centre while the opponent's queen and more than half of the pieces, by value, are still on.
+A king on the d- or e-file that can't just castle away: it has left its starting square, or neither of its rooks is still in a corner. The opponent has a queen, and both sides' pieces together are still worth more than half of what they started with: more than 31 of 62 points (queen 9, rook 5, bishop or knight 3). A king at home with a rook still in a corner does not count.
 
-- **Rule:** Phase 15 or more, the other side has a queen, the king is on the d- or e-file of its first two ranks, and it is not on its start square with an own rook still in a corner.
+- **Rule:** The other side has a queen; the knights, bishops, rooks and queens of both sides together are worth more than 31, at 3, 3, 5 and 9; the king is on the d- or e-file; and it is not on its start square with an own rook still in a corner.
+- **Not covered:** a king that walks out on the c- or f-file beyond its second rank is in no king type.
 - **Family:** none.
-- **Checked:** by code, and blind-checked as a judgement type.
+- **Checked:** by code, and blind-checked as a judgment type.
 
 ### 34. outpost
 
-A knight on a strong central square that no pawn can ever chase away.
+A knight on the c- to f-files, from its side's fourth rank to its sixth, defended by one of its own pawns, with no enemy pawn ahead of it on the files beside it.
 
 - **Rule:** A knight on files c-f and its relative rank 4-6, defended by an own pawn, with no enemy pawn on an adjacent file ahead of it.
 - **Family:** none.
-- **Checked:** by code, and blind-checked as a judgement type.
+- **Checked:** by code, and blind-checked as a judgment type.
 
 ### 35. rook-ending
 
 Only rooks and pawns are left.
 
-- **Rule:** The only pieces are rooks, at least one a side.
+- **Rule:** The only pieces are rooks, at least one per side.
 - **Family:** ending (at most one).
 - **Checked:** by code alone.
 
@@ -324,7 +332,7 @@ Only rooks and pawns are left.
 
 Only knights, bishops and pawns are left.
 
-- **Rule:** The only pieces are knights and bishops, at least one a side.
+- **Rule:** The only pieces are knights and bishops, at least one per side.
 - **Family:** ending (at most one).
 - **Checked:** by code alone.
 
@@ -332,7 +340,7 @@ Only knights, bishops and pawns are left.
 
 Only queens and pawns are left.
 
-- **Rule:** The only pieces are queens, at least one a side.
+- **Rule:** The only pieces are queens, at least one per side.
 - **Family:** ending (at most one).
 - **Checked:** by code alone.
 
@@ -373,7 +381,7 @@ The version is MAJOR.MINOR.PATCH, and versions before 1.0.0 are drafts that no p
 
 - **MAJOR:** an existing type's rule changes (including a phase band, a men bucket or a material threshold), a type is retired or renamed, or a type moves into or out of the context set.
 - **MINOR:** types are added, and every existing type tags exactly as before.
-- **PATCH:** wording or examples only. Rewording a judgement type's meaning is still a PATCH, but it needs a fresh blind check, because the meaning is what the reader judged.
+- **PATCH:** wording or examples only. Rewording a judgment type's meaning is still a PATCH, but it needs a fresh blind check, because the meaning is what the reader judged.
 
 The owner approves every MAJOR and MINOR change.
 
@@ -387,3 +395,6 @@ From 1.0.0, the tagger's `testdata/versions.txt` holds each released version's e
 | Version | Date | Fingerprint | Change |
 |---|---|---|---|
 | 0.1.0 | 2026-12-28 | 238963d3ca3f48af1dd54fca43c96f92ebdae7b812f7ac368a9e69c08d4a90c2 | The first tagger: 41 types from taxonomy draft 3, without trapped-piece and hanging-piece. |
+| 0.2.0 | 2026-12-28 | 245b0f32e0b96b93dc43b12bcdc697e0d049731152d5d782c1040245467e4a5b | king-in-center drops its rank clause: the king may be anywhere on the d- or e-file. Three names take American spelling: locked-centre, open-centre and king-in-centre become locked-center, open-center and king-in-center. |
+| 0.3.0 | 2026-12-28 | 1526311b9c49e607b151515d8874cbfc6e5ccbf3274e04d2516d5b65842ba1d2 | locked-center takes its own rule and is no longer the Locked start's: its rams need not be on adjacent files, one must be on the d- or e-file, and the d- and e-files each need a pawn. thin-shield takes its own rule and is no longer the Attacking start's, eval's king-safety trigger: two pieces must attack squares next to the king, with no x-rays. New meanings for locked-center, open-center, backward-pawn, space-edge, thin-shield, king-in-center and outpost; the five others keep their rules. |
+| 0.4.0 | 2026-12-29 | c16ead92220ae063b9da5ea1f87191c399c0ece65f590f2d31db78d1a1188d1f | king-in-center's material clause counts value, as its meaning says: both sides' knights, bishops, rooks and queens must be worth more than 31 of their starting 62, at 3, 3, 5 and 9, in place of phase 15 or more. Its meaning names the points. Every other type tags as before. |

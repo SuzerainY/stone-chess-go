@@ -27,12 +27,11 @@ var layers = map[string][]string{
 	"cmd/regression":    {"internal/regression"},
 	"cmd/searchstats":   {"internal/searchstats"},
 	"cmd/training": {
-		"internal/training/openings", "internal/training/selfplay", "internal/training/positions",
-		"internal/training/netdata", "internal/training/texel", "internal/training/shelter",
-		"internal/training/residuals", "internal/training/startkinds", "internal/training/labelreplay",
+		"internal/training/openings", "internal/training/selfplay", "internal/training/netdata",
+		"internal/training/startkinds", "internal/training/labelreplay",
 		"internal/training/labelstats", "internal/training/relabel", "internal/training/imbalance",
 		"internal/training/drawnendings", "internal/training/positiontags", "internal/training/tagreport",
-		"internal/training/tagcorpus",
+		"internal/training/depthgain", "internal/training/tagcorpus",
 		"internal/eval", "internal/eval/nnue", "internal/bench", "internal/search",
 		"internal/board", "internal/version",
 	},
@@ -47,12 +46,6 @@ var layers = map[string][]string{
 	"internal/training/openings": {
 		"internal/search", "internal/notation", "internal/board", "internal/chess",
 	},
-	"internal/training/positions": {
-		"internal/training/selfplay", "internal/training/startkinds", "internal/search", "internal/eval",
-		"internal/notation", "internal/board",
-		"internal/chess",
-	},
-	"internal/training/texel":      {"internal/eval", "internal/board", "internal/chess"},
 	"internal/training/startkinds": {"internal/eval", "internal/board", "internal/chess"},
 	"internal/training/labelreplay": {
 		"internal/training/selfplay", "internal/training/startkinds", "internal/search", "internal/board",
@@ -65,11 +58,15 @@ var layers = map[string][]string{
 		"internal/training/selfplay", "internal/training/startkinds", "internal/training/positiontags",
 		"internal/search", "internal/eval", "internal/notation", "internal/board", "internal/chess",
 	},
-	"internal/training/positiontags": {"internal/training/startkinds", "internal/board", "internal/chess"},
-	"internal/training/tagcorpus":    {"internal/training/positiontags", "internal/board", "internal/chess"},
+	"internal/training/tagcorpus": {"internal/training/positiontags", "internal/board", "internal/chess"},
 	"internal/training/tagreport": {
 		"internal/training/positiontags", "internal/training/netdata", "internal/chess",
 	},
+	"internal/training/depthgain": {
+		"internal/training/tagreport", "internal/training/positiontags", "internal/training/netdata",
+		"internal/training/selfplay", "internal/board", "internal/chess",
+	},
+	"internal/training/positiontags": {"internal/training/startkinds", "internal/board", "internal/chess"},
 	"internal/training/drawnendings": {
 		"internal/training/imbalance", "internal/training/netdata", "internal/training/selfplay", "internal/board",
 		"internal/chess",
@@ -81,12 +78,6 @@ var layers = map[string][]string{
 	"internal/training/relabel": {
 		"internal/training/netdata", "internal/training/selfplay", "internal/training/startkinds", "internal/search",
 		"internal/eval", "internal/notation", "internal/board", "internal/chess",
-	},
-	"internal/training/shelter": {
-		"internal/training/positions", "internal/eval", "internal/board", "internal/chess",
-	},
-	"internal/training/residuals": {
-		"internal/training/positions", "internal/eval", "internal/board", "internal/chess",
 	},
 	"internal/training/selfplay": {
 		"internal/training/startkinds", "internal/search", "internal/eval", "internal/eval/nnue", "internal/notation",

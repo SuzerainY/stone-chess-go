@@ -63,7 +63,7 @@ func allExamples(t *testing.T) []example {
 	return append(readExamples(t, "cases.txt"), readExamples(t, "context-cases.txt")...)
 }
 
-func colourFlipped(fen string) string {
+func colorFlipped(fen string) string {
 	fields := strings.Fields(fen)
 	ranks := strings.Split(fields[fenPlacement], "/")
 	slices.Reverse(ranks)
@@ -101,10 +101,10 @@ func swapCase(s string) string {
 	}, s)
 }
 
-func TestColourFlippedSwapsTheColoursAndTheSideToMove(t *testing.T) {
-	got := colourFlipped("4k3/8/8/8/8/8/4P3/R3K3 w Q - 0 1")
+func TestColorFlippedSwapsTheColorsAndTheSideToMove(t *testing.T) {
+	got := colorFlipped("4k3/8/8/8/8/8/4P3/R3K3 w Q - 0 1")
 	if want := "r3k3/4p3/8/8/8/8/8/4K3 b - - 0 1"; got != want {
-		t.Errorf("colourFlipped = %q, want %q", got, want)
+		t.Errorf("colorFlipped = %q, want %q", got, want)
 	}
 }
 

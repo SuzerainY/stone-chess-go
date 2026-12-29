@@ -30,7 +30,7 @@
 // .partial name and renamed when complete, so a run that is stopped and
 // started again plays only the chunks it lacks and writes the same files.
 // SHA256SUMS, with the hash of the header and of every chunk, is written when
-// the last chunk is. With -starts, a file that training attack-starts wrote,
+// the last chunk is. With -starts, a starts file as selfplay.ParseStarts reads it,
 // half the games are attacking games played from those starts, as
 // internal/training/selfplay describes, and the header names the file by its
 // SHA-256. It needs a start for each attacking game, half the games, and
@@ -72,23 +72,6 @@
 // repetition flag, and the median and tenth-percentile depth. It refuses a
 // run without a soft node limit.
 //
-// "training attack-starts -out <new file> [-per-pool 7500] [-seed 1] <games
-// dir>" reads and checks every chunk of a games run and draws from them the
-// starts of attacking games, as internal/training/positions describes. It
-// refuses a file that exists, and a draw with no start, and writes how many
-// candidates each pool had and how many were drawn.
-//
-// "training positions -out <new dir> <games dir>..." reads and checks every
-// chunk of each games run in turn, from the first until one is missing, and
-// draws the tuner's positions from them as internal/training/positions
-// describes, a later run keeping no position an earlier one kept. It
-// makes <new dir>, refusing one that exists, and writes train.txt and
-// held-out.txt, one labelled position a line, each under a .partial name
-// until every chunk is read, then summary.txt: for each run, its header,
-// then how many games were read and left out unfinished, how many positions
-// each rule refused or passed, how many repeated a position already met, and
-// how many each set kept.
-//
 // "training netdata -out <new dir> <games dir>" reads and checks every chunk
 // of a labelled games run twice, from the first until one is missing, and
 // selects a network's positions from it as internal/training/netdata
@@ -117,25 +100,6 @@
 // from the seed, under a .partial name until it is complete. It refuses a
 // file that exists. Two files with as many positions shuffled with one seed
 // keep their positions side by side.
-//
-// "training texel-k <positions dir>" reads train.txt and writes the scale K
-// that best fits the current weights to its results, and the loss at it, as
-// internal/training/texel describes. K is found once and then fixed.
-//
-// "training texel-fit -k <k> -out <file> [-new term] [-epochs 1000]
-// [-rate 1] [-workers n] <positions dir>" reads train.txt and held-out.txt
-// and fits the weights from the current ones, once for each pull toward
-// them in the tuner's grid. It writes the losses of the current weights and
-// of each fit, rounded, then the chosen pull, the one with the lowest
-// held-out loss, and the chosen weights' held-out loss through the
-// evaluation's exact integer arithmetic, and writes those weights to <file>
-// as internal/eval's weightvalues.go. With -new, naming a texel.Term,
-// danger or pawn-structure, it fits in two stages, the base without the
-// term and then the term alone, reports each stage's pulls and choice, then
-// the term's gain, and writes the second stage's chosen weights. In the
-// second stage each pull's line is followed by the term's fitted weights, by
-// their identifiers, so a check that fails at a pull can be read against the
-// weights that failed it.
 //
 // "training imbalance-positions -out <new file> <games dir>" collects the
 // imbalance probe's candidates from the held-out games of a labelled run, as
@@ -193,25 +157,6 @@
 // SHA-256, the scale and the report. Its flags are for review: it fails
 // only when it cannot read or score the set.
 //
-// "training shelter-residuals -k <k> -decide <positions file> [-inform
-// <positions file>]" runs the residual check internal/training/shelter
-// describes on each file of labelled positions, one "FEN result" a line. It
-// writes the engine's version, its bench count and the hand-written
-// evaluation's fingerprint, then for each file its SHA-256 and its table, and the stop
-// rule's verdict for the -decide file alone; the -inform file is reported
-// apart, for information only.
-//
-// "training residuals -k <k> -patterns <pattern,...> -decide <positions
-// file> [-before <report file>]" runs the residual check
-// internal/training/residuals describes on one file of labelled positions,
-// for the patterns named, such as isolated,backward,doubled or
-// rook-open,rook-half-open. It writes the engine's version, its bench count,
-// the hand-written evaluation's fingerprint and the patterns, then the file's SHA-256, its
-// table, the sides showing each pair of patterns, each pattern's population
-// and one gate line for each pattern. With -before, naming this command's
-// report from before the fit on the same file and patterns, it also applies
-// the after-fit gate; a report on another file or other patterns is refused.
-//
 // "training tag-report [-set train|validation] [-one-in 1] [-seed 1] [-values
 // <file>] <games dir>" replays a labelled run through the netdata selector,
 // as training netdata does, so the n-th position kept is record n of that
@@ -224,6 +169,19 @@
 // record index; its kind and SHA-256 go in the head, and a net's error on the
 // train set, values for the other set or a value past the set's last record
 // are refused.
+//
+// "training depth-gain -shallow <file> -deep <file> -chosen <new file> <games
+// dir>" replays a labelled run's training set through the netdata selector,
+// pairs each position with the two label files training relabel wrote for
+// that set, the run's own labels and the deeper ones, and tags it with
+// internal/training/positiontags. It writes the report
+// internal/training/depthgain describes to stdout and the chosen types, one
+// name a line, to the new file. Both start with the tags' version and full
+// fingerprint. The report's head also names the tool's version, the SHA-256
+// of the run's SHA256SUMS, which the games must match file for file, the
+// SHA-256 of each label file, and how many positions were paired and how
+// many the relabel left out. An existing -chosen file, games that differ from
+// their sums, and label files that do not pair are refused.
 //
 // "training tag-corpus -out <new dir> -version <x.y.z> [-real 0] [-tags
 // all|<tag,...>] [-corpus <corpus.txt.gz>] [-versions <versions.txt>] <games

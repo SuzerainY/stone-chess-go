@@ -24,8 +24,6 @@ var (
 
 type dangerTable [dangerEntries]int
 
-type DangerTally [dangerEntries]int
-
 type kingAttack struct {
 	zone             chess.Bitboard
 	attackers, units int
@@ -46,7 +44,7 @@ func dangerWeight(units int) weight {
 	return firstDanger + weight(units)
 }
 
-func newDangerValues(w *Weights) [dangerRow]packedScore {
+func newDangerValues(w *weightTable) [dangerRow]packedScore {
 	var v [dangerRow]packedScore
 	for units := range dangerEntries {
 		v[units] = pack(w[dangerWeight(units)], 0)
@@ -73,14 +71,6 @@ func (k *kingAttack) dangerUnits() int {
 
 func (k *kingAttack) danger() packedScore {
 	return dangerValues[k.dangerUnits()&dangerMask]
-}
-
-func DangerEntries() int {
-	return dangerEntries
-}
-
-func DangerWeight(units int) int {
-	return int(dangerWeight(units))
 }
 
 func KingZone(king chess.Square) chess.Bitboard {

@@ -11,10 +11,13 @@ const (
 	passerRank     = chess.Rank6
 	seventhRank    = chess.Rank7
 	backRank       = chess.Rank8
+	lockedFiles    = 2
+	maxEmptyFiles  = 1
 )
 
 var (
 	centralFiles = chess.FileD.Bitboard() | chess.FileE.Bitboard()
+	centralFirst = centralFiles & chess.Rank1.Bitboard()
 	spaceFiles   = files(chess.FileC, chess.FileF)
 	queenside    = files(chess.FileA, chess.FileD)
 	kingside     = files(chess.FileE, chess.FileH)
@@ -32,11 +35,17 @@ var (
 	}
 )
 
-func lockedCentre(f *features) bool {
-	return f.shapes.lockedCentre
+func jammedFiles(f *features) chess.Bitboard {
+	return filesOf(f.pawns(chess.White) & f.pawns(chess.Black).Shift(chess.South) & spaceFiles)
 }
 
-func openCentre(f *features) bool {
+func lockedCenter(f *features) bool {
+	jammed, pawnFiles := jammedFiles(f), filesOf(f.allPawns())
+	return jammed.Count() >= lockedFiles && jammed&centralFirst != 0 &&
+		pawnFiles&centralFirst == centralFirst && chess.NumFiles-pawnFiles.Count() <= maxEmptyFiles
+}
+
+func openCenter(f *features) bool {
 	return f.allPawns()&centralFiles == 0 && piecesOn(f)
 }
 
@@ -51,9 +60,9 @@ func isolatedQueenPawn(f *features) bool {
 
 func isBackward(f *features, c chess.Color, sq chess.Square) bool {
 	own, enemy := f.pawns(c), f.pawns(c.Other())
-	neighbours := own & adjacentFiles[sq.File()]
+	neighbors := own & adjacentFiles[sq.File()]
 	stop := sq.Bitboard().Shift(forwardSteps[c])
-	return neighbours != 0 && neighbours&^ahead[c][sq] == 0 &&
+	return neighbors != 0 && neighbors&^ahead[c][sq] == 0 &&
 		pawnAttacks(c.Other(), enemy)&stop != 0 && enemy&sq.File().Bitboard() == 0
 }
 
@@ -84,12 +93,12 @@ func doubledIsolated(f *features) bool {
 	return eitherSide(f, doubledIsolatedOf)
 }
 
-func advancedCentre(f *features, c chess.Color) chess.Bitboard {
+func advancedCenter(f *features, c chess.Color) chess.Bitboard {
 	return f.pawns(c) & spaceFiles & spaceRanks[c]
 }
 
 func spaceEdgeOf(f *features, c chess.Color) bool {
-	return advancedCentre(f, c).Count() >= spacePawns && advancedCentre(f, c.Other()) == 0
+	return advancedCenter(f, c).Count() >= spacePawns && advancedCenter(f, c.Other()) == 0
 }
 
 func spaceEdge(f *features) bool {

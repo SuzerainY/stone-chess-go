@@ -15,11 +15,11 @@ var (
 
 type squareValue func(chess.PieceType, chess.Square) (int, int)
 
-func valuesOf(w *Weights) squareValue {
-	return w.PieceSquare
+func valuesOf(w *weightTable) squareValue {
+	return w.pieceSquare
 }
 
-func (w *Weights) PieceSquare(pt chess.PieceType, sq chess.Square) (int, int) {
+func (w *weightTable) pieceSquare(pt chess.PieceType, sq chess.Square) (int, int) {
 	return w[materialMG[pt]] + w[placementWeight(middlegame, pt, sq)],
 		w[materialEG[pt]] + w[placementWeight(endgame, pt, sq)]
 }

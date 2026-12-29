@@ -8,9 +8,9 @@ import (
 )
 
 func TestPercentilesCutTwoAndAHalfPercentFromEachTail(t *testing.T) {
-	xs := make([]float64, resamples)
+	xs := make([]float64, Resamples)
 	for i := range xs {
-		xs[i] = float64(resamples - 1 - i)
+		xs[i] = float64(Resamples - 1 - i)
 	}
 	if got := percentiles(xs); got != (interval{25, 974}) {
 		t.Errorf("percentiles of 0..999 = %+v, want {25 974}", got)
@@ -49,7 +49,7 @@ func TestAShareThatVariesByBucketHasAnIntervalAroundIt(t *testing.T) {
 		}
 	}
 	estimates := make([]float64, positiontags.NumTags)
-	tally.shares(unitWeights(), estimates)
+	tally.shares(UnitWeights(), estimates)
 	got := bootstrap(int(positiontags.NumTags), tally.shares)[positiontags.RookEnding]
 	share := estimates[positiontags.RookEnding]
 	if !(got.low < share && share < got.high) || got.high-got.low > 0.1 {
