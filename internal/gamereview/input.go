@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/SuzerainY/stone-chess-go/internal/notation"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/notation"
 )
 
 const (

@@ -1,6 +1,6 @@
 package search
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 type pvTable struct {
 	moves [MaxPly + 1][MaxPly + 1]chess.Move

@@ -1,9 +1,9 @@
 package positiontags
 
 import (
-	"github.com/SuzerainY/stone-chess-go/internal/board"
-	"github.com/SuzerainY/stone-chess-go/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 )
 
 const maxPhase = 24

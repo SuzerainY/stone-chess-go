@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/internal/training/relabel"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/relabel"
 )
 
 func relabelOf(games, out, nodes, softNodes string) error {

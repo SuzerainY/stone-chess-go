@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/labelreplay"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/labelreplay"
 )
 
 func replayOfRun(t *testing.T, args ...string) (string, error) {

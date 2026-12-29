@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/internal/search"
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
 )
 
 type Counts struct {

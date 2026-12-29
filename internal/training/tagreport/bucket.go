@@ -1,6 +1,6 @@
 package tagreport
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 const (
 	Buckets    = 1000

@@ -7,7 +7,7 @@ import (
 	"log"
 	"os"
 
-	"github.com/SuzerainY/stone-chess-go/internal/pgoclean"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/pgoclean"
 )
 
 const (

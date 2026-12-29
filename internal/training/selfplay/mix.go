@@ -1,6 +1,6 @@
 package selfplay
 
-import "github.com/SuzerainY/stone-chess-go/internal/training/startkinds"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 
 type origin uint8
 

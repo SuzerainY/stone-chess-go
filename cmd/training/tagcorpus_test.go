@@ -11,9 +11,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/internal/training/positiontags"
-	"github.com/SuzerainY/stone-chess-go/internal/training/tagcorpus"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagcorpus"
 )
 
 const earlierVersions = "versions.txt"

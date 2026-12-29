@@ -1,6 +1,6 @@
 package positiontags
 
-import "github.com/SuzerainY/stone-chess-go/internal/board"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/board"
 
 type definition struct {
 	name   string

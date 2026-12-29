@@ -3,7 +3,7 @@ package positiontags
 import (
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
 func countMovesByMakingEach(p *board.Position) moveCounts {

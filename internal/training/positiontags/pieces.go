@@ -1,6 +1,6 @@
 package positiontags
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 var outpostSquares = [chess.NumColors]chess.Bitboard{
 	chess.White: spaceFiles & relativeRanks(chess.White, chess.Rank4, chess.Rank6),

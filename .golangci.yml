@@ -85,9 +85,9 @@ formatters:
     - goimports
   settings:
     gofumpt:
-      module-path: github.com/SuzerainY/stone-chess-go
+      module-path: github.com/SuzerainY/stone-chess-go/v2
       extra:
         group-params: true
     goimports:
       local-prefixes:
-        - github.com/SuzerainY/stone-chess-go
+        - github.com/SuzerainY/stone-chess-go/v2

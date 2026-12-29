@@ -1,6 +1,6 @@
 package positiontags
 
-import "github.com/SuzerainY/stone-chess-go/internal/chess"
+import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
 const (
 	openingPhase           = 17

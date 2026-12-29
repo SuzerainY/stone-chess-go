@@ -10,7 +10,7 @@ import (
 	"os"
 	"os/signal"
 
-	"github.com/SuzerainY/stone-chess-go/internal/regression"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/regression"
 )
 
 var (
