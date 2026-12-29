@@ -1,0 +1,394 @@
+# Position types
+
+Stone's training tools name the type of a chess position from its board alone: the pieces and the side to move. A position can carry several types at once. This document is the list, each type's rule, and its versions. The tagger in `internal/training/positiontags` follows these words, and a test checks that this list and the tagger's table name the same types with the same bits.
+
+The types describe positions. They don't choose or weight training data: doing that is a training change and needs an SPRT.
+
+## Citing a figure
+
+A figure about types names the list version and its fingerprint, the data set, and the sample, in this form:
+
+`position types <version> <first 12 characters of its fingerprint>, data <games> <header hash>, <sample, such as every 977th position>`
+
+Figures from different list versions, or from different data, never share a table unless they are recomputed under one version on one data set.
+
+## Conventions
+
+- **Phase:** knight and bishop count 1, rook 2, queen 4; the total is capped at 24.
+- **Material:** pawn 1, knight 3, bishop 3, rook 5, queen 9. The material difference is the absolute difference of the two sides' totals.
+- **Men:** every unit on the board, kings and pawns included.
+- **Relative rank:** counted from the side's own back rank.
+- **Color:** every rule checks both colors. Only the last two types depend on the side to move, and a color flip flips that too.
+- **Hidden state:** no rule reads castling rights, the en passant square, the clocks or the history. The legal moves that few-moves and safe-checks count are those of the board with castling rights and the en passant square cleared.
+- **In check:** a position is tagged only when the side to move is not in check.
+- **Middlegame:** in a meaning, "middlegame" covers the stages phase-late-middlegame and phase-middlegame.
+- **Pieces:** queens, rooks, bishops and knights, valued as in Material.
+- **Blind check:** a pass shows that a careful reader of a type's sentence and the tagger agree on positions. It does not show that the rule captures the chess idea behind the name; that rests on the rule's stated reasoning and stays open to challenge.
+
+## Families
+
+- **Exactly one** tag of each of these: phase (0 `phase-pawn-ending`, 1-8 `phase-endgame`, 9-16 `phase-late-middlegame`, 17-24 `phase-middlegame`); men (`men-2-5`, `men-6-7`, `men-8-plus`); material (`material-level` under 2, `material-edge-2`, `material-edge-3plus`).
+- **At most one** tag of each of these: the imbalances (`imb-…`), and the endings (`rook-ending`, `minor-ending`, `queen-ending`, `rook-and-minor-ending`).
+- **Context:** phase, men, material and `queens-off`. A position with no other type is untagged.
+
+## Types
+
+### 0. phase-pawn-ending
+
+Only kings and pawns.
+
+- **Rule:** Phase 0.
+- **Family:** phase (context, exactly one).
+- **Checked:** by code alone.
+
+### 1. phase-endgame
+
+An endgame with a few pieces left.
+
+- **Rule:** Phase 1-8.
+- **Family:** phase (context, exactly one).
+- **Checked:** by code alone.
+
+### 2. phase-late-middlegame
+
+A thinned-out middlegame: queens traded, or several pieces gone.
+
+- **Rule:** Phase 9-16.
+- **Family:** phase (context, exactly one).
+- **Checked:** by code alone.
+
+### 3. phase-middlegame
+
+Queens on and most pieces still on the board.
+
+- **Rule:** Phase 17-24.
+- **Family:** phase (context, exactly one).
+- **Checked:** by code alone.
+
+### 4. men-2-5
+
+Five or fewer units on the board, kings included: the range where the endgame is fully solved.
+
+- **Rule:** At most 5 men, kings included.
+- **Family:** men (context, exactly one).
+- **Checked:** by code alone.
+
+### 5. men-6-7
+
+Six or seven units on the board.
+
+- **Rule:** 6 or 7 men, kings included.
+- **Family:** men (context, exactly one).
+- **Checked:** by code alone.
+
+### 6. men-8-plus
+
+Eight or more units on the board.
+
+- **Rule:** 8 or more men, kings included.
+- **Family:** men (context, exactly one).
+- **Checked:** by code alone.
+
+### 7. material-level
+
+Material is equal, or one side is a single pawn up.
+
+- **Rule:** The material difference is under 2.
+- **Family:** material (context, exactly one).
+- **Checked:** by code alone.
+
+### 8. material-edge-2
+
+One side is two pawns or the exchange up.
+
+- **Rule:** The material difference is exactly 2.
+- **Family:** material (context, exactly one).
+- **Checked:** by code alone.
+
+### 9. material-edge-3plus
+
+One side is a piece or more up.
+
+- **Rule:** The material difference is 3 or more.
+- **Family:** material (context, exactly one).
+- **Checked:** by code alone.
+
+### 10. queens-off
+
+Both queens are gone.
+
+- **Rule:** No queens and phase 1 or more.
+- **Family:** queens (context).
+- **Checked:** by code alone.
+
+### 11. edge-few-pawns
+
+One side is ahead but has at most one pawn left to win with, the home of the famous drawn endings.
+
+- **Rule:** The difference is 2 or more and the stronger side has at most one pawn.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 12. extra-piece-ending
+
+An endgame where one side has a whole extra piece.
+
+- **Rule:** Phase 8 or less, no queens, and one side's knights, bishops and rooks (3, 3 and 5) outweigh the other's by 3 or more.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 13. bishop-pair-edge
+
+Only one side still has both bishops.
+
+- **Rule:** One side has a light-squared and a dark-squared bishop; the other lacks one of the two.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 14. opposite-bishops
+
+Each side has one bishop, and they move on different colors.
+
+- **Rule:** Exactly one bishop per side, on opposite square colors; other pieces may be present.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 15. imb-queen-v-two-rooks
+
+A queen against two rooks.
+
+- **Rule:** Queens +1, rooks −2, minors 0, pawns −1..+1 (the same pattern as netdata's recipe).
+- **Family:** imbalance (at most one).
+- **Checked:** by code alone.
+
+### 16. imb-rook-v-bishop-and-knight
+
+A rook against a bishop and a knight.
+
+- **Rule:** Rooks +1, knights −1, bishops −1, pawns −1..+1 (the same pattern as netdata's recipe).
+- **Family:** imbalance (at most one).
+- **Checked:** by code alone.
+
+### 17. imb-exchange
+
+A rook against a knight or bishop, with up to two pawns for it.
+
+- **Rule:** Rooks +1, minors −1, queens 0, pawns −2..0. The recipe `imb-exchange-for-a-pawn` (pawns exactly −1) stays in netdata and is not a type.
+- **Family:** imbalance (at most one).
+- **Checked:** by code alone.
+
+### 18. imb-queen-v-three-minors
+
+A queen against three knights and bishops.
+
+- **Rule:** Queens +1, minors −3, pawns −1..+1 (the same pattern as netdata's recipe).
+- **Family:** imbalance (at most one).
+- **Checked:** by code alone.
+
+### 19. imb-piece-for-pawns
+
+A knight or bishop against two or three pawns.
+
+- **Rule:** For the side with the extra minor: minors +1, rooks and queens 0, pawns −2 or −3.
+- **Family:** imbalance (at most one).
+- **Checked:** by code alone.
+
+### 20. locked-center
+
+On at least two of the c-, d-, e- and f-files, one of them the d- or e-file, a white and a black pawn are jammed head to head. Neither the d- nor the e-file is empty, and at most one file on the board has no pawns.
+
+- **Rule:** A ram is a white pawn with a black pawn directly in front of it. Rams stand on at least two of the files c-f, at least one of them on d or e; the d-file and the e-file each hold at least one pawn; and at most one file has no pawns. Rams are counted by file, so two on one file count once.
+- **Not the Locked start:** the training starts' Locked branch kind keeps its own rule, rams on two adjacent files within c-f and at most one file with no pawns. Neither contains the other: a stonewall's rams on d and f are only this type, and rams on c and d beside an empty e-file are only the start.
+- **Family:** none.
+- **Checked:** by code, and blind-checked as a judgment type.
+
+### 21. open-center
+
+In a middlegame, there is no pawn of either side on the d- or e-file.
+
+- **Rule:** No pawn of either side on the d- or e-file, and phase 9 or more.
+- **Family:** none.
+- **Checked:** by code, and blind-checked as a judgment type.
+
+### 22. isolated-queen-pawn
+
+A lone d-pawn with no friendly pawn beside it.
+
+- **Rule:** A side has a d-pawn and no c- or e-pawn of its own, and phase 9 or more.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 23. backward-pawn
+
+A pawn on any rank with a friendly pawn on a file beside it, every such pawn having advanced past it; an enemy pawn covers the square in front of it, and no enemy pawn is on its file.
+
+- **Rule:** A pawn that has an own pawn on an adjacent file, but every such pawn is ahead of it; an enemy pawn attacks its stop square; and no enemy pawn stands on its file. An isolated pawn is not backward, as in our eval.
+- **Family:** none.
+- **Checked:** by code, and blind-checked as a judgment type.
+
+### 24. doubled-isolated
+
+Two pawns of one side stacked on one file, with no pawn of that side on either neighboring file.
+
+- **Rule:** A side has two or more pawns on one file and none on either adjacent file.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 25. space-edge
+
+In a middlegame, one side has at least two pawns on the c- to f-files that have crossed into the opponent's half, and the other side has none on those files that have crossed.
+
+- **Rule:** Phase 9 or more; one side has at least two pawns on files c-f on its relative 5th rank or beyond, and the other has none there.
+- **Family:** none.
+- **Checked:** by code, and blind-checked as a judgment type.
+
+### 26. symmetric-pawn-files
+
+Both sides have pawns on exactly the same files.
+
+- **Rule:** Each file holds the same number of white and black pawns, and each side has at least 4 pawns.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 27. opposite-majorities
+
+Each side has an extra pawn on a different side of the board: a race to make a passed pawn.
+
+- **Rule:** One side has exactly one pawn more on files a-d, and the other exactly one more on files e-h, in any phase.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 28. advanced-passer
+
+A passed pawn on the 6th or 7th rank while pieces are still on.
+
+- **Rule:** A passed pawn on its relative 6th or 7th rank, and phase 9 or more.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 29. pawn-on-seventh
+
+A pawn one step from queening.
+
+- **Rule:** A pawn on its relative 7th rank (always passed), any phase.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 30. kings-uncastled
+
+Neither king has castled yet: the opening is still going on.
+
+- **Rule:** Phase 17 or more, the white king on e1 and the black king on e8. It reads no castling rights, and neither does the net.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 31. kings-opposite-wings
+
+The kings have castled on opposite sides.
+
+- **Rule:** The startkinds predicate: each king on its first two ranks, one on files a-c and the other on f-h; no queen condition.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 32. thin-shield
+
+A king on files a-c or f-h, on its first two ranks, with at most one of its own pawns on its 2nd or 3rd rank in the three nearest files. The opponent has a queen, and at least two of its pieces attack squares next to the king, empty or not.
+
+- **Rule:** For either side:
+  - the king is on files a-c or f-h, on its own first two ranks;
+  - at most one own pawn stands on its relative 2nd or 3rd rank on the three files nearest the king: a-c for a king on a or b, f-h for one on g or h, and the king's file with both neighbors for one on c or f;
+  - the other side has a queen;
+  - at least two of the other side's knights, bishops, rooks and queens each attack a square next to the king, empty or held by either side. Attacks are ordinary moves: any piece in the way blocks, and there are no x-rays.
+- **Not the Attacking start:** the training starts' Attacking kind keeps startkinds' ThinShield, which is eval's king-safety trigger: pieces that reach eval's 3×3 king zone, with eval's x-rays. Every position this type tags, that predicate tags too, but not the other way round.
+- **Family:** none.
+- **Checked:** by code, and blind-checked as a judgment type.
+
+### 33. king-in-center
+
+A king on the d- or e-file that can't just castle away: it has left its starting square, or neither of its rooks is still in a corner. The opponent still has a queen and more than half of the pieces, by value. A king at home with a rook still in a corner does not count.
+
+- **Rule:** Phase 15 or more, the other side has a queen, the king is on the d- or e-file, and it is not on its start square with an own rook still in a corner.
+- **Not covered:** a king that walks out on the c- or f-file beyond its second rank is in no king type.
+- **Family:** none.
+- **Checked:** by code, and blind-checked as a judgment type.
+
+### 34. outpost
+
+A knight on the c- to f-files, from its side's fourth rank to its sixth, defended by one of its own pawns, with no enemy pawn ahead of it on the files beside it.
+
+- **Rule:** A knight on files c-f and its relative rank 4-6, defended by an own pawn, with no enemy pawn on an adjacent file ahead of it.
+- **Family:** none.
+- **Checked:** by code, and blind-checked as a judgment type.
+
+### 35. rook-ending
+
+Only rooks and pawns are left.
+
+- **Rule:** The only pieces are rooks, at least one per side.
+- **Family:** ending (at most one).
+- **Checked:** by code alone.
+
+### 36. minor-ending
+
+Only knights, bishops and pawns are left.
+
+- **Rule:** The only pieces are knights and bishops, at least one per side.
+- **Family:** ending (at most one).
+- **Checked:** by code alone.
+
+### 37. queen-ending
+
+Only queens and pawns are left.
+
+- **Rule:** The only pieces are queens, at least one per side.
+- **Family:** ending (at most one).
+- **Checked:** by code alone.
+
+### 38. rook-and-minor-ending
+
+Each side has a rook and a knight or bishop, in an endgame.
+
+- **Rule:** Phase 8 or less; the only pieces are rooks, knights and bishops; each side has at least one rook and at least one minor.
+- **Family:** ending (at most one).
+- **Checked:** by code alone.
+
+### 39. few-moves
+
+The player to move has very few legal moves.
+
+- **Rule:** The side to move has 12 legal moves or fewer.
+- **Family:** none.
+- **Checked:** by code alone.
+
+### 40. safe-checks
+
+The player to move has several checks the opponent cannot simply capture.
+
+- **Rule:** The side to move has at least 3 legal moves that give check and land on a square the opponent does not attack after the move.
+- **Family:** none.
+- **Checked:** by code alone.
+
+## Later types
+
+These wait for static exchange evaluation in the tagger. They will take the next free bits when they are added.
+
+- **trapped-piece:** a piece with no safe square, about to be lost. Rule: a knight, bishop, rook or queen of either side that the enemy wins by capture (SEE > 0) and that has no legal move to a square where its SEE is ≥ 0.
+- **hanging-piece:** the side to move has a piece en prise. Rule: the side to move has a knight, bishop, rook or queen the opponent can capture with SEE > 0.
+
+## Versions
+
+The version is MAJOR.MINOR.PATCH, and versions before 1.0.0 are drafts that no paper quotes.
+
+- **MAJOR:** an existing type's rule changes (including a phase band, a men bucket or a material threshold), a type is retired or renamed, or a type moves into or out of the context set.
+- **MINOR:** types are added, and every existing type tags exactly as before.
+- **PATCH:** wording or examples only. Rewording a judgment type's meaning is still a PATCH, but it needs a fresh blind check, because the meaning is what the reader judged.
+
+The owner approves every MAJOR and MINOR change.
+
+A retired type keeps its name and its bit, and never fires; a retired name is never reused. Each version is tagged `position-types-vX.Y.Z` after its change merges, and a released version never changes. The fingerprint hashes every type's answers over a fixed walk of 100,000 positions, so it detects a change on that walk but doesn't prove a rule unchanged: every change to a rule is also reviewed by reading it.
+
+| Version | Date | Fingerprint | Change |
+|---|---|---|---|
+| 0.1.0 | 2026-12-28 | 238963d3ca3f48af1dd54fca43c96f92ebdae7b812f7ac368a9e69c08d4a90c2 | The first tagger: 41 types from taxonomy draft 3, without trapped-piece and hanging-piece. |
+| 0.2.0 | 2026-12-28 | 245b0f32e0b96b93dc43b12bcdc697e0d049731152d5d782c1040245467e4a5b | king-in-center drops its rank clause: the king may be anywhere on the d- or e-file. Three names take American spelling: locked-centre, open-centre and king-in-centre become locked-center, open-center and king-in-center. |
+| 0.3.0 | 2026-12-28 | 1526311b9c49e607b151515d8874cbfc6e5ccbf3274e04d2516d5b65842ba1d2 | locked-center takes its own rule and is no longer the Locked start's: its rams need not be on adjacent files, one must be on the d- or e-file, and the d- and e-files each need a pawn. thin-shield takes its own rule and is no longer the Attacking start's, eval's king-safety trigger: two pieces must attack squares next to the king, with no x-rays. New meanings for locked-center, open-center, backward-pawn, space-edge, thin-shield, king-in-center and outpost; the five others keep their rules. |

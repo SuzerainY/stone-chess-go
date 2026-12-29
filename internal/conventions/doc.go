@@ -30,6 +30,12 @@
 // GOTOOLCHAIN to that version in its top-level env, and names it nowhere
 // else, so no job overrides it. tools/go.mod names the same toolchain.
 //
+// The release-tag rule keeps a build's name a release's: the Makefile's
+// default VERSION comes from git describe matching only tags that start
+// "v" and a digit, so a tag that marks something else, such as a version of
+// the position-type list, never names a binary. The test runs the Makefile's
+// own describe flags in a new repository holding both kinds of tag.
+//
 // The experiment rule makes what ships run the AVX2 kernels: every workflow
 // that sets up Go sets GOEXPERIMENT to simd in its top-level env, and the
 // Makefile exports it to every target, each naming it nowhere else, so no
