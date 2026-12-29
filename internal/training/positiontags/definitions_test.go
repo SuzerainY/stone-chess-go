@@ -12,7 +12,7 @@ func TestEveryExampleIsTaggedAsStatedAndSoAreItsFlipAndItsClearedBoard(t *testin
 		if !ok {
 			continue
 		}
-		for _, fen := range []string{e.fen, colourFlipped(e.fen), hiddenStateCleared(e.fen)} {
+		for _, fen := range []string{e.fen, colorFlipped(e.fen), hiddenStateCleared(e.fen)} {
 			p := mustParse(t, fen)
 			if p.InCheck() {
 				t.Errorf("%s: the side to move is in check", fen)
