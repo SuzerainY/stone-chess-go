@@ -55,7 +55,7 @@ func (r *Report) count(t *Tally) [NumHalves]*weighted {
 	var points [NumHalves]*weighted
 	for h := range NumHalves {
 		points[h] = new(weighted)
-		t.halves[h].weigh(tagreport.UnitWeights(), points[h])
+		t.halves[h].weigh(tagreport.UnitWeights(), specificTags(), points[h])
 		total := points[h].positions()
 		r.Positions[h], r.MeanGain[h] = total.n, total.gain/total.n
 	}
@@ -65,25 +65,36 @@ func (r *Report) count(t *Tally) [NumHalves]*weighted {
 	return points
 }
 
-func (t *Tally) weightedTotal(w *tagreport.Weights) sums {
-	var total sums
+type bucketSums [tagreport.Buckets]sums
+
+func (t *Tally) bucketTotals() *bucketSums {
+	var totals bucketSums
 	for h := range t.halves {
-		for b, weight := range w {
+		for b := range totals {
 			for _, cell := range t.halves[h].all[b] {
-				total.addWeighted(cell, weight)
+				totals[b].addWeighted(cell, 1)
 			}
 		}
+	}
+	return &totals
+}
+
+func (totals *bucketSums) weightedTotal(w *tagreport.Weights) sums {
+	var total sums
+	for b, weight := range w {
+		total.addWeighted(totals[b], weight)
 	}
 	return total
 }
 
 func (t *Tally) meanInterval(mean float64) (float64, float64) {
 	source := chess.SplitMix(tagreport.ResampleSeed)
+	totals := t.bucketTotals()
 	var w tagreport.Weights
 	means := make([]float64, tagreport.Resamples)
 	for i := range means {
 		tagreport.DrawWeights(&source, &w)
-		total := t.weightedTotal(&w)
+		total := totals.weightedTotal(&w)
 		means[i] = total.gain / total.n
 	}
 	half := quantile(meanTail) * spread(means)

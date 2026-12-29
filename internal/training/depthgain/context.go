@@ -19,7 +19,7 @@ func (s *sums) addWeighted(x sums, w float64) {
 	s.gain += w * x.gain
 }
 
-func (h *halfTally) weigh(w *tagreport.Weights, out *weighted) {
+func (h *halfTally) weigh(w *tagreport.Weights, tags []positiontags.Tag, out *weighted) {
 	*out = weighted{}
 	for b, weight := range w {
 		if weight == 0 {
@@ -27,7 +27,7 @@ func (h *halfTally) weigh(w *tagreport.Weights, out *weighted) {
 		}
 		for c := range Cells {
 			out.all[c].addWeighted(h.all[b][c], weight)
-			for t := range positiontags.NumTags {
+			for _, t := range tags {
 				out.types[c][t].addWeighted(h.types[b][c][t], weight)
 			}
 		}
