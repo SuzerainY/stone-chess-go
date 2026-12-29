@@ -54,6 +54,10 @@ func measureDepthGain(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
+	types, err := typesHead()
+	if err != nil {
+		return err
+	}
 	shallow, err := openHashed(o.shallow)
 	if err != nil {
 		return err
@@ -62,7 +66,6 @@ func measureDepthGain(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return errors.Join(err, shallow.file.Close())
 	}
-	types := typesHead()
 	head, report, err := measureLabels(o.dir, types, shallow, deep)
 	if err := errors.Join(err, shallow.file.Close(), deep.file.Close()); err != nil {
 		return err
@@ -117,8 +120,12 @@ func openHashed(path string) (*hashedFile, error) {
 	return &hashedFile{path: path, file: f, hash: h, reader: bufio.NewReaderSize(io.TeeReader(f, h), labelBuffer)}, nil
 }
 
-func typesHead() string {
-	return fmt.Sprintf("position types %s %s\n", positiontags.Version, positiontags.Fingerprint())
+func typesHead() (string, error) {
+	fingerprint, err := positiontags.Fingerprint()
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("position types %s %s\n", positiontags.Version, fingerprint), nil
 }
 
 func measureLabels(dir, types string, shallow, deep *hashedFile) (string, *depthgain.Report, error) {

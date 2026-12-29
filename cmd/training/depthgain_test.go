@@ -77,7 +77,11 @@ func TestDepthGainHashesEveryInputAndPairsTheRelabelsRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	types := fmt.Sprintf("position types %s %s\n", positiontags.Version, positiontags.Fingerprint())
+	fingerprint, err := positiontags.Fingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	types := fmt.Sprintf("position types %s %s\n", positiontags.Version, fingerprint)
 	for _, line := range []string{
 		types,
 		fmt.Sprintf("games %x %s\n", sha256.Sum256(readBytes(t, filepath.Join(f.games, sumsName))), sumsName),

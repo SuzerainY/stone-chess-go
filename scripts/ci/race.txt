@@ -25,6 +25,7 @@
 3 internal/training/positiontags none
 3 internal/training/tagreport none
 3 internal/training/depthgain none
+3 internal/training/tagcorpus none
 3 internal/bench none
 3 internal/board none
 3 internal/conventions none

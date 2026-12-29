@@ -4,9 +4,10 @@ import (
 	"bytes"
 	"encoding/hex"
 	"os"
-	"strings"
 	"testing"
 )
+
+const netNameDigits = 12
 
 func TestTheEmbeddedNetPassesParsesChecks(t *testing.T) {
 	parsed, err := Parse(embeddedFile, EmbeddedScale)
@@ -18,11 +19,10 @@ func TestTheEmbeddedNetPassesParsesChecks(t *testing.T) {
 	}
 }
 
-func TestTheEmbeddedNetsFileIsNamedByItsHash(t *testing.T) {
+func TestTheEmbeddedNetsFileIsNamedByTheFirst12DigitsOfItsHash(t *testing.T) {
 	sum := EmbeddedSHA256()
-	prefix := strings.TrimSuffix(strings.TrimPrefix(embeddedName, "stone-"), ".nnue")
-	if !strings.HasPrefix(hex.EncodeToString(sum[:]), prefix) {
-		t.Fatalf("%s holds a net whose SHA-256 is %x", embeddedName, sum)
+	if want := "stone-" + hex.EncodeToString(sum[:])[:netNameDigits] + ".nnue"; embeddedName != want {
+		t.Fatalf("the embedded net is named %s, want %s", embeddedName, want)
 	}
 	onDisk, err := os.ReadFile(embeddedName)
 	if err != nil || !bytes.Equal(onDisk, embeddedFile) {

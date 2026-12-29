@@ -35,14 +35,31 @@
 // package.
 //
 // Version names the list, as MAJOR.MINOR.PATCH, and Fingerprint hashes what
-// the tags say over a fixed corpus: 100,000 positions, not in check, of a
-// walk from the start position that plays a move drawn from the sorted legal
-// moves, so that a change to move generation's order changes nothing, and
-// starts again after 400 plies or when no move is left: long enough for
-// random play to reach every phase band. Each tag's fingerprint is the
+// the tags say over a fixed corpus in two parts. The first is 100,000
+// positions, not in check, of a walk from the start position that plays a
+// move drawn from the sorted legal moves, so that a change to move
+// generation's order changes nothing, and starts again after 400 plies or
+// when no move is left: long enough for random play to reach every phase
+// band. The second is corpus.txt.gz, embedded, one line a position with only
+// its pieces and side to move: a real sample of a training set, then for
+// each tag drawn its members and non-members, as internal/training/tagcorpus
+// draws them. It is only ever appended to, so every released version can
+// still be hashed over the lines it had. Each tag's fingerprint is the
 // SHA-256 of its name, its bit, the corpus length and its yes-or-no column
 // over the corpus; the list's is the SHA-256 of those in bit order. Tests pin
 // the list's fingerprint and each tag's count on the walk, so a change to any
 // tag's answers there, including one made through a startkinds predicate,
 // fails until Version and the pins move with it.
+//
+// From 1.0.0, testdata/versions.txt holds an entry for each released
+// version: the corpus length, the SHA-256 of those lines as the unzipped
+// file holds them, the games they were drawn from, and each tag's bit, name,
+// fingerprint and member count over the walk and those lines, and whether it
+// is context. Its tests require the last entry to be Version and to match the
+// table and the corpus now, the corpus to hold no line past it, every
+// released bit to keep its name, Version to be exactly the bump the change
+// demands, and every tag to have at least 50 members, or all the training
+// set held, and 50 non-members. A tag moving into or out of the context set
+// is MAJOR, because it changes what an untagged position is, though no
+// fingerprint moves.
 package positiontags

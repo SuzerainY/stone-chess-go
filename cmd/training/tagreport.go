@@ -65,9 +65,12 @@ func reportTags(args []string, stdout, stderr io.Writer) error {
 	if err := report.replay(); err != nil {
 		return err
 	}
+	fingerprint, err := positiontags.Fingerprint()
+	if err != nil {
+		return err
+	}
 	head := fmt.Sprintf("tags %s %s, source %x, set %v, sample 1-in-%d seed %d\n%s", positiontags.Version,
-		positiontags.Fingerprint()[:shortFingerprint], sha256.Sum256(text), o.set, o.sample.OneIn, o.sample.Seed,
-		o.valuesHead)
+		fingerprint[:shortFingerprint], sha256.Sum256(text), o.set, o.sample.OneIn, o.sample.Seed, o.valuesHead)
 	return report.tally.Write(stdout, head)
 }
 
