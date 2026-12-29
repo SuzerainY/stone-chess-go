@@ -292,9 +292,14 @@ The kings have castled on opposite sides.
 
 ### 32. thin-shield
 
-A king on a wing, still on its first two ranks, with at most one pawn left in front of it, while the opponent has a queen and at least two pieces, which may include the queen, aimed at the squares around it.
+A king on files a-c or f-h, on its first two ranks, with at most one of its own pawns on its 2nd or 3rd rank in the three nearest files. The opponent has a queen, and at least two of its pieces attack squares next to the king, empty or not.
 
-- **Rule:** The startkinds predicate exactly, as eval counts it: for either side, the king is on its own first two ranks, on files a-c or f-h; its zone is eval's KingZone, the 3×3 box centered on the king's square moved inward to files b-g and ranks 2-7, so it is always nine squares (a king on g1 or h1 gets the box f1-h3); at most one own pawn stands on its relative 2nd or 3rd rank on the zone's three files; and the other side has a queen and at least two of its knights, bishops, rooks and queens whose attacks touch the zone, counted as eval's king safety counts them: a bishop sees through its own queens, and a rook sees through its own rooks and queens on its own file.
+- **Rule:** For either side:
+  - the king is on files a-c or f-h, on its own first two ranks;
+  - at most one own pawn stands on its relative 2nd or 3rd rank on the three files nearest the king: a-c for a king on a or b, f-h for one on g or h, and the king's file with both neighbors for one on c or f;
+  - the other side has a queen;
+  - at least two of the other side's knights, bishops, rooks and queens each attack a square next to the king, empty or held by either side. Attacks are ordinary moves: any piece in the way blocks, and there are no x-rays.
+- **Not the Attacking start:** the training starts' Attacking kind keeps startkinds' ThinShield, which is eval's king-safety trigger: pieces that reach eval's 3×3 king zone, with eval's x-rays. Every position this type tags, that predicate tags too, but not the other way round.
 - **Family:** none.
 - **Checked:** by code, and blind-checked as a judgment type.
 
@@ -386,4 +391,4 @@ A retired type keeps its name and its bit, and never fires; a retired name is ne
 |---|---|---|---|
 | 0.1.0 | 2026-12-28 | 238963d3ca3f48af1dd54fca43c96f92ebdae7b812f7ac368a9e69c08d4a90c2 | The first tagger: 41 types from taxonomy draft 3, without trapped-piece and hanging-piece. |
 | 0.2.0 | 2026-12-28 | 245b0f32e0b96b93dc43b12bcdc697e0d049731152d5d782c1040245467e4a5b | king-in-center drops its rank clause: the king may be anywhere on the d- or e-file. Three names take American spelling: locked-centre, open-centre and king-in-centre become locked-center, open-center and king-in-center. |
-| 0.3.0 | 2026-12-28 | 0d70d78b38dd4e26f666bd8d536e9854f9a90c5b802e7c5afd34a097770a4681 | locked-center takes its own rule and is no longer the Locked start's: its rams need not be on adjacent files, one must be on the d- or e-file, and the d- and e-files each need a pawn. New meanings for locked-center, open-center, backward-pawn, space-edge, king-in-center and outpost; the last five keep their rules. |
+| 0.3.0 | 2026-12-28 | 1526311b9c49e607b151515d8874cbfc6e5ccbf3274e04d2516d5b65842ba1d2 | locked-center takes its own rule and is no longer the Locked start's: its rams need not be on adjacent files, one must be on the d- or e-file, and the d- and e-files each need a pawn. thin-shield takes its own rule and is no longer the Attacking start's, eval's king-safety trigger: two pieces must attack squares next to the king, with no x-rays. New meanings for locked-center, open-center, backward-pawn, space-edge, thin-shield, king-in-center and outpost; the five others keep their rules. |

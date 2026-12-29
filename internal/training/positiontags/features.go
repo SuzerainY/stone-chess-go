@@ -19,12 +19,9 @@ var (
 
 type counts [chess.NumPieceTypes]int
 
-type shapes struct {
-	oppositeWings, thinShield bool
-}
-
 type features struct {
 	boards   [chess.NumColors][chess.NumPieceTypes]chess.Bitboard
+	occupied chess.Bitboard
 	counts   [chess.NumColors]counts
 	kings    [chess.NumColors]chess.Square
 	material [chess.NumColors]int
@@ -32,7 +29,7 @@ type features struct {
 	phase    int
 	men      int
 	moves    moveCounts
-	shapes   shapes
+	wings    bool
 }
 
 func (f *features) read(p *board.Position) {
@@ -41,6 +38,7 @@ func (f *features) read(p *board.Position) {
 		f.kings[c] = p.Pieces(chess.NewPiece(c, chess.King)).LSB()
 		for t := range chess.PieceType(chess.NumPieceTypes) {
 			f.boards[c][t] = p.Pieces(chess.NewPiece(c, t))
+			f.occupied |= f.boards[c][t]
 			n := f.boards[c][t].Count()
 			f.counts[c][t] = n
 			f.material[c] += n * materialUnits[t]
@@ -51,7 +49,7 @@ func (f *features) read(p *board.Position) {
 	}
 	f.phase = min(f.phase, maxPhase)
 	f.moves = countMoves(p)
-	f.shapes = shapes{startkinds.OppositeWings(p), startkinds.ThinShield(p)}
+	f.wings = startkinds.OppositeWings(p)
 }
 
 func (f *features) pawns(c chess.Color) chess.Bitboard {
