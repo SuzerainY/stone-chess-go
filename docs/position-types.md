@@ -59,7 +59,7 @@ A thinned-out middlegame: queens traded, or several pieces gone.
 
 ### 3. phase-middlegame
 
-Queens on and most pieces still on the board.
+Most pieces still on the board, nearly always with at least one queen.
 
 - **Rule:** Phase 17-24.
 - **Family:** phase (context, exactly one).
@@ -91,7 +91,7 @@ Eight or more units on the board.
 
 ### 7. material-level
 
-Material is equal, or one side is a single pawn up.
+The two sides' material, counted in points, is equal or differs by one.
 
 - **Rule:** The material difference is under 2.
 - **Family:** material (context, exactly one).
@@ -99,7 +99,7 @@ Material is equal, or one side is a single pawn up.
 
 ### 8. material-edge-2
 
-One side is two pawns or the exchange up.
+One side is exactly two points of material up, such as two pawns or the exchange.
 
 - **Rule:** The material difference is exactly 2.
 - **Family:** material (context, exactly one).
@@ -107,7 +107,7 @@ One side is two pawns or the exchange up.
 
 ### 9. material-edge-3plus
 
-One side is a piece or more up.
+One side is three or more points of material up, such as a piece.
 
 - **Rule:** The material difference is 3 or more.
 - **Family:** material (context, exactly one).
@@ -115,7 +115,7 @@ One side is a piece or more up.
 
 ### 10. queens-off
 
-Both queens are gone.
+No queens are on the board, but other pieces are.
 
 - **Rule:** No queens and phase 1 or more.
 - **Family:** queens (context).
@@ -123,7 +123,7 @@ Both queens are gone.
 
 ### 11. edge-few-pawns
 
-One side is ahead but has at most one pawn left to win with, the home of the famous drawn endings.
+One side is at least two points of material ahead but has at most one pawn left to win with, the home of the famous drawn endings.
 
 - **Rule:** The difference is 2 or more and the stronger side has at most one pawn.
 - **Family:** none.
@@ -131,7 +131,7 @@ One side is ahead but has at most one pawn left to win with, the home of the fam
 
 ### 12. extra-piece-ending
 
-An endgame where one side has a whole extra piece.
+An endgame without queens where one side has a whole extra piece.
 
 - **Rule:** Phase 8 or less, no queens, and one side's knights, bishops and rooks (3, 3 and 5) outweigh the other's by 3 or more.
 - **Family:** none.
@@ -155,7 +155,7 @@ Each side has one bishop, and they move on different colors.
 
 ### 15. imb-queen-v-two-rooks
 
-A queen against two rooks.
+A queen against two rooks, with the pawns level or one apart.
 
 - **Rule:** Queens +1, rooks −2, minors 0, pawns −1..+1 (the same pattern as netdata's recipe).
 - **Family:** imbalance (at most one).
@@ -163,9 +163,9 @@ A queen against two rooks.
 
 ### 16. imb-rook-v-bishop-and-knight
 
-A rook against a bishop and a knight.
+A rook against a bishop and a knight, with the pawns level or one apart.
 
-- **Rule:** Rooks +1, knights −1, bishops −1, pawns −1..+1 (the same pattern as netdata's recipe).
+- **Rule:** Queens 0, rooks +1, knights −1, bishops −1, pawns −1..+1 (the same pattern as netdata's recipe).
 - **Family:** imbalance (at most one).
 - **Checked:** by code alone.
 
@@ -179,9 +179,9 @@ A rook against a knight or bishop, with up to two pawns for it.
 
 ### 18. imb-queen-v-three-minors
 
-A queen against three knights and bishops.
+A queen against three knights and bishops, with the pawns level or one apart.
 
-- **Rule:** Queens +1, minors −3, pawns −1..+1 (the same pattern as netdata's recipe).
+- **Rule:** Queens +1, rooks 0, minors −3, pawns −1..+1 (the same pattern as netdata's recipe).
 - **Family:** imbalance (at most one).
 - **Checked:** by code alone.
 
@@ -212,7 +212,7 @@ In a middlegame, there is no pawn of either side on the d- or e-file.
 
 ### 22. isolated-queen-pawn
 
-A lone d-pawn with no friendly pawn beside it.
+In a middlegame, a d-pawn whose side has no pawn on the c- or e-file.
 
 - **Rule:** A side has a d-pawn and no c- or e-pawn of its own, and phase 9 or more.
 - **Family:** none.
@@ -244,7 +244,7 @@ In a middlegame, one side has at least two pawns on the c- to f-files that have 
 
 ### 26. symmetric-pawn-files
 
-Both sides have pawns on exactly the same files.
+Each file holds as many white pawns as black ones, and each side has at least four pawns.
 
 - **Rule:** Each file holds the same number of white and black pawns, and each side has at least 4 pawns.
 - **Family:** none.
@@ -252,7 +252,7 @@ Both sides have pawns on exactly the same files.
 
 ### 27. opposite-majorities
 
-Each side has an extra pawn on a different side of the board: a race to make a passed pawn.
+One side has exactly one pawn more on files a-d, and the other exactly one more on files e-h.
 
 - **Rule:** One side has exactly one pawn more on files a-d, and the other exactly one more on files e-h, in any phase.
 - **Family:** none.
@@ -260,7 +260,7 @@ Each side has an extra pawn on a different side of the board: a race to make a p
 
 ### 28. advanced-passer
 
-A passed pawn on the 6th or 7th rank while pieces are still on.
+In a middlegame, a passed pawn on its 6th or 7th rank.
 
 - **Rule:** A passed pawn on its relative 6th or 7th rank, and phase 9 or more.
 - **Family:** none.
@@ -276,15 +276,16 @@ A pawn one step from queening.
 
 ### 30. kings-uncastled
 
-Neither king has castled yet: the opening is still going on.
+With most pieces on the board, each king is still on its back rank: on the d- or e-file, or nearer a corner with one of its own rooks on the corner side of it.
 
-- **Rule:** Phase 17 or more, the white king on e1 and the black king on e8. It reads no castling rights, and neither does the net.
+- **Rule:** Phase 17 or more, and for both sides the king is on its own first rank, and either on the d- or e-file, or on another file with an own rook on that rank on the corner side of the king (further from the center). It reads no castling rights, and neither does the net.
+- **Limits:** It reads the board, not castling rights: a castled king that walks back to d1 counts again, and a king on f1 whose h-side rook has gone does not, because it looks like a castled king.
 - **Family:** none.
 - **Checked:** by code alone.
 
 ### 31. kings-opposite-wings
 
-The kings have castled on opposite sides.
+Each king is on its first two ranks, one on files a-c and the other on f-h.
 
 - **Rule:** The startkinds predicate: each king on its first two ranks, one on files a-c and the other on f-h; no queen condition.
 - **Family:** none.
@@ -309,6 +310,7 @@ A king on the d- or e-file that can't just castle away: it has left its starting
 
 - **Rule:** The other side has a queen; the knights, bishops, rooks and queens of both sides together are worth more than 31, at 3, 3, 5 and 9; the king is on the d- or e-file; and it is not on its start square with an own rook still in a corner.
 - **Not covered:** a king that walks out on the c- or f-file beyond its second rank is in no king type.
+- **Limits:** It treats e1 and e8 as every king's starting square, so in Chess960 a king that starts on d1, or on e1 with no rook in a corner, counts from the first move until it castles away.
 - **Family:** none.
 - **Checked:** by code, and blind-checked as a judgment type.
 
@@ -322,7 +324,7 @@ A knight on the c- to f-files, from its side's fourth rank to its sixth, defende
 
 ### 35. rook-ending
 
-Only rooks and pawns are left.
+Only rooks and pawns are left, and each side has a rook.
 
 - **Rule:** The only pieces are rooks, at least one per side.
 - **Family:** ending (at most one).
@@ -330,7 +332,7 @@ Only rooks and pawns are left.
 
 ### 36. minor-ending
 
-Only knights, bishops and pawns are left.
+Only knights, bishops and pawns are left, and each side has a knight or a bishop.
 
 - **Rule:** The only pieces are knights and bishops, at least one per side.
 - **Family:** ending (at most one).
@@ -338,7 +340,7 @@ Only knights, bishops and pawns are left.
 
 ### 37. queen-ending
 
-Only queens and pawns are left.
+Only queens and pawns are left, and each side has a queen.
 
 - **Rule:** The only pieces are queens, at least one per side.
 - **Family:** ending (at most one).
@@ -354,7 +356,7 @@ Each side has a rook and a knight or bishop, in an endgame.
 
 ### 39. few-moves
 
-The player to move has very few legal moves.
+The player to move has 12 legal moves or fewer.
 
 - **Rule:** The side to move has 12 legal moves or fewer.
 - **Family:** none.
@@ -362,7 +364,7 @@ The player to move has very few legal moves.
 
 ### 40. safe-checks
 
-The player to move has several checks the opponent cannot simply capture.
+The player to move has at least three checks that land on squares the opponent does not attack.
 
 - **Rule:** The side to move has at least 3 legal moves that give check and land on a square the opponent does not attack after the move.
 - **Family:** none.
@@ -388,7 +390,7 @@ The owner approves every MAJOR and MINOR change.
 A retired type keeps its name and its bit, and never fires; a retired name is never reused. Each version is tagged `position-types-vX.Y.Z` after its change merges, and a released version never changes. The fingerprint hashes every type's answers over a fixed corpus, so it detects a change on those positions but doesn't prove a rule unchanged: every change to a rule is also reviewed by reading it. The corpus has two parts:
 
 - **A walk of 100,000 positions** from the start, each move drawn from the sorted legal moves, so a change to move generation's order changes nothing.
-- **Positions from our own self-play training set,** in `corpus.txt.gz` beside the tagger, which is only ever appended to: a real sample of the set, then for each type 50 members and 50 non-members drawn under a seed that names the type. Where the set holds fewer than 50 members of a type, the corpus takes them all. `training tag-corpus` draws them.
+- **Positions from our own self-play training set,** in `corpus.txt.gz` beside the tagger, which is only ever appended to: a real sample of the set, then for each type 50 members and 50 non-members drawn under a seed that names the type. Where the set holds fewer than 50 members of a type, the corpus takes them all. A draw never takes a line the corpus already holds, so a type drawn again after its rule changes adds positions the corpus lacked. `training tag-corpus` draws them.
 
 From 1.0.0, the tagger's `testdata/versions.txt` holds each released version's entry: the corpus length and hash it was hashed over, the games it was drawn from, and each type's bit, name, fingerprint, member count and whether it is context. Tests require each new version to be exactly the bump its change demands: MAJOR when a released type's fingerprint changes over its own release's lines, a released bit loses its name, or a type moves into or out of the context set, MINOR when types are only added, and PATCH otherwise. They also require every type to have at least 50 members, or all the set held, and 50 non-members in the corpus, because a type that never fires has a fingerprint no change can move.
 
@@ -399,3 +401,4 @@ From 1.0.0, the tagger's `testdata/versions.txt` holds each released version's e
 | 0.3.0 | 2026-12-28 | 1526311b9c49e607b151515d8874cbfc6e5ccbf3274e04d2516d5b65842ba1d2 | locked-center takes its own rule and is no longer the Locked start's: its rams need not be on adjacent files, one must be on the d- or e-file, and the d- and e-files each need a pawn. thin-shield takes its own rule and is no longer the Attacking start's, eval's king-safety trigger: two pieces must attack squares next to the king, with no x-rays. New meanings for locked-center, open-center, backward-pawn, space-edge, thin-shield, king-in-center and outpost; the five others keep their rules. |
 | 0.4.0 | 2026-12-29 | c16ead92220ae063b9da5ea1f87191c399c0ece65f590f2d31db78d1a1188d1f | king-in-center's material clause counts value, as its meaning says: both sides' knights, bishops, rooks and queens must be worth more than 31 of their starting 62, at 3, 3, 5 and 9, in place of phase 15 or more. Its meaning names the points. Every other type tags as before. |
 | 1.0.0 | 2026-12-29 | c0b347b06a539bd1f60fb1c9c9df4c7edcab966dd04f6a8e8f3a4ae9a55d9bfd | The first released list, approved by the owner after all seven judgment types passed their blind checks: 0.4.0's 41 types, with their rules, meanings and bits unchanged. The fingerprint now covers the walk and the corpus's first 8,196 lines, drawn from the v1.0.0 self-play training set: a real sample of 4,096 positions, then 50 members and 50 non-members of each type. |
+| 2.0.0 | 2026-12-30 | 85c48c56ed92edd6cfb2260b7b6ad79ebe623b531893c82af1e113ceadb974c4 | kings-uncastled takes a new rule, approved by the owner: with phase 17 or more, each king is on its own first rank, on the d- or e-file or with an own rook on that rank on its corner side. It keeps every position 1.0.0 tagged and every Chess960 start, and adds kings that moved along the back rank without castling. Every other type tags as before. Clearer sentences for 21 types and clearer rules for imb-rook-v-bishop-and-knight and imb-queen-v-three-minors state conditions the code already checked. The corpus gains 100 lines: 50 members and 50 non-members of kings-uncastled, drawn from the same training set, none already in it. |

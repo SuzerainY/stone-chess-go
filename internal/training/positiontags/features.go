@@ -84,6 +84,10 @@ func eitherSide(f *features, holds func(*features, chess.Color) bool) bool {
 	return holds(f, chess.White) || holds(f, chess.Black)
 }
 
+func bothSides(f *features, holds func(*features, chess.Color) bool) bool {
+	return holds(f, chess.White) && holds(f, chess.Black)
+}
+
 func abs(x int) int {
 	return max(x, -x)
 }

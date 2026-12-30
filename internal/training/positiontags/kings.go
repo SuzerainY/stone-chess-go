@@ -20,6 +20,11 @@ var (
 		chess.White: chess.A1.Bitboard() | chess.H1.Bitboard(),
 		chess.Black: chess.A8.Bitboard() | chess.H8.Bitboard(),
 	}
+	backRanks = [chess.NumColors]chess.Bitboard{
+		chess.White: relativeRanks(chess.White, chess.Rank1, chess.Rank1),
+		chess.Black: relativeRanks(chess.Black, chess.Rank1, chess.Rank1),
+	}
+	cornerSides     = newCornerSides()
 	wingFiles       = files(chess.FileA, chess.FileC) | files(chess.FileF, chess.FileH)
 	wingKingSquares = [chess.NumColors]chess.Bitboard{
 		chess.White: wingFiles & relativeRanks(chess.White, chess.Rank1, chess.Rank2),
@@ -47,6 +52,16 @@ func newShieldFiles() [chess.NumFiles]chess.Bitboard {
 	return shields
 }
 
+func newCornerSides() [chess.NumSquares]chess.Bitboard {
+	var sides [chess.NumSquares]chess.Bitboard
+	for sq := range chess.Square(chess.NumSquares) {
+		f := sq.File()
+		outward := [2]chess.Bitboard{files(chess.FileA, f), files(f, chess.FileH)}[indicator(f > chess.FileD)]
+		sides[sq] = outward &^ f.Bitboard() & sq.Rank().Bitboard()
+	}
+	return sides
+}
+
 func knightAttacks(sq chess.Square, _ chess.Bitboard) chess.Bitboard {
 	return chess.KnightAttacks(sq)
 }
@@ -55,8 +70,13 @@ func queenAttacks(sq chess.Square, occupied chess.Bitboard) chess.Bitboard {
 	return chess.BishopAttacks(sq, occupied) | chess.RookAttacks(sq, occupied)
 }
 
+func kingUncastledOf(f *features, c chess.Color) bool {
+	king := f.kings[c]
+	return backRanks[c].Has(king) && (centralFiles.Has(king) || f.boards[c][chess.Rook]&cornerSides[king] != 0)
+}
+
 func kingsUncastled(f *features) bool {
-	return f.phase >= openingPhase && f.kings[chess.White] == chess.E1 && f.kings[chess.Black] == chess.E8
+	return f.phase >= openingPhase && bothSides(f, kingUncastledOf)
 }
 
 func kingsOppositeWings(f *features) bool {
