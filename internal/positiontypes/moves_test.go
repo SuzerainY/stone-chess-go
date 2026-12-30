@@ -4,7 +4,15 @@ import (
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 )
+
+func countMovesOf(p *board.Position) moveCounts {
+	var safe []chess.Move
+	n := countMoves(p, &safe)
+	n.safeChecks *= indicator(len(safe) == n.safeChecks)
+	return n
+}
 
 func countMovesByMakingEach(p *board.Position) moveCounts {
 	var list board.MoveList
@@ -23,7 +31,7 @@ func countMovesByMakingEach(p *board.Position) moveCounts {
 
 func TestCountMovesFindsTheSafeChecksThatMakingEveryMoveFinds(t *testing.T) {
 	walk(checkedWalk, func(p *board.Position) {
-		if got, want := countMoves(p), countMovesByMakingEach(p); got != want {
+		if got, want := countMovesOf(p), countMovesByMakingEach(p); got != want {
 			t.Fatalf("%q: %+v, making every move gives %+v", p.FEN(), got, want)
 		}
 	})
@@ -34,7 +42,7 @@ func TestCountMovesCountsTheMovesOfTheBoardWithItsHiddenStateCleared(t *testing.
 		cleared := mustParse(t, hiddenStateCleared(p.FEN()))
 		var list board.MoveList
 		cleared.GenerateLegal(&list)
-		if got, want := countMoves(p).moves, len(list.Moves()); got != want {
+		if got, want := countMovesOf(p).moves, len(list.Moves()); got != want {
 			t.Fatalf("%q: %d moves, the cleared board has %d", p.FEN(), got, want)
 		}
 	})
@@ -51,7 +59,7 @@ func TestSafeChecksCountsCheckingPromotionsAndNotCapturableChecks(t *testing.T) 
 	}
 	for _, tt := range tests {
 		p := mustParse(t, tt.fen)
-		if got := countMoves(&p); got != tt.want {
+		if got := countMovesOf(&p); got != tt.want {
 			t.Errorf("%s: %+v, want %+v", tt.fen, got, tt.want)
 		}
 	}

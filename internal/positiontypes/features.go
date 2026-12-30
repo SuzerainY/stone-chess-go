@@ -28,10 +28,11 @@ type features struct {
 	phase    int
 	men      int
 	moves    moveCounts
+	safe     []chess.Move
 }
 
 func (f *features) read(p *board.Position) {
-	*f = features{}
+	*f = features{safe: f.safe[:0]}
 	for _, c := range colors {
 		f.kings[c] = p.Pieces(chess.NewPiece(c, chess.King)).LSB()
 		for t := range chess.PieceType(chess.NumPieceTypes) {
@@ -46,7 +47,7 @@ func (f *features) read(p *board.Position) {
 		}
 	}
 	f.phase = min(f.phase, maxPhase)
-	f.moves = countMoves(p)
+	f.moves = countMoves(p, &f.safe)
 }
 
 func (f *features) pawns(c chess.Color) chess.Bitboard {
@@ -77,12 +78,16 @@ func (f *features) allPawns() chess.Bitboard {
 	return f.pawns(chess.White) | f.pawns(chess.Black)
 }
 
-func eitherSide(f *features, holds func(*features, chess.Color) bool) bool {
-	return holds(f, chess.White) || holds(f, chess.Black)
+type sideRule func(*features, *evidence, chess.Color) bool
+
+func eitherSide(f *features, e *evidence, holds sideRule) bool {
+	white, black := holds(f, e, chess.White), holds(f, e, chess.Black)
+	return white || black
 }
 
-func bothSides(f *features, holds func(*features, chess.Color) bool) bool {
-	return holds(f, chess.White) && holds(f, chess.Black)
+func bothSides(f *features, e *evidence, holds sideRule) bool {
+	white, black := holds(f, e, chess.White), holds(f, e, chess.Black)
+	return white && black
 }
 
 func abs(x int) int {

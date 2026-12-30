@@ -10,9 +10,16 @@ const (
 	queens
 )
 
-var pieceSets = [chess.NumPieceTypes]pieceSet{
-	chess.Knight: minors, chess.Bishop: minors, chess.Rook: rooks, chess.Queen: queens,
-}
+const numPieceSets = queens << 1
+
+var (
+	pieceSets = [chess.NumPieceTypes]pieceSet{
+		chess.Knight: minors, chess.Bishop: minors, chess.Rook: rooks, chess.Queen: queens,
+	}
+	onlyFacts = [numPieceSets]fact{
+		rooks: onlyRooks, minors: onlyMinors, queens: onlyQueens, rooks | minors: onlyRooksAndMinors,
+	}
+)
 
 func piecesOf(f *features, c chess.Color) pieceSet {
 	var s pieceSet
@@ -22,22 +29,28 @@ func piecesOf(f *features, c chess.Color) pieceSet {
 	return s
 }
 
-func bothHaveOnly(f *features, s pieceSet) bool {
-	return piecesOf(f, chess.White) == s && piecesOf(f, chess.Black) == s
+func hasOnly(f *features, e *evidence, c chess.Color, s pieceSet) bool {
+	e.open(c)
+	return e.close(e.holds(onlyFacts[s], piecesOf(f, c) == s))
 }
 
-func rookEnding(f *features) bool {
-	return bothHaveOnly(f, rooks)
+func bothHaveOnly(f *features, e *evidence, s pieceSet) bool {
+	white, black := hasOnly(f, e, chess.White, s), hasOnly(f, e, chess.Black, s)
+	return white && black
 }
 
-func minorEnding(f *features) bool {
-	return bothHaveOnly(f, minors)
+func rookEnding(f *features, e *evidence) bool {
+	return bothHaveOnly(f, e, rooks)
 }
 
-func queenEnding(f *features) bool {
-	return bothHaveOnly(f, queens)
+func minorEnding(f *features, e *evidence) bool {
+	return bothHaveOnly(f, e, minors)
 }
 
-func rookAndMinorEnding(f *features) bool {
-	return f.phase <= endgamePhase && bothHaveOnly(f, rooks|minors)
+func queenEnding(f *features, e *evidence) bool {
+	return bothHaveOnly(f, e, queens)
+}
+
+func rookAndMinorEnding(f *features, e *evidence) bool {
+	return e.atMost(phaseMeasure, f.phase, endgamePhase) && bothHaveOnly(f, e, rooks|minors)
 }

@@ -7,19 +7,23 @@ var outpostSquares = [chess.NumColors]chess.Bitboard{
 	chess.Black: spaceFiles & relativeRanks(chess.Black, chess.Rank4, chess.Rank6),
 }
 
-func isOutpost(f *features, c chess.Color, sq chess.Square) bool {
-	return chess.PawnAttacks(c.Other(), sq)&f.pawns(c) != 0 && f.pawns(c.Other())&ahead[c][sq] == 0
+func isOutpost(f *features, e *evidence, c chess.Color, sq chess.Square) bool {
+	e.mark(knightRole, sq.Bitboard())
+	defenders := e.mark(pawnRole, chess.PawnAttacks(c.Other(), sq)&f.pawns(c))
+	checked := e.mark(checkedRole, ahead[c][sq])
+	return e.atLeast(defendingPawns, defenders.Count(), 1) &&
+		e.exactly(enemyPawnsAhead, (f.pawns(c.Other())&checked).Count(), 0)
 }
 
-func outpostOf(f *features, c chess.Color) bool {
+func outpostOf(f *features, e *evidence, c chess.Color) bool {
+	found := false
 	for b := f.boards[c][chess.Knight] & outpostSquares[c]; b != 0; {
-		if isOutpost(f, c, b.PopLSB()) {
-			return true
-		}
+		e.open(c)
+		found = e.close(isOutpost(f, e, c, b.PopLSB())) || found
 	}
-	return false
+	return found
 }
 
-func outpost(f *features) bool {
-	return eitherSide(f, outpostOf)
+func outpost(f *features, e *evidence) bool {
+	return eitherSide(f, e, outpostOf)
 }

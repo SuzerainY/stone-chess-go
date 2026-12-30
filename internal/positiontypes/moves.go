@@ -19,7 +19,7 @@ type moveCounts struct {
 	moves, safeChecks int
 }
 
-func countMoves(p *board.Position) moveCounts {
+func countMoves(p *board.Position, safe *[]chess.Move) moveCounts {
 	var list board.MoveList
 	p.GenerateLegal(&list)
 	q := *p
@@ -30,7 +30,10 @@ func countMoves(p *board.Position) moveCounts {
 			continue
 		}
 		n.moves++
-		n.safeChecks += indicator(mayCheck(&q, &checks, m) && isSafeCheck(&q, m))
+		if mayCheck(&q, &checks, m) && isSafeCheck(&q, m) {
+			n.safeChecks++
+			*safe = append(*safe, m)
+		}
 	}
 	return n
 }
@@ -48,10 +51,11 @@ func isSafeCheck(p *board.Position, m chess.Move) bool {
 	return safe
 }
 
-func fewMoves(f *features) bool {
-	return f.moves.moves <= mostMovesForFew
+func fewMoves(f *features, e *evidence) bool {
+	return e.atMost(legalMoves, f.moves.moves, mostMovesForFew)
 }
 
-func safeChecks(f *features) bool {
-	return f.moves.safeChecks >= safeChecksWanted
+func safeChecks(f *features, e *evidence) bool {
+	e.list(f.safe)
+	return e.atLeast(safeChecksMeasure, f.moves.safeChecks, safeChecksWanted)
 }

@@ -1,0 +1,101 @@
+package positiontypes
+
+import (
+	"encoding/json"
+	"strings"
+	"sync"
+	"testing"
+)
+
+var thisList = sync.OnceValues(ThisList)
+
+func listForTest(t *testing.T) *List {
+	t.Helper()
+	list, err := thisList()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return &list
+}
+
+func answerLines(t *testing.T, input string, o Options) ([]string, int) {
+	t.Helper()
+	var out strings.Builder
+	unreadable, err := AnswerLines(strings.NewReader(input), &out, listForTest(t), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Len() == 0 {
+		return nil, unreadable
+	}
+	return strings.Split(strings.TrimSuffix(out.String(), "\n"), "\n"), unreadable
+}
+
+func TestEveryLineIsAnsweredInOrderAndABadOneDoesNotStopTheRest(t *testing.T) {
+	input := "bad\r\n" + sampleFEN + "\n4k3/8/8/8/8/8/8/4K2q w - - 0 1\n" + sampleFEN
+	lines, unreadable := answerLines(t, input, Options{JSON: true})
+	if unreadable != 1 || len(lines) != 4 {
+		t.Fatalf("%d unreadable, %d answers:\n%s", unreadable, len(lines), strings.Join(lines, "\n"))
+	}
+	for i, want := range []string{`"error"`, `"types"`, `"not_covered"`, `"types"`} {
+		if !strings.Contains(lines[i], want) {
+			t.Errorf("answer %d has no %s: %s", i, want, lines[i])
+		}
+	}
+}
+
+func TestTheTextAnswersStartWithTheListsVersionAndFingerprint(t *testing.T) {
+	fingerprint, err := Fingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines, _ := answerLines(t, sampleFEN+"\n", Options{})
+	if lines[0] != "position types "+Version+" "+fingerprint || lines[1] != sampleFEN {
+		t.Errorf("got %q", lines[:2])
+	}
+}
+
+type jsonLine struct {
+	Types []struct {
+		Name  string            `json:"name"`
+		Proof []json.RawMessage `json:"proof"`
+	} `json:"types"`
+	Error string `json:"error"`
+}
+
+func namesOf(t *testing.T, line string) (string, bool) {
+	t.Helper()
+	var a jsonLine
+	if err := json.Unmarshal([]byte(line), &a); err != nil {
+		t.Fatalf("%q is not JSON: %v", line, err)
+	}
+	var names []string
+	proved := len(a.Types) > 0
+	for _, ty := range a.Types {
+		names = append(names, ty.Name)
+		proved = proved && len(ty.Proof) > 0
+	}
+	return strings.Join(names, " "), proved
+}
+
+func FuzzAnswerLines(f *testing.F) {
+	for _, e := range readExamples(f, "cases.txt") {
+		f.Add(e.fen)
+	}
+	f.Add("bad\n\n" + sampleFEN + "\r\n")
+	f.Add("rk2r3/pppppppp/8/8/8/8/PPPPPPPP/RK2R3 w HAha - 0 1")
+	f.Fuzz(func(t *testing.T, input string) {
+		plain, _ := answerLines(t, input, Options{JSON: true})
+		proved, _ := answerLines(t, input, Options{JSON: true, Proof: true})
+		if len(plain) != len(proved) {
+			t.Fatalf("%d answers without proof, %d with", len(plain), len(proved))
+		}
+		for i := range plain {
+			names, _ := namesOf(t, plain[i])
+			provedNames, everyTypeProved := namesOf(t, proved[i])
+			if names != provedNames || names != "" && !everyTypeProved {
+				t.Fatalf("answer %d: %q without proof, %q with", i, names, provedNames)
+			}
+		}
+	})
+}
