@@ -81,7 +81,8 @@ func TestBoundsCutOnlyOnTheirSideOfTheWindow(t *testing.T) {
 }
 
 func TestAMateBeyondTheFiftyMoveRuleScoresADrawEvenFromTheTable(t *testing.T) {
-	late := searchTo(t, fmt.Sprintf(lateRookMate, 95), "", 5)
+	const lateMateDepth = 8
+	late := searchTo(t, fmt.Sprintf(lateRookMate, 95), "", lateMateDepth)
 	if late.Best.String() != "e2f2" || late.Score != Mate-5 {
 		t.Fatalf("at clock 95: best %v scoring %d, want e2f2 scoring %d", late.Best, late.Score, Mate-5)
 	}
@@ -114,12 +115,12 @@ func TestMateDistancesStayExactAsTheGameMovesOnWithOneTable(t *testing.T) {
 func TestTableNeverHidesAThreefoldRepetition(t *testing.T) {
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
-	reportsTo(t, s, &reports, "4k3/8/8/8/8/8/3Q4/4K3 w - - 7 5", "", 1)
+	reportsTo(t, s, &reports, "4k3/8/8/8/p7/P7/3Q4/4K3 w - - 7 5", "", 1)
 	if reports[0].best != "d2d6" {
 		t.Fatalf("alone, the position plays %s, want d2d6", reports[0].best)
 	}
 	const depth = 8
-	reportsTo(t, s, &reports, "4k3/8/3Q4/8/8/8/8/4K3 b - - 0 1", "e8f7 d6d2 f7e8 d2d6 e8f7 d6d2 f7e8", depth)
+	reportsTo(t, s, &reports, "4k3/8/3Q4/8/p7/P7/8/4K3 b - - 0 1", "e8f7 d6d2 f7e8 d2d6 e8f7 d6d2 f7e8", depth)
 	if len(reports) != depth || slices.ContainsFunc(reports, func(r depthReport) bool { return r.best == "d2d6" }) {
 		t.Fatalf("reports %v, want %d depths none of which plays the threefold d2d6", reports, depth)
 	}

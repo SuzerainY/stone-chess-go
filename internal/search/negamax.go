@@ -40,7 +40,7 @@ const noMoveSearched = -Infinity
 
 func (s *Searcher) terminal(p *board.Position, ply int) (int, bool) {
 	if ply == MaxPly {
-		return s.evaluate(p), true
+		return s.evaluate(p, ply), true
 	}
 	if p.IsDraw(ply) {
 		return Draw, true

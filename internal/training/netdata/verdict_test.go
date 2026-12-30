@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/eval"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/notation"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/search"
 )
@@ -88,6 +89,12 @@ func TestEachRuleGivesItsVerdict(t *testing.T) {
 				t.Errorf("verdict = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestEveryKnownWinIsBeyondTheScoreLimit(t *testing.T) {
+	if eval.MinKnownWin <= ScoreLimit {
+		t.Fatalf("a known win can score %d, within the score limit %d", eval.MinKnownWin, ScoreLimit)
 	}
 }
 

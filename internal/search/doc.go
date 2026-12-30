@@ -4,7 +4,13 @@
 // Searcher's own nnue.Stack, which every make and unmake below the root goes
 // through. The net's score is clamped to ±netScoreLimit, far below
 // MateBound, so no evaluation reads as a mate and the scores between are
-// left for tablebase wins.
+// left for tablebase wins. A position where one side has only its king and
+// the other has mating material is scored by eval.KnownWin instead of the
+// net, under the same clamp, because the net has no pull toward the mate:
+// v2.0.0 drew 43 of 500 won king and queen against king starts at 20,000
+// nodes. The cheap eval.HasBareKing test comes first, so other positions pay
+// only for it. A side to move with no legal move there scores the mate or the
+// stalemate it is, at the ply limit too.
 //
 // A Searcher is built once and reused. It holds one move list to generate
 // into, the root's own move list, a frame for every ply, the history table, the

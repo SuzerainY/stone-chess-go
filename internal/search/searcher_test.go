@@ -271,7 +271,7 @@ func TestRepeatingAPositionOnceIsNotADraw(t *testing.T) {
 }
 
 func TestWinningSideAvoidsTheThreefoldRepetition(t *testing.T) {
-	const fen = "4k3/8/3Q4/8/8/8/8/4K3 b - - 0 1"
+	const fen = "4k3/8/3Q4/8/p7/P7/8/4K3 b - - 0 1"
 	if got := searchTo(t, fen, "e8f7 d6d2 f7e8", 1); got.Best.String() != "d2d6" {
 		t.Fatalf("before any repetition the best move is %v, want d2d6", got.Best)
 	}

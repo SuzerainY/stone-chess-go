@@ -27,6 +27,18 @@
 //     pieces, the larger of the knight's and the bishop's;
 //  5. the sign for the side to move, then the tempo, tapered by phase.
 //
+// KnownWin is not part of Evaluate: the search uses it in place of the net
+// where the mop-up applies. It scores the stronger side a level, heavyWin
+// with a queen or rook and the lower minorPairWin without, plus winPoint for
+// each point of its material (pawn 1, knight and bishop 3, rook 5, queen 9),
+// plus the mop-up. The levels sit far enough apart that no position with
+// only minor pieces and pawns, however many promoted, scores as much as a
+// lone rook, so the search prefers the faster win when it can choose; MinKnownWin is
+// above the score limit at which training data refuses a position, and
+// MaxKnownWin, with every pawn promoted to a queen and the largest mop-up,
+// stays below the search's clamp, so the mop-up still moves the score beside
+// many queens. HasBareKing is the cheap test that comes first.
+//
 // Every division truncates toward zero, never shifts, because truncation is
 // symmetric under negation: a position and its colour-flipped mirror score
 // the same for the side to move, and the tests check it.

@@ -299,7 +299,7 @@ func TestAnInterruptedZeroWindowSearchIsNotSearchedAgain(t *testing.T) {
 }
 
 func TestAMateFoundByALaterRootMoveIsExactThroughTheSecondSearch(t *testing.T) {
-	const fen, mateIn = "3k4/8/4K3/8/8/8/8/7R w - - 0 1", 2
+	const fen, mateIn = "3k4/8/4K3/8/1p6/1P6/8/7R w - - 0 1", 2
 	found := 2*mateIn - 1
 	var reports []depthReport
 	s := newReportingSearcher(&reports)
