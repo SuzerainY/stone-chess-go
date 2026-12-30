@@ -279,7 +279,7 @@ A pawn one step from queening.
 With most pieces on the board, each king is still on its back rank: on the d- or e-file, or nearer a corner with one of its own rooks on the corner side of it.
 
 - **Rule:** Phase 17 or more, and for both sides the king is on its own first rank, and either on the d- or e-file, or on another file with an own rook on that rank on the corner side of the king (further from the center). It reads no castling rights, and neither does the net.
-- **Limits:** It reads the board, not castling rights: a castled king that walks back to d1 counts again, and a king on f1 whose h-side rook has gone does not, because it looks like a castled king.
+- **Limits:** It reads the board, not castling rights: a castled king that walks back to d1, or gets a rook to its corner side again, counts again, and a king on f1 whose h-side rook has gone does not, because it looks like a castled king.
 - **Family:** none.
 - **Checked:** by code alone.
 

@@ -173,6 +173,10 @@ kings-uncastled|out|rnbqkbnr/pppppppp/8/8/8/2N1BQ2/PPPPPPPP/2KR1BNR w kq - 0 1
 kings-uncastled|in|rnbqkbnr/pppppppp/8/8/8/2N1BQ2/PPPPPPPP/RK3BNR w kq - 0 1
 kings-uncastled|out|rnbqkbnr/pppppppp/8/8/8/2N1BQ2/PPPPPPPP/1KR2BNR w kq - 0 1
 kings-uncastled|out|rnbqkbnr/pppppppp/8/8/8/2N1BQ2/PPPPPPPP/KR3BNR w kq - 0 1
+kings-uncastled|in|rnbq1k1r/ppppbppp/5n2/4p3/4P3/5N2/PPPPBPPP/RNBQK2R w KQ - 6 5
+kings-uncastled|in|rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/1NBKQBN1 w kq - 0 1
+kings-uncastled|in|rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/2B1KBNR w kq - 0 1
+kings-uncastled|out|rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/2B1KB1R w kq - 0 1
 extra-piece-ending|in|8/4Rpp1/6kp/8/3B2P1/r7/2K2P2/8 w - - 0 1
 extra-piece-ending|in|8/2k5/2N5/1K6/1P6/8/2P5/8 w - - 0 1
 extra-piece-ending|out|r5k1/5ppp/8/8/8/2B5/5PPP/6K1 w - - 0 1
