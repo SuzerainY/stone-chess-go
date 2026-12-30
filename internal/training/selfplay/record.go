@@ -52,11 +52,14 @@ func (g *Game) line() string {
 }
 
 func (g *Game) head() string {
-	tail := fmt.Sprintf(" %d %v %v", g.Starts, g.Result(), g.Ending)
+	return g.ID() + fmt.Sprintf(" %d %v %v", g.Starts, g.Result(), g.Ending)
+}
+
+func (g *Game) ID() string {
 	if g.Kind == startkinds.Ordinary {
-		return strconv.FormatUint(g.Number, 10) + tail
+		return strconv.FormatUint(g.Number, 10)
 	}
-	return fmt.Sprintf("%d%s %d", g.Number, kindLetters[g.Kind], g.Fork) + tail
+	return fmt.Sprintf("%d%s %d", g.Number, kindLetters[g.Kind], g.Fork)
 }
 
 func (l *Label) text() string {

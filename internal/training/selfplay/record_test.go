@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 )
 
 const foolsMate = "0 1 0-1 checkmate f2f3 e7e5 g2g4:-5 d8h4:31999"
@@ -188,5 +190,21 @@ func TestAnAttackingGameHasOneStart(t *testing.T) {
 	}
 	if _, err := parseGame(strings.Replace(line, " 2 ", " 1 ", 1), &r); err != nil {
 		t.Errorf("the same game with one start: %v", err)
+	}
+}
+
+func TestAGameIDIsHowItsRecordLineNamesIt(t *testing.T) {
+	tests := []struct {
+		game Game
+		want string
+	}{
+		{Game{Number: 42, Kind: startkinds.Ordinary}, "42"},
+		{Game{Number: 42, Kind: startkinds.Attacking, Fork: 18}, "42a 18"},
+		{Game{Number: 7, Kind: startkinds.Locked, Fork: 22}, "7l 22"},
+	}
+	for _, tt := range tests {
+		if got := tt.game.ID(); got != tt.want || !strings.HasPrefix(tt.game.head(), tt.want+" ") {
+			t.Errorf("%+v: ID %q, line head %q, want %q at its start", tt.game, got, tt.game.head(), tt.want)
+		}
 	}
 }
