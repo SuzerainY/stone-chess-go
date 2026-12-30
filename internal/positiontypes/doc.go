@@ -34,7 +34,10 @@
 // line that ParseFEN quotes, since that copy has no castling field.
 // AnswerLines answers every line of its input in order, as text or as JSON,
 // one answer a line, blank lines included, and counts the lines that are not
-// FENs without stopping at them.
+// FENs without stopping at them. WriteCorpusAnswers writes answers.tsv, the
+// types of every corpus position; testdata/answers.tsv.sha256 pins its hash,
+// which a new list version updates, and the release checks each build's
+// output against the same pin.
 //
 // Families make the rules testable. Phase, men and material are exhaustive:
 // exactly one tag of each holds. The imbalances and the ending types are

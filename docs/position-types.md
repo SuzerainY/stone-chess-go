@@ -385,6 +385,9 @@ position-types -list
 - A position whose side to move is in check is answered "not covered", with no types.
 - A line that is not a FEN, a blank line included, is answered with the reason it could not be read, so there is always one answer for each input line. The lines after it are still answered; the program then exits with status 1.
 - `-list` writes the list as JSON: each type's bit, name, family and whether it is context, with the version and fingerprint.
+- `-answers` writes `answers.tsv`: each corpus position as a complete FEN and its types, under the version and fingerprint. Its castling, en passant and clock fields are filler. It is under CC0, and another implementation can be checked against it.
+
+Pushing a version's tag, `position-types-vX.Y.Z`, publishes the program for Windows and Linux, `answers.tsv`, a readme and `SHA256SUMS` as a GitHub release that is never marked as the latest, which stays the engine's. The job first checks that the tag is annotated, is on main, and names the program's list version. Then it checks that each build, run on its own system, writes `answers.tsv` exactly, matching the hash a test pins, and reads every FEN in it back to the same types. The readme for these downloads is `cmd/position-types/README.md`.
 
 It is built from `cmd/position-types`, `internal/positiontypes`, `internal/board` and `internal/chess`, and uses no evaluation or search.
 
