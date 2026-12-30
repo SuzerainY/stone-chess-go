@@ -370,6 +370,24 @@ The player to move has at least three checks that land on squares the opponent d
 - **Family:** none.
 - **Checked:** by code alone.
 
+## The position-types program
+
+`position-types` names the types of positions from the command line, with the same code as Stone's training tools:
+
+```
+position-types [-proof] [-json] < positions.txt
+position-types -list
+```
+
+- It reads FENs from standard input, one a line, and answers every line in order. Text answers start with the line `position types <version> <fingerprint>`; JSON answers, one a line, carry both in each answer.
+- `-proof` gives the reason for each type: every number the rule measured with the limits it had to meet, and each side's count where the rule compares the sides; the squares that made it hold, each attacker with the squares it attacks, and the facts it checked, with one part for each side or piece. The phase and material types also give the scale they count in. The reasons are recorded by the code that decides the types, so `-proof` never changes an answer.
+- The castling field is ignored, because no type reads it, so Chess960 FENs are read too.
+- A position whose side to move is in check is answered "not covered", with no types.
+- A line that is not a FEN, a blank line included, is answered with the reason it could not be read, so there is always one answer for each input line. The lines after it are still answered; the program then exits with status 1.
+- `-list` writes the list as JSON: each type's bit, name, family and whether it is context, with the version and fingerprint.
+
+It is built from `cmd/position-types`, `internal/positiontypes`, `internal/board` and `internal/chess`, and uses no evaluation or search.
+
 ## Later types
 
 These wait for static exchange evaluation in the tagger. They will take the next free bits when they are added.

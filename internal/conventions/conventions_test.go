@@ -17,15 +17,16 @@ import (
 const module = "github.com/SuzerainY/stone-chess-go/v2"
 
 var layers = map[string][]string{
-	"cmd/stone":         {"internal/uci"},
-	"cmd/stone-wasm":    {"internal/uci"},
-	"cmd/randommover":   {"internal/uci", "internal/board", "internal/chess", "internal/version"},
-	"cmd/endgamestarts": {"internal/endgamestarts", "internal/chess"},
-	"cmd/gamereview":    {"internal/gamereview"},
-	"cmd/gauntlet":      {"internal/gauntlet"},
-	"cmd/pgoclean":      {"internal/pgoclean"},
-	"cmd/regression":    {"internal/regression"},
-	"cmd/searchstats":   {"internal/searchstats"},
+	"cmd/stone":          {"internal/uci"},
+	"cmd/stone-wasm":     {"internal/uci"},
+	"cmd/randommover":    {"internal/uci", "internal/board", "internal/chess", "internal/version"},
+	"cmd/endgamestarts":  {"internal/endgamestarts", "internal/chess"},
+	"cmd/gamereview":     {"internal/gamereview"},
+	"cmd/gauntlet":       {"internal/gauntlet"},
+	"cmd/pgoclean":       {"internal/pgoclean"},
+	"cmd/position-types": {"internal/positiontypes"},
+	"cmd/regression":     {"internal/regression"},
+	"cmd/searchstats":    {"internal/searchstats"},
 	"cmd/training": {
 		"internal/training/openings", "internal/training/selfplay", "internal/training/netdata",
 		"internal/training/startkinds", "internal/training/labelreplay",

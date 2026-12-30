@@ -15,12 +15,19 @@ const (
 	maxEmptyFiles  = 1
 )
 
+type half uint8
+
+const (
+	queensideHalf half = iota
+	kingsideHalf
+	numHalves
+)
+
 var (
 	centralFiles = chess.FileD.Bitboard() | chess.FileE.Bitboard()
 	centralFirst = centralFiles & chess.Rank1.Bitboard()
 	spaceFiles   = files(chess.FileC, chess.FileF)
-	queenside    = files(chess.FileA, chess.FileD)
-	kingside     = files(chess.FileE, chess.FileH)
+	boardHalves  = [numHalves]chess.Bitboard{files(chess.FileA, chess.FileD), files(chess.FileE, chess.FileH)}
 	spaceRanks   = [chess.NumColors]chess.Bitboard{
 		chess.White: relativeRanks(chess.White, spaceRank, backRank),
 		chess.Black: relativeRanks(chess.Black, spaceRank, backRank),
@@ -36,116 +43,159 @@ var (
 )
 
 func jammedFiles(f *features) chess.Bitboard {
-	return filesOf(f.pawns(chess.White) & f.pawns(chess.Black).Shift(chess.South) & spaceFiles)
+	return filesOf(rams(f))
 }
 
-func lockedCenter(f *features) bool {
+func rams(f *features) chess.Bitboard {
+	return f.pawns(chess.White) & f.pawns(chess.Black).Shift(chess.South) & spaceFiles
+}
+
+func lockedCenter(f *features, e *evidence) bool {
 	jammed, pawnFiles := jammedFiles(f), filesOf(f.allPawns())
-	return jammed.Count() >= lockedFiles && jammed&centralFirst != 0 &&
-		pawnFiles&centralFirst == centralFirst && chess.NumFiles-pawnFiles.Count() <= maxEmptyFiles
+	e.markPairs(blockedPairRole, rams(f), chess.North)
+	return e.atLeast(filesWithABlockedPair, jammed.Count(), lockedFiles) &&
+		e.atLeast(centralFilesWithABlockedPair, (jammed&centralFirst).Count(), 1) &&
+		e.exactly(centralFilesWithPawns, (pawnFiles&centralFirst).Count(), centralFirst.Count()) &&
+		e.atMost(emptyFiles, chess.NumFiles-pawnFiles.Count(), maxEmptyFiles)
 }
 
-func openCenter(f *features) bool {
-	return f.allPawns()&centralFiles == 0 && piecesOn(f)
+func openCenter(f *features, e *evidence) bool {
+	return e.exactly(centralPawns, (f.allPawns()&e.mark(noPawnRole, centralFiles)).Count(), 0) && piecesOn(f, e)
 }
 
-func isolatedQueenPawnOf(f *features, c chess.Color) bool {
+func isolatedQueenPawnOf(f *features, e *evidence, c chess.Color) bool {
+	e.open(c)
 	own := f.pawns(c)
-	return own&chess.FileD.Bitboard() != 0 && own&adjacentFiles[chess.FileD] == 0
+	queenPawns := e.mark(pawnRole, own&chess.FileD.Bitboard())
+	return e.close(e.atLeast(dPawns, queenPawns.Count(), 1) &&
+		e.exactly(pawnsOnCAndE, (own&e.mark(noOwnPawnRole, adjacentFiles[chess.FileD])).Count(), 0))
 }
 
-func isolatedQueenPawn(f *features) bool {
-	return piecesOn(f) && eitherSide(f, isolatedQueenPawnOf)
+func isolatedQueenPawn(f *features, e *evidence) bool {
+	return piecesOn(f, e) && eitherSide(f, e, isolatedQueenPawnOf)
 }
 
-func isBackward(f *features, c chess.Color, sq chess.Square) bool {
+func isBackward(f *features, e *evidence, c chess.Color, sq chess.Square) bool {
 	own, enemy := f.pawns(c), f.pawns(c.Other())
-	neighbors := own & adjacentFiles[sq.File()]
-	stop := sq.Bitboard().Shift(forwardSteps[c])
-	return neighbors != 0 && neighbors&^ahead[c][sq] == 0 &&
-		pawnAttacks(c.Other(), enemy)&stop != 0 && enemy&sq.File().Bitboard() == 0
+	e.mark(pawnRole, sq.Bitboard())
+	neighbors := e.mark(neighborRole, own&adjacentFiles[sq.File()])
+	stop := e.mark(stopRole, sq.Bitboard().Shift(forwardSteps[c]))
+	attackers := e.mark(attackerRole, enemy&pawnAttacks(c, stop))
+	return e.atLeast(adjacentPawns, neighbors.Count(), 1) &&
+		e.exactly(adjacentPawnsLevelOrBehind, (neighbors&^ahead[c][sq]).Count(), 0) &&
+		e.atLeast(stopAttackers, attackers.Count(), 1) &&
+		e.exactly(enemyPawnsOnTheFile, (enemy&sq.File().Bitboard()).Count(), 0)
 }
 
-func backwardPawnOf(f *features, c chess.Color) bool {
+func backwardPawnOf(f *features, e *evidence, c chess.Color) bool {
+	found := false
 	for b := f.pawns(c); b != 0; {
-		if isBackward(f, c, b.PopLSB()) {
-			return true
-		}
+		e.open(c)
+		found = e.close(isBackward(f, e, c, b.PopLSB())) || found
 	}
-	return false
+	return found
 }
 
-func backwardPawn(f *features) bool {
-	return eitherSide(f, backwardPawnOf)
+func backwardPawn(f *features, e *evidence) bool {
+	return eitherSide(f, e, backwardPawnOf)
 }
 
-func doubledIsolatedOf(f *features, c chess.Color) bool {
+func doubledIsolatedOn(f *features, e *evidence, c chess.Color, file chess.File) bool {
 	own := f.pawns(c)
-	for file := range chess.File(chess.NumFiles) {
-		if (own&file.Bitboard()).Count() >= doubled && own&adjacentFiles[file] == 0 {
-			return true
-		}
-	}
-	return false
+	stacked := e.mark(pawnRole, own&file.Bitboard())
+	return e.atLeast(pawnsOnTheFile, stacked.Count(), doubled) &&
+		e.exactly(pawnsOnAdjacentFiles, (own&e.mark(noOwnPawnRole, adjacentFiles[file])).Count(), 0)
 }
 
-func doubledIsolated(f *features) bool {
-	return eitherSide(f, doubledIsolatedOf)
+func doubledIsolatedOf(f *features, e *evidence, c chess.Color) bool {
+	found := false
+	for file := range chess.File(chess.NumFiles) {
+		e.open(c)
+		found = e.close(doubledIsolatedOn(f, e, c, file)) || found
+	}
+	return found
+}
+
+func doubledIsolated(f *features, e *evidence) bool {
+	return eitherSide(f, e, doubledIsolatedOf)
 }
 
 func advancedCenter(f *features, c chess.Color) chess.Bitboard {
 	return f.pawns(c) & spaceFiles & spaceRanks[c]
 }
 
-func spaceEdgeOf(f *features, c chess.Color) bool {
-	return advancedCenter(f, c).Count() >= spacePawns && advancedCenter(f, c.Other()) == 0
+func spaceEdgeOf(f *features, e *evidence, c chess.Color) bool {
+	e.open(c)
+	advanced := e.mark(pawnRole, advancedCenter(f, c))
+	return e.close(e.atLeast(advancedCenterPawns, advanced.Count(), spacePawns) &&
+		e.exactly(opponentAdvancedCenterPawns, advancedCenter(f, c.Other()).Count(), 0))
 }
 
-func spaceEdge(f *features) bool {
-	return piecesOn(f) && eitherSide(f, spaceEdgeOf)
+func spaceEdge(f *features, e *evidence) bool {
+	return piecesOn(f, e) && eitherSide(f, e, spaceEdgeOf)
 }
 
-func symmetricPawnFiles(f *features) bool {
+func enoughPawns(f *features, e *evidence, c chess.Color) bool {
+	e.open(c)
+	return e.close(e.atLeast(pawnsMeasure, f.pawns(c).Count(), symmetricPawns))
+}
+
+func symmetricPawnFiles(f *features, e *evidence) bool {
 	white, black := f.pawns(chess.White), f.pawns(chess.Black)
+	unequal := 0
 	for file := range chess.File(chess.NumFiles) {
-		if (white & file.Bitboard()).Count() != (black & file.Bitboard()).Count() {
-			return false
+		unequal += indicator((white & file.Bitboard()).Count() != (black & file.Bitboard()).Count())
+	}
+	return e.holds(equalPawnFiles, unequal == 0) && bothSides(f, e, enoughPawns)
+}
+
+func halvesMarked(f *features, e *evidence) bool {
+	for h := range numHalves {
+		for _, c := range colors {
+			e.mark(halfRoles[h][c], f.pawns(c)&boardHalves[h])
 		}
 	}
-	return white.Count() >= symmetricPawns && black.Count() >= symmetricPawns
+	return true
 }
 
-func majorityOn(f *features, c chess.Color, wing chess.Bitboard) int {
-	return (f.pawns(c) & wing).Count() - (f.pawns(c.Other()) & wing).Count()
+func oppositeMajoritiesFor(f *features, e *evidence, c chess.Color) bool {
+	e.open(c)
+	return e.close(e.lessOther(queensidePawns, c, &f.halves[queensideHalf], majority, majority) &&
+		e.lessOther(kingsidePawns, c.Other(), &f.halves[kingsideHalf], majority, majority) && halvesMarked(f, e))
 }
 
-func oppositeMajoritiesFor(f *features, c chess.Color) bool {
-	return majorityOn(f, c, queenside) == majority && majorityOn(f, c.Other(), kingside) == majority
+func oppositeMajorities(f *features, e *evidence) bool {
+	return eitherSide(f, e, oppositeMajoritiesFor)
 }
 
-func oppositeMajorities(f *features) bool {
-	return eitherSide(f, oppositeMajoritiesFor)
+func isPassed(f *features, e *evidence, c chess.Color, sq chess.Square) bool {
+	e.mark(pawnRole, sq.Bitboard())
+	checked := e.mark(checkedRole, forward[c][sq]|ahead[c][sq])
+	return e.within(ownRank, ownRankOf(c, sq), rankNumber(passerRank), rankNumber(seventhRank)) &&
+		e.exactly(enemyPawnsInFront, (f.pawns(c.Other())&checked).Count(), 0)
 }
 
-func isPassed(f *features, c chess.Color, sq chess.Square) bool {
-	return f.pawns(c.Other())&(forward[c][sq]|ahead[c][sq]) == 0
-}
-
-func advancedPasserOf(f *features, c chess.Color) bool {
+func advancedPasserOf(f *features, e *evidence, c chess.Color) bool {
+	found := false
 	for b := f.pawns(c) & passerRanks[c]; b != 0; {
-		if isPassed(f, c, b.PopLSB()) {
-			return true
-		}
+		e.open(c)
+		found = e.close(isPassed(f, e, c, b.PopLSB())) || found
 	}
-	return false
+	return found
 }
 
-func advancedPasser(f *features) bool {
-	return piecesOn(f) && eitherSide(f, advancedPasserOf)
+func advancedPasser(f *features, e *evidence) bool {
+	return piecesOn(f, e) && eitherSide(f, e, advancedPasserOf)
 }
 
-func pawnOnSeventh(f *features) bool {
-	return f.pawns(chess.White)&seventhRanks[chess.White] != 0 || f.pawns(chess.Black)&seventhRanks[chess.Black] != 0
+func pawnOnSeventhOf(f *features, e *evidence, c chess.Color) bool {
+	e.open(c)
+	seventh := e.mark(pawnRole, f.pawns(c)&seventhRanks[c])
+	return e.close(e.atLeast(pawnsOnTheSeventh, seventh.Count(), 1))
+}
+
+func pawnOnSeventh(f *features, e *evidence) bool {
+	return eitherSide(f, e, pawnOnSeventhOf)
 }
 
 func pawnAttacks(c chess.Color, pawns chess.Bitboard) chess.Bitboard {

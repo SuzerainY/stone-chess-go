@@ -77,8 +77,12 @@ var (
 		imbalanceFamily: exclusive, endingFamily: exclusive, ownFamily: open,
 	}
 	contextFamilies = [numFamilies]bool{phaseFamily: true, menFamily: true, materialFamily: true, queensFamily: true}
-	familyMasks     = newFamilyMasks()
-	contextMask     = newContextMask()
+	familyNames     = [numFamilies]string{
+		phaseFamily: "phase", menFamily: "men", materialFamily: "material", queensFamily: "queens",
+		imbalanceFamily: "imbalance", endingFamily: "ending", ownFamily: "none",
+	}
+	familyMasks = newFamilyMasks()
+	contextMask = newContextMask()
 )
 
 func (t Tag) String() string {

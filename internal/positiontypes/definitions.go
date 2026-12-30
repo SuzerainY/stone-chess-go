@@ -5,7 +5,7 @@ import "github.com/SuzerainY/stone-chess-go/v2/internal/board"
 type definition struct {
 	name   string
 	family family
-	holds  func(*features) bool
+	holds  func(*features, *evidence) bool
 }
 
 var definitions = [NumTags]definition{
@@ -54,13 +54,14 @@ var definitions = [NumTags]definition{
 
 type Tagger struct {
 	f features
+	e evidence
 }
 
 func (tg *Tagger) Of(p *board.Position) Set {
 	tg.f.read(p)
 	var s Set
 	for t := range definitions {
-		s |= Set(indicator(definitions[t].holds(&tg.f))) << t
+		s |= Set(indicator(definitions[t].holds(&tg.f, &tg.e))) << t
 	}
 	return s
 }

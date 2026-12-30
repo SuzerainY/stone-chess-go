@@ -13,6 +13,29 @@
 // called through the table, which would otherwise move features to the heap
 // on every call.
 //
+// Every predicate decides through an evidence recorder: each number it
+// compares goes through within, atLeast, atMost or exactly with the limits it
+// must meet, or through lessOther or apart when it compares the two sides'
+// counts, so that both counts are kept; each set of squares that matters goes
+// through mark, each attacker through attack, and each yes or no through
+// holds. In Of the recorder is off and only the answer is kept.
+// Prove turns it on and keeps, for each type that holds, what was recorded:
+// a shared part, then a part for each side or each piece that made the type
+// hold, with the parts of a side or piece that failed dropped. A reason
+// therefore never comes from a second copy of a rule, and Prove's types are
+// always Of's. So that every instance is recorded, eitherSide and bothSides
+// evaluate both sides, and a rule over pieces looks at every piece rather
+// than stopping at the first that holds.
+//
+// Answer reads one FEN for the position-types program: it ignores the
+// castling field, which no type reads, so that Chess960 FENs are read too,
+// and marks a position whose side to move is in check as not covered. Its
+// error is the reason the FEN could not be read, without the copy of the
+// line that ParseFEN quotes, since that copy has no castling field.
+// AnswerLines answers every line of its input in order, as text or as JSON,
+// one answer a line, blank lines included, and counts the lines that are not
+// FENs without stopping at them.
+//
 // Families make the rules testable. Phase, men and material are exhaustive:
 // exactly one tag of each holds. The imbalances and the ending types are
 // exclusive: at most one of each holds, and Excludes tells whether two tags

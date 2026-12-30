@@ -22,6 +22,14 @@ func relativeRanks(c chess.Color, from, to chess.Rank) chess.Bitboard {
 	return b
 }
 
+func rankNumber(r chess.Rank) int {
+	return int(r) + 1
+}
+
+func ownRankOf(c chess.Color, sq chess.Square) int {
+	return rankNumber(sq.Rank() ^ rankFlip*chess.Rank(c))
+}
+
 func files(from, to chess.File) chess.Bitboard {
 	var b chess.Bitboard
 	for f := from; f <= to; f++ {
