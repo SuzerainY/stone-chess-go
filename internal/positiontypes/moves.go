@@ -1,4 +1,4 @@
-package positiontags
+package positiontypes
 
 import (
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"

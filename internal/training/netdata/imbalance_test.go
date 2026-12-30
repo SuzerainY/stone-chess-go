@@ -7,7 +7,7 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
@@ -202,10 +202,10 @@ type army struct {
 var (
 	armyBackRank  = [...]byte{'R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'}
 	armySquares   = map[byte][]int{'R': {0, 7}, 'N': {1, 6}, 'B': {2, 5}, 'Q': {3}}
-	sharedPattern = map[Imbalance]positiontags.Tag{
-		QueenVsTwoRooks:       positiontags.QueenVsTwoRooks,
-		RookVsBishopAndKnight: positiontags.RookVsBishopAndKnight,
-		QueenVsThreeMinors:    positiontags.QueenVsThreeMinors,
+	sharedPattern = map[Imbalance]positiontypes.Tag{
+		QueenVsTwoRooks:       positiontypes.QueenVsTwoRooks,
+		RookVsBishopAndKnight: positiontypes.RookVsBishopAndKnight,
+		QueenVsThreeMinors:    positiontypes.QueenVsThreeMinors,
 	}
 )
 
@@ -259,7 +259,7 @@ func armiesFEN(white, black army) string {
 		whiteBack + " w - - 0 1"
 }
 
-func checkSharedPatterns(t *testing.T, tagger *positiontags.Tagger, fen string) Imbalance {
+func checkSharedPatterns(t *testing.T, tagger *positiontypes.Tagger, fen string) Imbalance {
 	t.Helper()
 	p, err := board.ParseFEN(fen)
 	if err != nil {
@@ -271,14 +271,14 @@ func checkSharedPatterns(t *testing.T, tagger *positiontags.Tagger, fen string) 
 			t.Errorf("%s: ImbalanceOf %s, tags %q", fen, class, tags)
 		}
 	}
-	if class == ExchangeForAPawn && !tags.Has(positiontags.Exchange) {
+	if class == ExchangeForAPawn && !tags.Has(positiontypes.Exchange) {
 		t.Errorf("%s: exchange-for-a-pawn without imb-exchange (tags %q)", fen, tags)
 	}
 	return class
 }
 
 func TestThePositionTagsAgreeWithEveryImbalancePatternTheyShare(t *testing.T) {
-	var tagger positiontags.Tagger
+	var tagger positiontypes.Tagger
 	var seen [NumImbalances + 1]int
 	all := armies()
 	for _, white := range all {

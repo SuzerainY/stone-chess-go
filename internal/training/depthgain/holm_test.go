@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 const (
@@ -24,7 +24,7 @@ func TestEachTypeTakesTheOutcomeItsSmallestPValueNames(t *testing.T) {
 		{math.NaN(), NotSettled},
 	}
 	for _, c := range cases {
-		x := []Test{newTest(positiontags.Outpost, c.beyond, testError, testMargin)}
+		x := []Test{newTest(positiontypes.Outpost, c.beyond, testError, testMargin)}
 		holm(x)
 		if x[0].Outcome != c.want {
 			t.Errorf("beyond %v: %v with p %v, want %v", c.beyond, x[0].Outcome, x[0].P, c.want)
@@ -38,23 +38,23 @@ func atP(p float64) float64 {
 
 func TestHolmStopsAtTheFirstTypeAboveItsTail(t *testing.T) {
 	tests := []Test{
-		newTest(positiontags.OpenCenter, atP(0.012), testError, testMargin),
-		newTest(positiontags.Outpost, atP(1e-9), testError, testMargin),
-		newTest(positiontags.SafeChecks, 0, testError, testMargin),
-		newTest(positiontags.ThinShield, atP(0.01), testError, testMargin),
-		newTest(positiontags.FewMoves, testMargin, testError, testMargin),
+		newTest(positiontypes.OpenCenter, atP(0.012), testError, testMargin),
+		newTest(positiontypes.Outpost, atP(1e-9), testError, testMargin),
+		newTest(positiontypes.SafeChecks, 0, testError, testMargin),
+		newTest(positiontypes.ThinShield, atP(0.01), testError, testMargin),
+		newTest(positiontypes.FewMoves, testMargin, testError, testMargin),
 	}
 	holm(tests)
 	want := []struct {
-		tag     positiontags.Tag
+		tag     positiontypes.Tag
 		tail    float64
 		outcome Outcome
 	}{
-		{positiontags.SafeChecks, familyTail / 5, LikeContext},
-		{positiontags.Outpost, familyTail / 4, GainsMore},
-		{positiontags.ThinShield, familyTail / 3, NotSettled},
-		{positiontags.OpenCenter, familyTail / 2, NotSettled},
-		{positiontags.FewMoves, familyTail, NotSettled},
+		{positiontypes.SafeChecks, familyTail / 5, LikeContext},
+		{positiontypes.Outpost, familyTail / 4, GainsMore},
+		{positiontypes.ThinShield, familyTail / 3, NotSettled},
+		{positiontypes.OpenCenter, familyTail / 2, NotSettled},
+		{positiontypes.FewMoves, familyTail, NotSettled},
 	}
 	for i, w := range want {
 		x := tests[i]
@@ -67,9 +67,9 @@ func TestHolmStopsAtTheFirstTypeAboveItsTail(t *testing.T) {
 
 func TestASettledTypesIntervalAtItsTailAgreesWithItsOutcome(t *testing.T) {
 	tests := []Test{
-		newTest(positiontags.Outpost, 0.02, testError, testMargin),
-		newTest(positiontags.ThinShield, -0.02, testError, testMargin),
-		newTest(positiontags.OpenCenter, 0.001, testError, testMargin),
+		newTest(positiontypes.Outpost, 0.02, testError, testMargin),
+		newTest(positiontypes.ThinShield, -0.02, testError, testMargin),
+		newTest(positiontypes.OpenCenter, 0.001, testError, testMargin),
 	}
 	holm(tests)
 	agrees := [NumOutcomes]func(x Test) bool{
@@ -88,12 +88,13 @@ func TestASettledTypesIntervalAtItsTailAgreesWithItsOutcome(t *testing.T) {
 
 func TestTheStandardErrorIsZeroWhenEveryResampleGivesTheSameGain(t *testing.T) {
 	tally, g := NewTally(), &games{}
-	addPositions(tally, g, Confirming, 2000, endgameCell.with(positiontags.Outpost), 3)
+	addPositions(tally, g, Confirming, 2000, endgameCell.with(positiontypes.Outpost), 3)
 	addPositions(tally, g, Confirming, 2000, endgameCell.with(), 1)
-	addPositions(tally, g, Confirming, 2000, middlegameCell.with(positiontags.ThinShield), 2)
-	addPositions(tally, g, Confirming, 1000, middlegameCell.with(positiontags.ThinShield), 1)
+	addPositions(tally, g, Confirming, 2000, middlegameCell.with(positiontypes.ThinShield), 2)
+	addPositions(tally, g, Confirming, 1000, middlegameCell.with(positiontypes.ThinShield), 1)
 	addPositions(tally, g, Confirming, 1000, middlegameCell.with(), 2)
-	errs := standardErrors(&tally.halves[Confirming], []positiontags.Tag{positiontags.Outpost, positiontags.ThinShield})
+	errs := standardErrors(&tally.halves[Confirming],
+		[]positiontypes.Tag{positiontypes.Outpost, positiontypes.ThinShield})
 	if errs[0] > tolerance || errs[1] <= tolerance {
 		t.Fatalf("standard errors %v, want 0 for a type whose gain never varies and more for one whose does", errs)
 	}

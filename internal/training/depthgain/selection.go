@@ -4,7 +4,7 @@ import (
 	"cmp"
 	"slices"
 
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 type Status uint8
@@ -39,7 +39,7 @@ func (s Status) String() string {
 }
 
 type Ranking struct {
-	Tag                  positiontags.Tag
+	Tag                  positiontypes.Tag
 	Positions, Gain      float64
 	Beyond, ShareOfCells float64
 	Rank                 int
@@ -47,7 +47,7 @@ type Ranking struct {
 	eligible             bool
 }
 
-func newRanking(t positiontags.Tag, e estimate, positions float64) Ranking {
+func newRanking(t positiontypes.Tag, e estimate, positions float64) Ranking {
 	f := Ranking{Tag: t, Positions: e.n, Gain: e.gain, Beyond: e.beyond, ShareOfCells: e.share}
 	switch {
 	case e.n < minShare*positions:
@@ -60,7 +60,7 @@ func newRanking(t positiontags.Tag, e estimate, positions float64) Ranking {
 	return f
 }
 
-func covered(h *halfTally, types positiontags.Set) float64 {
+func covered(h *halfTally, types positiontypes.Set) float64 {
 	n := 0
 	for s, count := range h.specific {
 		n += count * indicator(s&types != 0)
@@ -68,7 +68,7 @@ func covered(h *halfTally, types positiontags.Set) float64 {
 	return float64(n)
 }
 
-func choose(rankings []Ranking, h *halfTally, positions, margin float64) []positiontags.Tag {
+func choose(rankings []Ranking, h *halfTally, positions, margin float64) []positiontypes.Tag {
 	ranked := make([]*Ranking, 0, len(rankings))
 	for i := range rankings {
 		if rankings[i].eligible {
@@ -76,11 +76,11 @@ func choose(rankings []Ranking, h *halfTally, positions, margin float64) []posit
 		}
 	}
 	slices.SortStableFunc(ranked, func(a, b *Ranking) int { return cmp.Compare(b.Beyond, a.Beyond) })
-	var chosen []positiontags.Tag
+	var chosen []positiontypes.Tag
 	full := false
 	for i, f := range ranked {
 		f.Rank = i + 1
-		full = full || covered(h, setOf(chosen)|positiontags.Set(1)<<f.Tag) > maxCoverage*positions
+		full = full || covered(h, setOf(chosen)|positiontypes.Set(1)<<f.Tag) > maxCoverage*positions
 		f.Status = statusOf(f.Beyond > margin, full)
 		if f.Status == Chosen {
 			chosen = append(chosen, f.Tag)
@@ -89,10 +89,10 @@ func choose(rankings []Ranking, h *halfTally, positions, margin float64) []posit
 	return chosen
 }
 
-func setOf(tags []positiontags.Tag) positiontags.Set {
-	var s positiontags.Set
+func setOf(tags []positiontypes.Tag) positiontypes.Set {
+	var s positiontypes.Set
 	for _, t := range tags {
-		s |= positiontags.Set(1) << t
+		s |= positiontypes.Set(1) << t
 	}
 	return s
 }

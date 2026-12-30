@@ -13,9 +13,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/depthgain"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/version"
 )
@@ -43,7 +43,7 @@ type hashedFile struct {
 type depthGainRun struct {
 	selector *netdata.Selector
 	aligner  *depthgain.Aligner
-	tagger   positiontags.Tagger
+	tagger   positiontypes.Tagger
 	tally    *depthgain.Tally
 	sums     bytes.Buffer
 	err      error
@@ -121,11 +121,11 @@ func openHashed(path string) (*hashedFile, error) {
 }
 
 func typesHead() (string, error) {
-	fingerprint, err := positiontags.Fingerprint()
+	fingerprint, err := positiontypes.Fingerprint()
 	if err != nil {
 		return "", err
 	}
-	return fmt.Sprintf("position types %s %s\n", positiontags.Version, fingerprint), nil
+	return fmt.Sprintf("position types %s %s\n", positiontypes.Version, fingerprint), nil
 }
 
 func measureLabels(dir, types string, shallow, deep *hashedFile) (string, *depthgain.Report, error) {

@@ -1,4 +1,4 @@
-package positiontags
+package positiontypes
 
 import (
 	"crypto/sha256"
@@ -89,7 +89,7 @@ func TestATagsFingerprintDependsOnItsNameItsBitAndItsColumn(t *testing.T) {
 }
 
 var (
-	documentPath    = filepath.Join("..", "..", "..", "docs", "position-types.md")
+	documentPath    = filepath.Join("..", "..", "docs", "position-types.md")
 	documentTag     = regexp.MustCompile(`(?m)^### (\d+)\. ([a-z0-9-]+)$`)
 	documentVersion = regexp.MustCompile(`(?m)^\| (\d+\.\d+\.\d+) \| [0-9-]+ \| ([0-9a-f]{64}) \|`)
 )

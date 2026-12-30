@@ -22,7 +22,7 @@
 2 cmd/endgamestarts none
 2 internal/endgamestarts none
 3 internal/training/openings tool
-3 internal/training/positiontags none
+3 internal/positiontypes none
 3 internal/training/tagreport none
 3 internal/training/depthgain none
 3 internal/training/tagcorpus none

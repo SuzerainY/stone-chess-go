@@ -1,7 +1,7 @@
 package depthgain
 
 import (
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
 
@@ -19,7 +19,7 @@ func (s *sums) addWeighted(x sums, w float64) {
 	s.gain += w * x.gain
 }
 
-func (h *halfTally) weigh(w *tagreport.Weights, tags []positiontags.Tag, out *weighted) {
+func (h *halfTally) weigh(w *tagreport.Weights, tags []positiontypes.Tag, out *weighted) {
 	*out = weighted{}
 	for b, weight := range w {
 		if weight == 0 {
@@ -42,7 +42,7 @@ func (x *weighted) positions() sums {
 	return total
 }
 
-func (x *weighted) estimate(t positiontags.Tag) estimate {
+func (x *weighted) estimate(t positiontypes.Tag) estimate {
 	var e estimate
 	var matched, beyond float64
 	for c := range Cells {

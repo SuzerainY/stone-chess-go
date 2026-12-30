@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagcorpus"
 )
@@ -34,9 +34,9 @@ var (
 type tagCorpusOptions struct {
 	dir, out, version string
 	real              int
-	tags              positiontags.Set
+	tags              positiontypes.Set
 	corpus            []string
-	previous          []positiontags.ReleasedTag
+	previous          []positiontypes.ReleasedTag
 }
 
 func drawTagCorpus(args []string, _, stderr io.Writer) error {
@@ -88,11 +88,11 @@ func refuseExisting(path string) error {
 
 func (o *tagCorpusOptions) parseTags(text string) error {
 	if text == everyTag {
-		o.tags = 1<<positiontags.NumTags - 1
+		o.tags = 1<<positiontypes.NumTags - 1
 		return nil
 	}
 	for name := range strings.SplitSeq(text, ",") {
-		t, ok := positiontags.TagNamed(name)
+		t, ok := positiontypes.TagNamed(name)
 		if !ok {
 			return fmt.Errorf("%w: %q", errUnknownTag, name)
 		}
@@ -109,7 +109,7 @@ func (o *tagCorpusOptions) readCorpus(path string) error {
 	if err != nil {
 		return err
 	}
-	o.corpus, err = positiontags.ReadCorpus(bytes.NewReader(data))
+	o.corpus, err = positiontypes.ReadCorpus(bytes.NewReader(data))
 	return err
 }
 
@@ -121,7 +121,7 @@ func (o *tagCorpusOptions) readVersions(path string) error {
 	if err != nil {
 		return err
 	}
-	releases, err := positiontags.ParseReleases(bytes.NewReader(data))
+	releases, err := positiontypes.ParseReleases(bytes.NewReader(data))
 	if err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
@@ -132,9 +132,9 @@ func (o *tagCorpusOptions) readVersions(path string) error {
 	return checkReleasedBits(o.previous)
 }
 
-func checkReleasedBits(tags []positiontags.ReleasedTag) error {
+func checkReleasedBits(tags []positiontypes.ReleasedTag) error {
 	for _, released := range tags {
-		if t, ok := positiontags.TagNamed(released.Name); !ok || int(t) != released.Bit {
+		if t, ok := positiontypes.TagNamed(released.Name); !ok || int(t) != released.Bit {
 			return fmt.Errorf("%w: bit %d %s", errReleasedBit, released.Bit, released.Name)
 		}
 	}
@@ -146,7 +146,7 @@ func chooseFromTrain(dir string, r *selfplay.Recipe, chooser *tagcorpus.Chooser)
 	if err != nil {
 		return err
 	}
-	var tagger positiontags.Tagger
+	var tagger positiontypes.Tagger
 	record := uint64(0)
 	return eachChunk(dir, r, func(games []selfplay.Game) error {
 		for i := range games {
@@ -165,7 +165,7 @@ func (o *tagCorpusOptions) write(chooser *tagcorpus.Chooser, source string) erro
 		return err
 	}
 	var packed bytes.Buffer
-	if err := positiontags.WriteCorpus(&packed, corpus); err != nil {
+	if err := positiontypes.WriteCorpus(&packed, corpus); err != nil {
 		return err
 	}
 	if err := os.Mkdir(o.out, directoryMode); err != nil {
@@ -181,7 +181,7 @@ func (o *tagCorpusOptions) write(chooser *tagcorpus.Chooser, source string) erro
 func drawsText(chooser *tagcorpus.Chooser, before, after int) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "corpus lines %d, then %d\n%-30s %12s %12s\n", before, after, "tag", "members", "non-members")
-	for t := range positiontags.NumTags {
+	for t := range positiontypes.NumTags {
 		members, others := chooser.Seen(t)
 		fmt.Fprintf(&b, "%-30s %12d %12d\n", t, members, others)
 	}

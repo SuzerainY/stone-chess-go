@@ -1,4 +1,4 @@
-// Package tagcorpus draws the positions that positiontags' fingerprint
+// Package tagcorpus draws the positions that positiontypes' fingerprint
 // corpus appends after its walk, from a training set's positions in record
 // order, reading the boards only. It is a tool package: the engine never
 // imports it.
@@ -25,6 +25,6 @@
 // versions file says so. Release appends
 // the lines to an earlier corpus and makes the versions-file entry for the
 // whole; a tag not drawn this time keeps its mark from the entry before.
-// Every released bit is a tag of the table, as positiontags' tests require,
+// Every released bit is a tag of the table, as positiontypes' tests require,
 // so the earlier entry's bits index the marks.
 package tagcorpus

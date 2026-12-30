@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
 
@@ -16,20 +16,20 @@ const (
 
 type reportCase struct {
 	cell  cell
-	tags  []positiontags.Tag
+	tags  []positiontypes.Tag
 	steps int
 }
 
 var reportCases = [10]reportCase{
-	{endgameCell, []positiontags.Tag{positiontags.Outpost}, 6},
-	{endgameCell, []positiontags.Tag{positiontags.KingInCenter}, 2},
+	{endgameCell, []positiontypes.Tag{positiontypes.Outpost}, 6},
+	{endgameCell, []positiontypes.Tag{positiontypes.KingInCenter}, 2},
 	{endgameCell, nil, 2},
 	{endgameCell, nil, 2},
 	{endgameCell, nil, 2},
-	{middlegameCell, []positiontags.Tag{positiontags.ThinShield}, 3},
-	{middlegameCell, []positiontags.Tag{positiontags.ThinShield}, 3},
-	{middlegameCell, []positiontags.Tag{positiontags.ThinShield}, 3},
-	{middlegameCell, []positiontags.Tag{positiontags.ThinShield}, 3},
+	{middlegameCell, []positiontypes.Tag{positiontypes.ThinShield}, 3},
+	{middlegameCell, []positiontypes.Tag{positiontypes.ThinShield}, 3},
+	{middlegameCell, []positiontypes.Tag{positiontypes.ThinShield}, 3},
+	{middlegameCell, []positiontypes.Tag{positiontypes.ThinShield}, 3},
 	{middlegameCell, nil, 1},
 }
 
@@ -46,12 +46,12 @@ func reportTally() *Tally {
 	return tally
 }
 
-func statusOfTag(r *Report, tag positiontags.Tag) Status {
+func statusOfTag(r *Report, tag positiontypes.Tag) Status {
 	i := slices.IndexFunc(r.Rankings, func(x Ranking) bool { return x.Tag == tag })
 	return r.Rankings[i].Status
 }
 
-func outcomeOfTag(r *Report, tag positiontags.Tag) (Outcome, bool) {
+func outcomeOfTag(r *Report, tag positiontypes.Tag) (Outcome, bool) {
 	i := slices.IndexFunc(r.Tests, func(x Test) bool { return x.Tag == tag })
 	if i < 0 {
 		return NotSettled, false
@@ -61,23 +61,23 @@ func outcomeOfTag(r *Report, tag positiontags.Tag) (Outcome, bool) {
 
 func TestTheReportChoosesOnTheFindingHalfAndTestsOnTheConfirmingHalf(t *testing.T) {
 	r := reportTally().Analyse()
-	if !slices.Equal(r.Chosen, []positiontags.Tag{positiontags.Outpost}) {
-		t.Fatalf("chosen %v, want only %v", r.Chosen, positiontags.Outpost)
+	if !slices.Equal(r.Chosen, []positiontypes.Tag{positiontypes.Outpost}) {
+		t.Fatalf("chosen %v, want only %v", r.Chosen, positiontypes.Outpost)
 	}
-	if s := statusOfTag(r, positiontags.KingInCenter); s != NotAboveMargin {
+	if s := statusOfTag(r, positiontypes.KingInCenter); s != NotAboveMargin {
 		t.Fatalf("a type that gains only through its context is %v", s)
 	}
-	if s := statusOfTag(r, positiontags.ThinShield); s != NotSeparable {
+	if s := statusOfTag(r, positiontypes.ThinShield); s != NotSeparable {
 		t.Fatalf("a type that fills its cells is %v", s)
 	}
 	wants := []struct {
-		tag    positiontags.Tag
+		tag    positiontypes.Tag
 		tested bool
 		want   Outcome
 	}{
-		{positiontags.Outpost, true, GainsMore},
-		{positiontags.KingInCenter, true, LikeContext},
-		{positiontags.ThinShield, false, NotSettled},
+		{positiontypes.Outpost, true, GainsMore},
+		{positiontypes.KingInCenter, true, LikeContext},
+		{positiontypes.ThinShield, false, NotSettled},
 	}
 	for _, w := range wants {
 		if got, tested := outcomeOfTag(r, w.tag); tested != w.tested || got != w.want {
@@ -95,7 +95,7 @@ func TestTheMeanIsResampledFromEachBucketsPositionsInBothHalves(t *testing.T) {
 	if tagreport.BucketOf(finding) == tagreport.BucketOf(confirming) {
 		t.Fatalf("games %d and %d share a bucket; take two that do not", finding, confirming)
 	}
-	tally.Add(&Position{Game: finding, Tags: endgameCell.with(positiontags.Outpost), Labels: labelsWithGain(1)})
+	tally.Add(&Position{Game: finding, Tags: endgameCell.with(positiontypes.Outpost), Labels: labelsWithGain(1)})
 	tally.Add(&Position{Game: confirming, Tags: middlegameCell.with(), Labels: labelsWithGain(2)})
 	tally.Add(&Position{Game: confirming, Tags: endgameCell.with(), Labels: labelsWithGain(3)})
 	totals := tally.bucketTotals()
@@ -113,11 +113,11 @@ func TestTheMeanIsResampledFromEachBucketsPositionsInBothHalves(t *testing.T) {
 func TestASetBelowFivePercentIsNotTrained(t *testing.T) {
 	tally, g := NewTally(), &games{}
 	for _, h := range []Half{Finding, Confirming} {
-		addPositions(tally, g, h, 40, endgameCell.with(positiontags.Outpost), 6)
+		addPositions(tally, g, h, 40, endgameCell.with(positiontypes.Outpost), 6)
 		addPositions(tally, g, h, 960, endgameCell.with(), 1)
 	}
 	r := tally.Analyse()
-	if !slices.Equal(r.Chosen, []positiontags.Tag{positiontags.Outpost}) || r.Trained {
+	if !slices.Equal(r.Chosen, []positiontypes.Tag{positiontypes.Outpost}) || r.Trained {
 		t.Fatalf("chosen %v covering %v, trained %v; want outpost, not trained", r.Chosen, r.Coverage, r.Trained)
 	}
 }
@@ -202,7 +202,7 @@ func checkNoMarginWritten(t *testing.T, r *Report) {
 func TestANegativeMeanGainChoosesAndJudgesNothing(t *testing.T) {
 	tally, g := NewTally(), &games{}
 	for _, h := range []Half{Finding, Confirming} {
-		addLabelled(tally, g, h, 200, endgameCell.with(positiontags.Outpost), labelsWithGain(6))
+		addLabelled(tally, g, h, 200, endgameCell.with(positiontypes.Outpost), labelsWithGain(6))
 		addLabelled(tally, g, h, 800, endgameCell.with(), labelsWithLoss(2))
 	}
 	r := tally.Analyse()
@@ -215,7 +215,7 @@ func TestANegativeMeanGainChoosesAndJudgesNothing(t *testing.T) {
 func TestAMeanGainWhoseIntervalReachesZeroChoosesAndJudgesNothing(t *testing.T) {
 	tally, g := NewTally(), &games{}
 	for _, h := range []Half{Finding, Confirming} {
-		addLabelled(tally, g, h, 200, endgameCell.with(positiontags.Outpost), labelsWithGain(2))
+		addLabelled(tally, g, h, 200, endgameCell.with(positiontypes.Outpost), labelsWithGain(2))
 		addLabelled(tally, g, h, 810, endgameCell.with(), labelsWithGain(2))
 		addLabelled(tally, g, h, 1000, endgameCell.with(), labelsWithLoss(2))
 	}
@@ -230,11 +230,11 @@ func TestAMeanGainWhoseIntervalReachesZeroChoosesAndJudgesNothing(t *testing.T) 
 func TestTheReportSaysWhenTheTopTypeAloneCoversMoreThanAQuarter(t *testing.T) {
 	tally, g := NewTally(), &games{}
 	for _, h := range []Half{Finding, Confirming} {
-		addPositions(tally, g, h, 300, endgameCell.with(positiontags.Outpost), 6)
+		addPositions(tally, g, h, 300, endgameCell.with(positiontypes.Outpost), 6)
 		addPositions(tally, g, h, 700, endgameCell.with(), 2)
 	}
 	r := tally.Analyse()
-	if !r.TopTooWide || r.Top != positiontags.Outpost || !near(r.TopCoverage, 0.3) || len(r.Chosen) != 0 {
+	if !r.TopTooWide || r.Top != positiontypes.Outpost || !near(r.TopCoverage, 0.3) || len(r.Chosen) != 0 {
 		t.Fatalf("top too wide %v, %v covering %v, chosen %v", r.TopTooWide, r.Top, r.TopCoverage, r.Chosen)
 	}
 	var report strings.Builder

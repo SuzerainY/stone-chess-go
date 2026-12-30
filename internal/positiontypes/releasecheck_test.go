@@ -1,4 +1,4 @@
-package positiontags
+package positiontypes
 
 import (
 	"bytes"

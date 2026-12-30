@@ -10,8 +10,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
@@ -39,7 +39,7 @@ type tagRun struct {
 	o        *tagReportOptions
 	recipe   *selfplay.Recipe
 	selector *netdata.Selector
-	tagger   positiontags.Tagger
+	tagger   positiontypes.Tagger
 	tally    tagreport.Tally
 	record   uint64
 }
@@ -65,11 +65,11 @@ func reportTags(args []string, stdout, stderr io.Writer) error {
 	if err := report.replay(); err != nil {
 		return err
 	}
-	fingerprint, err := positiontags.Fingerprint()
+	fingerprint, err := positiontypes.Fingerprint()
 	if err != nil {
 		return err
 	}
-	head := fmt.Sprintf("tags %s %s, source %x, set %v, sample 1-in-%d seed %d\n%s", positiontags.Version,
+	head := fmt.Sprintf("tags %s %s, source %x, set %v, sample 1-in-%d seed %d\n%s", positiontypes.Version,
 		fingerprint[:shortFingerprint], sha256.Sum256(text), o.set, o.sample.OneIn, o.sample.Seed, o.valuesHead)
 	return report.tally.Write(stdout, head)
 }

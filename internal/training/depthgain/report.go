@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
 
@@ -21,14 +21,14 @@ type Report struct {
 	Gainful           bool
 	Margin            float64
 	Rankings          []Ranking
-	Chosen            []positiontags.Tag
+	Chosen            []positiontypes.Tag
 	TopTooWide        bool
-	Top               positiontags.Tag
+	Top               positiontypes.Tag
 	TopCoverage       float64
 	Coverage          [NumHalves + 1]float64
 	Trained           bool
 	Tests             []Test
-	side              *[positiontags.NumTags + 1]sideSums
+	side              *[positiontypes.NumTags + 1]sideSums
 	fifths            [numFifths + 1]int
 }
 
@@ -109,7 +109,7 @@ func (r *Report) chooseTypes(finding *halfTally) {
 		return
 	}
 	r.TopTooWide, r.Top = true, r.Rankings[i].Tag
-	r.TopCoverage = covered(finding, positiontags.Set(1)<<r.Top) / r.Positions[Finding]
+	r.TopCoverage = covered(finding, positiontypes.Set(1)<<r.Top) / r.Positions[Finding]
 }
 
 func (r *Report) judgeNothing() {
@@ -132,7 +132,7 @@ func (r *Report) cover(t *Tally) {
 }
 
 func (r *Report) confirm(confirming *halfTally, point *weighted) {
-	var tags []positiontags.Tag
+	var tags []positiontypes.Tag
 	for _, f := range r.Rankings {
 		if f.eligible {
 			tags = append(tags, f.Tag)

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 func reportOf(t *testing.T, tally *Tally) string {
@@ -53,7 +53,7 @@ func TestOverlapsListOnlyPairsOfSpecificTagsThatCanHoldTogether(t *testing.T) {
 	pairs := sampleTally().pairList()
 	for _, p := range pairs {
 		both := setOf(p.a, p.b)
-		if positiontags.Excludes(p.a, p.b) || both.Specific() != both {
+		if positiontypes.Excludes(p.a, p.b) || both.Specific() != both {
 			t.Errorf("pair %s and %s is listed", p.a, p.b)
 		}
 	}
@@ -65,11 +65,11 @@ func TestOverlapsListOnlyPairsOfSpecificTagsThatCanHoldTogether(t *testing.T) {
 
 func TestOverlapsAreListedFromTheHighestLiftDown(t *testing.T) {
 	var tally Tally
-	context := setOf(positiontags.PhaseEndgame, positiontags.Men8Plus, positiontags.MaterialLevel)
+	context := setOf(positiontypes.PhaseEndgame, positiontypes.Men8Plus, positiontypes.MaterialLevel)
 	for b := range Buckets {
-		tally.Add(b, context|setOf(positiontags.Outpost, positiontags.OpenCenter))
-		tally.Add(b, context|setOf(positiontags.Outpost))
-		tally.Add(b, context|setOf(positiontags.SpaceEdge))
+		tally.Add(b, context|setOf(positiontypes.Outpost, positiontypes.OpenCenter))
+		tally.Add(b, context|setOf(positiontypes.Outpost))
+		tally.Add(b, context|setOf(positiontypes.SpaceEdge))
 	}
 	text := reportOf(t, &tally)
 	high := regexp.MustCompile(`open-center +outpost +1000 +666\.7 +1\.500\n`).FindStringIndex(text)

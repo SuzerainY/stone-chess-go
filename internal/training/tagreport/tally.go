@@ -3,7 +3,7 @@ package tagreport
 import (
 	"math/bits"
 
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 const (
@@ -13,24 +13,24 @@ const (
 	menMask    = 1<<menBuckets - 1
 )
 
-type tagCounts [positiontags.NumTags]int
+type tagCounts [positiontypes.NumTags]int
 
 type valueSums struct {
 	positions [Buckets]int
 	sum       [Buckets]float64
 	tags      [Buckets]tagCounts
-	tagSums   [Buckets][positiontags.NumTags]float64
+	tagSums   [Buckets][positiontypes.NumTags]float64
 }
 
 type Tally struct {
 	positions [Buckets]int
 	tags      [Buckets]tagCounts
-	pairs     [positiontags.NumTags]tagCounts
+	pairs     [positiontypes.NumTags]tagCounts
 	untagged  [phaseBands][menBuckets]int
 	values    valueSums
 }
 
-func (t *Tally) Add(bucket int, s positiontags.Set) {
+func (t *Tally) Add(bucket int, s positiontypes.Set) {
 	t.positions[bucket]++
 	for b := uint64(s); b != 0; b &= b - 1 {
 		a := bits.TrailingZeros64(b)
@@ -43,7 +43,7 @@ func (t *Tally) Add(bucket int, s positiontags.Set) {
 	t.untagged[phaseBand(s)][menBucket(s)] += untagged
 }
 
-func (t *Tally) AddValue(bucket int, s positiontags.Set, v float64) {
+func (t *Tally) AddValue(bucket int, s positiontypes.Set, v float64) {
 	values := &t.values
 	values.positions[bucket]++
 	values.sum[bucket] += v
@@ -54,12 +54,12 @@ func (t *Tally) AddValue(bucket int, s positiontags.Set, v float64) {
 	}
 }
 
-func phaseBand(s positiontags.Set) int {
-	return bits.TrailingZeros64(uint64(s>>positiontags.PhasePawnEnding) & phaseMask)
+func phaseBand(s positiontypes.Set) int {
+	return bits.TrailingZeros64(uint64(s>>positiontypes.PhasePawnEnding) & phaseMask)
 }
 
-func menBucket(s positiontags.Set) int {
-	return bits.TrailingZeros64(uint64(s>>positiontags.Men2To5) & menMask)
+func menBucket(s positiontypes.Set) int {
+	return bits.TrailingZeros64(uint64(s>>positiontypes.Men2To5) & menMask)
 }
 
 func indicator(b bool) int {

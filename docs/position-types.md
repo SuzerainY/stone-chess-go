@@ -1,6 +1,6 @@
 # Position types
 
-Stone's training tools name the type of a chess position from its board alone: the pieces and the side to move. A position can carry several types at once. This document is the list, each type's rule, and its versions. The tagger in `internal/training/positiontags` follows these words, and a test checks that this list and the tagger's table name the same types with the same bits.
+Stone's training tools name the type of a chess position from its board alone: the pieces and the side to move. A position can carry several types at once. This document is the list, each type's rule, and its versions. The tagger in `internal/positiontypes` follows these words, and a test checks that this list and the tagger's table name the same types with the same bits.
 
 The types describe positions. They don't choose or weight training data: doing that is a training change and needs an SPRT.
 
@@ -287,7 +287,7 @@ With most pieces on the board, each king is still on its back rank: on the d- or
 
 Each king is on its first two ranks, one on files a-c and the other on f-h.
 
-- **Rule:** The startkinds predicate: each king on its first two ranks, one on files a-c and the other on f-h; no queen condition.
+- **Rule:** Each king on its first two ranks, one on files a-c and the other on f-h; no queen condition. It is the training starts' OppositeWings predicate, and a test checks that the two agree.
 - **Family:** none.
 - **Checked:** by code alone.
 

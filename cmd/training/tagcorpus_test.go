@@ -11,8 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagcorpus"
 )
 
@@ -20,7 +20,7 @@ const earlierVersions = "versions.txt"
 
 var (
 	earlierCorpus = []string{"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w", "k7/8/8/8/8/8/8/7K b"}
-	drawnTags     = []positiontags.Tag{positiontags.RookEnding, positiontags.Outpost}
+	drawnTags     = []positiontypes.Tag{positiontypes.RookEnding, positiontypes.Outpost}
 )
 
 func tagCorpus(t *testing.T, args ...string) error {
@@ -28,10 +28,10 @@ func tagCorpus(t *testing.T, args ...string) error {
 	return run(append([]string{"tag-corpus"}, args...), io.Discard, io.Discard)
 }
 
-func earlierRelease() positiontags.Release {
-	r := positiontags.Release{Version: "1.0.0", Source: "earlier", Lines: len(earlierCorpus)}
-	for tag := range positiontags.NumTags {
-		r.Tags = append(r.Tags, positiontags.ReleasedTag{Bit: int(tag), Name: tag.String(), AllMembers: true})
+func earlierRelease() positiontypes.Release {
+	r := positiontypes.Release{Version: "1.0.0", Source: "earlier", Lines: len(earlierCorpus)}
+	for tag := range positiontypes.NumTags {
+		r.Tags = append(r.Tags, positiontypes.ReleasedTag{Bit: int(tag), Name: tag.String(), AllMembers: true})
 	}
 	return r
 }
@@ -40,7 +40,7 @@ func writeEarlier(t *testing.T, versions string) string {
 	t.Helper()
 	dir := t.TempDir()
 	var packed bytes.Buffer
-	if err := positiontags.WriteCorpus(&packed, earlierCorpus); err != nil {
+	if err := positiontypes.WriteCorpus(&packed, earlierCorpus); err != nil {
 		t.Fatal(err)
 	}
 	err := errors.Join(os.WriteFile(filepath.Join(dir, corpusFileName), packed.Bytes(), fileMode),
@@ -53,16 +53,16 @@ func writeEarlier(t *testing.T, versions string) string {
 
 func readCorpusFile(t *testing.T, path string) []string {
 	t.Helper()
-	lines, err := positiontags.ReadCorpus(bytes.NewReader(readBytes(t, path)))
+	lines, err := positiontypes.ReadCorpus(bytes.NewReader(readBytes(t, path)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return lines
 }
 
-func readRelease(t *testing.T, path string) positiontags.Release {
+func readRelease(t *testing.T, path string) positiontypes.Release {
 	t.Helper()
-	releases, err := positiontags.ParseReleases(bytes.NewReader(readBytes(t, path)))
+	releases, err := positiontypes.ParseReleases(bytes.NewReader(readBytes(t, path)))
 	if err != nil || len(releases) != 1 {
 		t.Fatalf("%s: %d releases, %v", path, len(releases), err)
 	}
@@ -82,7 +82,7 @@ func TestTagCorpusAppendsItsDrawsToTheCorpusAndWritesTheirVersionsEntry(t *testi
 	release = readRelease(t, filepath.Join(out, releaseFileName))
 	source := sha256Text(readBytes(t, filepath.Join(games, headerName)))
 	if release.Version != "1.1.0" || release.Source != source || release.Lines != len(corpus) ||
-		release.Corpus != positiontags.CorpusHash(corpus) || len(release.Tags) != int(positiontags.NumTags) {
+		release.Corpus != positiontypes.CorpusHash(corpus) || len(release.Tags) != int(positiontypes.NumTags) {
 		t.Errorf("the entry %s from %s over %d lines does not describe the %d-line corpus", release.Version,
 			release.Source, release.Lines, len(corpus))
 	}
@@ -96,7 +96,7 @@ func TestTagCorpusAppendsItsDrawsToTheCorpusAndWritesTheirVersionsEntry(t *testi
 	}
 }
 
-func checkDraws(t *testing.T, corpus []string, release *positiontags.Release) {
+func checkDraws(t *testing.T, corpus []string, release *positiontypes.Release) {
 	t.Helper()
 	sets := labelledTags(t, netdata.Train)
 	lines, overridden := len(earlierCorpus)+min(20, len(sets)), false
@@ -111,7 +111,7 @@ func checkDraws(t *testing.T, corpus []string, release *positiontags.Release) {
 	if len(corpus) != lines {
 		t.Errorf("%d corpus lines, want %d", len(corpus), lines)
 	}
-	for tag := range positiontags.NumTags {
+	for tag := range positiontypes.NumTags {
 		want := !slices.Contains(drawnTags, tag) || countOf(sets, tag) < tagcorpus.PerSide
 		if release.Tags[tag].AllMembers != want {
 			t.Errorf("%s: all-members mark %v, want %v", tag, release.Tags[tag].AllMembers, want)
@@ -123,10 +123,10 @@ func TestTagCorpusDrawsEveryTagUnlessToldWhichToDraw(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "corpus")
 	for _, c := range []struct {
 		args []string
-		want positiontags.Set
+		want positiontypes.Set
 	}{
-		{nil, 1<<positiontags.NumTags - 1},
-		{[]string{"-tags", "rook-ending,outpost"}, 1<<positiontags.RookEnding | 1<<positiontags.Outpost},
+		{nil, 1<<positiontypes.NumTags - 1},
+		{[]string{"-tags", "rook-ending,outpost"}, 1<<positiontypes.RookEnding | 1<<positiontypes.Outpost},
 	} {
 		o, err := parseTagCorpusOptions(append(c.args, "-out", out, "-version", "1.0.0", "games"), io.Discard)
 		if err != nil || o.tags != c.want {
@@ -139,7 +139,7 @@ func TestTagCorpusRefusesBeforeReadingTheGames(t *testing.T) {
 	out, missing := filepath.Join(t.TempDir(), "corpus"), filepath.Join(t.TempDir(), "no-games")
 	drawTo := []string{"-out", out, "-version", "1.0.0"}
 	earlier, renamed := earlierRelease(), earlierRelease()
-	renamed.Tags[positiontags.Outpost].Name = positiontags.RookEnding.String()
+	renamed.Tags[positiontypes.Outpost].Name = positiontypes.RookEnding.String()
 	valid := earlier.Format()
 	cases := []struct {
 		name     string
@@ -153,7 +153,7 @@ func TestTagCorpusRefusesBeforeReadingTheGames(t *testing.T) {
 		{"an unknown tag", []string{"-out", out, "-version", "1.0.0", "-tags", "trapped-piece"}, valid, errUnknownTag},
 		{"an existing out", []string{"-out", t.TempDir(), "-version", "1.0.0"}, valid, os.ErrExist},
 		{"an empty versions file", drawTo, "", errNoRelease},
-		{"a malformed versions file", drawTo, "version 1\n", positiontags.ErrReleases},
+		{"a malformed versions file", drawTo, "version 1\n", positiontypes.ErrReleases},
 		{"a released bit renamed", drawTo, renamed.Format(), errReleasedBit},
 	}
 	for _, c := range cases {

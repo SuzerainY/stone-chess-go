@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 func TestPercentilesCutTwoAndAHalfPercentFromEachTail(t *testing.T) {
@@ -34,8 +34,8 @@ func TestAShareTheSameInEveryBucketHasAnIntervalOfNoWidth(t *testing.T) {
 		tally.Add(b, rookEnding)
 		tally.Add(b, untaggedEnding)
 	}
-	intervals := bootstrap(int(positiontags.NumTags), tally.shares)
-	if got := intervals[positiontags.RookEnding]; got != (interval{0.5, 0.5}) {
+	intervals := bootstrap(int(positiontypes.NumTags), tally.shares)
+	if got := intervals[positiontypes.RookEnding]; got != (interval{0.5, 0.5}) {
 		t.Errorf("rook-ending interval %+v, want {0.5 0.5}", got)
 	}
 }
@@ -48,10 +48,10 @@ func TestAShareThatVariesByBucketHasAnIntervalAroundIt(t *testing.T) {
 			tally.Add(b, rookEnding)
 		}
 	}
-	estimates := make([]float64, positiontags.NumTags)
+	estimates := make([]float64, positiontypes.NumTags)
 	tally.shares(UnitWeights(), estimates)
-	got := bootstrap(int(positiontags.NumTags), tally.shares)[positiontags.RookEnding]
-	share := estimates[positiontags.RookEnding]
+	got := bootstrap(int(positiontypes.NumTags), tally.shares)[positiontypes.RookEnding]
+	share := estimates[positiontypes.RookEnding]
 	if !(got.low < share && share < got.high) || got.high-got.low > 0.1 {
 		t.Errorf("share %v with interval %+v, want a narrow interval around it", share, got)
 	}
@@ -64,12 +64,12 @@ func TestATagsDifferenceFromTheMeanIsPairedWithinEachResample(t *testing.T) {
 		tally.AddValue(b, rookEnding, shift+1)
 		tally.AddValue(b, untaggedEnding, shift-1)
 	}
-	size := int(positiontags.NumTags) + 1
-	got := bootstrap(size, tally.values.differences)[positiontags.RookEnding]
+	size := int(positiontypes.NumTags) + 1
+	got := bootstrap(size, tally.values.differences)[positiontypes.RookEnding]
 	if math.Abs(got.low-1) > 1e-9 || math.Abs(got.high-1) > 1e-9 {
 		t.Errorf("rook-ending's difference %+v, want exactly 1 in every resample", got)
 	}
-	means := bootstrap(size, tally.values.means)[positiontags.RookEnding]
+	means := bootstrap(size, tally.values.means)[positiontypes.RookEnding]
 	if means.high-means.low < 0.1 {
 		t.Errorf("rook-ending's mean %+v should vary with the buckets drawn", means)
 	}

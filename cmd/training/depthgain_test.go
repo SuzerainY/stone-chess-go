@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/depthgain"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 )
 
 const (
@@ -77,11 +77,11 @@ func TestDepthGainHashesEveryInputAndPairsTheRelabelsRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fingerprint, err := positiontags.Fingerprint()
+	fingerprint, err := positiontypes.Fingerprint()
 	if err != nil {
 		t.Fatal(err)
 	}
-	types := fmt.Sprintf("position types %s %s\n", positiontags.Version, fingerprint)
+	types := fmt.Sprintf("position types %s %s\n", positiontypes.Version, fingerprint)
 	for _, line := range []string{
 		types,
 		fmt.Sprintf("games %x %s\n", sha256.Sum256(readBytes(t, filepath.Join(f.games, sumsName))), sumsName),
