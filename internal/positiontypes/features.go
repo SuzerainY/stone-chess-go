@@ -22,7 +22,11 @@ type features struct {
 	boards   [chess.NumColors][chess.NumPieceTypes]chess.Bitboard
 	occupied chess.Bitboard
 	counts   [chess.NumColors]counts
+	sides    [chess.NumPieceTypes][chess.NumColors]int
+	minors   [chess.NumColors]int
+	halves   [numHalves][chess.NumColors]int
 	kings    [chess.NumColors]chess.Square
+	side     chess.Color
 	material [chess.NumColors]int
 	pieces   [chess.NumColors]int
 	phase    int
@@ -32,7 +36,7 @@ type features struct {
 }
 
 func (f *features) read(p *board.Position) {
-	*f = features{safe: f.safe[:0]}
+	*f = features{side: p.Side(), safe: f.safe[:0]}
 	for _, c := range colors {
 		f.kings[c] = p.Pieces(chess.NewPiece(c, chess.King)).LSB()
 		for t := range chess.PieceType(chess.NumPieceTypes) {
@@ -40,10 +44,15 @@ func (f *features) read(p *board.Position) {
 			f.occupied |= f.boards[c][t]
 			n := f.boards[c][t].Count()
 			f.counts[c][t] = n
+			f.sides[t][c] = n
 			f.material[c] += n * materialUnits[t]
 			f.pieces[c] += n * pieceUnits[t]
 			f.phase += n * phaseUnits[t]
 			f.men += n
+		}
+		f.minors[c] = f.counts[c][chess.Knight] + f.counts[c][chess.Bishop]
+		for h := range numHalves {
+			f.halves[h][c] = (f.boards[c][chess.Pawn] & boardHalves[h]).Count()
 		}
 	}
 	f.phase = min(f.phase, maxPhase)
@@ -66,12 +75,13 @@ func (f *features) queens() int {
 	return f.counts[chess.White][chess.Queen] + f.counts[chess.Black][chess.Queen]
 }
 
-func (f *features) materialEdge() int {
-	return abs(f.material[chess.White] - f.material[chess.Black])
-}
-
 func (f *features) stronger() chess.Color {
 	return chess.Color(indicator(f.material[chess.Black] > f.material[chess.White]))
+}
+
+func (f *features) ahead() fact {
+	white, black := f.material[chess.White], f.material[chess.Black]
+	return aheadFacts[1+indicator(white > black)-indicator(black > white)]
 }
 
 func (f *features) allPawns() chess.Bitboard {

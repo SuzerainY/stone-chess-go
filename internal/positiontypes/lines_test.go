@@ -94,6 +94,21 @@ func namesOf(t *testing.T, line string) (string, bool) {
 	return strings.Join(names, " "), proved
 }
 
+func TestJSONProofsGiveBothSidesAndEachMovesPieceAndSquares(t *testing.T) {
+	fens := "8/1kp5/1p3Q2/3q4/8/K7/PB2r3/8 b - - 0 1\nr3k2r/1bp2ppp/2pp4/p3Pn2/Q1P5/7q/PP1PPK2/RNB3R1 b - - 0 1\n"
+	lines, _ := answerLines(t, fens, Options{JSON: true, Proof: true})
+	for _, want := range []string{
+		`{"piece":"queen","from":"d5","to":"d3"}`,
+		`{"what":"points","white":31,"black":32,"value":1,"max":1,` +
+			`"scale":"pawns count 1, knights and bishops 3, rooks 5, queens 9"}`,
+		`{"role":"attacks","piece":"knight","from":"f5","squares":["e3","g3"]}`,
+	} {
+		if !strings.Contains(strings.Join(lines, "\n"), want) {
+			t.Errorf("no %s in\n%s", want, strings.Join(lines, "\n"))
+		}
+	}
+}
+
 func FuzzAnswerLines(f *testing.F) {
 	for _, e := range readExamples(f, "cases.txt") {
 		f.Add(e.fen)

@@ -15,8 +15,10 @@
 //
 // Every predicate decides through an evidence recorder: each number it
 // compares goes through within, atLeast, atMost or exactly with the limits it
-// must meet, each set of squares that matters through mark, and each yes or
-// no through holds. In Of the recorder is off and only the answer is kept.
+// must meet, or through lessOther or apart when it compares the two sides'
+// counts, so that both counts are kept; each set of squares that matters goes
+// through mark, each attacker through attack, and each yes or no through
+// holds. In Of the recorder is off and only the answer is kept.
 // Prove turns it on and keeps, for each type that holds, what was recorded:
 // a shared part, then a part for each side or each piece that made the type
 // hold, with the parts of a side or piece that failed dropped. A reason

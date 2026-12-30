@@ -1,0 +1,35 @@
+king-in-center	r1b2rk1/3n2p1/1p5p/p1ppPp2/3P2Pq/PP6/1B1Q1P1P/3RKBR1 w - - 0 1	the king is on e1, but no own rook is on a1 or h1
+king-in-center	r1b2rk1/3n2p1/1p5p/p1ppPp2/3P2Pq/PP6/1B1Q1P1P/3RKBR1 w - - 0 1	corner with no own rook a1 h1
+king-in-center	r1b2rk1/3n2p1/1p5p/p1ppPp2/3P2Pq/PP6/1B1Q1P1P/3RKBR1 w - - 0 1	the other side's queen h4
+king-in-center	r2q1rk1/1p4pp/2p5/p2Np3/2P2p2/P2P1Q1P/1P1K4/R7 w - - 0 1	white: the other side's queens 1 (at least 1); king d2
+king-in-center	r2q1rk1/1p4pp/2p5/p2Np3/2P2p2/P2P1Q1P/1P1K4/R7 w - - 0 1	the king is not on e1
+opposite-majorities	r1b1k2r/ppppqppp/2nn4/3Q4/4P3/2N2P2/PPP3PP/R3KB1R b - - 0 1	pawns on files a-d: white 3, black 4; black's less white's 1 (exactly 1)
+opposite-majorities	r1b1k2r/ppppqppp/2nn4/3Q4/4P3/2N2P2/PPP3PP/R3KB1R b - - 0 1	pawns on files e-h: white 4, black 3; white's less black's 1 (exactly 1)
+opposite-majorities	r1b1k2r/ppppqppp/2nn4/3Q4/4P3/2N2P2/PPP3PP/R3KB1R b - - 0 1	white pawn on files a-d a2 b2 c2
+opposite-majorities	r1b1k2r/ppppqppp/2nn4/3Q4/4P3/2N2P2/PPP3PP/R3KB1R b - - 0 1	black pawn on files e-h f7 g7 h7
+symmetric-pawn-files	r1bq1rk1/p1ppb1pp/1pn1pn2/5p2/3P1P2/2P2NP1/PP2PKBP/RNBQ1R2 w - - 0 1	every file holds as many white pawns as black | white: pawns 8 (at least 4) | black: pawns 8 (at least 4)
+imb-rook-v-bishop-and-knight	8/2p2p1p/2k2B1P/p7/4rN2/1P4P1/P4K2/8 w - - 0 1	rooks: white 0, black 1; black's less white's 1 (exactly 1)
+imb-rook-v-bishop-and-knight	8/2p2p1p/2k2B1P/p7/4rN2/1P4P1/P4K2/8 w - - 0 1	white knight f4; white bishop f6; black rook e4
+material-level	r3k2r/1bp2ppp/2pp4/p3Pn2/Q1P5/7q/PP1PPK2/RNB3R1 b - - 0 1	points: white 31, black 32; difference 1 (at most 1; pawns count 1, knights and bishops 3, rooks 5, queens 9); black is ahead
+edge-few-pawns	5k2/8/8/7p/6N1/R1K4P/6r1/8 w - - 0 1	points: white 9, black 6; difference 3 (at least 2)
+edge-few-pawns	5k2/8/8/7p/6N1/R1K4P/6r1/8 w - - 0 1	white is ahead
+phase-middlegame	r3k2r/1bp2ppp/2pp4/p3Pn2/Q1P5/7q/PP1PPK2/RNB3R1 b - - 0 1	phase 20 (17 to 24; knights and bishops count 1, rooks 2, queens 4)
+queens-off	5r1k/8/1p5p/2p5/1P1bR3/5B2/P5P1/5K2 b - - 0 1	phase 6 (at least 1)
+safe-checks	8/1kp5/1p3Q2/3q4/8/K7/PB2r3/8 b - - 0 1	black: checks by the side to move
+safe-checks	8/1kp5/1p3Q2/3q4/8/K7/PB2r3/8 b - - 0 1	checks rook e2-e3, queen d5-d3, queen d5-a5, queen d5-c5
+thin-shield	r3k2r/1bp2ppp/2pp4/p3Pn2/Q1P5/7q/PP1PPK2/RNB3R1 b - - 0 1	on its own 2nd and 3rd ranks
+thin-shield	r3k2r/1bp2ppp/2pp4/p3Pn2/Q1P5/7q/PP1PPK2/RNB3R1 b - - 0 1	knight f5 attacks e3 g3
+thin-shield	r3k2r/1bp2ppp/2pp4/p3Pn2/Q1P5/7q/PP1PPK2/RNB3R1 b - - 0 1	queen h3 attacks f1 g2 e3 f3 g3
+thin-shield	r3k2r/1bp2ppp/2pp4/p3Pn2/Q1P5/7q/PP1PPK2/RNB3R1 b - - 0 1	shield square with no own pawn g2 e3 f3 g3
+backward-pawn	4r3/1p4p1/1bpk1pN1/3p1B2/p2P2P1/PP2P2R/1KP1q3/8 w - - 0 1	own pawns beside it that are level with it or behind it 0 (exactly 0)
+rook-and-minor-ending	5r1k/8/1p5p/2p5/1P1bR3/5B2/P5P1/5K2 b - - 0 1	its only pieces are at least one rook and at least one knight or bishop
+advanced-passer	7k/5p2/1p2bp2/2r5/7N/3r1N1P/p4PB1/K1R5 w - - 0 1	its own rank 7 (6 to 7)
+advanced-passer	7k/5p2/1p2bp2/2r5/7N/3r1N1P/p4PB1/K1R5 w - - 0 1	square checked for enemy pawns a1 b1
+pawn-on-seventh	7k/5p2/1p2bp2/2r5/7N/3r1N1P/p4PB1/K1R5 w - - 0 1	own pawns on their own 7th rank 1 (at least 1)
+outpost	7r/2kp3P/3p1p1R/4n3/pp1B4/6P1/P7/3K4 b - - 0 1	black: its own rank 4 (4 to 6)
+doubled-isolated	7k/5p2/1p2bp2/2r5/7N/3r1N1P/p4PB1/K1R5 w - - 0 1	pawn f6 f7; no own pawn on e-file g-file
+isolated-queen-pawn	r1b1kb1r/3p1pp1/1p3n1p/p2P4/1q3B1P/5B2/2P2PP1/RN1Q1RK1 w - - 0 1	no own pawn on c-file e-file
+locked-center	r4r1k/p1p2pb1/bp1p1npp/2nPp2q/PPP1P1N1/2N2PP1/6BP/R1BQ1RK1 b - - 0 1	blocked pawn pair e4 e5; blocked pawn pair d5 d6
+open-center	8/1kp5/1p3Q2/3q4/8/K7/PB2r3/8 b - - 0 1	no pawn on d-file e-file
+men-8-plus	r3k2r/1bp2ppp/2pp4/p3Pn2/Q1P5/7q/PP1PPK2/RNB3R1 b - - 0 1	men, kings included 25 (at least 8)
+few-moves	8/8/2p4k/ppPp4/3P3P/4K3/8/8 b - - 0 1	black: legal moves of the side to move 6 (at most 12)

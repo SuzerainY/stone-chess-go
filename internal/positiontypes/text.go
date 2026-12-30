@@ -5,11 +5,15 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 )
 
 const (
 	itemSeparator = "; "
 	partSeparator = " | "
+	moveSeparator = ", "
+	fileNames     = "abcdefgh"
 )
 
 func writeText(w io.Writer, a *Answer, _ *List) error {
@@ -62,12 +66,12 @@ func (p *Part) text() string {
 	for _, n := range p.Numbers {
 		items = append(items, n.Text())
 	}
-	for _, s := range p.Squares {
-		items = append(items, s.Role+" "+squareNames(&s))
+	for i := range p.Squares {
+		items = append(items, p.Squares[i].Text())
 	}
 	items = append(items, p.Facts...)
 	if len(p.Moves) > 0 {
-		items = append(items, "moves "+moveNames(p))
+		items = append(items, "checks "+moveNames(p))
 	}
 	text := strings.Join(items, itemSeparator)
 	if p.Side != "" {
@@ -76,24 +80,68 @@ func (p *Part) text() string {
 	return text
 }
 
-func squareNames(s *Squares) string {
-	names := make([]string, len(s.Squares))
-	for i, sq := range s.Squares {
-		names[i] = sq.String()
+func (s *Squares) Text() string {
+	names := squareNames(s.Squares)
+	if s.Piece == "" {
+		return s.Role + " " + names
+	}
+	return s.Piece + " " + s.From.String() + " " + s.Role + " " + names
+}
+
+func squareNames(squares []chess.Square) string {
+	var b chess.Bitboard
+	for _, sq := range squares {
+		b |= sq.Bitboard()
+	}
+	var names []string
+	for file := range chess.File(chess.NumFiles) {
+		if whole := file.Bitboard(); b&whole == whole {
+			names = append(names, fileNames[file:file+1]+"-file")
+			b &^= whole
+		}
+	}
+	for b != 0 {
+		names = append(names, b.PopLSB().String())
 	}
 	return strings.Join(names, " ")
 }
 
 func moveNames(p *Part) string {
 	names := make([]string, len(p.Moves))
-	for i, m := range p.Moves {
-		names[i] = m.String()
+	for i := range p.Moves {
+		names[i] = p.Moves[i].Text()
 	}
-	return strings.Join(names, " ")
+	return strings.Join(names, moveSeparator)
+}
+
+func (m *Move) Text() string {
+	text := m.Piece + " " + m.From.String() + "-" + m.To.String()
+	if m.Promotion != "" {
+		text += " promoting to " + m.Promotion
+	}
+	return text
 }
 
 func (n Number) Text() string {
-	return fmt.Sprintf("%s %d (%s)", n.What, n.Value, n.limits())
+	if n.Sides == nil {
+		return fmt.Sprintf("%s %d (%s)", n.What, n.Value, n.bounds())
+	}
+	return fmt.Sprintf("%s: white %d, black %d; %s %d (%s)",
+		n.What, n.Sides.White, n.Sides.Black, n.Sides.difference(), n.Value, n.bounds())
+}
+
+func (s *Sides) difference() string {
+	if s.Of == "" {
+		return "difference"
+	}
+	return s.Of + "'s less " + otherSide[s.Of] + "'s"
+}
+
+func (n Number) bounds() string {
+	if n.Scale == "" {
+		return n.limits()
+	}
+	return n.limits() + itemSeparator + n.Scale
 }
 
 func (n Number) limits() string {

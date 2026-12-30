@@ -143,22 +143,30 @@ func TestProofsNameThePiecesThatMakeTheTypeHold(t *testing.T) {
 
 func TestTheSamplesProofCountsTwentyEightMen(t *testing.T) {
 	pr := proofOf(t, sampleFEN, Men8Plus)
-	if n := pr.Parts[0].Numbers[0]; n.What != "men" || n.Value != 28 || n.Min != 8 || n.Max != NoMax {
+	if n := pr.Parts[0].Numbers[0]; n.What != "men, kings included" || n.Value != 28 || n.Min != 8 || n.Max != NoMax {
 		t.Errorf("men-8-plus: %s", n.Text())
 	}
 }
 
 func TestSafeChecksListsEachCheckItCounts(t *testing.T) {
-	for _, fen := range []string{"k7/8/8/8/8/8/8/1R2K2R w - - 0 1", "7k/1P6/8/8/8/8/8/K7 w - - 0 1"} {
-		var tagger Tagger
-		p := mustParse(t, fen)
-		tagger.f.read(&p)
-		tagger.e.on = true
-		tagger.e.reset()
-		safeChecks(&tagger.f, &tagger.e)
-		if len(tagger.e.moves) != tagger.f.moves.safeChecks || len(tagger.e.moves) == 0 {
-			t.Errorf("%s: %d moves listed, %d counted", fen, len(tagger.e.moves), tagger.f.moves.safeChecks)
+	var tagger Tagger
+	proved := 0
+	for _, e := range allExamples(t) {
+		p := mustParse(t, e.fen)
+		_, proofs := tagger.Prove(&p)
+		for _, pr := range proofs {
+			if pr.Tag != SafeChecks {
+				continue
+			}
+			proved++
+			part := pr.Parts[0]
+			if len(part.Moves) != part.Numbers[0].Value || part.Side != sideNames[p.Side()] {
+				t.Errorf("%s: %s", e.fen, pr.Text())
+			}
 		}
+	}
+	if proved == 0 {
+		t.Error("no example has safe checks")
 	}
 }
 

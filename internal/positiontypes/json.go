@@ -25,19 +25,32 @@ type jsonPart struct {
 	Numbers []jsonNumber  `json:"numbers,omitempty"`
 	Squares []jsonSquares `json:"squares,omitempty"`
 	Facts   []string      `json:"facts,omitempty"`
-	Moves   []string      `json:"moves,omitempty"`
+	Moves   []jsonMove    `json:"moves,omitempty"`
 }
 
 type jsonNumber struct {
 	What  string `json:"what"`
+	White *int   `json:"white,omitempty"`
+	Black *int   `json:"black,omitempty"`
+	Of    string `json:"of,omitempty"`
 	Value int    `json:"value"`
 	Min   *int   `json:"min,omitempty"`
 	Max   *int   `json:"max,omitempty"`
+	Scale string `json:"scale,omitempty"`
 }
 
 type jsonSquares struct {
 	Role    string   `json:"role"`
+	Piece   string   `json:"piece,omitempty"`
+	From    string   `json:"from,omitempty"`
 	Squares []string `json:"squares"`
+}
+
+type jsonMove struct {
+	Piece     string `json:"piece"`
+	From      string `json:"from"`
+	To        string `json:"to"`
+	Promotion string `json:"promotion,omitempty"`
 }
 
 type jsonList struct {
@@ -90,21 +103,37 @@ func jsonProof(pr *Proof) []jsonPart {
 
 func jsonPartOf(p *Part) jsonPart {
 	out := jsonPart{Side: p.Side, Facts: p.Facts}
-	for _, n := range p.Numbers {
-		out.Numbers = append(out.Numbers, jsonNumber{
-			What: n.What, Value: n.Value, Min: limit(n.Min, NoMin),
-			Max: limit(n.Max, NoMax),
-		})
+	for i := range p.Numbers {
+		out.Numbers = append(out.Numbers, jsonNumberOf(&p.Numbers[i]))
 	}
-	for _, s := range p.Squares {
-		names := make([]string, len(s.Squares))
-		for i, sq := range s.Squares {
-			names[i] = sq.String()
-		}
-		out.Squares = append(out.Squares, jsonSquares{Role: s.Role, Squares: names})
+	for i := range p.Squares {
+		out.Squares = append(out.Squares, jsonSquaresOf(&p.Squares[i]))
 	}
 	for _, m := range p.Moves {
-		out.Moves = append(out.Moves, m.String())
+		out.Moves = append(out.Moves, jsonMove{
+			Piece: m.Piece, From: m.From.String(), To: m.To.String(), Promotion: m.Promotion,
+		})
+	}
+	return out
+}
+
+func jsonNumberOf(n *Number) jsonNumber {
+	out := jsonNumber{
+		What: n.What, Value: n.Value, Min: limit(n.Min, NoMin), Max: limit(n.Max, NoMax), Scale: n.Scale,
+	}
+	if n.Sides != nil {
+		out.White, out.Black, out.Of = &n.Sides.White, &n.Sides.Black, n.Sides.Of
+	}
+	return out
+}
+
+func jsonSquaresOf(s *Squares) jsonSquares {
+	out := jsonSquares{Role: s.Role, Piece: s.Piece, Squares: make([]string, len(s.Squares))}
+	for i, sq := range s.Squares {
+		out.Squares[i] = sq.String()
+	}
+	if s.Piece != "" {
+		out.From = s.From.String()
 	}
 	return out
 }

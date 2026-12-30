@@ -31,19 +31,19 @@ var (
 )
 
 func phasePawnEnding(f *features, e *evidence) bool {
-	return e.exactly(phaseMeasure, f.phase, 0)
+	return e.exactly(phaseInFull, f.phase, 0)
 }
 
 func phaseEndgame(f *features, e *evidence) bool {
-	return e.within(phaseMeasure, f.phase, 1, endgamePhase)
+	return e.within(phaseInFull, f.phase, 1, endgamePhase)
 }
 
 func phaseLateMiddlegame(f *features, e *evidence) bool {
-	return e.within(phaseMeasure, f.phase, endgamePhase+1, lateMiddlePhase)
+	return e.within(phaseInFull, f.phase, endgamePhase+1, lateMiddlePhase)
 }
 
 func phaseMiddlegame(f *features, e *evidence) bool {
-	return e.within(phaseMeasure, f.phase, lateMiddlePhase+1, maxPhase)
+	return e.within(phaseInFull, f.phase, lateMiddlePhase+1, maxPhase)
 }
 
 func men2To5(f *features, e *evidence) bool {
@@ -58,16 +58,20 @@ func men8Plus(f *features, e *evidence) bool {
 	return e.atLeast(menMeasure, f.men, someMen+1)
 }
 
+func sideAhead(f *features, e *evidence) bool {
+	return e.holds(f.ahead(), true)
+}
+
 func materialLevel(f *features, e *evidence) bool {
-	return e.atMost(materialDifference, f.materialEdge(), edge-1)
+	return e.apart(pointsInFull, &f.material, NoMin, edge-1) && sideAhead(f, e)
 }
 
 func materialEdge2(f *features, e *evidence) bool {
-	return e.exactly(materialDifference, f.materialEdge(), edge)
+	return e.apart(pointsInFull, &f.material, edge, edge) && sideAhead(f, e)
 }
 
 func materialEdge3Plus(f *features, e *evidence) bool {
-	return e.atLeast(materialDifference, f.materialEdge(), pieceEdge)
+	return e.apart(pointsInFull, &f.material, pieceEdge, NoMax) && sideAhead(f, e)
 }
 
 func queensOff(f *features, e *evidence) bool {
@@ -83,13 +87,13 @@ func endgameWithoutQueens(f *features, e *evidence) bool {
 }
 
 func edgeFewPawns(f *features, e *evidence) bool {
-	return e.atLeast(materialDifference, f.materialEdge(), edge) &&
+	return e.apart(pointsMeasure, &f.material, edge, NoMax) && sideAhead(f, e) &&
 		e.atMost(pawnsOfTheSideAhead, f.counts[f.stronger()][chess.Pawn], mostPawnsToWinWith)
 }
 
 func extraPieceEnding(f *features, e *evidence) bool {
 	return endgameWithoutQueens(f, e) &&
-		e.atLeast(pieceDifference, abs(f.pieces[chess.White]-f.pieces[chess.Black]), pieceEdge)
+		e.apart(piecePoints, &f.pieces, pieceEdge, NoMax)
 }
 
 func bishopPair(f *features, c chess.Color) bool {
@@ -119,19 +123,27 @@ func oppositeBishops(f *features, e *evidence) bool {
 		e.holds(bishopsOnOppositeColors, (white&lightSquares == 0) != (black&lightSquares == 0))
 }
 
-func (pt *imbalance) splitMatches(e *evidence, knights, bishops int) bool {
+func (pt *imbalance) splitMatches(f *features, e *evidence, c chess.Color) bool {
 	return !pt.split ||
-		e.exactly(knightDifference, knights, pt.knights) && e.exactly(bishopDifference, bishops, pt.bishops)
+		e.lessOther(knightsMeasure, c, &f.sides[chess.Knight], pt.knights, pt.knights) &&
+			e.lessOther(bishopsMeasure, c, &f.sides[chess.Bishop], pt.bishops, pt.bishops)
+}
+
+func surplusMarked(f *features, e *evidence) bool {
+	for t := chess.Knight; t <= chess.Queen; t++ {
+		counts := &f.sides[t]
+		more := chess.Color(indicator(counts[chess.Black] > counts[chess.White]))
+		e.mark(pieceRoles[more][t], f.boards[more][t]*chess.Bitboard(indicator(counts[more] != counts[more.Other()])))
+	}
+	return true
 }
 
 func (pt *imbalance) matchesFor(f *features, e *evidence, c chess.Color) bool {
 	e.open(c)
-	us, them := &f.counts[c], &f.counts[c.Other()]
-	knights, bishops := us[chess.Knight]-them[chess.Knight], us[chess.Bishop]-them[chess.Bishop]
-	return e.close(e.exactly(queenDifference, us[chess.Queen]-them[chess.Queen], pt.queens) &&
-		e.exactly(rookDifference, us[chess.Rook]-them[chess.Rook], pt.rooks) &&
-		e.exactly(minorDifference, knights+bishops, pt.minors) && pt.splitMatches(e, knights, bishops) &&
-		e.within(pawnDifference, us[chess.Pawn]-them[chess.Pawn], pt.pawnsLow, pt.pawnsHigh))
+	return e.close(e.lessOther(queensMeasure, c, &f.sides[chess.Queen], pt.queens, pt.queens) &&
+		e.lessOther(rooksMeasure, c, &f.sides[chess.Rook], pt.rooks, pt.rooks) &&
+		e.lessOther(minorsMeasure, c, &f.minors, pt.minors, pt.minors) && pt.splitMatches(f, e, c) &&
+		e.lessOther(pawnsMeasure, c, &f.sides[chess.Pawn], pt.pawnsLow, pt.pawnsHigh) && surplusMarked(f, e))
 }
 
 func imbalanceRule(pattern *imbalance) func(*features, *evidence) bool {

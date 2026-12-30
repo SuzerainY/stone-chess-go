@@ -52,10 +52,12 @@ func isSafeCheck(p *board.Position, m chess.Move) bool {
 }
 
 func fewMoves(f *features, e *evidence) bool {
-	return e.atMost(legalMoves, f.moves.moves, mostMovesForFew)
+	e.open(f.side)
+	return e.close(e.atMost(legalMoves, f.moves.moves, mostMovesForFew))
 }
 
 func safeChecks(f *features, e *evidence) bool {
+	e.open(f.side)
 	e.list(f.safe)
-	return e.atLeast(safeChecksMeasure, f.moves.safeChecks, safeChecksWanted)
+	return e.close(e.atLeast(safeChecksMeasure, f.moves.safeChecks, safeChecksWanted))
 }

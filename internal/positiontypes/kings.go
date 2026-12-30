@@ -96,43 +96,55 @@ func kingsOppositeWings(f *features, e *evidence) bool {
 	return bothSides(f, e, onAWing) && e.holds(onOppositeWings, queensideWing.Has(white) != queensideWing.Has(black))
 }
 
-func zoneAttackersOf(f *features, c chess.Color, zone chess.Bitboard) chess.Bitboard {
-	var attackers chess.Bitboard
+func zoneAttackersOf(f *features, e *evidence, c chess.Color, zone chess.Bitboard) int {
+	attackers := 0
 	for _, a := range pieceAttackers {
 		for b := f.boards[c][a.piece]; b != 0; {
 			sq := b.PopLSB()
-			attackers |= sq.Bitboard() * chess.Bitboard(indicator(a.attacks(sq, f.occupied)&zone != 0))
+			attacked := a.attacks(sq, f.occupied) & zone
+			e.attack(sq, attacked)
+			attackers += indicator(attacked != 0)
 		}
 	}
 	return attackers
 }
 
+func enemyQueens(f *features, e *evidence, c chess.Color) int {
+	return e.mark(enemyQueenRole, f.boards[c.Other()][chess.Queen]).Count()
+}
+
 func thinShieldOf(f *features, e *evidence, c chess.Color) bool {
 	e.open(c)
-	king, them := f.kings[c], c.Other()
+	king := f.kings[c]
 	e.mark(kingRole, king.Bitboard())
-	shield := e.mark(shieldRole, f.pawns(c)&shieldFiles[king.File()]&shieldRanks[c])
-	zone := e.mark(zoneRole, chess.KingAttacks(king))
+	shieldSquares := shieldFiles[king.File()] & shieldRanks[c]
+	shield := e.mark(shieldRole, f.pawns(c)&shieldSquares)
+	e.mark(openShieldRole, shieldSquares&^f.pawns(c)&^king.Bitboard())
 	return e.close(e.holds(onAWingSquare, wingKingSquares[c].Has(king)) &&
 		e.atMost(shieldPawns, shield.Count(), maxShieldPawns) &&
-		e.atLeast(opponentQueens, f.counts[them][chess.Queen], 1) &&
-		e.atLeast(zoneAttackers, e.mark(attackerRole, zoneAttackersOf(f, them, zone)).Count(), minZoneAttackers))
+		e.atLeast(opponentQueens, enemyQueens(f, e, c), 1) &&
+		e.atLeast(zoneAttackers, zoneAttackersOf(f, e, c.Other(), chess.KingAttacks(king)), minZoneAttackers))
 }
 
 func thinShield(f *features, e *evidence) bool {
 	return eitherSide(f, e, thinShieldOf)
 }
 
-func atHomeBesideACornerRook(f *features, c chess.Color) bool {
-	return f.kings[c] == homeSquares[c] && f.boards[c][chess.Rook]&cornerRooks[c] != 0
+func bareCorners(f *features, e *evidence, c chess.Color) bool {
+	empty := e.mark(emptyCornerRole, cornerRooks[c]&^f.boards[c][chess.Rook])
+	return e.holds(bareHomeFacts[c], empty == cornerRooks[c])
+}
+
+func notHomeBesideACornerRook(f *features, e *evidence, c chess.Color) bool {
+	return e.holds(notHomeFacts[c], f.kings[c] != homeSquares[c]) || bareCorners(f, e, c)
 }
 
 func kingInCenterOf(f *features, e *evidence, c chess.Color) bool {
 	e.open(c)
 	king := e.mark(kingRole, f.kings[c].Bitboard())
-	return e.close(e.atLeast(opponentQueens, f.counts[c.Other()][chess.Queen], 1) &&
+	return e.close(e.atLeast(opponentQueens, enemyQueens(f, e, c), 1) &&
 		e.holds(onTheDOrEFile, king&centralFiles != 0) &&
-		e.holds(notHomeBesideACornerRook, !atHomeBesideACornerRook(f, c)))
+		notHomeBesideACornerRook(f, e, c))
 }
 
 func kingInCenter(f *features, e *evidence) bool {
