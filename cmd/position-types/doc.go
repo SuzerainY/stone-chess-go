@@ -23,10 +23,12 @@
 // The castling field is ignored, because no type reads it, so a Chess960
 // FEN such as one with "HAha" is read too. A position whose side to move is
 // in check is not covered by the list: its answer says so and names no type.
-// A line that is not a FEN is answered with the reason, and the lines after
-// it are still read; the program then exits with status 1. With -list it
-// writes the list as JSON: each type's bit, name, family and whether it is a
-// context type, under the list's version and fingerprint.
+// A line that is not a FEN, a blank line included, is answered with the
+// reason it could not be read, so there is always one answer a line, and
+// the lines after it are still read; the program then exits with status 1.
+// The reason quotes no copy of the line, which the answer already gives.
+// With -list it writes the list as JSON: each type's bit, name, family and
+// whether it is a context type, under the list's version and fingerprint.
 //
 // The reasons come from the same code that decides the types, which records
 // what it measured as it decides, so -proof never changes an answer.

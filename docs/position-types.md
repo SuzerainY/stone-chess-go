@@ -383,7 +383,7 @@ position-types -list
 - `-proof` gives the reason for each type: every number the rule measured with the limits it had to meet, the squares that made it hold, and the facts it checked, with one part for each side or piece. The reasons are recorded by the code that decides the types, so `-proof` never changes an answer.
 - The castling field is ignored, because no type reads it, so Chess960 FENs are read too.
 - A position whose side to move is in check is answered "not covered", with no types.
-- A line that is not a FEN is answered with the reason, and the lines after it are still answered; the program then exits with status 1.
+- A line that is not a FEN, a blank line included, is answered with the reason it could not be read, so there is always one answer for each input line. The lines after it are still answered; the program then exits with status 1.
 - `-list` writes the list as JSON: each type's bit, name, family and whether it is context, with the version and fingerprint.
 
 It is built from `cmd/position-types`, `internal/positiontypes`, `internal/board` and `internal/chess`, and uses no evaluation or search.

@@ -44,3 +44,17 @@ func TestALineThatIsNotAFENIsAnsweredWithItsError(t *testing.T) {
 		}
 	}
 }
+
+func TestAnErrorGivesTheReasonAndQuotesNoCopyOfTheLine(t *testing.T) {
+	var tagger Tagger
+	for _, c := range []struct{ line, reason string }{
+		{"not a fen", "3 fields: wrong number of fields"},
+		{"", "0 fields: wrong number of fields"},
+		{"rk2r3/pppppppp/8/8/8/8/PPPPPPPP/RK2R3 x HAha - 0 1", `"x": invalid side to move`},
+	} {
+		a := tagger.Answer(c.line, false)
+		if a.Err == nil || a.Err.Error() != c.reason {
+			t.Errorf("%q: error %v, want %q", c.line, a.Err, c.reason)
+		}
+	}
+}

@@ -27,9 +27,12 @@
 //
 // Answer reads one FEN for the position-types program: it ignores the
 // castling field, which no type reads, so that Chess960 FENs are read too,
-// and marks a position whose side to move is in check as not covered.
+// and marks a position whose side to move is in check as not covered. Its
+// error is the reason the FEN could not be read, without the copy of the
+// line that ParseFEN quotes, since that copy has no castling field.
 // AnswerLines answers every line of its input in order, as text or as JSON,
-// and counts the lines that are not FENs without stopping at them.
+// one answer a line, blank lines included, and counts the lines that are not
+// FENs without stopping at them.
 //
 // Families make the rules testable. Phase, men and material are exhaustive:
 // exactly one tag of each holds. The imbalances and the ending types are

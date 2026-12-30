@@ -2,6 +2,7 @@ package positiontypes
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -41,6 +42,21 @@ func TestEveryLineIsAnsweredInOrderAndABadOneDoesNotStopTheRest(t *testing.T) {
 		if !strings.Contains(lines[i], want) {
 			t.Errorf("answer %d has no %s: %s", i, want, lines[i])
 		}
+	}
+}
+
+func TestABlankLineIsAnsweredAsAnErrorSoAnswersLineUpWithLines(t *testing.T) {
+	lines, unreadable := answerLines(t, sampleFEN+"\n\n"+sampleFEN+"\n", Options{})
+	want := []string{sampleFEN, "", sampleFEN}
+	answers := []string{}
+	for _, line := range lines[1:] {
+		if !strings.HasPrefix(line, " ") {
+			answers = append(answers, line)
+		}
+	}
+	blankAnswered := slices.Contains(lines, "  error: 0 fields: wrong number of fields")
+	if unreadable != 1 || !slices.Equal(answers, want) || !blankAnswered {
+		t.Errorf("%d unreadable, answers %q:\n%s", unreadable, answers, strings.Join(lines, "\n"))
 	}
 }
 
