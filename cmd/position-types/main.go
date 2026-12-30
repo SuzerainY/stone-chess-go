@@ -12,7 +12,8 @@ import (
 )
 
 var (
-	errUsage      = errors.New("usage: position-types [-proof] [-json] < FENs, one a line; or position-types -list")
+	errUsage = errors.New("usage: position-types [-proof] [-json] < FENs, one a line; " +
+		"or position-types -list; or position-types -answers")
 	errUnreadable = errors.New("lines that could not be read as positions")
 )
 
@@ -31,20 +32,38 @@ func run(args []string, in io.Reader, out, errOut io.Writer) error {
 	flags.BoolVar(&o.Proof, "proof", false, "give the reason for every type")
 	flags.BoolVar(&o.JSON, "json", false, "write each answer as one line of JSON")
 	list := flags.Bool("list", false, "write the list of types as JSON, and read nothing")
+	answers := flags.Bool("answers", false, "write the types of the list's corpus as answers.tsv, and read nothing")
 	if err := flags.Parse(args); err != nil {
 		return fmt.Errorf("%w: %w", errUsage, err)
 	}
-	if flags.NArg() != 0 || *list && (o.Proof || o.JSON) {
+	if flags.NArg() != 0 || chosen(*list, *answers, o.Proof || o.JSON) > 1 {
 		return errUsage
 	}
 	this, err := positiontypes.ThisList()
 	if err != nil {
 		return err
 	}
-	if *list {
+	switch {
+	case *list:
 		return positiontypes.WriteList(out, &this)
+	case *answers:
+		return positiontypes.WriteCorpusAnswers(out, &this)
 	}
-	unreadable, err := positiontypes.AnswerLines(in, out, &this, o)
+	return answerLines(in, out, &this, o)
+}
+
+func chosen(modes ...bool) int {
+	n := 0
+	for _, on := range modes {
+		if on {
+			n++
+		}
+	}
+	return n
+}
+
+func answerLines(in io.Reader, out io.Writer, this *positiontypes.List, o positiontypes.Options) error {
+	unreadable, err := positiontypes.AnswerLines(in, out, this, o)
 	if err != nil {
 		return err
 	}

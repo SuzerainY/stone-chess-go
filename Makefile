@@ -59,6 +59,8 @@ test-scripts:
 	sh scripts/ci/check-pgo_test.sh
 	sh scripts/ci/check-simd_test.sh
 	sh scripts/ci/check-release_test.sh
+	sh scripts/ci/check-position-types-release_test.sh
+	sh scripts/ci/check-position-types-answers_test.sh
 	sh scripts/ci/lane_test.sh
 	sh scripts/ci/verdict_test.sh
 	sh scripts/ci/wasm-bench_test.sh

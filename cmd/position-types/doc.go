@@ -5,6 +5,7 @@
 //
 //	position-types [-proof] [-json] < FENs, one a line
 //	position-types -list
+//	position-types -answers
 //
 // It reads FENs from standard input, one a line, and answers every line in
 // order. The answers name the list's version and fingerprint: in text, on a
@@ -38,6 +39,11 @@
 // The reason quotes no copy of the line, which the answer already gives.
 // With -list it writes the list as JSON: each type's bit, name, family and
 // whether it is a context type, under the list's version and fingerprint.
+// With -answers it writes answers.tsv: under a header naming the list's
+// version and fingerprint, each position of the list's corpus as a complete
+// FEN, whose castling, en passant and clock fields are filler, then a tab and
+// its types. Each release publishes it, so that another implementation can be
+// checked against it, and checks that every build writes it exactly.
 //
 // The reasons come from the same code that decides the types, which records
 // what it measured as it decides, so -proof never changes an answer.

@@ -55,8 +55,23 @@ func TestTheListIsJSONWithEveryType(t *testing.T) {
 	}
 }
 
+func TestTheAnswersAreATableOfTheCorpusUnderTheList(t *testing.T) {
+	out, err := runWith(t, []string{"-answers"}, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lines := strings.Split(out, "\n")
+	if !strings.HasPrefix(lines[0], "# position types ") || !strings.Contains(out, "\nfen\ttypes\n") ||
+		!strings.Contains(out, "CC0") {
+		t.Errorf("got\n%s", strings.Join(lines[:5], "\n"))
+	}
+}
+
 func TestTheProgramRefusesArgumentsItDoesNotTake(t *testing.T) {
-	for _, args := range [][]string{{"-list", "-proof"}, {"-list", "-json"}, {"extra"}, {"-unknown"}} {
+	refused := [][]string{
+		{"-list", "-proof"}, {"-list", "-json"}, {"-answers", "-list"}, {"-answers", "-proof"}, {"extra"}, {"-unknown"},
+	}
+	for _, args := range refused {
 		if _, err := runWith(t, args, ""); !errors.Is(err, errUsage) {
 			t.Errorf("%v: %v, want %v", args, err, errUsage)
 		}
