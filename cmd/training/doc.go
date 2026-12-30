@@ -189,7 +189,8 @@
 // dir>" replays a labelled run's training set, as training netdata selects
 // it, and draws positiontags' corpus lines from it with
 // internal/training/tagcorpus: -real records from the whole set, then for
-// each tag in -tags its members and non-members. It reads the boards only.
+// each tag in -tags its members and non-members, never a line the -corpus
+// file already holds. It reads the boards only.
 // Into the new directory it writes corpus.txt.gz, which is the -corpus file
 // with the new lines appended, release.txt, the versions-file entry for
 // -version over that corpus with the SHA-256 of the run's header.txt as its

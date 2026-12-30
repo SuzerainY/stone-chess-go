@@ -52,7 +52,7 @@ func drawTagCorpus(args []string, _, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	chooser := tagcorpus.NewChooser(o.real, o.tags)
+	chooser := tagcorpus.NewChooser(o.real, o.tags, o.corpus)
 	if err := chooseFromTrain(o.dir, &header.Recipe, chooser); err != nil {
 		return err
 	}
@@ -160,7 +160,7 @@ func chooseFromTrain(dir string, r *selfplay.Recipe, chooser *tagcorpus.Chooser)
 }
 
 func (o *tagCorpusOptions) write(chooser *tagcorpus.Chooser, source string) error {
-	corpus, release, err := chooser.Release(o.version, source, o.corpus, o.previous)
+	corpus, release, err := chooser.Release(o.version, source, o.previous)
 	if err != nil {
 		return err
 	}

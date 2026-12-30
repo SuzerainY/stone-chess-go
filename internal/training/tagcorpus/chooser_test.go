@@ -30,7 +30,7 @@ func choose(t *testing.T, records int, tags positiontags.Set) *Chooser {
 	t.Helper()
 	positions := choosablePositions(t)
 	var tagger positiontags.Tagger
-	c := NewChooser(3, tags)
+	c := NewChooser(3, tags, nil)
 	for record := range uint64(records) {
 		p := &positions[record%2]
 		c.Add(record, tagger.Of(p), p)
@@ -112,10 +112,14 @@ func TestATagNotDrawnKeepsItsMarkAndADrawnTagTakesItsNewOne(t *testing.T) {
 }
 
 func TestReleaseAppendsTheDrawsToTheCorpusAndDescribesTheWhole(t *testing.T) {
-	c := choose(t, 2*PerSide-2, 1<<positiontags.RookEnding)
-	opening := choosablePositions(t)[1]
-	before := []string{positiontags.CorpusLine(&opening)}
-	corpus, release, err := c.Release("1.1.0", "source", before, markedTags(positiontags.Outpost))
+	positions := choosablePositions(t)
+	before := []string{positiontags.CorpusLine(&positions[1])}
+	var tagger positiontags.Tagger
+	c := NewChooser(3, 1<<positiontags.RookEnding, before)
+	for record := range uint64(2*PerSide - 2) {
+		c.Add(record, tagger.Of(&positions[record%2]), &positions[record%2])
+	}
+	corpus, release, err := c.Release("1.1.0", "source", markedTags(positiontags.Outpost))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,5 +135,23 @@ func TestReleaseAppendsTheDrawsToTheCorpusAndDescribesTheWhole(t *testing.T) {
 	want := positiontags.NewRelease("1.1.0", "source", corpus, &summary, &marks)
 	if release.Format() != want.Format() {
 		t.Errorf("the entry\n%s\nis not the corpus's\n%s", release.Format(), want.Format())
+	}
+}
+
+func TestAChooserNeverDrawsALineTheEarlierCorpusHolds(t *testing.T) {
+	positions := choosablePositions(t)
+	rook, opening := positiontags.CorpusLine(&positions[0]), positiontags.CorpusLine(&positions[1])
+	var tagger positiontags.Tagger
+	c := NewChooser(3, 1<<positiontags.RookEnding, []string{rook})
+	for record := range uint64(400) {
+		c.Add(record, tagger.Of(&positions[record%2]), &positions[record%2])
+	}
+	want := slices.Repeat([]string{opening}, 3+PerSide)
+	if got := c.Lines(); !slices.Equal(got, want) {
+		t.Errorf("drew %d lines, want only the %d openings: the corpus already holds the rook ending", len(got),
+			len(want))
+	}
+	if members, others := c.Seen(positiontags.RookEnding); members != 200 || others != 200 {
+		t.Errorf("rook-ending saw %d members and %d non-members, want 200 and 200", members, others)
 	}
 }
