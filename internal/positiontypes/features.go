@@ -1,9 +1,8 @@
-package positiontags
+package positiontypes
 
 import (
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 )
 
 const maxPhase = 24
@@ -29,7 +28,6 @@ type features struct {
 	phase    int
 	men      int
 	moves    moveCounts
-	wings    bool
 }
 
 func (f *features) read(p *board.Position) {
@@ -49,7 +47,6 @@ func (f *features) read(p *board.Position) {
 	}
 	f.phase = min(f.phase, maxPhase)
 	f.moves = countMoves(p)
-	f.wings = startkinds.OppositeWings(p)
 }
 
 func (f *features) pawns(c chess.Color) chess.Bitboard {

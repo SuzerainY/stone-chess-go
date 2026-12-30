@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 var choosableFENs = []string{
@@ -26,10 +26,10 @@ func choosablePositions(t *testing.T) []board.Position {
 	return positions
 }
 
-func choose(t *testing.T, records int, tags positiontags.Set) *Chooser {
+func choose(t *testing.T, records int, tags positiontypes.Set) *Chooser {
 	t.Helper()
 	positions := choosablePositions(t)
-	var tagger positiontags.Tagger
+	var tagger positiontypes.Tagger
 	c := NewChooser(3, tags, nil)
 	for record := range uint64(records) {
 		p := &positions[record%2]
@@ -39,39 +39,39 @@ func choose(t *testing.T, records int, tags positiontags.Set) *Chooser {
 }
 
 func TestAChooserDrawsMembersAndNonMembersOfTheTagsAskedFor(t *testing.T) {
-	c := choose(t, 400, 1<<positiontags.RookEnding)
-	members, others := c.Seen(positiontags.RookEnding)
+	c := choose(t, 400, 1<<positiontypes.RookEnding)
+	members, others := c.Seen(positiontypes.RookEnding)
 	if members != 200 || others != 200 {
 		t.Errorf("rook-ending saw %d members and %d non-members, want 200 and 200", members, others)
 	}
 	rook, opening := choosablePositions(t)[0], choosablePositions(t)[1]
 	lines := c.Lines()
-	want := append(slices.Repeat([]string{positiontags.CorpusLine(&rook)}, PerSide),
-		slices.Repeat([]string{positiontags.CorpusLine(&opening)}, PerSide)...)
+	want := append(slices.Repeat([]string{positiontypes.CorpusLine(&rook)}, PerSide),
+		slices.Repeat([]string{positiontypes.CorpusLine(&opening)}, PerSide)...)
 	if len(lines) != 3+2*PerSide || !slices.Equal(lines[3:], want) {
 		t.Errorf("%d lines; after the real sample, want %d rook endings then %d openings", len(lines), PerSide, PerSide)
 	}
-	if m, o := c.Seen(positiontags.QueenEnding); m != 0 || o != 0 {
+	if m, o := c.Seen(positiontypes.QueenEnding); m != 0 || o != 0 {
 		t.Errorf("queen-ending, not asked for, saw %d and %d", m, o)
 	}
 }
 
 func TestAChooserMarksATagWithFewerMembersThanItsDraw(t *testing.T) {
-	c := choose(t, 2*PerSide-2, 1<<positiontags.RookEnding|1<<positiontags.QueenEnding)
+	c := choose(t, 2*PerSide-2, 1<<positiontypes.RookEnding|1<<positiontypes.QueenEnding)
 	all := c.AllMembers()
-	if !all[positiontags.RookEnding] || !all[positiontags.QueenEnding] || all[positiontags.Outpost] {
+	if !all[positiontypes.RookEnding] || !all[positiontypes.QueenEnding] || all[positiontypes.Outpost] {
 		t.Errorf("all members: rook-ending %v, queen-ending %v, outpost %v; want true, true, false",
-			all[positiontags.RookEnding], all[positiontags.QueenEnding], all[positiontags.Outpost])
+			all[positiontypes.RookEnding], all[positiontypes.QueenEnding], all[positiontypes.Outpost])
 	}
-	if c := choose(t, 2*PerSide, 1<<positiontags.RookEnding); c.AllMembers()[positiontags.RookEnding] {
+	if c := choose(t, 2*PerSide, 1<<positiontypes.RookEnding); c.AllMembers()[positiontypes.RookEnding] {
 		t.Error("rook-ending with exactly PerSide members is marked")
 	}
 }
 
 func TestAddingATagLeavesAnotherTagsDrawAsItWas(t *testing.T) {
-	one := choose(t, 400, 1<<positiontags.RookEnding)
-	two := choose(t, 400, 1<<positiontags.RookEnding|1<<positiontags.PhaseMiddlegame)
-	rook := positiontags.RookEnding
+	one := choose(t, 400, 1<<positiontypes.RookEnding)
+	two := choose(t, 400, 1<<positiontypes.RookEnding|1<<positiontypes.PhaseMiddlegame)
+	rook := positiontypes.RookEnding
 	if !slices.Equal(recordsOf(&one.members[rook]), recordsOf(&two.members[rook])) ||
 		!slices.Equal(recordsOf(&one.real), recordsOf(&two.real)) {
 		t.Error("asking for phase-middlegame too moved rook-ending's draw or the real sample")
@@ -87,10 +87,10 @@ func recordsOf(b *bottom) []uint64 {
 	return records
 }
 
-func markedTags(marks ...positiontags.Tag) []positiontags.ReleasedTag {
-	tags := make([]positiontags.ReleasedTag, positiontags.NumTags)
-	for t := range positiontags.NumTags {
-		tags[t] = positiontags.ReleasedTag{Bit: int(t), Name: t.String()}
+func markedTags(marks ...positiontypes.Tag) []positiontypes.ReleasedTag {
+	tags := make([]positiontypes.ReleasedTag, positiontypes.NumTags)
+	for t := range positiontypes.NumTags {
+		tags[t] = positiontypes.ReleasedTag{Bit: int(t), Name: t.String()}
 	}
 	for _, t := range marks {
 		tags[t].AllMembers = true
@@ -99,27 +99,27 @@ func markedTags(marks ...positiontags.Tag) []positiontags.ReleasedTag {
 }
 
 func TestATagNotDrawnKeepsItsMarkAndADrawnTagTakesItsNewOne(t *testing.T) {
-	few := choose(t, 2*PerSide-2, 1<<positiontags.RookEnding)
-	got := few.marks(markedTags(positiontags.Outpost))
-	if !got[positiontags.Outpost] || !got[positiontags.RookEnding] || got[positiontags.QueenEnding] {
+	few := choose(t, 2*PerSide-2, 1<<positiontypes.RookEnding)
+	got := few.marks(markedTags(positiontypes.Outpost))
+	if !got[positiontypes.Outpost] || !got[positiontypes.RookEnding] || got[positiontypes.QueenEnding] {
 		t.Errorf("outpost carried %v, rook-ending drawn short %v, queen-ending never marked %v",
-			got[positiontags.Outpost], got[positiontags.RookEnding], got[positiontags.QueenEnding])
+			got[positiontypes.Outpost], got[positiontypes.RookEnding], got[positiontypes.QueenEnding])
 	}
-	many := choose(t, 400, 1<<positiontags.RookEnding)
-	if many.marks(markedTags(positiontags.RookEnding))[positiontags.RookEnding] {
+	many := choose(t, 400, 1<<positiontypes.RookEnding)
+	if many.marks(markedTags(positiontypes.RookEnding))[positiontypes.RookEnding] {
 		t.Error("rook-ending, drawn again with enough members, kept its old mark")
 	}
 }
 
 func TestReleaseAppendsTheDrawsToTheCorpusAndDescribesTheWhole(t *testing.T) {
 	positions := choosablePositions(t)
-	before := []string{positiontags.CorpusLine(&positions[1])}
-	var tagger positiontags.Tagger
-	c := NewChooser(3, 1<<positiontags.RookEnding, before)
+	before := []string{positiontypes.CorpusLine(&positions[1])}
+	var tagger positiontypes.Tagger
+	c := NewChooser(3, 1<<positiontypes.RookEnding, before)
 	for record := range uint64(2*PerSide - 2) {
 		c.Add(record, tagger.Of(&positions[record%2]), &positions[record%2])
 	}
-	corpus, release, err := c.Release("1.1.0", "source", markedTags(positiontags.Outpost))
+	corpus, release, err := c.Release("1.1.0", "source", markedTags(positiontypes.Outpost))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,12 +127,12 @@ func TestReleaseAppendsTheDrawsToTheCorpusAndDescribesTheWhole(t *testing.T) {
 		t.Fatalf("the corpus is %d lines, want the %d before then the %d drawn", len(corpus), len(before),
 			len(c.Lines()))
 	}
-	summary, err := positiontags.Summarise(corpus)
+	summary, err := positiontypes.Summarise(corpus)
 	if err != nil {
 		t.Fatal(err)
 	}
-	marks := c.marks(markedTags(positiontags.Outpost))
-	want := positiontags.NewRelease("1.1.0", "source", corpus, &summary, &marks)
+	marks := c.marks(markedTags(positiontypes.Outpost))
+	want := positiontypes.NewRelease("1.1.0", "source", corpus, &summary, &marks)
 	if release.Format() != want.Format() {
 		t.Errorf("the entry\n%s\nis not the corpus's\n%s", release.Format(), want.Format())
 	}
@@ -140,9 +140,9 @@ func TestReleaseAppendsTheDrawsToTheCorpusAndDescribesTheWhole(t *testing.T) {
 
 func TestAChooserNeverDrawsALineTheEarlierCorpusHolds(t *testing.T) {
 	positions := choosablePositions(t)
-	rook, opening := positiontags.CorpusLine(&positions[0]), positiontags.CorpusLine(&positions[1])
-	var tagger positiontags.Tagger
-	c := NewChooser(3, 1<<positiontags.RookEnding, []string{rook})
+	rook, opening := positiontypes.CorpusLine(&positions[0]), positiontypes.CorpusLine(&positions[1])
+	var tagger positiontypes.Tagger
+	c := NewChooser(3, 1<<positiontypes.RookEnding, []string{rook})
 	for record := range uint64(400) {
 		c.Add(record, tagger.Of(&positions[record%2]), &positions[record%2])
 	}
@@ -151,7 +151,7 @@ func TestAChooserNeverDrawsALineTheEarlierCorpusHolds(t *testing.T) {
 		t.Errorf("drew %d lines, want only the %d openings: the corpus already holds the rook ending", len(got),
 			len(want))
 	}
-	if members, others := c.Seen(positiontags.RookEnding); members != 200 || others != 200 {
+	if members, others := c.Seen(positiontypes.RookEnding); members != 200 || others != 200 {
 		t.Errorf("rook-ending saw %d members and %d non-members, want 200 and 200", members, others)
 	}
 }

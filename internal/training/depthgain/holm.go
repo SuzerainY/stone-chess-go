@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
 
@@ -33,7 +33,7 @@ func (o Outcome) String() string {
 }
 
 type Test struct {
-	Tag           positiontags.Tag
+	Tag           positiontypes.Tag
 	Beyond, Error float64
 	P, Tail       float64
 	Low, High     float64
@@ -49,7 +49,7 @@ func quantile(tail float64) float64 {
 	return math.Sqrt2 * math.Erfinv(1-2*tail)
 }
 
-func newTest(t positiontags.Tag, beyond, standardError, margin float64) Test {
+func newTest(t positiontypes.Tag, beyond, standardError, margin float64) Test {
 	x := Test{Tag: t, Beyond: beyond, Error: standardError}
 	more := upperTail((beyond - margin) / standardError)
 	less := upperTail((-margin - beyond) / standardError)
@@ -88,7 +88,7 @@ func (x *Test) setInterval() {
 	x.Low, x.High = x.Beyond-half, x.Beyond+half
 }
 
-func standardErrors(h *halfTally, tags []positiontags.Tag) []float64 {
+func standardErrors(h *halfTally, tags []positiontypes.Tag) []float64 {
 	source := chess.SplitMix(tagreport.ResampleSeed)
 	var w tagreport.Weights
 	var x weighted

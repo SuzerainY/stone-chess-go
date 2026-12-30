@@ -1,6 +1,8 @@
-// Package positiontags names the types of a chess position, reading only the
+// Package positiontypes names the types of a chess position, reading only the
 // board: the pieces and the side to move. It is a tool package: the engine
 // never imports it, and nothing that makes or selects training data reads it.
+// It imports only internal/board and internal/chess, so a program that names
+// types carries no evaluation or search.
 // Each tag's definition is in docs/position-types.md, and the code follows
 // those words.
 //
@@ -24,15 +26,17 @@
 // captures: they are the moves of the same board with that state cleared.
 // A position is tagged only when its side to move is not in check.
 //
-// One tag is exactly a startkinds predicate: kings-opposite-wings is
-// OppositeWings. locked-center and thin-shield have rules of their own and are
-// not LockedCentre and ThinShield, which mark the Locked and Attacking starts
-// and keep older rules. Neither locked rule contains the other, and ThinShield
-// holds wherever thin-shield does. The imbalance tags share their patterns
-// with netdata's recipes where both define one, and a netdata test pins that
-// they agree; imb-exchange is wider than netdata's exchange-for-a-pawn and
-// imb-piece-for-pawns is new. Neither startkinds nor netdata changes for this
-// package.
+// One tag has the rule of a startkinds predicate: kings-opposite-wings is
+// OppositeWings, written here again so that this package needs no
+// evaluation, and startkinds' tests pin that the two agree. locked-center
+// and thin-shield have rules of their own and are not LockedCentre and
+// ThinShield, which mark the Locked and Attacking starts and keep older
+// rules. Neither locked rule contains the other, and ThinShield holds
+// wherever thin-shield does, as startkinds' tests check. The imbalance tags
+// share their patterns with netdata's recipes where both define one, and a
+// netdata test pins that they agree; imb-exchange is wider than netdata's
+// exchange-for-a-pawn and imb-piece-for-pawns is new. Neither startkinds nor
+// netdata reads this package outside its tests.
 //
 // Version names the list, as MAJOR.MINOR.PATCH, and Fingerprint hashes what
 // the tags say over a fixed corpus in two parts. The first is 100,000
@@ -48,8 +52,7 @@
 // SHA-256 of its name, its bit, the corpus length and its yes-or-no column
 // over the corpus; the list's is the SHA-256 of those in bit order. Tests pin
 // the list's fingerprint and each tag's count on the walk, so a change to any
-// tag's answers there, including one made through a startkinds predicate,
-// fails until Version and the pins move with it.
+// tag's answers there fails until Version and the pins move with it.
 //
 // From 1.0.0, testdata/versions.txt holds an entry for each released
 // version: the corpus length, the SHA-256 of those lines as the unzipped
@@ -62,4 +65,4 @@
 // set held, and 50 non-members. A tag moving into or out of the context set
 // is MAJOR, because it changes what an untagged position is, though no
 // fingerprint moves.
-package positiontags
+package positiontypes

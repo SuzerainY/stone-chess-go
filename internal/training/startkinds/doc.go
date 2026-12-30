@@ -12,6 +12,11 @@
 // centre is closed and not only a wing, and at most one file with no pawn of
 // either colour.
 //
+// OppositeWings is also the rule of position type kings-opposite-wings, which
+// internal/positiontypes writes again without this package's evaluation
+// import; the tests pin that the two agree, and that ThinShield holds wherever
+// position type thin-shield does.
+//
 // KindOf gives a position's Kind: Attacking when both queens are on and
 // OppositeWings or ThinShield holds, else Locked when LockedCentre holds,
 // else Ordinary. A position that is both is Attacking.

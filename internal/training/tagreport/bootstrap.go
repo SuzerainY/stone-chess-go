@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 const (
@@ -13,7 +13,7 @@ const (
 	ResampleSeed    = 1
 	tailPerMille    = 25
 	perMille        = 1000
-	overallEstimate = positiontags.NumTags
+	overallEstimate = positiontypes.NumTags
 )
 
 type interval struct {
@@ -96,7 +96,7 @@ func (t *Tally) shares(w *Weights, out []float64) {
 }
 
 func (v *valueSums) means(w *Weights, out []float64) {
-	var counts [positiontags.NumTags]float64
+	var counts [positiontypes.NumTags]float64
 	weightedCounts(w, &v.tags, counts[:])
 	clear(out)
 	for b := range v.tagSums {
@@ -116,7 +116,7 @@ func (v *valueSums) means(w *Weights, out []float64) {
 
 func (v *valueSums) differences(w *Weights, out []float64) {
 	v.means(w, out)
-	for t := range positiontags.NumTags {
+	for t := range positiontypes.NumTags {
 		out[t] -= out[overallEstimate]
 	}
 }

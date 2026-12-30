@@ -3,8 +3,8 @@ package depthgain
 import (
 	"math"
 
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 )
 
@@ -17,7 +17,7 @@ type Labels struct {
 
 type Position struct {
 	Game   uint64
-	Tags   positiontags.Set
+	Tags   positiontypes.Set
 	Labels Labels
 	Swing  float64
 }

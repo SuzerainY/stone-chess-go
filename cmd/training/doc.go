@@ -161,7 +161,7 @@
 // "training tag-report [-set train|validation] [-one-in 1] [-seed 1] [-values
 // <file>] <games dir>" replays a labelled run through the netdata selector,
 // as training netdata does, so the n-th position kept is record n of that
-// set's file, and tags each one with internal/training/positiontags. A
+// set's file, and tags each one with internal/positiontypes. A
 // validation report replays the run twice, the first time for the training
 // set's keys. It writes the report internal/training/tagreport describes,
 // headed by the tags' version and fingerprint, the SHA-256 of the run's
@@ -175,7 +175,7 @@
 // dir>" replays a labelled run's training set through the netdata selector,
 // pairs each position with the two label files training relabel wrote for
 // that set, the run's own labels and the deeper ones, and tags it with
-// internal/training/positiontags. It writes the report
+// internal/positiontypes. It writes the report
 // internal/training/depthgain describes to stdout and the chosen types, one
 // name a line, to the new file. Both start with the tags' version and full
 // fingerprint. The report's head also names the tool's version, the SHA-256
@@ -187,7 +187,7 @@
 // "training tag-corpus -out <new dir> -version <x.y.z> [-real 0] [-tags
 // all|<tag,...>] [-corpus <corpus.txt.gz>] [-versions <versions.txt>] <games
 // dir>" replays a labelled run's training set, as training netdata selects
-// it, and draws positiontags' corpus lines from it with
+// it, and draws positiontypes' corpus lines from it with
 // internal/training/tagcorpus: -real records from the whole set, then for
 // each tag in -tags its members and non-members, never a line the -corpus
 // file already holds. It reads the boards only.

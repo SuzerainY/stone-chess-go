@@ -6,6 +6,7 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 const (
@@ -120,6 +121,8 @@ const (
 	pinnedWalkSeed    = 1
 	pinnedWalkLength  = 50_000
 	pinnedWalkRestart = 400
+	typesWalkLength   = 100_000
+	clearedFENFields  = " - - 0 1"
 )
 
 type walkCounts struct {
@@ -127,15 +130,11 @@ type walkCounts struct {
 	oppositeWings, thinShield, lockedCentre int
 }
 
-func countAlongTheWalk() walkCounts {
-	var n walkCounts
+func walkFor(length int, visit func(*board.Position)) {
 	source := chess.SplitMix(pinnedWalkSeed)
 	p := board.StartPosition()
-	for step := range pinnedWalkLength {
-		n.kinds[KindOf(&p)]++
-		n.oppositeWings += indicator(OppositeWings(&p))
-		n.thinShield += indicator(ThinShield(&p))
-		n.lockedCentre += indicator(LockedCentre(&p))
+	for step := range length {
+		visit(&p)
 		var list board.MoveList
 		p.GenerateLegal(&list)
 		legal := list.Moves()
@@ -146,6 +145,16 @@ func countAlongTheWalk() walkCounts {
 		slices.Sort(legal)
 		p.Make(legal[source.Below(len(legal))])
 	}
+}
+
+func countAlongTheWalk() walkCounts {
+	var n walkCounts
+	walkFor(pinnedWalkLength, func(p *board.Position) {
+		n.kinds[KindOf(p)]++
+		n.oppositeWings += indicator(OppositeWings(p))
+		n.thinShield += indicator(ThinShield(p))
+		n.lockedCentre += indicator(LockedCentre(p))
+	})
 	return n
 }
 
@@ -164,5 +173,37 @@ func TestEachKindsAndPredicatesCountOverAFixedWalkIsPinned(t *testing.T) {
 	if got := countAlongTheWalk(); got != want {
 		t.Errorf("counts along the walk %+v, pinned %+v: KindOf decides where self-play branches, and the "+
 			"predicates are position tags, so a change to either needs its own review", got, want)
+	}
+}
+
+func typedPositions(t *testing.T) []board.Position {
+	t.Helper()
+	var positions []board.Position
+	walkFor(typesWalkLength, func(p *board.Position) {
+		if !p.InCheck() {
+			positions = append(positions, *p)
+		}
+	})
+	corpus, err := positiontypes.EmbeddedCorpus()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range corpus {
+		positions = append(positions, positionOf(t, line+clearedFENFields))
+	}
+	return positions
+}
+
+func TestOppositeWingsIsThePositionTypeKingsOppositeWingsAndThinShieldHoldsWhereverThinShieldDoes(t *testing.T) {
+	var tagger positiontypes.Tagger
+	for _, p := range typedPositions(t) {
+		s := tagger.Of(&p)
+		if s.Has(positiontypes.KingsOppositeWings) != OppositeWings(&p) {
+			t.Errorf("%q: kings-opposite-wings %v, OppositeWings %v", p.FEN(),
+				s.Has(positiontypes.KingsOppositeWings), OppositeWings(&p))
+		}
+		if s.Has(positiontypes.ThinShield) && !ThinShield(&p) {
+			t.Errorf("%q: thin-shield, but not ThinShield", p.FEN())
+		}
 	}
 }

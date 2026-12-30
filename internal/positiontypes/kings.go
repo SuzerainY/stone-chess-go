@@ -1,4 +1,4 @@
-package positiontags
+package positiontypes
 
 import "github.com/SuzerainY/stone-chess-go/v2/internal/chess"
 
@@ -25,7 +25,8 @@ var (
 		chess.Black: relativeRanks(chess.Black, chess.Rank1, chess.Rank1),
 	}
 	cornerSides     = newCornerSides()
-	wingFiles       = files(chess.FileA, chess.FileC) | files(chess.FileF, chess.FileH)
+	queensideWing   = files(chess.FileA, chess.FileC)
+	wingFiles       = queensideWing | files(chess.FileF, chess.FileH)
 	wingKingSquares = [chess.NumColors]chess.Bitboard{
 		chess.White: wingFiles & relativeRanks(chess.White, chess.Rank1, chess.Rank2),
 		chess.Black: wingFiles & relativeRanks(chess.Black, chess.Rank1, chess.Rank2),
@@ -79,8 +80,13 @@ func kingsUncastled(f *features) bool {
 	return f.phase >= openingPhase && bothSides(f, kingUncastledOf)
 }
 
+func onAWing(f *features, c chess.Color) bool {
+	return wingKingSquares[c].Has(f.kings[c])
+}
+
 func kingsOppositeWings(f *features) bool {
-	return f.wings
+	white, black := f.kings[chess.White], f.kings[chess.Black]
+	return bothSides(f, onAWing) && queensideWing.Has(white) != queensideWing.Has(black)
 }
 
 func zoneAttackers(f *features, c chess.Color, zone chess.Bitboard) int {

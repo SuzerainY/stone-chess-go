@@ -12,8 +12,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/netdata"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/selfplay"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
@@ -40,7 +40,7 @@ func positionsIn(t *testing.T, report string) int {
 	return n
 }
 
-func tagCountIn(t *testing.T, report string, tag positiontags.Tag) int {
+func tagCountIn(t *testing.T, report string, tag positiontypes.Tag) int {
 	t.Helper()
 	m := regexp.MustCompile(`(?m)^` + tag.String() + ` +(\d+) `).FindStringSubmatch(report)
 	if m == nil {
@@ -53,7 +53,7 @@ func tagCountIn(t *testing.T, report string, tag positiontags.Tag) int {
 	return n
 }
 
-type labelledSetTags [netdata.NumSets][]positiontags.Set
+type labelledSetTags [netdata.NumSets][]positiontypes.Set
 
 var sharedLabelledTags = sync.OnceValues(tagLabelledSets)
 
@@ -78,8 +78,8 @@ func tagLabelledSets() (labelledSetTags, error) {
 	return tags, tagSelected(dir, &header.Recipe, train.Validation(), &tags[netdata.Validation])
 }
 
-func tagSelected(dir string, r *selfplay.Recipe, selector *netdata.Selector, sets *[]positiontags.Set) error {
-	var tagger positiontags.Tagger
+func tagSelected(dir string, r *selfplay.Recipe, selector *netdata.Selector, sets *[]positiontypes.Set) error {
+	var tagger positiontypes.Tagger
 	return eachChunk(dir, r, func(games []selfplay.Game) error {
 		for i := range games {
 			selector.Select(&games[i], func(rec *netdata.Record) { *sets = append(*sets, tagger.Of(rec.Position)) })
@@ -88,7 +88,7 @@ func tagSelected(dir string, r *selfplay.Recipe, selector *netdata.Selector, set
 	})
 }
 
-func labelledTags(t *testing.T, set netdata.Set) []positiontags.Set {
+func labelledTags(t *testing.T, set netdata.Set) []positiontypes.Set {
 	t.Helper()
 	tags, err := sharedLabelledTags()
 	if err != nil {
@@ -105,12 +105,12 @@ func TestTagReportNamesItsSourceCountsEachTagOverItsSampleAndJoinsEachValueToIts
 	if err != nil {
 		t.Fatal(err)
 	}
-	fingerprint, err := positiontags.Fingerprint()
+	fingerprint, err := positiontypes.Fingerprint()
 	if err != nil {
 		t.Fatal(err)
 	}
 	head := fmt.Sprintf("tags %s %s, source %s, set train, sample 1-in-3 seed 7\nvalues depth-gain %s\n",
-		positiontags.Version, fingerprint[:shortFingerprint],
+		positiontypes.Version, fingerprint[:shortFingerprint],
 		sha256Text(readBytes(t, filepath.Join(games, headerName))), sha256Text(readBytes(t, values)))
 	if !strings.HasPrefix(report, head) {
 		t.Errorf("report starts %q, want %q", report[:min(len(report), len(head))], head)
@@ -121,9 +121,9 @@ func TestTagReportNamesItsSourceCountsEachTagOverItsSampleAndJoinsEachValueToIts
 	checkSampledCounts(t, report, sets, sample)
 }
 
-func checkSampledCounts(t *testing.T, report string, sets []positiontags.Set, sample tagreport.Sample) {
+func checkSampledCounts(t *testing.T, report string, sets []positiontypes.Set, sample tagreport.Sample) {
 	t.Helper()
-	var taken []positiontags.Set
+	var taken []positiontypes.Set
 	for record, s := range sets {
 		if sample.Takes(uint64(record)) {
 			taken = append(taken, s)
@@ -132,14 +132,14 @@ func checkSampledCounts(t *testing.T, report string, sets []positiontags.Set, sa
 	if got := positionsIn(t, report); got != len(taken) || len(taken) == 0 || len(taken) == len(sets) {
 		t.Fatalf("counted %d of %d records, the sample takes %d", got, len(sets), len(taken))
 	}
-	for tag := range positiontags.NumTags {
+	for tag := range positiontypes.NumTags {
 		if got, want := tagCountIn(t, report, tag), countOf(taken, tag); got != want {
 			t.Errorf("%s counted %d, want %d", tag, got, want)
 		}
 	}
 }
 
-func countOf(sets []positiontags.Set, tag positiontags.Tag) int {
+func countOf(sets []positiontypes.Set, tag positiontypes.Tag) int {
 	n := 0
 	for _, s := range sets {
 		n += indicatorOf(s.Has(tag))

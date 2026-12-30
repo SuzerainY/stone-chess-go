@@ -3,13 +3,13 @@ package depthgain
 import (
 	"math/bits"
 
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/training/tagreport"
 )
 
 const (
 	SwingBins = 1 << 12
-	overall   = positiontags.NumTags
+	overall   = positiontypes.NumTags
 )
 
 type sums struct {
@@ -18,12 +18,12 @@ type sums struct {
 
 type cellSums [Cells]sums
 
-type typeSums [Cells][positiontags.NumTags]sums
+type typeSums [Cells][positiontypes.NumTags]sums
 
 type halfTally struct {
 	all      [tagreport.Buckets]cellSums
 	types    [tagreport.Buckets]typeSums
-	specific map[positiontags.Set]int
+	specific map[positiontypes.Set]int
 }
 
 type sideSums struct {
@@ -33,13 +33,13 @@ type sideSums struct {
 
 type Tally struct {
 	halves [NumHalves]halfTally
-	side   [positiontags.NumTags + 1]sideSums
+	side   [positiontypes.NumTags + 1]sideSums
 }
 
 func NewTally() *Tally {
 	t := &Tally{}
 	for h := range t.halves {
-		t.halves[h].specific = map[positiontags.Set]int{}
+		t.halves[h].specific = map[positiontypes.Set]int{}
 	}
 	return t
 }

@@ -7,13 +7,13 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/positiontags"
+	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 )
 
 const percent = 100
 
 type pair struct {
-	a, b     positiontags.Tag
+	a, b     positiontypes.Tag
 	both     int
 	expected float64
 }
@@ -49,12 +49,12 @@ func (t *Tally) Write(w io.Writer, head string) error {
 }
 
 func (t *Tally) writeCounts(b *strings.Builder) {
-	estimates := make([]float64, positiontags.NumTags)
+	estimates := make([]float64, positiontypes.NumTags)
 	t.shares(UnitWeights(), estimates)
-	intervals := bootstrap(int(positiontags.NumTags), t.shares)
+	intervals := bootstrap(int(positiontypes.NumTags), t.shares)
 	totals := tagTotals(&t.tags)
 	fmt.Fprintf(b, "\ncounts\n%-30s %9s %8s %8s %8s\n", "tag", "count", "share%", "low%", "high%")
-	for tag := range positiontags.NumTags {
+	for tag := range positiontypes.NumTags {
 		fmt.Fprintf(b, "%-30s %9d %8.3f %8.3f %8.3f\n", tag, totals[tag], percent*estimates[tag],
 			percent*intervals[tag].low, percent*intervals[tag].high)
 	}
@@ -64,10 +64,10 @@ func (t *Tally) pairList() []pair {
 	totals := tagTotals(&t.tags)
 	n := float64(total(&t.positions))
 	var pairs []pair
-	for a := range positiontags.NumTags {
-		for c := a + 1; c < positiontags.NumTags; c++ {
-			both := positiontags.Set(1)<<a | positiontags.Set(1)<<c
-			if positiontags.Excludes(a, c) || both.Specific() != both {
+	for a := range positiontypes.NumTags {
+		for c := a + 1; c < positiontypes.NumTags; c++ {
+			both := positiontypes.Set(1)<<a | positiontypes.Set(1)<<c
+			if positiontypes.Excludes(a, c) || both.Specific() != both {
 				continue
 			}
 			expected := float64(totals[a]) * float64(totals[c]) / n
@@ -100,10 +100,10 @@ func (t *Tally) writeUntagged(b *strings.Builder) {
 	}
 	fmt.Fprintf(b, "\nuntagged %d %.3f%%\n%-30s", all, percent*float64(all)/n, "share% by phase and men")
 	for men := range menBuckets {
-		fmt.Fprintf(b, " %10s", positiontags.Men2To5+positiontags.Tag(men))
+		fmt.Fprintf(b, " %10s", positiontypes.Men2To5+positiontypes.Tag(men))
 	}
 	for phase := range phaseBands {
-		fmt.Fprintf(b, "\n%-30s", positiontags.PhasePawnEnding+positiontags.Tag(phase))
+		fmt.Fprintf(b, "\n%-30s", positiontypes.PhasePawnEnding+positiontypes.Tag(phase))
 		for _, x := range t.untagged[phase] {
 			fmt.Fprintf(b, " %10.3f", percent*float64(x)/n)
 		}
@@ -117,7 +117,7 @@ func (t *Tally) writeValues(b *strings.Builder) {
 	if n == 0 {
 		return
 	}
-	size := int(positiontags.NumTags) + 1
+	size := int(positiontypes.NumTags) + 1
 	means, differences := make([]float64, size), make([]float64, size)
 	v.means(UnitWeights(), means)
 	v.differences(UnitWeights(), differences)
@@ -126,7 +126,7 @@ func (t *Tally) writeValues(b *strings.Builder) {
 	fmt.Fprintf(b, "\nvalues %d, mean %.4f [%.4f, %.4f]\n%-30s %9s %9s %9s %9s %9s %9s %9s\n", n,
 		means[overallEstimate], overall.low, overall.high, "tag", "count", "mean", "low", "high", "diff", "low", "high")
 	totals := tagTotals(&v.tags)
-	for tag := range positiontags.NumTags {
+	for tag := range positiontypes.NumTags {
 		m, d := meanIntervals[tag], differenceIntervals[tag]
 		fmt.Fprintf(b, "%-30s %9d %9.4f %9.4f %9.4f %9.4f %9.4f %9.4f\n", tag, totals[tag], means[tag], m.low,
 			m.high, differences[tag], d.low, d.high)

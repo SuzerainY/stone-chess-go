@@ -1,4 +1,4 @@
-package positiontags
+package positiontypes
 
 import (
 	"strings"
@@ -6,7 +6,6 @@ import (
 
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 	"github.com/SuzerainY/stone-chess-go/v2/internal/chess"
-	"github.com/SuzerainY/stone-chess-go/v2/internal/training/startkinds"
 )
 
 const (
@@ -18,15 +17,6 @@ const (
 )
 
 var chess960KnightPairs = [...][2]int{{0, 1}, {0, 2}, {0, 3}, {0, 4}, {1, 2}, {1, 3}, {1, 4}, {2, 3}, {2, 4}, {3, 4}}
-
-func TestEveryThinShieldPositionOfTheWalkIsAThinShieldStart(t *testing.T) {
-	var tagger Tagger
-	walk(walkPositions, func(p *board.Position) {
-		if tagger.Of(p).Has(ThinShield) && !startkinds.ThinShield(p) {
-			t.Errorf("%q: thin-shield, but not startkinds.ThinShield", p.FEN())
-		}
-	})
-}
 
 func TestEveryWalkPositionWithBothKingsAtHomeInAMiddlegameIsUncastled(t *testing.T) {
 	var tagger Tagger
