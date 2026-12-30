@@ -16,8 +16,13 @@
 // Lines gives the real sample, then for each tag in bit order its members
 // and its non-members, each in record order. A position may appear in more
 // than one draw; the corpus only detects changes, so a repeat does no harm.
+// No draw takes a line the earlier corpus already holds: a tag drawn again
+// after its rule changed would otherwise take back mostly the lines its
+// first draw took, under the same seed, and add nothing to check. A first
+// release, appended to no corpus, draws as before.
 // AllMembers marks the tags the set holds fewer than PerSide members of: the
-// draw then took all of them, and the versions file says so. Release appends
+// draw then took all of them, or the corpus already held them, and the
+// versions file says so. Release appends
 // the lines to an earlier corpus and makes the versions-file entry for the
 // whole; a tag not drawn this time keeps its mark from the entry before.
 // Every released bit is a tag of the table, as positiontags' tests require,

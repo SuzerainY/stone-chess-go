@@ -14,14 +14,19 @@ const (
 )
 
 type Chooser struct {
+	before  []string
+	known   lineSet
 	tags    positiontags.Set
 	real    bottom
 	members [positiontags.NumTags]bottom
 	others  [positiontags.NumTags]bottom
 }
 
-func NewChooser(realCount int, tags positiontags.Set) *Chooser {
-	c := &Chooser{tags: tags, real: newBottom(realCount, realSeedText)}
+func NewChooser(realCount int, tags positiontags.Set, before []string) *Chooser {
+	c := &Chooser{before: before, known: lineSet{}, tags: tags, real: newBottom(realCount, realSeedText)}
+	for _, line := range before {
+		c.known[line] = true
+	}
 	for t := range positiontags.NumTags {
 		c.members[t] = newBottom(PerSide, seedTextStart+t.String()+" members")
 		c.others[t] = newBottom(PerSide, seedTextStart+t.String()+" non-members")
@@ -31,11 +36,11 @@ func NewChooser(realCount int, tags positiontags.Set) *Chooser {
 
 func (c *Chooser) Add(record uint64, s positiontags.Set, p *board.Position) {
 	line := func() string { return positiontags.CorpusLine(p) }
-	c.real.offer(record, line)
+	c.real.offer(record, line, c.known)
 	for t := range positiontags.NumTags {
 		sides := [2]*bottom{&c.others[t], &c.members[t]}
 		if c.tags.Has(t) {
-			sides[indicator(s.Has(t))].offer(record, line)
+			sides[indicator(s.Has(t))].offer(record, line, c.known)
 		}
 	}
 }
@@ -62,9 +67,9 @@ func (c *Chooser) Seen(t positiontags.Tag) (int, int) {
 }
 
 func (c *Chooser) Release(
-	version, source string, before []string, previous []positiontags.ReleasedTag,
+	version, source string, previous []positiontags.ReleasedTag,
 ) ([]string, positiontags.Release, error) {
-	corpus := slices.Concat(before, c.Lines())
+	corpus := slices.Concat(c.before, c.Lines())
 	summary, err := positiontags.Summarise(corpus)
 	if err != nil {
 		return nil, positiontags.Release{}, err

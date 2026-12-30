@@ -10,7 +10,7 @@ import (
 
 const checkedWalk = 20_000
 
-var wingTags = []Tag{IsolatedQueenPawn, KingsUncastled, KingInCenter}
+var wingTags = []Tag{IsolatedQueenPawn, KingInCenter}
 
 func familyRuleBroken(s Set) (family, bool) {
 	for f := range numFamilies {

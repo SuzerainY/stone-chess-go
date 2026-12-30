@@ -13,6 +13,8 @@ type pick struct {
 	line        string
 }
 
+type lineSet map[string]bool
+
 type bottom struct {
 	k     int
 	seed  uint64
@@ -29,19 +31,25 @@ func newBottom(k int, seedText string) bottom {
 	return bottom{k: k, seed: seedOf(seedText)}
 }
 
-func (b *bottom) offer(record uint64, line func() string) {
+func (b *bottom) offer(record uint64, line func() string, known lineSet) {
 	b.seen++
 	source := chess.NumberedSplitMix(b.seed, record)
 	key := source.Next()
-	if len(b.picks) < b.k {
-		b.picks = append(b.picks, pick{key, record, line()})
-		b.up(len(b.picks) - 1)
+	full := len(b.picks) == b.k
+	if full && (b.k == 0 || key >= b.picks[0].key) {
 		return
 	}
-	if b.k > 0 && key < b.picks[0].key {
-		b.picks[0] = pick{key, record, line()}
-		b.down(0)
+	text := line()
+	if known[text] {
+		return
 	}
+	if full {
+		b.picks[0] = pick{key, record, text}
+		b.down(0)
+		return
+	}
+	b.picks = append(b.picks, pick{key, record, text})
+	b.up(len(b.picks) - 1)
 }
 
 func (b *bottom) up(i int) {

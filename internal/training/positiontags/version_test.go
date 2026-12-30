@@ -15,7 +15,7 @@ import (
 	"github.com/SuzerainY/stone-chess-go/v2/internal/board"
 )
 
-const pinnedFingerprint = "c0b347b06a539bd1f60fb1c9c9df4c7edcab966dd04f6a8e8f3a4ae9a55d9bfd"
+const pinnedFingerprint = "85c48c56ed92edd6cfb2260b7b6ad79ebe623b531893c82af1e113ceadb974c4"
 
 var pinnedWalkCounts = [NumTags]int{
 	PhasePawnEnding: 6171, PhaseEndgame: 49678, PhaseLateMiddlegame: 20235, PhaseMiddlegame: 23916,
@@ -25,7 +25,7 @@ var pinnedWalkCounts = [NumTags]int{
 	QueenVsTwoRooks: 98, RookVsBishopAndKnight: 827, Exchange: 3107, QueenVsThreeMinors: 246, PieceForPawns: 1316,
 	LockedCenter: 1504, OpenCenter: 3683, IsolatedQueenPawn: 6621, BackwardPawn: 7953, DoubledIsolated: 12457,
 	SpaceEdge: 2996, SymmetricPawnFiles: 6742, OppositeMajorities: 6515, AdvancedPasser: 12603, PawnOnSeventh: 8448,
-	KingsUncastled: 7744, KingsOppositeWings: 5030, ThinShield: 2686, KingInCenter: 12177, Outpost: 1787,
+	KingsUncastled: 10234, KingsOppositeWings: 5030, ThinShield: 2686, KingInCenter: 12177, Outpost: 1787,
 	RookEnding: 708, MinorEnding: 7221, QueenEnding: 7, RookAndMinorEnding: 2942,
 	FewMoves: 23474, SafeChecks: 6489,
 }
