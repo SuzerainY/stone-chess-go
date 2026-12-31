@@ -48,8 +48,8 @@
 // step moves both wings, because the rule states one number for the two. An
 // edge between two neighbors of phase or men is two rows, one a neighbor, so
 // both move together. Each row keeps the rule's words, the limit now and
-// after the step, whether the paper counts it and why, so the program that
-// counts prints them. Steps the paper strikes are not in the table. Stepped
+// after the step, and whether the stepped rule still describes the same
+// type and why, so the program that counts prints them. Steps the paper strikes are not in the table. Stepped
 // reads the features once, evaluates every row with the recorder off, and
 // leaves nothing relaxed, so Of's answers do not change.
 //

@@ -36,14 +36,14 @@ func WriteTypes(w io.Writer, c *Counts) error {
 
 func WriteSteps(w io.Writer, c *Counts) error {
 	var b strings.Builder
-	b.WriteString("step\ttype\tclause\tnow\tto\tlooser\tcounted\tpublished\tstepped\ttotal\t" +
+	b.WriteString("step\ttype\tclause\tnow\tto\tlooser\tsame type\tpublished\tstepped\ttotal\t" +
 		"published share\tstepped share\treason\n")
 	steps := positiontypes.Steps()
 	for i := range steps {
 		s := &steps[i]
 		published := c.Types[s.Tag]
 		fmt.Fprintf(&b, "%d\t%s\t%s\t%s\t%s\t%t\t%t\t%d\t%d\t%d\t%.6f\t%.6f\t%s\n", i, s.Tag, s.Clause, s.Now, s.To,
-			s.Looser(), s.Counted, published, c.Steps[i], c.Positions, share(published, c.Positions),
+			s.Looser(), s.SameType, published, c.Steps[i], c.Positions, share(published, c.Positions),
 			share(c.Steps[i], c.Positions), s.Reason)
 	}
 	_, err := io.WriteString(w, b.String())
