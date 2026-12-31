@@ -17,12 +17,11 @@ import (
 )
 
 const (
-	countsRunFileName    = "run.txt"
-	typesFileName        = "types.tsv"
-	pairsFileName        = "pairs.tsv"
-	printedPairsFileName = "printed-pairs.tsv"
-	stepsFileName        = "steps.tsv"
-	typeCountsSelection  = "every record netdata's train selector takes, none sampled"
+	countsRunFileName   = "run.txt"
+	typesFileName       = "types.tsv"
+	pairsFileName       = "pairs.tsv"
+	stepsFileName       = "steps.tsv"
+	typeCountsSelection = "every record netdata's train selector takes, none sampled"
 )
 
 var errTypeCountsUsage = errors.New("usage: training type-counts -out <new dir> -commit <commit> <games dir>")
@@ -56,12 +55,10 @@ func countTypes(args []string, stdout, stderr io.Writer) error {
 		List: list.Version, Fingerprint: list.Fingerprint, GamesSHA256: sha256Text(text),
 		Selection: typeCountsSelection, Commit: o.commit, Program: version.String(), Positions: c.Positions,
 	}
-	pairs := c.PairTable()
-	printed := typecounts.Printed(pairs)
-	if err := o.write(&r, &c, pairs, printed); err != nil {
+	if err := o.write(&r, &c); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(stdout, "positions %d, printed pairs %d\n", c.Positions, len(printed))
+	_, err = fmt.Fprintf(stdout, "positions %d\n", c.Positions)
 	return err
 }
 
@@ -98,13 +95,12 @@ func countTrain(dir string, r *selfplay.Recipe, c *typecounts.Counts) error {
 	})
 }
 
-func (o *typeCountsOptions) write(r *typecounts.Run, c *typecounts.Counts, pairs, printed []typecounts.Pair) error {
-	var run, types, all, chosen, steps bytes.Buffer
+func (o *typeCountsOptions) write(r *typecounts.Run, c *typecounts.Counts) error {
+	var run, types, pairs, steps bytes.Buffer
 	if err := errors.Join(
 		typecounts.WriteRun(&run, r),
 		typecounts.WriteTypes(&types, c),
-		typecounts.WritePairs(&all, pairs, c.Positions),
-		typecounts.WritePairs(&chosen, printed, c.Positions),
+		typecounts.WritePairs(&pairs, c.PairTable(), c.Positions),
 		typecounts.WriteSteps(&steps, c),
 	); err != nil {
 		return err
@@ -115,8 +111,7 @@ func (o *typeCountsOptions) write(r *typecounts.Run, c *typecounts.Counts, pairs
 	return errors.Join(
 		writeFile(filepath.Join(o.out, countsRunFileName), run.Bytes()),
 		writeFile(filepath.Join(o.out, typesFileName), types.Bytes()),
-		writeFile(filepath.Join(o.out, pairsFileName), all.Bytes()),
-		writeFile(filepath.Join(o.out, printedPairsFileName), chosen.Bytes()),
+		writeFile(filepath.Join(o.out, pairsFileName), pairs.Bytes()),
 		writeFile(filepath.Join(o.out, stepsFileName), steps.Bytes()),
 	)
 }

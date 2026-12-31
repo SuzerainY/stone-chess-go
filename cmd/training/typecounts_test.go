@@ -100,10 +100,8 @@ func TestTypeCountsRunFileNamesTheListTheGamesAndTheCommit(t *testing.T) {
 			t.Errorf("run.txt\n%s\nholds no %q", written, want)
 		}
 	}
-	for _, name := range []string{pairsFileName, printedPairsFileName} {
-		if _, err := os.Stat(filepath.Join(out, name)); err != nil {
-			t.Error(err)
-		}
+	if _, err := os.Stat(filepath.Join(out, pairsFileName)); err != nil {
+		t.Error(err)
 	}
 }
 

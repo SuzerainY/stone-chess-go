@@ -56,11 +56,11 @@ func share(n, total uint64) float64 {
 
 func WritePairs(w io.Writer, pairs []Pair, total uint64) error {
 	var b strings.Builder
-	b.WriteString("a\tb\twith a\twith b\twith both\ttotal\toverlap\tlift\tone family\tprinted\n")
+	b.WriteString("a\tb\twith a\twith b\twith both\ttotal\toverlap\tlift\tone family\n")
 	for i := range pairs {
 		p := &pairs[i]
-		fmt.Fprintf(&b, "%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%.3f\t%t\t%t\n", p.A, p.B, p.WithA, p.WithB, p.Shared, total,
-			p.Overlap, p.Lift, p.OneFamily, p.Printed)
+		fmt.Fprintf(&b, "%s\t%s\t%d\t%d\t%d\t%d\t%.4f\t%.3f\t%t\n", p.A, p.B, p.WithA, p.WithB, p.Shared, total,
+			p.Overlap, p.Lift, p.OneFamily)
 	}
 	_, err := io.WriteString(w, b.String())
 	return err

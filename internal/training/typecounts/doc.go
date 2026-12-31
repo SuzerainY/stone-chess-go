@@ -6,12 +6,10 @@
 // each type and how many hold each pair of types. A pair's overlap is the
 // positions holding both over the positions holding the rarer of the two,
 // and its lift is how many times more often the pair holds than if the two
-// types were independent. The pair table's cut-off was fixed in writing
-// before anything was counted: an overlap of at least
-// one half and at least MinShared shared positions, leaving out pairs of
-// one family where at most one type holds, since those never hold
-// together. The cut-off is decided on the counts themselves, so no rounding
-// moves a pair across it. Every pair, printed or not, is in the full table.
+// types were independent. Every pair is in the table, and pairs of one
+// family where at most one type holds are marked, since those never hold
+// together. Which pairs a reader is shown is the paper's choice, not this
+// package's.
 //
 // Counts also keeps, for each row of positiontypes' steps table, how many
 // positions the row's type holds with that one limit moved, and the steps

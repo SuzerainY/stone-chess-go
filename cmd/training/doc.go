@@ -218,10 +218,9 @@
 // is sampled. Into the new directory it writes run.txt, naming the list's
 // version and fingerprint, the SHA-256 of the run's header.txt, the
 // selection, -commit, the program's version and the number of positions;
-// types.tsv, each type's count; pairs.tsv, every pair; printed-pairs.tsv,
-// the pairs past the paper's cut-off by overlap; and steps.tsv, each
-// threshold step beside its type's published count. It prints the positions
-// counted and the pairs printed. An existing -out is refused before the
+// types.tsv, each type's count; pairs.tsv, every pair of types; and
+// steps.tsv, each threshold step beside its type's published count. It
+// prints the positions counted. An existing -out is refused before the
 // games are read.
 //
 // -workers defaults to the number of logical CPUs.

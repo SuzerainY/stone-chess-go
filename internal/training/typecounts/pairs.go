@@ -1,17 +1,6 @@
 package typecounts
 
-import (
-	"cmp"
-	"slices"
-
-	"github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
-)
-
-const (
-	MinShared    = 100
-	overlapNumer = 1
-	overlapDenom = 2
-)
+import "github.com/SuzerainY/stone-chess-go/v2/internal/positiontypes"
 
 type Pair struct {
 	A, B      positiontypes.Tag
@@ -20,7 +9,6 @@ type Pair struct {
 	Shared    uint64
 	Overlap   float64
 	Lift      float64
-	Printed   bool
 	OneFamily bool
 }
 
@@ -42,12 +30,5 @@ func (c *Counts) pair(a, b positiontypes.Tag) Pair {
 	rarer := min(p.WithA, p.WithB)
 	p.Overlap = float64(p.Shared) / float64(rarer)
 	p.Lift = float64(p.Shared) * float64(c.Positions) / (float64(p.WithA) * float64(p.WithB))
-	p.Printed = !p.OneFamily && p.Shared >= MinShared && overlapDenom*p.Shared >= overlapNumer*rarer
 	return p
-}
-
-func Printed(pairs []Pair) []Pair {
-	printed := slices.DeleteFunc(slices.Clone(pairs), func(p Pair) bool { return !p.Printed })
-	slices.SortStableFunc(printed, func(x, y Pair) int { return cmp.Compare(y.Overlap, x.Overlap) })
-	return printed
 }

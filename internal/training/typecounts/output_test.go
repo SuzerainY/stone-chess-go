@@ -58,8 +58,8 @@ func TestWritePairsWritesRawCountsAndTheTotal(t *testing.T) {
 	if err := WritePairs(&b, []Pair{c.pair(pt.Outpost, pt.ThinShield)}, c.Positions); err != nil {
 		t.Fatal(err)
 	}
-	want := "a\tb\twith a\twith b\twith both\ttotal\toverlap\tlift\tone family\tprinted\n" +
-		"outpost\tthin-shield\t200\t400\t120\t1000\t0.6000\t1.500\tfalse\ttrue\n"
+	want := "a\tb\twith a\twith b\twith both\ttotal\toverlap\tlift\tone family\n" +
+		"outpost\tthin-shield\t200\t400\t120\t1000\t0.6000\t1.500\tfalse\n"
 	if b.String() != want {
 		t.Errorf("pairs file\n%s\nwant\n%s", b.String(), want)
 	}

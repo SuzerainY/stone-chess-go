@@ -13,33 +13,10 @@ func countsWith(total, withA, withB, shared uint64, a, b pt.Tag) *Counts {
 	return c
 }
 
-func TestPrintedCutOffIsDecidedOnTheCounts(t *testing.T) {
-	cases := []struct {
-		name                 string
-		withA, withB, shared uint64
-		printed              bool
-	}{
-		{"exactly one half with exactly the minimum shared", 200, 400, 100, true},
-		{"one half with one fewer than the minimum shared", 198, 400, 99, false},
-		{"just under one half", 201, 400, 100, false},
-		{"rarer type second", 400, 200, 100, true},
-		{"every position of the rarer type", 150, 150, 150, true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			c := countsWith(1000, tc.withA, tc.withB, tc.shared, pt.Outpost, pt.ThinShield)
-			if p := c.pair(pt.Outpost, pt.ThinShield); p.Printed != tc.printed {
-				t.Errorf("printed = %t, want %t (overlap %.4f)", p.Printed, tc.printed, p.Overlap)
-			}
-		})
-	}
-}
-
-func TestOneFamilyPairsAreNeverPrinted(t *testing.T) {
+func TestPhasePairsAreOneFamily(t *testing.T) {
 	c := countsWith(1000, 500, 500, 500, pt.PhaseEndgame, pt.PhaseMiddlegame)
-	p := c.pair(pt.PhaseEndgame, pt.PhaseMiddlegame)
-	if !p.OneFamily || p.Printed {
-		t.Errorf("one family = %t, printed = %t, want true and false", p.OneFamily, p.Printed)
+	if p := c.pair(pt.PhaseEndgame, pt.PhaseMiddlegame); !p.OneFamily {
+		t.Error("phase-endgame and phase-middlegame not counted as one family")
 	}
 }
 
@@ -58,8 +35,8 @@ func TestOverlapAndLift(t *testing.T) {
 
 func TestAbsentTypeGivesNaNNotZero(t *testing.T) {
 	p := countsWith(1000, 0, 400, 0, pt.Outpost, pt.ThinShield).pair(pt.Outpost, pt.ThinShield)
-	if !math.IsNaN(p.Overlap) || !math.IsNaN(p.Lift) || p.Printed {
-		t.Errorf("overlap %v, lift %v, printed %t, want NaN, NaN and false", p.Overlap, p.Lift, p.Printed)
+	if !math.IsNaN(p.Overlap) || !math.IsNaN(p.Lift) {
+		t.Errorf("overlap %v, lift %v, want NaN for both", p.Overlap, p.Lift)
 	}
 }
 
@@ -74,27 +51,5 @@ func TestPairTableHoldsEveryPairOnceInOrder(t *testing.T) {
 		if p.A >= p.B || prev.A > p.A || (prev.A == p.A && prev.B >= p.B) {
 			t.Fatalf("pair %d (%s, %s) out of order after (%s, %s)", i, p.A, p.B, prev.A, prev.B)
 		}
-	}
-}
-
-func TestPrintedKeepsOnlyPrintedPairsByOverlapDescending(t *testing.T) {
-	pairs := []Pair{
-		{A: pt.Outpost, B: pt.ThinShield, Overlap: 0.6, Printed: true},
-		{A: pt.Outpost, B: pt.SafeChecks, Overlap: 0.9, Printed: false},
-		{A: pt.ThinShield, B: pt.SafeChecks, Overlap: 0.8, Printed: true},
-		{A: pt.KingInCenter, B: pt.SafeChecks, Overlap: 0.6, Printed: true},
-	}
-	got := Printed(pairs)
-	want := []pt.Tag{pt.ThinShield, pt.Outpost, pt.KingInCenter}
-	if len(got) != len(want) {
-		t.Fatalf("%d printed pairs, want %d", len(got), len(want))
-	}
-	for i := range want {
-		if got[i].A != want[i] {
-			t.Errorf("printed %d is (%s, %s), want %s first", i, got[i].A, got[i].B, want[i])
-		}
-	}
-	if pairs[0].B != pt.ThinShield || pairs[1].B != pt.SafeChecks || pairs[2].A != pt.ThinShield {
-		t.Error("Printed changed the table it was given")
 	}
 }
