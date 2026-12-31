@@ -37,7 +37,21 @@
 // has no near miss. A safe-checks near miss also needs exactly three
 // checking moves, so that one check lands on an attacked square; countMoves
 // counts checks beside safe checks for it, which changes no answer. Of and
-// Prove run with the zero relaxation, which relaxes nothing.
+// Prove run with the zero relaxation, which relaxes nothing. A relaxation
+// names its clauses as a mask over measures, and lessOther and apart are
+// relaxed like within.
+//
+// Stepped gives Of's set and, for each row of the steps table, whether the
+// row's type holds with one end of one clause moved by a signed number of
+// units: positive loosens the limit, negative tightens it. Section 4 of the
+// paper counts how each share moves with its limits. Opposite-majorities'
+// step moves both wings, because the rule states one number for the two. An
+// edge between two neighbors of phase or men is two rows, one a neighbor, so
+// both move together. Each row keeps the rule's words, the limit now and
+// after the step, whether the paper counts it and why, so the program that
+// counts prints them. Steps the paper strikes are not in the table. Stepped
+// reads the features once, evaluates every row with the recorder off, and
+// leaves nothing relaxed, so Of's answers do not change.
 //
 // Answer reads one FEN for the position-types program: it ignores the
 // castling field, which no type reads, so that Chess960 FENs are read too,

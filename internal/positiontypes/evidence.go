@@ -116,7 +116,11 @@ func (e *evidence) within(m measure, value, lo, hi int) bool {
 			part: e.current, kind: numberRecord, id: uint8(m), value: value, min: lo, max: hi,
 		})
 	}
-	step := indicator(m == e.relaxed.clause)
+	return e.inLimits(m, value, lo, hi)
+}
+
+func (e *evidence) inLimits(m measure, value, lo, hi int) bool {
+	step := int(e.relaxed.clauses >> m & 1)
 	return lo <= value+step*e.relaxed.lower && value-step*e.relaxed.raise <= hi
 }
 
@@ -139,7 +143,7 @@ func (e *evidence) compared(m measure, pair pairKind, value int, sides *[chess.N
 			value: value, min: lo, max: hi, sides: *sides,
 		})
 	}
-	return lo <= value && value <= hi
+	return e.inLimits(m, value, lo, hi)
 }
 
 func (e *evidence) lessOther(m measure, c chess.Color, sides *[chess.NumColors]int, lo, hi int) bool {

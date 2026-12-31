@@ -11,25 +11,25 @@ const (
 )
 
 type relaxation struct {
-	clause measure
-	lower  int
-	raise  int
-	facts  uint32
-	extra  extra
+	clauses uint64
+	lower   int
+	raise   int
+	facts   uint32
+	extra   extra
 }
 
 var (
 	relaxations = [NumTags]relaxation{
-		LockedCenter:      {clause: filesWithABlockedPair, lower: 1},
-		OpenCenter:        {clause: centralPawns, raise: 1},
-		IsolatedQueenPawn: {clause: pawnsOnCAndE, raise: 1},
-		BackwardPawn:      {clause: stopAttackers, lower: 1},
-		SpaceEdge:         {clause: opponentAdvancedCenterPawns, raise: 1},
-		ThinShield:        {clause: zoneAttackers, lower: 1},
+		LockedCenter:      {clauses: 1 << filesWithABlockedPair, lower: 1},
+		OpenCenter:        {clauses: 1 << centralPawns, raise: 1},
+		IsolatedQueenPawn: {clauses: 1 << pawnsOnCAndE, raise: 1},
+		BackwardPawn:      {clauses: 1 << stopAttackers, lower: 1},
+		SpaceEdge:         {clauses: 1 << opponentAdvancedCenterPawns, raise: 1},
+		ThinShield:        {clauses: 1 << zoneAttackers, lower: 1},
 		KingInCenter:      {facts: 1<<onE1WithoutCornerRook | 1<<onE8WithoutCornerRook},
-		Outpost:           {clause: enemyPawnsAhead, raise: 1},
-		AdvancedPasser:    {clause: phaseMeasure, lower: 1},
-		SafeChecks:        {clause: safeChecksMeasure, lower: 1, extra: oneUnsafeCheck},
+		Outpost:           {clauses: 1 << enemyPawnsAhead, raise: 1},
+		AdvancedPasser:    {clauses: 1 << phaseMeasure, lower: 1},
+		SafeChecks:        {clauses: 1 << safeChecksMeasure, lower: 1, extra: oneUnsafeCheck},
 	}
 	extras = [numExtras]func(*features) bool{
 		anyPosition:    func(*features) bool { return true },
