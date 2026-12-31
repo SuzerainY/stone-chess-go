@@ -402,8 +402,9 @@ var steps = [NumSteps]Step{
 	{
 		Tag: ThinShield, Clause: "at most one own pawn stands on its relative 2nd or 3rd rank",
 		Now: "1", To: "2", SameType: false,
-		Reason: "Takes in every castled king with one advanced pawn.",
-		relax:  raiseBy(shieldPawns, 1),
+		Reason: "Takes in kings that have lost one shield pawn, or pushed it past the 3rd rank. " +
+			"That is common, and often safe.",
+		relax: raiseBy(shieldPawns, 1),
 	},
 	{
 		Tag: ThinShield, Clause: "at most one own pawn stands on its relative 2nd or 3rd rank",
