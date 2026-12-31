@@ -211,6 +211,19 @@
 // how many took the fallback, and how many games and positions more than one
 // board shows. An existing -out is refused before the games are read.
 //
+// "training type-counts -out <new dir> -commit <commit> <games dir>" replays
+// a labelled run's training set in the same way and counts, with
+// internal/training/typecounts, the position types of every position it
+// holds, reading the boards only: no score, label, result or gain. Nothing
+// is sampled. Into the new directory it writes run.txt, naming the list's
+// version and fingerprint, the SHA-256 of the run's header.txt, the
+// selection, -commit, the program's version and the number of positions;
+// types.tsv, each type's count; pairs.tsv, every pair; printed-pairs.tsv,
+// the pairs past the paper's cut-off by overlap; and steps.tsv, each
+// threshold step beside its type's published count. It prints the positions
+// counted and the pairs printed. An existing -out is refused before the
+// games are read.
+//
 // -workers defaults to the number of logical CPUs.
 //
 // The commands that need this engine's bench count, games, label-replay and
