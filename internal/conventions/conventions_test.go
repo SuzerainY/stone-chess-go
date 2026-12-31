@@ -33,6 +33,7 @@ var layers = map[string][]string{
 		"internal/training/labelstats", "internal/training/relabel", "internal/training/imbalance",
 		"internal/training/drawnendings", "internal/positiontypes", "internal/training/tagreport",
 		"internal/training/depthgain", "internal/training/tagcorpus", "internal/training/typeexamples",
+		"internal/training/typecounts",
 		"internal/eval", "internal/eval/nnue", "internal/bench", "internal/search",
 		"internal/board", "internal/version",
 	},
@@ -64,6 +65,7 @@ var layers = map[string][]string{
 	"internal/training/typeexamples": {
 		"internal/training/tagcorpus", "internal/positiontypes", "internal/board", "internal/chess",
 	},
+	"internal/training/typecounts": {"internal/positiontypes"},
 	"internal/training/tagreport": {
 		"internal/positiontypes", "internal/training/netdata", "internal/chess",
 	},

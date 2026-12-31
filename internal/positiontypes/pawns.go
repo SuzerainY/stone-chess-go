@@ -32,10 +32,6 @@ var (
 		chess.White: relativeRanks(chess.White, spaceRank, backRank),
 		chess.Black: relativeRanks(chess.Black, spaceRank, backRank),
 	}
-	passerRanks = [chess.NumColors]chess.Bitboard{
-		chess.White: relativeRanks(chess.White, passerRank, seventhRank),
-		chess.Black: relativeRanks(chess.Black, passerRank, seventhRank),
-	}
 	seventhRanks = [chess.NumColors]chess.Bitboard{
 		chess.White: relativeRanks(chess.White, seventhRank, seventhRank),
 		chess.Black: relativeRanks(chess.Black, seventhRank, seventhRank),
@@ -177,7 +173,7 @@ func isPassed(f *features, e *evidence, c chess.Color, sq chess.Square) bool {
 
 func advancedPasserOf(f *features, e *evidence, c chess.Color) bool {
 	found := false
-	for b := f.pawns(c) & passerRanks[c]; b != 0; {
+	for b := f.pawns(c); b != 0; {
 		e.open(c)
 		found = e.close(isPassed(f, e, c, b.PopLSB())) || found
 	}
