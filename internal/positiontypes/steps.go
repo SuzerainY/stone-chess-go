@@ -71,7 +71,7 @@ var steps = [NumSteps]Step{
 	{
 		Tag: Men2To5, Clause: "At most 5 men, kings included.",
 		Now: "5 | 6", To: "edge at 4 | 5", SameType: true,
-		Reason: "With one piece or pawn more or fewer it no longer matches the 5-man tablebases.",
+		Reason: "Still inside the 5-man tablebases, but it leaves out every 5-man ending.",
 		relax:  raiseBy(menMeasure, -1),
 	},
 	{
@@ -83,7 +83,7 @@ var steps = [NumSteps]Step{
 	{
 		Tag: Men2To5, Clause: "At most 5 men, kings included.",
 		Now: "5 | 6", To: "edge at 6 | 7", SameType: true,
-		Reason: "With one piece or pawn more or fewer it no longer matches the 5-man tablebases.",
+		Reason: "Takes in 6-man endings, which need larger tablebases.",
 		relax:  raiseBy(menMeasure, 1),
 	},
 	{
@@ -323,8 +323,9 @@ var steps = [NumSteps]Step{
 	{
 		Tag: BackwardPawn, Clause: "no enemy pawn stands on its file",
 		Now: "0", To: "1", SameType: true,
-		Reason: "Still backward by the textbook; the clause only asks that it can be attacked.",
-		relax:  raiseBy(enemyPawnsOnTheFile, 1),
+		Reason: "Still backward by the textbook. The clause asks for no enemy pawn on the file, " +
+			"so that the pawn can be attacked along it.",
+		relax: raiseBy(enemyPawnsOnTheFile, 1),
 	},
 	{
 		Tag: DoubledIsolated, Clause: "two or more pawns on one file",
