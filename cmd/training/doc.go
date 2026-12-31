@@ -184,6 +184,13 @@
 // many the relabel left out. An existing -chosen file, games that differ from
 // their sums, and label files that do not pair are refused.
 //
+// "training gain-share -shallow <file> -deep <file> -chosen <file> <games
+// dir>" pairs the same positions as depth-gain and writes to stdout the gain
+// shares internal/training/depthgain describes for the types of a chosen file
+// depth-gain wrote, under the same head and the SHA-256 of that file. A
+// chosen file for another position types list, or naming a type this list
+// lacks, is refused.
+//
 // "training tag-corpus -out <new dir> -version <x.y.z> [-real 0] [-tags
 // all|<tag,...>] [-corpus <corpus.txt.gz>] [-versions <versions.txt>] <games
 // dir>" replays a labelled run's training set, as training netdata selects

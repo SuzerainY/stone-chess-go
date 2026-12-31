@@ -44,7 +44,7 @@ type depthGainRun struct {
 	selector *netdata.Selector
 	aligner  *depthgain.Aligner
 	tagger   positiontypes.Tagger
-	tally    *depthgain.Tally
+	sink     func(*depthgain.Position)
 	sums     bytes.Buffer
 	err      error
 }
@@ -58,18 +58,12 @@ func measureDepthGain(args []string, stdout, stderr io.Writer) error {
 	if err != nil {
 		return err
 	}
-	shallow, err := openHashed(o.shallow)
+	tally := depthgain.NewTally()
+	head, err := pairLabels(&labelRun{name: "depth-gain", types: types, options: o, sink: tally.Add})
 	if err != nil {
 		return err
 	}
-	deep, err := openHashed(o.deep)
-	if err != nil {
-		return errors.Join(err, shallow.file.Close())
-	}
-	head, report, err := measureLabels(o.dir, types, shallow, deep)
-	if err := errors.Join(err, shallow.file.Close(), deep.file.Close()); err != nil {
-		return err
-	}
+	report := tally.Analyse()
 	var chosen strings.Builder
 	if err := report.WriteChosen(&chosen, types); err != nil {
 		return err
@@ -111,6 +105,25 @@ func checkAbsent(path string) error {
 	return nil
 }
 
+type labelRun struct {
+	name, types string
+	options     *depthGainOptions
+	sink        func(*depthgain.Position)
+}
+
+func pairLabels(l *labelRun) (string, error) {
+	shallow, err := openHashed(l.options.shallow)
+	if err != nil {
+		return "", err
+	}
+	deep, err := openHashed(l.options.deep)
+	if err != nil {
+		return "", errors.Join(err, shallow.file.Close())
+	}
+	head, err := measureLabels(l, shallow, deep)
+	return head, errors.Join(err, shallow.file.Close(), deep.file.Close())
+}
+
 func openHashed(path string) (*hashedFile, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -128,30 +141,31 @@ func typesHead() (string, error) {
 	return fmt.Sprintf("position types %s %s\n", positiontypes.Version, fingerprint), nil
 }
 
-func measureLabels(dir, types string, shallow, deep *hashedFile) (string, *depthgain.Report, error) {
+func measureLabels(l *labelRun, shallow, deep *hashedFile) (string, error) {
+	dir := l.options.dir
 	header, err := readHeader(dir)
 	if err != nil {
-		return "", nil, err
+		return "", err
 	}
 	selector, err := netdata.NewSelector(&header.Recipe)
 	if err != nil {
-		return "", nil, fmt.Errorf("%s: %w", dir, err)
+		return "", fmt.Errorf("%s: %w", dir, err)
 	}
 	aligner, err := depthgain.NewAligner(shallow.reader, deep.reader)
 	if err != nil {
-		return "", nil, err
+		return "", err
 	}
-	run := &depthGainRun{selector: selector, aligner: aligner, tally: depthgain.NewTally()}
+	run := &depthGainRun{selector: selector, aligner: aligner, sink: l.sink}
 	if err := run.replay(dir, &header.Recipe); err != nil {
-		return "", nil, err
+		return "", err
 	}
 	if err := errors.Join(checkGameSums(dir, run.sums.Bytes()), aligner.Done()); err != nil {
-		return "", nil, err
+		return "", err
 	}
-	head := fmt.Sprintf("depth-gain, training %s\n%sgames %x %s\nshallow %x %s\ndeep %x %s\n"+
-		"positions %d paired, %d left out by the relabel\n", version.Full(), types, sha256.Sum256(run.sums.Bytes()),
-		sumsName, shallow.hash.Sum(nil), shallow.path, deep.hash.Sum(nil), deep.path, aligner.Kept, aligner.LeftOut)
-	return head, run.tally.Analyse(), nil
+	return fmt.Sprintf("%s, training %s\n%sgames %x %s\nshallow %x %s\ndeep %x %s\n"+
+		"positions %d paired, %d left out by the relabel\n", l.name, version.Full(), l.types,
+		sha256.Sum256(run.sums.Bytes()), sumsName, shallow.hash.Sum(nil), shallow.path, deep.hash.Sum(nil), deep.path,
+		aligner.Kept, aligner.LeftOut), nil
 }
 
 func checkGameSums(dir string, sums []byte) error {
@@ -212,7 +226,7 @@ func (r *depthGainRun) add(g *selfplay.Game, rec *netdata.Record) {
 	if !kept {
 		return
 	}
-	r.tally.Add(&depthgain.Position{
+	r.sink(&depthgain.Position{
 		Game:   g.Number,
 		Tags:   r.tagger.Of(rec.Position),
 		Labels: labels,
