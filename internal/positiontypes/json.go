@@ -90,6 +90,10 @@ func jsonTypes(a *Answer) []jsonType {
 	return types
 }
 
+func ProofJSON(pr *Proof) ([]byte, error) {
+	return json.Marshal(jsonProof(pr))
+}
+
 func jsonProof(pr *Proof) []jsonPart {
 	if pr == nil {
 		return nil

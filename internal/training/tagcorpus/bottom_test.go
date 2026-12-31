@@ -9,7 +9,7 @@ import (
 )
 
 func keyOf(seedText string, record uint64) uint64 {
-	source := chess.NumberedSplitMix(seedOf(seedText), record)
+	source := chess.NumberedSplitMix(SeedOf(seedText), record)
 	return source.Next()
 }
 

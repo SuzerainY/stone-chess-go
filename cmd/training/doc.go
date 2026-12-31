@@ -200,6 +200,17 @@
 // arguments, the -corpus and -versions files and an existing -out comes
 // before the games are read.
 //
+// "training type-examples -out <new dir> -commit <draw commit> <games dir>"
+// replays a labelled run's training set in the same way and draws the boards
+// of the position types paper from it with internal/training/typeexamples,
+// reading the boards only. Into the new directory it writes examples.json,
+// the chosen boards, and draw.json, every candidate of every board, both
+// headed by the list's version and fingerprint, the SHA-256 of the embedded
+// corpus and of the run's header.txt, the seed patterns and -commit; draw.json
+// also names the program's version. It prints how many boards were drawn,
+// how many took the fallback, and how many games and positions more than one
+// board shows. An existing -out is refused before the games are read.
+//
 // -workers defaults to the number of logical CPUs.
 //
 // The commands that need this engine's bench count, games, label-replay and

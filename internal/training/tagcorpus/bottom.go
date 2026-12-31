@@ -22,19 +22,23 @@ type bottom struct {
 	picks []pick
 }
 
-func seedOf(text string) uint64 {
+func SeedOf(text string) uint64 {
 	sum := sha256.Sum256([]byte(text))
 	return binary.LittleEndian.Uint64(sum[:])
 }
 
+func KeyOf(seed, record uint64) uint64 {
+	source := chess.NumberedSplitMix(seed, record)
+	return source.Next()
+}
+
 func newBottom(k int, seedText string) bottom {
-	return bottom{k: k, seed: seedOf(seedText)}
+	return bottom{k: k, seed: SeedOf(seedText)}
 }
 
 func (b *bottom) offer(record uint64, line func() string, known lineSet) {
 	b.seen++
-	source := chess.NumberedSplitMix(b.seed, record)
-	key := source.Next()
+	key := KeyOf(b.seed, record)
 	full := len(b.picks) == b.k
 	if full && (b.k == 0 || key >= b.picks[0].key) {
 		return

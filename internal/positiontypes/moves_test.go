@@ -24,12 +24,14 @@ func countMovesByMakingEach(p *board.Position) moveCounts {
 			continue
 		}
 		n.moves++
-		n.safeChecks += indicator(isSafeCheck(&q, m))
+		check, safe := checkOf(&q, m)
+		n.checks += indicator(check)
+		n.safeChecks += indicator(safe)
 	}
 	return n
 }
 
-func TestCountMovesFindsTheSafeChecksThatMakingEveryMoveFinds(t *testing.T) {
+func TestCountMovesFindsTheChecksThatMakingEveryMoveFinds(t *testing.T) {
 	walk(checkedWalk, func(p *board.Position) {
 		if got, want := countMovesOf(p), countMovesByMakingEach(p); got != want {
 			t.Fatalf("%q: %+v, making every move gives %+v", p.FEN(), got, want)
@@ -48,14 +50,14 @@ func TestCountMovesCountsTheMovesOfTheBoardWithItsHiddenStateCleared(t *testing.
 	})
 }
 
-func TestSafeChecksCountsCheckingPromotionsAndNotCapturableChecks(t *testing.T) {
+func TestCountMovesCountsChecksAndTheSafeOnesAmongThem(t *testing.T) {
 	tests := []struct {
 		fen  string
 		want moveCounts
 	}{
-		{"7k/1P6/8/8/8/8/8/K7 w - - 0 1", moveCounts{moves: 7, safeChecks: 2}},
-		{"k7/8/8/8/8/8/8/1R2K2R w - - 0 1", moveCounts{moves: 24, safeChecks: 2}},
-		{"kr6/8/8/8/8/8/8/1R2K3 w - - 0 1", moveCounts{moves: 15, safeChecks: 1}},
+		{"7k/1P6/8/8/8/8/8/K7 w - - 0 1", moveCounts{moves: 7, checks: 2, safeChecks: 2}},
+		{"k7/8/8/8/8/8/8/1R2K2R w - - 0 1", moveCounts{moves: 24, checks: 3, safeChecks: 2}},
+		{"kr6/8/8/8/8/8/8/1R2K3 w - - 0 1", moveCounts{moves: 15, checks: 2, safeChecks: 1}},
 	}
 	for _, tt := range tests {
 		p := mustParse(t, tt.fen)

@@ -16,7 +16,7 @@ var (
 )
 
 type moveCounts struct {
-	moves, safeChecks int
+	moves, checks, safeChecks int
 }
 
 func countMoves(p *board.Position, safe *[]chess.Move) moveCounts {
@@ -30,7 +30,12 @@ func countMoves(p *board.Position, safe *[]chess.Move) moveCounts {
 			continue
 		}
 		n.moves++
-		if mayCheck(&q, &checks, m) && isSafeCheck(&q, m) {
+		if !mayCheck(&q, &checks, m) {
+			continue
+		}
+		check, safeCheck := checkOf(&q, m)
+		n.checks += indicator(check)
+		if safeCheck {
 			n.safeChecks++
 			*safe = append(*safe, m)
 		}
@@ -42,13 +47,14 @@ func mayCheck(p *board.Position, checks *board.Checks, m chess.Move) bool {
 	return checksOnlyMade[m.Kind()] || p.GivesCheck(m, checks)
 }
 
-func isSafeCheck(p *board.Position, m chess.Move) bool {
+func checkOf(p *board.Position, m chess.Move) (bool, bool) {
 	u := p.Make(m)
 	them := p.Side()
 	occupied := p.Occupancy(chess.White) | p.Occupancy(chess.Black)
-	safe := p.InCheck() && p.AttackersTo(m.To(), occupied)&p.Occupancy(them) == 0
+	check := p.InCheck()
+	safe := check && p.AttackersTo(m.To(), occupied)&p.Occupancy(them) == 0
 	p.Unmake(m, u)
-	return safe
+	return check, safe
 }
 
 func fewMoves(f *features, e *evidence) bool {

@@ -27,6 +27,18 @@
 // evaluate both sides, and a rule over pieces looks at every piece rather
 // than stopping at the first that holds.
 //
+// NearMiss finds the boards the paper shows as near misses. Where Of does
+// not tag a type, it evaluates the type's own predicate again with one
+// clause relaxed by one step, from the relaxations table: a measure's lower
+// limit lowered or its upper limit raised, or, for king-in-center, the facts
+// that no corner holds an own rook taken as holding. Only the comparison is
+// relaxed; the recorder keeps the rule's limits, so the proof shows the
+// value just outside them. A type with no entry is relaxed by nothing, so it
+// has no near miss. A safe-checks near miss also needs exactly three
+// checking moves, so that one check lands on an attacked square; countMoves
+// counts checks beside safe checks for it, which changes no answer. Of and
+// Prove run with the zero relaxation, which relaxes nothing.
+//
 // Answer reads one FEN for the position-types program: it ignores the
 // castling field, which no type reads, so that Chess960 FENs are read too,
 // and marks a position whose side to move is in check as not covered. Its

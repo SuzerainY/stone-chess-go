@@ -100,6 +100,7 @@ type openPart struct {
 type evidence struct {
 	on       bool
 	position *board.Position
+	relaxed  relaxation
 	records  []record
 	parts    []openPart
 	current  int
@@ -115,7 +116,8 @@ func (e *evidence) within(m measure, value, lo, hi int) bool {
 			part: e.current, kind: numberRecord, id: uint8(m), value: value, min: lo, max: hi,
 		})
 	}
-	return lo <= value && value <= hi
+	step := indicator(m == e.relaxed.clause)
+	return lo <= value+step*e.relaxed.lower && value-step*e.relaxed.raise <= hi
 }
 
 func (e *evidence) atLeast(m measure, value, lo int) bool {
@@ -152,7 +154,7 @@ func (e *evidence) holds(f fact, ok bool) bool {
 	if e.on && ok {
 		e.records = append(e.records, record{part: e.current, kind: factRecord, id: uint8(f)})
 	}
-	return ok
+	return ok || e.relaxed.facts&(1<<f) != 0
 }
 
 func (e *evidence) mark(r role, b chess.Bitboard) chess.Bitboard {
