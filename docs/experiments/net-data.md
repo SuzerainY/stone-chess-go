@@ -76,7 +76,8 @@ Steps 4 and 5 keep their rules in the roadmap. Stages A to C use games made by t
 
 ## 4. Before any look by type
 
-- Version 1.0.0 of the position types is frozen. Every type that needs a reader's judgment has passed its blind check, and the rest are defined by their code.
+- The runs use version 2.0.0 of the [position types](../position-types.md), frozen on 30 December 2026 with fingerprint `85c48c56ed92`, in place of 1.0.0, which this plan first named. Only kings-uncastled tags differently, so that it works for Chess960. It changed before any gain or error had been measured by type. Every type that needs a reader's judgment has passed its blind check, and the rest are defined by their code.
+- The gain by number of men, by number of legal moves and by size of the score was seen on 28 December, before the types were written. Types that follow those groups are marked "partly known" in the results, from a list written before the run, and don't count as new findings.
 - The halves of the data, the selection rule, the yardsticks and two independent forecasts are written and hashed. Neither forecaster reads the other's forecast until the analysis has run.
 - Every look at gain by type is entered in a register, which is published with the results.
 
