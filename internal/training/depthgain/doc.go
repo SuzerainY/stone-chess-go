@@ -80,4 +80,19 @@
 // swing. The fifths are cut on a histogram of SwingBins equal bins, at the
 // first bin edges where the cumulative share reaches each fifth, so their
 // shares are reported and may differ from 20% where swings tie.
+//
+// Shares measures, for a set of types chosen before, how much of the gain
+// three sets of positions hold, in each half and over all positions: the
+// union of the types, each position counted once; the swing at the union's
+// coverage, the positions of the largest swing down to as many as the union
+// holds, cut in each column on its own positions; and the swing's top fifth,
+// fifth 5 above, cut once on all positions. A set's share is its gain over
+// the gain of all positions in its column. Positions tied at the swing's cut
+// are taken in proportion, each at the same weight, so that set holds the
+// union's count exactly, and positions are sorted on every field they keep,
+// so neither depends on the order in which they come. Each share, and the
+// swing's share minus the union's, has a 95% interval from the same resamples
+// of whole games as the mean gain, with the cut and the fifth held fixed, as
+// the margin is. Shares keeps every position, in 16 bytes: its labels' scores
+// are the bullet format's 16-bit ones.
 package depthgain

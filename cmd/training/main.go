@@ -20,7 +20,7 @@ var errUsage = errors.New(
 	"usage: training book|book-check|games|games-summary|games-pgn|label-replay|labels-summary|" +
 		"netdata|net-shuffle|relabel|" +
 		"imbalance-positions|imbalance-label|imbalance-topup|imbalance-probe|" +
-		"drawn-positions|drawn-label|drawn-probe|tag-report|depth-gain|tag-corpus|type-examples|" +
+		"drawn-positions|drawn-label|drawn-probe|tag-report|depth-gain|gain-share|tag-corpus|type-examples|" +
 		"type-counts [arguments]")
 
 func commands(nodes benchNodes) []command {
@@ -44,6 +44,7 @@ func commands(nodes benchNodes) []command {
 		{"drawn-probe", probeDrawnEndings},
 		{"tag-report", reportTags},
 		{"depth-gain", measureDepthGain},
+		{"gain-share", measureGainShare},
 		{"tag-corpus", drawTagCorpus},
 		{"type-examples", drawTypeExamples},
 		{"type-counts", countTypes},
