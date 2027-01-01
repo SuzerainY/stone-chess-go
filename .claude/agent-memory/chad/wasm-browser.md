@@ -25,8 +25,6 @@ Measured 2026-12-17 under an SPRT's load: trust the ratios (5 interleaved rounds
 
 **Driving the site's worker (2026-12-18, Next 16.5.1 Turbopack)**
 - Turbopack turns `new Worker(new URL(...), { type: "module" })` into a classic bootstrap that calls `importScripts`: constructing that chunk URL yourself with `type: "module"` fails silently in a test. Use a classic Worker.
-- `playwright-core` with `channel: "msedge"` works with no browser download.
 - CDP `Emulation.setCPUThrottlingRate` (page session) slows the main thread, not the worker; it tests UI latency, not phone engine speed.
 - A driver feeding a native opponent must write castling as e1g1: Stone rejects chessops' e1h1 and keeps its old position.
-- lichess.org answers headless Edge with a Cloudflare 403 challenge: an analysis link can't be checked end to end.
 

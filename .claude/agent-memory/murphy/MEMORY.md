@@ -10,4 +10,5 @@
 - [Process rulings](process_rulings.md) — owner decisions, the untimed-bench gap, premise checks; read before proposing a goal, scope or test rule
 - [Teaching lessons](teaching_lessons.md) — read before writing or reviewing a docs/learning/search lesson
 - [Reframing is valued](feedback_reframing.md) — read before a ruling: check the problem is the piece that affects the chess
+- [Position-type lessons](position_type_lessons.md) — read before defining a position tag, quoting a share, or proposing a new type
 - [/play levels](play_levels.md) — read before forecasting a /play level, a picker change or drift between versions

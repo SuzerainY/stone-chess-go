@@ -15,5 +15,5 @@ metadata:
 - **Read every finished run before saying what it shows.** I once ruled out a slowdown from one of two runs.
 - **Don't repeat a measurement until it passes.** Repeats are allowed only where a written rule says so.
 - **Turn UCI lines into SAN on a board, never by eye.** I published an illegal line in #141 and drew a chess explanation from it.
-- **Estimates made before a check are guesses; say so,** and never give a figure I did not count (I once invented a game count, 2026-12-27).
-- **A site worktree can borrow node_modules by junction** (unchanged lock) for vitest, eslint and tsc, not `next build`. `rmdir` the junction before removing the worktree.
+- **Estimates made before a check are guesses; say so,** and never give a figure I did not count: I invented a game count (2026-12-27) and wrote 45 position types for 41 (2026-12-29). Count from the code.
+- **A site worktree can borrow node_modules by junction** (unchanged lock) for vitest, eslint and tsc, not `next build` or `next dev` (Turbopack cannot find next); run `npm ci` there instead. `rmdir` the junction before removing the worktree.

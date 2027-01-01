@@ -8,17 +8,19 @@ metadata:
 **Vetting an anchor** (each anchor's own quirks are in engines.md, beside the engines)
 - Drive it as fastchess does: `ucinewgame` first, then a clock. Some ignore `go depth`, `nodes`, `movetime` or `stop`, so a probe without a clock hangs.
 - fastchess 1.8.3 ends the match when a check option's default is `False` instead of `false`. Lynx 1.3.0 fell to that after passing our own probe.
-- `protocol-check.py`, `trials2.sh` and `trial-check.py` in `night-runs/2026-12-16-trials` do the whole vetting, the 1 s clock reserve included.
+- `gauntlet-runs/2026-12-29-v2-anchor-trials-6/` (run-all.sh: protocol check, ponder check, 28-game trial, pinned speed on a clock) is the latest full kit; judge with `handoff/anchor-trial-check/trial-check.py`.
+- An engine with a fixed time margin sits exactly on it (Texel 1.12 read 1.000 s 22 times). Arasan 24.1 ships OwnBook on and flagged at 610 ms: out (2026-12-29).
 - Check every move is legal, not just well formed, and promotions from both colours. Faults seen: uppercase promotions as White only; illegal moves when searched before `ucinewgame`.
-- Probe its clock with less time left than the increment. Some spend all but 80 ms. Read its clock code before downloading: most failures are visible there. Failed the 1 s rule at 75+0.6: Halogen 8 (clock/16 + inc, no reserve; flagged in self-play), Zahak 5.0 and 6.2 (keep 50 ms), Cadence 0.6.0 (keeps half, still 0.6 s), Tofiks 1.6.0.
-- In source, find the hard cap: "remaining minus Move Overhead" with a default overhead of 0 keeps no reserve.
+- Probe its clock with less time left than the increment, and read its clock code before downloading: most failures show there. Failed the 1 s rule at 75+0.6: Halogen 8, Zahak 5.0 and 6.2, Cadence 0.6.0, Tofiks 1.6.0.
+- Model the worst case from the hard cap in source, not the soft limit: "remaining minus Move Overhead" with overhead 0 keeps no reserve, and the lowest trial clock matched each hard-coded reserve (Pounce 3.0.0 keeps 30 ms and once lost by 3 ms). A cap of half the clock settles near increment plus overhead: Polaris 1.8.1 fell to 0.665 s, not my predicted 1.25 s.
+- 4ku 5.1 caps a move at clock/3 and ignores the increment, so at 75 s one move can take 21 s. A protocol check's fixed 20 s wait wrongly calls that a stall.
 - A clean 28-game trial only shows a fault rate below about 10% a game; a block allows about 1%. Read its lowest clocks too.
 - To end a match by hand, stop it by command line (shell-scripts.md), then look for engines left over: some spin when their input closes.
 
 **Blocks**
 - A routine block takes 101-114 minutes; an exit block (200 pairs) 2.6-3.4 hours.
 - The block's sampler flags Python too: while a block plays, parse with awk, not Python. Even a 2 s test run counts: it put a REVIEW on v1.0.0's Halogen block.
-- The engine list's hash is in every block's identity, so a changed list is refused. Valid blocks can move to a new run directory: prove the header, Stone's row and the anchors' rows are byte-identical, copy the blocks and `build/stone-*.pgo` with its `.pgo.txt`, and change only `engines-sha256`. The script then rebuilds an identical Stone.
+- Since tools/gauntlet-add-anchors, identity.txt holds Stone's row, not the list's hash, and each block its anchor's row: anchors can be added to a run. Runs made before it can't be resumed by it.
 
 **Comparing two gauntlets**
 - Runs with the same seed, book and size play the same openings, so they can be paired by round; check the openings match. Compare only over shared anchors.
