@@ -8,7 +8,7 @@ There are two main hypotheses:
 
 Extra days of search are acceptable when they make a stronger net. So a deeper label or a larger set is judged by the strength it adds, not by its cost against another recipe.
 
-`v2.0.0` ships the first net and waits for none of this.
+`v2.0.0` shipped the first net. These experiments decide the data of the nets that compete for `v2.1.0`, which are trained on slices of one **master data set** (section 6).
 
 ## 1. What each experiment decides
 
@@ -16,13 +16,13 @@ Every experiment names the setting it decides and what we do for each result. On
 
 | Setting | Today | Evidence today | What decides it next | What we do with the result |
 |---|---|---|---|---|
-| **Nodes for a label** | 20,000 for every position | +47.72 nElo over 5,000 (95% interval +39.53 to +55.91, 12 seeds) | The first proof, then stages A and B | More nodes for the positions with the largest swing. More nodes for all, if that is clearly best and affordable. Otherwise 20,000 stays. |
-| **Nodes for a game's moves** | 5,000 | None yet | The second net's data test (roadmap) | The winner makes the second net's data. |
-| **Number of positions** | 100 million for the first net | None yet from a controlled test | The size curve | Generate up to the point where a doubling no longer pays, and spend the rest of the time on depth or mix. |
-| **Mix of types** | What self-play gives | None yet | Stage C | Reweight the types that help, or keep the natural mix. |
-| **Weight of the game's result** | 0.25 | None yet from a controlled test | The result-weight test (roadmap) | Use the winner. |
+| **Nodes for a label** | 20,000 for every position | +47.72 nElo over 5,000 (95% interval +39.53 to +55.91, 12 seeds) | Stages A and B | More nodes for the positions with the largest swing. More nodes for all, if that is clearly best and affordable. Otherwise 20,000 stays. |
+| **Nodes for a game's moves** | 20,000, where the first net's games used 5,000 | None from a test. They cost about twice as much as 5,000-node games whose kept positions are searched again at 20,000, because every ply is searched, and extra days are acceptable | Nothing for now | 20,000 stands until a later generation tests it. |
+| **Number of positions** | 100 million for the first net | None yet from a controlled test | The size curve, then the bucketed net's own last doubling | Generate at least twice the size up to which a doubling pays, so that there is something to choose from. |
+| **Mix of types** | What self-play gives | None yet | Stage C | Use the best mix tested, or keep the natural one. |
+| **Weight of the game's result** | 0.25 | None yet from a controlled test | The result-weight test (section 6) | Use the winner. |
 
-The answers hold for one size of net. A wider net can usually learn from more data, so the size curve is repeated when the net grows in Phase 6.
+The answers hold for one size of net. A wider net can usually learn from more data, so the size curve is repeated when the net's hidden layer grows.
 
 **Words used here:**
 - **HCE:** the hand-written evaluation that played and labelled the first net's data.
@@ -37,24 +37,24 @@ Stages A, B and C here are steps of this plan. They are not the stages of the ne
 
 ## 2. Order and hours
 
-Release work for `v2.0.0` goes first on the main PC. After it, the short tests run there while the mini PC starts the second net's long data run, and the main PC then joins that run. Hours are for the main PC alone, estimated from the logs of finished runs. The mini PC is assumed to be 0.7 as fast, which isn't measured yet. GPU training fits beside the CPU work.
+The engine comes first, because the engine that plays and labels the master data set is then frozen. Hours are for the personal PC running alone and without a break, estimated from the logs of finished runs. The mini PC is assumed to be 0.5 to 0.7 as fast, which isn't measured yet. Long runs at a node limit go to the mini PC, so that the personal PC can be off, and the personal PC joins when it is free. GPU training needs the personal PC.
 
 | | Step | CPU time | Decides |
 |---|---|---|---|
 | 1 | First proof, step 1: the gain by type | done on 30 December 2026 | Whether types or the swing choose the deeper searches: the swing does |
-| 2 | Size curve | 16 hours for the first look, up to about 40 more if steps aren't settled | How much data the second and third nets get. The first result that changes the second net |
-| 3 | First proof, step 2 | about 23 hours | Whether the swing chooses better than chance |
-| 4 | The second net's data test | about 12 days, or 7 on both machines | How the second net's games are played |
-| 5 | The result-weight test | about 1 day | How much the game's result counts |
-| 6 | Stage A | about 30 hours | Whether the swing still finds the gain above 20,000 nodes, and how deep each band of it goes |
-| 7 | Stage B | 11 to 14 days, or about 8 on both machines | The third net's label depth |
-| 8 | Stage B's limit for each band of the swing | about 5 days, or 3 on both machines | The final answer to "how many nodes?" |
-| 9 | Stage C and the mix | about 40 hours | The mix of types |
-| 10 | The whole recipe | about 2 days, plus making its data | What we ship |
+| 2 | The bare-king rule, then a short search tuning (roadmap) | about 1 week of matches | The engine that plays and labels the master data set |
+| 3 | Size curve | 16 hours for the first look, up to about 40 more if steps aren't settled | How big the master data set must be |
+| 4 | First proof, step 2 | about 23 hours | Whether the swing chooses better than chance |
+| 5 | The repeat check | minutes | Whether the frozen engine gives every label again, on both machines |
+| 6 | The master data set | for 200 million positions: about 17 days, or 24 to 33 on the mini PC alone, or 10 to 11 on both. For 400 million, twice that | Nothing: every later step draws from it |
+| 7 | The result-weight test | about 1 day | How much the game's result counts |
+| 8 | Stage A | about 30 hours | Whether the swing still finds the gain above 20,000 nodes, and how deep each band of it goes |
+| 9 | Stage B | 11 to 14 days, or about 8 on both machines | The label depth of `v2.1.0`'s nets |
+| 10 | Stage B's limit for each band of the swing | about 5 days, or 3 on both machines | The final answer to "how many nodes?" |
+| 11 | Stage C: the mix | 30 to 50 hours | Which positions the nets train on |
+| 12 | The two nets and the whole recipe | about 2 days, plus deepening their labels: about 1.5 days for each tenth of 200 million positions at 160,000 nodes | What `v2.1.0` ships |
 
-On both machines that is about a month. Before the mini PC makes any data, it must give the same chunk hash and the same screen games as the main PC.
-
-Steps 4 and 5 keep their rules in the roadmap. Stages A to C use games made by the winner of step 4.
+Steps 3 and 4 use data we already have, so their games can run on the mini PC during the tuning, but never on a machine that is playing a timed match. With both machines running all the time, the whole plan takes about 5 to 6 weeks for 200 million positions and about 7 for 400 million. It takes longer when the personal PC is off. Before the mini PC makes any data or plays any screen game, it must give the same bench count, the same self-play chunk, byte for byte, and the same screen games as the personal PC.
 
 ## 3. The size curve: how many positions?
 
@@ -72,8 +72,8 @@ Steps 4 and 5 keep their rules in the roadmap. Stages A to C use games made by t
   - **It doesn't pay** if the upper end of its 95% interval is below +5.
   - **It isn't settled** otherwise, and seeds are added up to the limit.
   - The test for "pays" is a 95% test over all the looks together, so each look uses 2.2% and not 5%. A simulation, at a spread of 12.89 nElo between seeds or of 18, confirms that this keeps the chance of a false "pays" at 5%. A true +10 is found at least 96% of the time, and a true +5 about half to two thirds of the time.
-- **Action:** if the last doubling pays, the next net's data doubles again and the test follows it up. If it doesn't, we stop there and put the time into depth and mix. If it isn't settled at the limit, the size stays as it is.
-- **Limit:** the HCE made these labels, and the net's hidden layer is 256 wide. The last step is repeated on the first net's own data, and the whole curve when the net grows.
+- **Action:** the last size that pays is the **target**. If the last doubling still pays, the target is twice the largest size tested. If a step isn't settled at the limit, it counts as paying here, because too much data costs only time and too little can't be seen later. The master data set holds at least twice the target (section 6).
+- **Limit:** the HCE made these labels, and the net is the plain 256 wide one. A net with king buckets has several times the input weights and may want more, and a net's own labels may move the curve either way. So the bucketed net's last doubling is tested again on the master data set itself (section 6).
 
 ## 4. Before any look by type
 
@@ -135,22 +135,36 @@ It ran once, on 30 December 2026, under these rules:
 | S beats R | On the HCE's labels from 5,000 to 20,000 nodes, the swing chooses positions whose deeper labels make a stronger net at fixed nodes than as many random ones. Stage B tests it for Stone. |
 | S doesn't beat R | The swing finds labels that move closer to the results of 5,000-node games, but any gain in strength is smaller than this test can see. The interval says how large it could still be. Stage A still asks the question again with Stone's own labels, and nothing is adopted without stage B. |
 
-## 6. Stage A: does the swing still work above 20,000 nodes?
+## 6. The master data set
 
-- The first net's labels at 20,000 nodes against 160,000, on a sample. Whole games are split into a finding half and a confirming half. The swing is measured from the 20,000-node scores.
+**One set, labelled once,** from which every net and every mix is drawn. The first net plays and labels it.
+
+**What changed on 1 January 2027:** this plan had a second net's data test, games at 5,000 nodes against games at 20,000, before any large run. It is dropped, before it ran. Games at 20,000 nodes give the label and a better played result in one search, extra days are acceptable, and 20,000 is now the baseline for both. The test would have kept the shallower games unless the deeper ones clearly won. So nothing here shows that deeper games train a stronger net, and we don't claim it.
+
+- **The engine is frozen first.** One pinned build plays and labels the whole set. It has the bare-king rule and the tuned search (roadmap). Without that rule `v2.0.0` fails to win some endings with a queen or a rook against a bare king at these node limits, and the 50-move rule would then store won positions as draws.
+- **Games and labels at 20,000 nodes.** Starts, filters and the draw of positions follow the first net's run (roadmap), with at most 30 positions a game. Every searched ply is stored, with its score, its depth and whether a limit cut it, so the swing and any new filter need no new game. The run's header names the engine, its bench count and the net's SHA-256.
+- **A game's own search is the label.** The engine clears its hash table and history before every search, so a label from a game and a later search of the same position at the same limit are identical. Deeper labels can therefore stand beside them in one net. The repeat check shows it on the frozen engine: a sample is searched again, and every label must come back the same.
+- **Size:** at least twice the size curve's target: 200 million positions if the target is 100 million. The spare half is what lets a filter or a mix choose.
+- **The bucketed net's last doubling:** once the set is made, the net with king buckets trains on its planned draw and on half of it, and the step is read as in section 3. If it pays, generation goes on.
+- **Draws are seeded and made of whole games,** with a weight for each type and a manifest of what was drawn and of each deeper label's node limit. A type is doubled by drawing other positions of that type from the spare half, never by copying one.
+- **The result-weight test:** 0 and 0.5 against 0.25, on one draw of 50 million positions, 24 seeds a side. Another weight is adopted only if its mean is at least +5 nElo and is above 0 by a one-sided t-test at 2.5% for each of the two. The winner is checked once more in the whole recipe, because deeper labels may need the result less.
+
+## 7. Stage A: does the swing still work above 20,000 nodes?
+
+- The labels of a sample of the master data set, at 20,000 nodes against 160,000. Whole games are split into a finding half and a confirming half. The swing is measured from the 20,000-node scores.
 - **Yardsticks:**
   - a reference search by Stone at 2 to 10 million nodes. It flatters any deeper label, because deeper searches share more of their path with it, and it repeats errors that Stone makes at every depth;
   - playouts of about 5,000 positions from the top and bottom bands of the swing, 10 to 20 games each at about 80,000 nodes, which catch those errors, such as fortresses.
 - **Shown to work** if, on the confirming half, the lower 95% bound of the share of the gain held by the swing's choice, its random tenth included, is above the upper bound of a random share of the same size. If it isn't, stage B's arm S isn't trained. This is expected to pass, because the swing and the gain both measure how unsettled a position's score is. So a pass is a safeguard and not evidence: only stage B's matches are.
 - The random tenth's gain is reported beside it: that is what the swing leaves behind.
-- The label-depth trial's repeat with the first net's labels, 5,000 against 20,000, comes from side A of the second net's data test.
+- The label-depth trial's repeat with the first net's labels, 5,000 against 20,000, uses 10 million positions of the master data set, searched again at 5,000 nodes.
 
 ### A limit for each band of the swing
 
 - A position that stops gaining at 40,000 nodes shouldn't be searched to 160,000. So the deep searches also record, at no extra cost, two scores around 40,000 and two around 80,000 nodes: the last iteration completed before the limit and the first completed after it. A real search finishes the iteration it is in, so the second should be closer. 10,000 positions are also searched for real at those limits, and that check chooses which score stands in for them.
 - The bands are tenths of the positions by swing. On the finding half, each gets the smallest limit among 20,000, 40,000, 80,000 and 160,000 after which the next doubling adds less than the margin: 20% of this sample's own mean gain, from 20,000 to 160,000 nodes. If that mean gain isn't clearly above zero, every band stays at 20,000. The confirming half reports these limits and changes nothing.
 
-## 7. Stage B: does it make a stronger net?
+## 8. Stage B: does it make a stronger net?
 
 Every arm has the same positions, and only the labels differ. The deeper limit is 160,000 nodes.
 
@@ -172,23 +186,43 @@ Every arm has the same positions, and only the labels differ. The deeper limit i
 - The 160,000-node labels come from one search of every position, so R and S add no search of their own. The 20,000-node labels come from their own separate searches, not from inside the deeper one.
 - **Cost:** about 13.3 trillion nodes for both label sets on 50 million positions. The run is committed only after stage A and the first proof have reported.
 
-## 8. Stage C: which positions should we train on?
+## 9. Stage C: which positions should we train on?
 
-- Every arm has the same number of positions and the same label recipe.
-- **C:** the natural mix with 2 to 4 rare types doubled, chosen on the finding half by the gap between their 20,000-node labels and stage A's reference search. The reweighted share is at most 20%.
-- **Controls:** the natural mix, and random types doubled by the same amount.
-- Whole types are reweighted. No single position is chosen by its error.
-- The danger is a mix unlike the positions the search meets, so phase and material are reported for each arm.
-- **What comes after C.** With about 30 overlapping types, matches can't find the best possible mix, only the best one tested, and the results say so. If C helps, the next test changes the balance of stages: natural, 1.5 times the endgames, 1.5 times the middlegames. Each is screened by its loss on positions from the search tree of fixed-node games, because that is where the net is used, and then by matches. Two levels of the helpful types follow, inside the best balance.
+- Every mix has the same number of positions and the same label recipe, and is drawn from the master data set.
+- **The mixes,** six to eight, fixed before the first one trains:
+  1. **natural:** what self-play gives;
+  2. **rare types doubled, chosen by the data:** the 2 to 4 rare types with the widest gap, on the finding half, between their 20,000-node labels and stage A's reference search;
+  3. **rare types doubled, chosen by a chess player:** imb-queen-v-two-rooks, imb-rook-v-bishop-and-knight, imb-piece-for-pawns and queen-ending. The grandmaster consultant named them on 1 January 2027 for chess reasons: a net sees them seldom, and judging them takes more than counting material. It is a forecast. Step 1 of the first proof had already reported the gain from deeper labels by type, which is a different question and isn't a reason here;
+  4. **random types doubled** by the same amount, as the control for both;
+  5. **more endgames:** 1.5 times their natural share;
+  6. **more middlegames:** 1.5 times their natural share;
+  7. **quiet only:** positions whose quiescence score differs from their static score by more than 80 centipawns are left out.
+- **Not doubled by choice,** in the same consultant's judgment: types too rare to change the net, such as imb-queen-v-three-minors (about 1 position in 10,000); types the search settles in a move or two, such as safe-checks and few-moves; and the endings where the labeller's score is most often steadily wrong, such as edge-few-pawns and extra-piece-ending, because doubling those would double wrong labels.
+- The share of positions that a mix reweights is at most 20%, except in the two that change the balance of stages. Whole types are reweighted, and no single position is chosen by its error.
+- The danger is a mix unlike the positions the search meets, so phase and material are reported for each mix.
+- **First a screen by loss,** on one fixed set of positions from the search trees of fixed-node games, because that is where the net is used. It only discards mixes that are clearly worse, since a lower loss doesn't always play better.
+- **Then matches:** the best 2 or 3 play natural in the fixed-node screen, on 64 seeds each. A mix is adopted if its mean is at least +5 nElo and is above 0 by a one-sided 95% t-test, corrected for the number of mixes that play. If more than one passes, the highest mean wins. The mix with more endgames also gets the drawn-endings check first, because it raises the share of endings whose labels are least trusted, and a loss measured on labels can't show that.
+- **The winner is checked again on the net with king buckets,** on 24 seeds. It is dropped there if its mean is below 0.
+- With about 30 overlapping types, this finds the best mix tested and not the best possible one, and the results say so.
 
-## 9. The whole recipe
+## 10. Two nets for `v2.1.0`
+
+- **Plain:** `(768→256)×2→1`, as in `v2.0.0`.
+- **Bucketed:** 256 wide, with about 4 mirrored king buckets and 8 output buckets.
+- Each trains on its own draw of the master data set with the adopted label depth, result weight and mix. The bucketed net's draw is the larger one.
+- **They play each other at STC and then LTC,** because buckets cost speed and fixed nodes would hide that. If the two tests disagree, LTC decides, because the cost in speed matters less with more time. The stronger one goes on to the release. If neither is shown to be stronger, the plain net ships, because it is simpler and faster. The bucketed net still takes part in the next generation's tests if its LTC result is at least even.
+- **Both get the drawn-endings check** (roadmap) before that choice, and its result is published with it. The labels come from the first net, so they carry its mistakes in drawn endings into the next one.
+- A wider hidden layer waits for a size curve on the new data.
+- **Position types as extra inputs** are a separate experiment with its own plan, published before its first run. It delays nothing here.
+
+## 11. The whole recipe
 
 - Settings found one at a time may not add up. So one net trained with every adopted setting plays one trained with today's settings, by the net's normal STC and LTC tests ([CONTRIBUTING.md](../../CONTRIBUTING.md), section 4).
 - The first net trained with an adopted recipe also plays its twin trained without it, by the same two tests.
 - Beside them, in the fixed-node screen on 12 seeds, the new recipe plays itself with one adopted setting removed at a time. A setting is dropped only if the upper end of the interval on what it adds is below +5 nElo. Otherwise it stays, and the results say whether its value is shown or not settled.
 - A rating gain between releases is context only, because a release changes more than its net's data.
 
-## 10. Rules for every match test
+## 12. Rules for every match test
 
 - Starting weights are shared inside a group of arms and differ between groups. The number of groups comes from a power simulation written before the run. The one exception is the first proof, which is compared with the node-limit test's nets, whose trainer gives every seed the same starting weights.
 - All arms of a test use one pinned `training` binary and one pinned trainer binary.
