@@ -205,7 +205,7 @@ Three jobs need compute:
 | 3 | Test infrastructure | (method) |
 | 4 | Search core | ~2300–2500; measured 2491 ± 17 (`v0.3.0`) |
 | 5 | Evaluation, first NNUE, dedicated bot host | ~2750–2850 with the finished hand-written evaluation (`v1.0.0`), measured 2885 ± 15; ~3000–3150 with the first NNUE (`v2.0.0`), measured 3233 ± 12 |
-| 6 | Strength scaling | exit about 3300 |
+| 6 | Strength scaling | exit about 3400 |
 | 7 | Production on Lichess | Lichess rating stable and free of time losses |
 | 8 | Top 100 on CCRL | **≥ 3550 CCRL Blitz and ≥ 3480 CCRL 40/15 on one CPU** (`v3.0.0`) |
 
@@ -581,7 +581,7 @@ Playing on Lichess starts here, not at the end. Real games find time-control, la
 ### Phase 6: Strength scaling
 - **Build:** bigger nets: king input buckets with mirroring, output buckets and a larger first layer; more and better data from self-play; AVX2 inference in `archsimd` behind build tags, with a scalar fallback (P8); internal iterative reduction (one ply when a node at depth 4 or more has no hash move; a standard feature, gainer STC, LTC-exempt); singular extensions with multicut; continuation history from Phase 5, then LMR adjusted by history, in two PRs in that order; capture history and correction histories; SPSA tuning through OpenBench.
 - **Set up:** OpenBench; add testing capacity when testing limits progress (P9); the SPRT book calibration when its trigger fires (P6).
-- **Exit criteria:** gauntlet estimate **about 3300 CCRL Blitz**.
+- **Exit criteria:** gauntlet estimate **about 3400 CCRL Blitz**.
 
 ### Phase 7: Production on Lichess
 - **Build and set up:** Syzygy probing, written in Go, the one implementation that the bot and CCRL testing both use; pondering; our own CC0 book from Phase 5 as the bot's opening book, sampled for variety through a Polyglot export, the format lichess-bot reads; move overhead tuned per time control; and monitoring (P7).
