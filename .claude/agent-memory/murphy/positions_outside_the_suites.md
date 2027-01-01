@@ -28,6 +28,7 @@ metadata:
 - `1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1` Lucena, DTZ 15.
 - `8/8/3k4/8/2b5/8/5K2/7Q w - - 0 1` Q v B, DTZ 19.
 - `8/8/8/8/3k4/8/2r5/4K2Q w - - 0 1` Q v R, DTZ 41 (a stretch). Stone has drawn won Q v R by the 50-move rule three times.
+- `8/8/1KB5/5p2/4k3/5N2/8/8 b - - 8 77` B+N v P (v2.0.0, unmated at +6.3; TB not checked).
 - `8/3k4/3b4/8/8/8/2Q4p/7K w - - 45 119` Q v B+P, a 50-move draw at +4; ref +7.7, TB not checked.
 
 **Dead draws Stone overrates (Phase 5 draw knowledge)**
@@ -44,3 +45,4 @@ metadata:
 
 Related: [[stone-weaknesses]], [[search-pruning-lessons]].
 - Perpetual saves, only move a quiet check (reference engine 0 vs -490 or worse): `8/1p2k3/p1P1p1p1/5pPn/5P2/2PQBq2/8/4R1K1 b - - 0 40` Qg3+; `8/2R4N/4k3/1r4pp/1P1pp1P1/2R4P/3n2r1/4K3 w - - 0 60` Nf8+; `r1b2k2/pp1p4/3p1p2/q7/4Q2N/8/PP3PPP/n5K1 w - - 18 28` Ng6+ (all quiet checks incl. Nh8+; main and step 9 both miss it at 10M: a quiet-checks-in-quiescence test).
+- KQKR, WDL won, v2.0.0 drew by 50 moves (bot game, measure only): `8/8/3Q4/2r5/8/2k5/4K3/8 b - - 0 80`

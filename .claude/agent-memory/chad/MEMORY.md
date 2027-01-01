@@ -1,9 +1,9 @@
 - [Working rules](working-rules.md) — read every session: hooks, worktrees, a quiet machine, honest reporting
 - [Git and CI](git-and-ci.md) — before merging main into a branch, or changing a workflow
 - [Shell scripts](shell-scripts.md) — before editing scripts/ or writing files through the shell
-- [Go tests](go-tests.md) — before writing fuzz tests, fake processes or mutants
+- [Go tests](go-tests.md) — before fuzz tests, fake processes or mutants, or when a CI race shard times out
 - [Search tests](search-tests.md) — before testing or changing the search, or when a search test breaks
-- [Search feature lessons](search-feature-lessons.md) — before designing or estimating a pruning or reduction rule
+- [Search feature lessons](search-feature-lessons.md) — before designing or estimating a pruning or reduction
 - [Go compiler](go-compiler.md) — when inlining, PGO, assembly or SIMD matters
 - [Measuring speed](measuring-speed.md) — before any NPS claim, profile refresh or TT speed work
 - [SPRT planning](sprt-planning.md) — to estimate games, hours and the chance of passing
@@ -14,6 +14,6 @@
 - [Level calibration](level-calibration.md) — before re-setting Beginner or Casual, or changing the h0 glance
 - [Chessground](chessground.md) — before changing the site's board: callback timing, premove rules, what clears a premove
 - [NNUE data](nnue-data.md) — before data runs, bullet, a book or tablebase queries: costs, toolchain traps, why the HCE book failed
-- [Texel tuner](texel-tuner.md) — before running or changing texel-fit: timings, the pull's scale, comparing tables
+- [Texel tuner](texel-tuner.md) — before tuning the HCE on `classic`: the pull's scale, comparing tables
 - This PC, the Lichess bot and the website: `.claude/agent-memory-local/chad/` in the main checkout, ignored by git
 - Agreed designs not yet built are kept outside the repository: ask Angela

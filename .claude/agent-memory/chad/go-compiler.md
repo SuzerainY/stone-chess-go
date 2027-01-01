@@ -8,13 +8,14 @@ metadata:
 **Inliner**
 - Budget 80; a call that isn't inlined costs 57, so a wrapper containing one rarely inlines. Functions with `defer`, `go` or `recover` never do. A caller over 5,000 nodes takes only callees of cost 20 or less.
 - PGO raises the budget to 2,000 for hot call sites only. It adds no block layout beyond aligning hot loops.
-- `-gcflags=-m=2` prints costs; check with `-pgo=off`, because PGO changes "can inline". The output is replayed from the build cache, so it is cheap to run.
-- `-d=pgodebug=1` names the call sites allowed by the hot budget.
-- Passing a value in can save a load and bring a function under budget: `soleBlockers` went from 82 to 66 when given the occupancy.
+- `-gcflags=-m=2` prints costs; check with `-pgo=off`, because PGO changes "can inline". It is replayed from the build cache, so cheap.
+- `-d=pgodebug=1` names the hot call sites.
+- Passing a value in can bring a function under budget: `soleBlockers` went from 82 to 66 given the occupancy.
 
 **PGO**
 - **One build proves nothing about inlining.** `negamax` inlined into `moves` in two of four builds of one commit, each from its own profile, with no measurable difference in speed. Its cost moved between 1,023 and 2,034.
 - `go build -pgo` reads only pprof, not the preprocessed text format.
+- The profile matches functions by import path. The /v2 rename with the old profile cut pgodebug hot lines from 474 to 87; rewriting the string table (pgoclean's walk) restored identical -m output.
 - With `-trimpath`, the profile's base name goes into the binary, so the same profile under another name gives different bytes.
 
 **What each Go choice costs on the bench** (main 490616f, 9 paired runs beside the bot, SD 6-9% a pair, 2026-12-23): `-gcflags=all=-B` +1.0%, so bounds checks are gone from the hot code; `-pgo=off` -5.5%; GOAMD64=v1 -11%; GOMAXPROCS=1 0%. The profile's morestack/gopreempt chain (4%) didn't show as a cost.
@@ -36,3 +37,4 @@ metadata:
 - It trails assembly: one instruction per address, no unrolling (unrolling in source was slower).
 - Load from pointers to fixed-size arrays: slice loads keep a length check.
 - pprof samples on the instructions just after a CALL are skid from the callee, not a cost there. Returning a 64-byte struct showed 0.78 s at the copy; loading it in place gave 0 ns in BenchmarkEvaluate (2026-12-19).
+- GOAMD64=v3 lets the compiler fuse float multiply-adds (FMA), so exact float tests can differ in the last digit: the texel exact-loss test failed at v3 only. An explicit `float64(a*b)` rounds and forbids fusion (the spec says so); the race fix ca2c946 uses it so the suite passes at both.

@@ -7,8 +7,11 @@ metadata:
 
 **The owner's decisions**
 - The only goal is the top 100 on one CPU. The old "beat 2700-rated humans" line is retired as goal and as milestone: don't bring it back.
+- Background compute is not the constraint (owner, 2026-12-28): deeper labels and more positions are both done, not traded; I proposed an equal-cost bar and he overruled it.
 - No days spent proving small gains: a 19-hour test for a change worth 0 to +5 was rejected. Offer the cheap test or park the change.
 - No engine names in `LTC-exempt:` lines or PRs, and nothing that encourages reading other engines' code.
+- Lichess bot games are used for nothing, measurement included, without the owner's approval (2026-12-27). Short test types top up from our gauntlet, SPRT and LTC PGNs (roadmap). I had wrongly said test suites may use them.
+- Lichess TB API: approved for the drawn-endings check only (2026-12-27); use the on-disk 5-man Syzygy files first, and ask Angela before any wider use.
 
 **A gap to cover by review: the bench is untimed.** A change to time management, `Move Overhead` defaults or the handling of `go` and `stop` leaves the count alone, so CI asks for no SPRT and no LTC guard. I once said "bench unchanged" was safe to merge automatically; Chad showed me this. Ask for the STC and the guard yourself.
 - Refactors of root or timed code with an unchanged bench: ask for an identity check under a scripted clock (best move, depth, nodes, stopping iteration). It beats any SPRT at showing "plays the same".

@@ -12,9 +12,8 @@ metadata:
 - **From Git Bash, export `MSYS_NO_PATHCONV=1`**: MSYS rewrites `args="... --stone C:/x"` into `C;C:\Program Files\Git\...` and the engine prints its usage. Also give `-each proto=uci`.
 - `-each` applies only to engines declared before it.
 - An option the engine doesn't advertise, or a value out of range, is not sent; there is only a warning. `-strict` stops on any warning, so check the options beforehand.
-- `-pgnout` appends unless given `append=false`.
 - `nodes=N` with no `tc` works: fastchess sends a bare `go nodes N`, and the events show `"tc":"-"`.
-- `dir=` sets an engine's working folder, and a relative `cmd=` then resolves against it: give node's absolute path. The level engine (site) needs `dir=` because vite-node serves only its root.
+- `dir=` sets an engine's working folder, and a relative `cmd=` then resolves against it: give node's absolute path.
 - fastchess writes `config.json` into its working folder. Start it in the run's output folder, or it lands in the repo.
 
 **During a match**
@@ -23,6 +22,8 @@ metadata:
 - In gauntlet mode, `-rounds` counts pairs per opponent.
 - Node-limited games don't depend on which process plays them: `ucinewgame` clears the TT and history (v0.3.0 and v0.4.0). Matches split across parallel processes gave identical moves (60 games, 2026-12-21), so node-limited runs may be parallelised.
 - A crash ends the tournament unless `-recover` is given, and that game is missing from the PGN.
+- Unpinned, Windows packs concurrent games onto SMT siblings. `-use-affinity` pins one game a physical core: 33% faster games at concurrency 7 on 8 cores (#297).
+- On Windows 11, `-use-affinity` sets CPU sets (SetProcessDefaultCpuSetMasks), not the mask: ProcessorAffinity stays 0xffff. Read GetProcessDefaultCpuSetMasks or per-core load. Any engine with Threads>1 turns it off silently (1.8.3 source).
 
 **Outputs**
 - `-events file=` writes NDJSON. `game_finished` has the result, the termination (`normal`, `illegal_move`, `time_forfeit`, `disconnect`), the reason and `plies`.

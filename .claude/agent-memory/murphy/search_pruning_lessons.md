@@ -41,3 +41,4 @@ The rules and the mate contract are in the roadmap (Phase 4) and `internal/searc
 Agreed designs not yet built are kept outside the repository: ask Angela.
 Related: [[positions-outside-the-suites]], [[reading-sprt-results]].
 - Improving's uses, isolated on main (2026-12-22): LMP's non-improving count hid the rook-ending mate in 10 (off: found at depth 20); RFP's smaller margin cost WAC.128. Flat evals while a mating net builds read as not improving.
+- Net 1 in search (2026-12-27): m3-07 KQK mate in 3 at depth 9 not 5; I blamed improving, wrong: LMR reduces the quiet mating move (no LMR: depth 5).

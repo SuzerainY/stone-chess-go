@@ -23,3 +23,5 @@ metadata:
 - `check-bench.sh` reads only plain trailer lines (`STC:`, `LTC:`, `Base bench:`, `LTC-exempt:`, `Bench:`) at line start: one inside a bullet or backticks doesn't count. Run it on a PR description before handing it over.
 - A commit the hook rejects leaves its files staged, and the commands after it still run: a rejected commit on a new branch has pushed its parent under the new name. Chain with `&&`, retry the same commit before staging anything else, and check `git status --short --branch` before each commit and push.
 - v0.4.0's assets were built with go1.27.5 against go.mod's go1.27.4 (now pinned by GOTOOLCHAIN in every workflow). With that toolchain and `-trimpath`, a Windows build of `cmd/stone-wasm` matched the release byte for byte. Read a wasm's Go with `grep -a -o -m1 'go1\.[0-9]*\.[0-9]*'`; `go version -m` prints no build settings for js/wasm.
+
+**Tag workflows:** a tag push runs the workflow file as it is at the tagged commit, so a release tag must sit on a commit that already holds its workflow. A parallel golangci-lint run from another session makes ours exit "parallel golangci-lint is running": wait and rerun.

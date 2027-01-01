@@ -29,6 +29,13 @@ metadata:
 - A node-limited search is not colour-symmetric: v0.3.0 at 50k nodes scored a colour-flipped pair -181 and -173. Allow about 10 cp before calling a mirror pair a sign bug.
 - Choosing positions for a scale fit by one build's score biases the fit (selection on its own errors). Stratify by an independent score, such as the reference engine's.
 - My first scale fit, Σxy/Σx² through the origin, was wrong: disagreement shrinks it (v0.4.0 opening, r 0.62: 0.64 against an SD ratio of 1.26), and a fit through the origin lets offsets in. For a move window, use the SD ratio about the mean; SE of its log ≈ √((1−r²)/n).
-- **Error profiles: compare blunder rates only within the same games.** A level's rate depends on its opponent (chances, and how many moves pass the ±400 filter): v0.3.0 at 400 read 6.92/40 against Club and 5.38 against Casual. A ratio across two profiles mixes game populations (Casual 1.14 across, 1.46 within; Beginner 1.11 across, 1.54 within). Use the level above as the opponent, or a stand-in matched to it in Elo.
+- **Error profiles: compare blunder rates only within the same games.** A level's rate depends on its opponent: across profiles Casual read 1.14 and Beginner 1.11, within the same games 1.46 and 1.54.
+
+**Lopsided matches:** at ~93% (net 1 STC, 81 pairs) fastchess's ±53 nElo hid a resampled SD of ~116; never compare STC and LTC sizes there (Angela, 2026-12-28).
+
+**Net training noise:** two nets differing only by GPU rounding screened +12 ± 11 nElo (2026-12-28). Compare recipes over several paired seeds with a t-test, never one net each.
+
+**Power before a gate.** My "100M must beat 50M on every probe" stop (net 1, 2026-12-27) had SE 0.005 against an expected gap of about that: a tie was the likely outcome. Size a gate's n from its SE first.
+- **Label-quality claims:** a share of gain sorted by size of label change is near-automatic (unchanged labels gain 0): ask for a null model, a refitted sigmoid scale or log-loss, and whole-game resampling.
 
 Related: [[forecast-calibration]], [[search-pruning-lessons]].

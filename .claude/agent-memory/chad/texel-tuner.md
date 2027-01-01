@@ -1,11 +1,11 @@
 ---
 name: texel-tuner
-description: Measured costs and traps of the Texel tuner - stage timings, the pull's scale, comparing centred tables
+description: Lessons of the Texel tuner, now on the classic branch - the pull's scale, comparing centred tables
 metadata:
   type: project
 ---
 
-**Costs** (200k games, 1.79M train positions, 16 threads, 2026-12-18): positions 55 s, texel-k 7 s, rule fit 74 s for 5 pulls x 1000 epochs, per-square fit (788 weights) 2 min 17 s for 6 pulls. Held-out loss is flat after about 300 epochs.
+The tuner left `main` with the HCE (v2.0.0); it lives on the `classic` branch. Held-out loss is flat after about 300 epochs.
 
 **The pull's scale** (per-square, same data): held-out loss rises with every pull, so held-out alone always picks 0, and at 0 squares seen in under 2,000 positions move up to 140 cp. 1e-9 already holds them within 21 cp, 3e-9 within 8; 1e-7 costs about half the per-square gain. The grid needs points below 1e-7.
 

@@ -13,11 +13,14 @@ metadata:
 
 **Label costs**
 - 16 workers give 20-25% more than 8 (8 cores, 16 threads).
+- v1.0.0 games, 5k soft/20k cap, 15 workers beside the bot: 40 s a 1,000-game chunk, about 159k searches (7.3k nodes each, derived) and 29.4k kept train positions per chunk. Net 1 costs 1.30x the HCE per node (bench 2.99M against 3.90M nps, paired). Games at 20k soft cost about 4x those at 5k (2026-12-28).
 - Relabel on kept positions (20k soft, 80k cap): 29,475 nodes, depth 8.7; 7 workers 540/s beside the bot, 710 idle; 15: 965.
 - **Trap:** workers must copy the `board.Position` they search. Two searches sharing one made a search run for ever.
 
-**The HCE book failed, 2026-12-25** (blind read at most 5 silly lines in 50; final positions at most 5% beyond ±150 by the reference engine)
-- Moves scored at 1k, 20k or 50k nodes: 13-16 silly lines in 50 each time, 10-14.6% beyond ±150. Depth changed nothing; nor did a 200k final gate, which cost no extra rejections. The faults (castling given up, bishops sent home, free pawns) sit within 50 cp of best in the HCE itself.
-- Sampled candidates (draw, search deeply, accept within the margin): ~0.6 worker-s a line at 20k, 1.2 at 50k.
+**The HCE book failed (2026-12-25):** its faults sat within 50 cp of best in the HCE itself, so no search depth (1k to 200k nodes) cut the silly lines below 13 in 50.
 
 **Drawn-endings labelling (2026-12-27):** Lichess's tablebase API takes ~1.2 s a query with our 1 s gap. The first-ply set needed 4,959 queries (1 h 40 m) for 800 draws: won types such as KQvK never fill, so they are queried to the end. In that set `v1.0.0` overrated the stronger side by about +100 cp on average, up to +744 (KQvKP).
+- selfplay randomPlies checked for an ending only after its last ply (fixed by fix/random-plies-ending); the 2026-12-25 run has 2 such branches, stripped in games-stripped/. Sample checks miss rare reader faults: read every chunk once.
+- bullet on the 3070: raw.bin floats differ run to run with the same binary (about 1/3 of them, by at most 1.3e-6). The one-superbatch quantised.bin still repeated bit for bit across 5 runs and two builds (2026-12-28). Compare quantised nets, not raw.bin, and don't expect a 40-pass run to repeat exactly.
+- stone-train builds are not byte-reproducible: the same train/ source built in two worktrees gives different hashes. Name a net's trainer by the hash recorded in its run folder, not by a rebuild.
+- Replaying a whole self-play run is cheap: the 2026-12-25 run's 3700 chunks (4.1 M games) parse and replay in 474 s on 2 cores. A one-off reader built in a `git archive` copy (internal packages need the module) beats sampling; local Syzygy via python-chess beats the Lichess API.
