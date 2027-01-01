@@ -42,7 +42,7 @@ The engine comes first, because the engine that plays and labels the master data
 | | Step | CPU time | Decides |
 |---|---|---|---|
 | 1 | First proof, step 1: the gain by type | done on 30 December 2026 | Whether types or the swing choose the deeper searches: the swing does |
-| 2 | The bare-king rule, then a short search tuning (roadmap) | about 1 week of matches | The engine that plays and labels the master data set |
+| 2 | The bare-king rule, the rule for a queen against a lone piece, then a short search tuning (roadmap) | about 1 week of matches | The engine that plays and labels the master data set |
 | 3 | Size curve | 16 hours for the first look, up to about 40 more if steps aren't settled | How big the master data set must be |
 | 4 | First proof, step 2 | about 23 hours | Whether the swing chooses better than chance |
 | 5 | The repeat check | minutes | Whether the frozen engine gives every label again, on both machines |
@@ -141,7 +141,7 @@ It ran once, on 30 December 2026, under these rules:
 
 **What changed on 1 January 2027:** this plan had a second net's data test, games at 5,000 nodes against games at 20,000, before any large run. It is dropped, before it ran. Games at 20,000 nodes give the label and a better played result in one search, extra days are acceptable, and 20,000 is now the baseline for both. The test would have kept the shallower games unless the deeper ones clearly won. So nothing here shows that deeper games train a stronger net, and we don't claim it.
 
-- **The engine is frozen first.** One pinned build plays and labels the whole set. It has the bare-king rule and the tuned search (roadmap). Without that rule `v2.0.0` fails to win some endings with a queen or a rook against a bare king at these node limits, and the 50-move rule would then store won positions as draws.
+- **The engine is frozen first.** One pinned build plays and labels the whole set. It has the bare-king rule, the rule for a queen against a lone rook, bishop or knight, and the tuned search (roadmap). Without the bare-king rule `v2.0.0` fails to win some endings with a queen or a rook against a bare king at these node limits, and the 50-move rule would then store won positions as draws. A queen against a rook has the same fault: about 9,600 of net 1's 4.1 million games were won positions stored as draws.
 - **Games and labels at 20,000 nodes.** Starts, filters and the draw of positions follow the first net's run (roadmap), with at most 30 positions a game. Every searched ply is stored, with its score, its depth and whether a limit cut it, so the swing and any new filter need no new game. The run's header names the engine, its bench count and the net's SHA-256.
 - **A game's own search is the label.** The engine clears its hash table and history before every search, so a label from a game and a later search of the same position at the same limit are identical. Deeper labels can therefore stand beside them in one net. The repeat check shows it on the frozen engine: a sample is searched again, and every label must come back the same.
 - **Size:** at least twice the size curve's target: 200 million positions if the target is 100 million. The spare half is what lets a filter or a mix choose.
