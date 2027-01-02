@@ -96,8 +96,8 @@ Trailers go at the end of the message, one per line, in `Key: value` form.
 | Trailer | Required when | Example |
 |---|---|---|
 | `Bench:` | **Every commit on `main`**, once the `bench` command exists (Roadmap Phase 0) | `Bench: 4372855` |
-| `STC:` | The bench count changed, or time management did, unless a `Play unchanged:` line applies | `STC: +12.40 ± 6.10 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 5240 games, 8+0.08` |
-| `LTC:` | The LTC guard (section 4): changes to the TT, time management, the net's inference or the net file (`internal/eval/nnue/`), non-regression changes to `internal/search/`, our own ideas and tuned constants | `LTC: +2.10 ± 9.00 nElo, LLR 2.95 (-2.94, 2.94) [-10.00, 0.00], 2210 games, 40+0.4` |
+| `STC:` | The bench count changed, or time management did, unless a `Play unchanged:` line applies | `STC: +11.80 ± 9.41 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 5240 games, 8+0.08` |
+| `LTC:` | The LTC guard (section 4): changes to the TT, time management, the net's inference or the net file (`internal/eval/nnue/`), non-regression changes to `internal/search/`, our own ideas and tuned constants | `LTC: +11.11 ± 14.48 nElo, LLR 2.95 (-2.94, 2.94) [-10.00, 0.00], 2210 games, 40+0.4` |
 | `LTC-exempt:` | Instead of `LTC:`, for a gainer that adds one standard search feature to `internal/search/`, adds one term to the hand-written evaluation, or refits its existing weights, or for a change to `internal/search/` that alters play only once the root's result is proven (section 4) | `LTC-exempt: standard null move pruning`, `LTC-exempt: standard evaluation weight fit`, `LTC-exempt: decided at the root` |
 | `Base bench:` | `STC:` is required. `sprt.sh` prints it with its result; add it by hand for an OpenBench result, from the base build's bench count | `Base bench: 4310228` |
 | `Play unchanged:` | Instead of SPRT evidence, when the bench count is unchanged and the change touches a file the bench is blind to (`sprt_bench_blind_paths`, section 4) without altering play, or when only the bench itself changed (section 4) | `Play unchanged: moves the root search into its own function` |
@@ -115,7 +115,7 @@ Skip a move when the side to move can pass and still fail high.
 Reduction R = 3 + depth / 4. Disabled when in check, when the side
 to move has only pawns, and right after another null move.
 
-STC: +32.10 ± 9.80 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 2468 games, 8+0.08
+STC: +19.43 ± 13.71 nElo, LLR 2.95 (-2.94, 2.94) [0.00, 10.00], 2468 games, 8+0.08
 LTC-exempt: standard null move pruning
 Base bench: 4310228
 Bench: 4372855
@@ -136,7 +136,7 @@ Branch commits are squashed away on merge, so they only need a valid first line 
 | **Bench count unchanged, play changed** (time management) | The same SPRTs as a change to the bench count: a gainer or a non-regression SPRT at STC, and the **LTC guard** where it is required below. |
 | **Bench count unchanged, play changed once the root's result is proven** (stopping on a proven mate) | A gainer or a non-regression SPRT at STC, and the **LTC exemption for a change decided at the root** (below) instead of the LTC guard. |
 | **Bench count changed, claims a gain** (most `feat`, `tune`, `net`) | **Gainer SPRT at STC**, bounds `[0, 10]`, at most 8,000 games. The **LTC guard** too where it is required below; a standard search feature, an evaluation term or a refit of the evaluation's weights can claim the **LTC exemption** instead. |
-| **Bench count changed, no gain claimed** (bug fixes, simplifications that remove code) | **Non-regression SPRT at STC**, bounds `[-10, 0]`, at most 8,000 games. A change to `internal/search/`, `internal/eval/nnue/` or `nets/` also needs the **LTC guard**. |
+| **Bench count changed, no gain claimed** (bug fixes, simplifications that remove code) | **Non-regression SPRT at STC**, bounds `[-10, 0]`, at most 8,000 games. A change to `internal/search/` or `internal/eval/nnue/` also needs the **LTC guard**. |
 | **Bench count changed by the bench itself** (its depth or positions) | No SPRT: a `Play unchanged:` line with the old bench's count (below). |
 | **`perf`** | Bench count unchanged, plus an `NPS:` trailer from `scripts/nps-ab.sh` (below). A claim of 10% or more, or a change to the TT or net memory layout, the GC, time checks or goroutines, also needs a **gainer SPRT at STC**. A setup-cost move (below) has its own evidence instead. |
 
@@ -358,7 +358,7 @@ The release notes follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/
 ## [0.5.0] - 2027-03-14
 
 ### Strength
-- vs v0.4.0: +48.2 ± 7.3 nElo at LTC (SPRT passed, 3120 games)
+- vs v0.4.0: +25.3 ± 12.2 nElo at LTC (SPRT passed, 3120 games)
 - Estimated CCRL Blitz: 2480 ± 22 (our gauntlet, 1,600 games, 95%; not a CCRL rating; the ± leaves out systematic error)
 - Net: stone-3f9a1c0e2b7d.nnue
 
