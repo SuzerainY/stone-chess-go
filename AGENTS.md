@@ -44,7 +44,6 @@ internal/
 docs/              roadmap and long-form documents; experiments/ holds the rules of our experiments
 scripts/           shell scripts for CI and testing
 tools/             a separate Go module that pins development tools
-.claude/           Claude Code team agents (agents/), project settings, agent memory (agent-memory/)
 train/             (Phase 5) bullet training configuration
 ```
 
@@ -137,7 +136,7 @@ Go assembly (`.s` files) follows the Go rule: its only comments are `//go:build`
 
 ## Team
 
-Work is done by three roles. In Claude Code they are agents in `.claude/agents/`, and every session starts as Angela.
+Work is done by three roles. In Claude Code they are agents, kept in a private repository, and Angela leads every session.
 
 | Role | Brings | Engaged on |
 |---|---|---|
